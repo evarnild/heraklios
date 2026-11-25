@@ -535,3 +535,65 @@ Beyond the spec (the spec's own nine assumptions are accepted and not repeated):
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-11-25: implementation (subtasks 1-11, 13, 14, 17 done; 12, 15, 16-after-Unity not run)
+
+Commits on `feat/85-unity-shell`: `2f2f64d` parity.ts (1), `9287065` hostJson.ts (2),
+`86a3541` exclusion and tool trap (3), `b037115` stamp (4), `2cfaae6` DTO generator (5),
+`dde2dee` bundle and demo finder (6, 7), `27d3a85` tool lookup and unity:setup (8),
+`71506a0` shared C# host (9), `4ae9583` .NET parity console and `unity:parity` (10),
+`c88fffe` docs (11), `7dd1499` Unity project files, editor scripts, scene and board
+(12-14, written by hand), `fbee52b` `unity/.gitattributes` (LF).
+
+What shipped: the two seams with tests; the exclusion proof and trap; the stamp, DTO
+generator (70 classes, drift test), bundle (Vite `build()`, IIFE, ES2020) and demo
+finder (seed 1, 51 steps, ends on an answered retreat); tool lookup and
+`unity:setup` (really run: restore from nuget.org, five DLLs copied, idempotent);
+the C# host (worker thread, converter, stamp check, demo and parity runners); the
+.NET console and `unity:parity`; docs. `npm run unity:parity` prints `MATCH` for seeds
+7, 42, 2026 and the demo, `PARITY OK`, "all 109 engine calls on the worker thread
+(main thread made 0)" and "legal calls = state changes + 1 (52 = 51 + 1)". AC7
+mismatch proof (reference edited by one trace entry): `parity seed42: MISMATCH`, first
+differing trace index 5, `PARITY FAILED`, exit 1. AC9 both ways: console `REFUSED:
+engine bundle and C# DTOs disagree ... Run: npm run unity:dtos, then npm run
+unity:bundle`, exit 3; `--check` reports the stale bundle. AC11 grep: `V8ScriptEngine`
+only in `EngineWorker.cs`; no `JsonUtility` or `Jint`.
+
+Test counts: verify 123 files, 1957 passed, 2 skipped (main was 116 files before this
+intent; the new files are parity, hostJson, unity-exclusion, stamp, dtos, demo, bundle,
+tools). Lint 17 warnings, the cap unchanged. e2e 81 passed (once, after subtask 3).
+
+Not run: **Unity itself.** The editor at `D:\Program Files\Unity Hub\6000.6.10f1\Editor`
+does not start (`Unity.dll failed to load`, exit 126): that folder has no
+`mono-2.0-bdwgc.dll` and its `Data` has no `Managed`, `MonoBleedingEdge` or
+`PlaybackEngines`, so the install looks incomplete. Hence subtask 12 (project creation),
+15 (player build and `-parity` run) and the Unity half of 16 were not run, and
+AC8, AC10 (after Unity) and AC12 are the owner's. The C# for the project and the scene
+was written without Unity and compiled only against Unity 2020.3 reference assemblies
+at C# 9 (three expected errors: `NamedBuildTarget` and `NET_Standard`, names that exist
+from 2021.2).
+
+Divergences from the plan:
+- The stamp is prepended to the bundle as a statement, not injected with `define`
+  (its `sourceHash` needs the bundler's own module list, known only after the build).
+- The bundle entry is a real file, `scripts/unity-engine-entry.ts` (Vite resolves a lib
+  entry as a path, so a virtual module did not work).
+- `HostJson` gained `distance(aq, ar, bq, br)` so the demo's choices use the engine's
+  `hexDistance` (B16: "geometry comes from the engine"); `OkJson`/`StepJson` became one
+  flat `ReplyJson` so the generated DTO is one plain class; `StampJson` has no
+  `bundled` field (the global equals `engine.stamp.json`, AC4).
+- The demo policy moves ONE light cavalry unit, to the listed move that most shortens
+  the distance to the nearest enemy (not any light cavalry, not one hex at a time).
+  With the armies about 38 hexes apart, moving the whole cavalry spends the 200-action
+  cap before contact; the spec's "14-16 hexes" no longer holds on this `main`. It finds
+  seed 1 (51 actions); seed 4 also qualifies (57).
+- The NuGet cache did not hold the pinned packages (the plan said it did); setup
+  restored them from nuget.org.
+- Unity is looked up at its exact versioned path before `PATH`, because `PATH` here
+  holds a `Unity.exe` that is Unity Hub's shim.
+- `ProjectSettings/` holds only `ProjectVersion.txt` (no editor to write the rest) and
+  `Packages/manifest.json` lists built-in modules only. The shell reads clicks through
+  IMGUI events, so it does not depend on the active input handler. All `.meta` files
+  were written by hand with deterministic GUIDs; Unity may rewrite some on first open.
+- The reference for the player's "Run parity" button is copied to
+  `StreamingAssets/parity/reference.json` (gitignored) by `unity:parity`.

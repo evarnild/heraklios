@@ -2,7 +2,7 @@
 id: 85
 slug: unity-shell
 type: feature
-status: accepted
+status: in-review
 title: A Unity shell hosts the engine through its supported entry, with a parity gate
 review_tier: reviewed    # no path-table row for a Unity tree; C# is outside verify's tests
 intent_accepted: 2026-11-22 by-agent    # owner: "accept 85 intent"
