@@ -56,6 +56,10 @@ function main() {
       'node_modules/vitest/vitest.mjs', 'run', '--config', 'scripts/unity-reference.vitest.config.mjs',
     ]);
   }
+  // The scene's "Run parity" button reads the same reference (a gitignored copy).
+  const shared = path.join(ENGINE_DIR, '..', 'parity', 'reference.json');
+  fs.mkdirSync(path.dirname(shared), { recursive: true });
+  fs.copyFileSync(reference, shared);
   dotnetStep(dotnet, 'build unity/Parity', ['build', 'unity/Parity/Parity.csproj', '-c', 'Release', '-m:1', '--disable-build-servers', '-v', 'q', '-nologo']);
   const status = step('3/3 .NET parity console', dotnet, [PARITY_DLL, ENGINE_DIR, reference, '--demo'], { allowFailure: true });
   if (status !== 0 || !args.includes('--unity')) {

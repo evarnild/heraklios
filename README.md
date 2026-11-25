@@ -1034,6 +1034,25 @@ list of launched sessions lives in memory until it stops. The interactive
 terminal (the real `claude` command line in the page) is not built yet.
 `npm run sessions -- --json` and `npm run queue -- --json` feed the page.
 
+## Unity shell (experimental)
+
+A second front end, under `unity/`, hosts the same TypeScript engine in a
+Unity 6 (6000.6.10f1) Windows project. The engine is bundled to one JavaScript
+file (`npm run unity:bundle`) and runs inside V8 (ClearScript) on a single
+worker thread; C# draws, routes clicks and compares hashes, and contains no
+rule. The scene shows the board, the units and a state panel, and offers "Run
+demo" (a scripted game that ends on an answered retreat), "New game", "End
+phase" and "Run parity". It is not a playable game yet: no menu, army builder,
+placement, saves or combined attacks.
+
+`npm run unity:parity` checks, without Unity, that the engine run inside V8
+under .NET plays seeded games to the byte-identical result Node gives;
+`npm run unity:parity -- --unity` repeats it inside a built Windows player. A
+bundle stamp and a generated set of C# types make a stale bundle or stale types
+fail loudly. Setup, the commands and the machine-load rule are in
+`docs/runbook.md`, section 5. The web game is unchanged, and `npm run verify`
+does not run any of this.
+
 ## Project structure
 
 - `src/data/` — the rules as data: unit stats, terrain effects, the land
@@ -1072,6 +1091,10 @@ terminal (the real `claude` command line in the page) is not built yet.
   unit-tested and independent of Phaser (the browser-side half of saving —
   the client of the save API, the read-only import of old `localStorage`
   saves and file download/upload — lives in `src/ui/saveStorage.ts`).
+- `unity/` — the Unity shell described above (C# and generated files only; no
+  TypeScript tool reads it). Its two seams into the engine are
+  `src/engine/hostJson.ts` (a JSON-string facade over `host.ts`) and
+  `src/engine/parity.ts` (the payload the parity gate hashes).
 - `server/` — the save API: `saveApi.ts` is the pure request handler (slot
   allow-list, origin check, size cap, validation, tested against an in-memory
   file system), `fileSaveFs.ts` the real files, `saveApiPlugin.ts` the Vite
