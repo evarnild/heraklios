@@ -19,6 +19,8 @@
     "queue": "node scripts/queue.mjs",
     "orchestrator": "node tools/orchestrator/orchestrator.mjs",
     "e2e": "playwright test",
+    "unity:bundle": "node scripts/unity-bundle.mjs",
+    "unity:dtos": "node scripts/unity-dtos.mjs",
     "verify": "npm run build && npm run lint && npm test"
   },
   "dependencies": {
