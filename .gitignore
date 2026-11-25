@@ -43,7 +43,8 @@ unity/Heraklios/*.slnx
 unity/Heraklios/*.user
 unity/Heraklios/Assets/Plugins/*.dll
 unity/Heraklios/Assets/Plugins/*.dll.mdb
-unity/Heraklios/Assets/Plugins/License.txt
+unity/Heraklios/Assets/Plugins/*.txt
+unity/Heraklios/Assets/Plugins/*.txt.meta
 unity/Heraklios/Assets/StreamingAssets/engine/*
 unity/Heraklios/Assets/StreamingAssets/engine.meta
 unity/Heraklios/Assets/StreamingAssets/parity/
