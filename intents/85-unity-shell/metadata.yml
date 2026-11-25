@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-11-25 by-agent    # owner: "/auto 85"
 auto_round:
-auto_stopped: decision needed, Unity editor install broken and demo policy changed
+auto_stopped: waiting for the owner to repair the Unity 6000.6.10f1 install
 follows_up:
 links:
   - intents/70-unity-front-end-probe    the probe and its "go, with conditions"
