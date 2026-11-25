@@ -3,6 +3,7 @@ import { defaultArmySelection } from './army';
 import { MAP_TERRAIN, RIVER_HEXSIDES } from '../data/map';
 import { load, newGame, type HostConfig, type HostStep } from './host';
 import { createHostJson, type BoardJson, type HostJson, type LegalListing, type StampJson } from './hostJson';
+import { hexDistance } from './hex';
 import { parityPayload } from './parity';
 import { buildPushScenarioGameState } from './fuzzHarness';
 import { buildSavedGame } from './saveGame';
@@ -197,10 +198,17 @@ describe('hostJson', () => {
     expect(legal(h).actions.length).toBeGreaterThan(0);
   });
 
+  it('measures distance with the engine hexDistance', () => {
+    const h = createHostJson();
+    for (const [a, b] of [[{ q: 0, r: 0 }, { q: 3, r: -2 }], [{ q: 4, r: 4 }, { q: 4, r: 4 }], [{ q: -2, r: 5 }, { q: 3, r: 1 }]]) {
+      expect(JSON.parse(h.distance(a!.q, a!.r, b!.q, b!.r))).toBe(hexDistance(a!, b!));
+    }
+  });
+
   it('reads the injected stamp, and says "not bundled" without one', () => {
-    const given: StampJson = { bundled: true, engineCommit: 'abc', dirty: true, sourceHash: 'h', protocolHash: 'p' };
+    const given: StampJson = { engineCommit: 'abc', dirty: true, sourceHash: 'h', protocolHash: 'p' };
     expect(JSON.parse(createHostJson(() => given).stamp())).toEqual(given);
-    expect(JSON.parse(createHostJson(() => undefined).stamp()).bundled).toBe(false);
+    expect(JSON.parse(createHostJson(() => undefined).stamp()).engineCommit).toBe('not bundled');
   });
 
   it('resumes a save with the same state', () => {

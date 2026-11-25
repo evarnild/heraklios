@@ -2,6 +2,7 @@ import { defaultArmySelection } from './army';
 import { MAP_TERRAIN, RIVER_HEXSIDES } from '../data/map';
 import type { SessionAction } from './gameSession';
 import { HostDeployError, load, newGame, type Host, type HostConfig, type HostStep } from './host';
+import { hexDistance } from './hex';
 import { parityPayload } from './parity';
 
 /**
@@ -58,16 +59,21 @@ export interface BoardJson {
   rivers: BoardRiver[];
 }
 
+/** What the bundle step stamps (§85, B6); `scripts/unity-stamp-lib.mjs` builds it. */
 export interface StampJson {
-  bundled: boolean;
   engineCommit: string;
   dirty: boolean;
   sourceHash: string;
   protocolHash: string;
 }
 
-export type OkJson = { ok: true } | { ok: false; error: HostError };
-export type StepJson = { ok: true; step: HostStep } | { ok: false; error: HostError };
+/** What `newGame`, `load` and `applyLegal` return: `ok`, with the step for an apply, or the error.
+ * (A flat shape, not a union, so the generated C# DTO is one plain class.) */
+export interface ReplyJson {
+  ok: boolean;
+  step?: HostStep;
+  error?: HostError;
+}
 
 export interface HostJson {
   newGame(configJson: string, seed: number): string;
@@ -79,12 +85,14 @@ export interface HostJson {
   save(): string;
   board(): string;
   defaultConfig(): string;
+  /** `hexDistance` as a JSON number, so a front end's scripted choices (the demo) use the engine's geometry, not a copy. */
+  distance(aq: number, ar: number, bq: number, br: number): string;
   stamp(): string;
   parity(seed: number, turnCap: number): Promise<string>;
 }
 
+/** Without a stamp global the engine is running unbundled (tests): say so, never invent a commit. */
 const NOT_BUNDLED: StampJson = {
-  bundled: false,
   engineCommit: 'not bundled',
   dirty: false,
   sourceHash: '',
@@ -193,6 +201,7 @@ export function createHostJson(readStamp: () => StampJson | undefined = readGlob
     save: () => guarded(() => JSON.stringify(current().save())),
     board: () => JSON.stringify(flattenBoard()),
     defaultConfig: () => JSON.stringify(defaultHostConfig()),
+    distance: (aq, ar, bq, br) => JSON.stringify(hexDistance({ q: aq, r: ar }, { q: bq, r: br })),
     stamp: () => JSON.stringify(readStamp() ?? NOT_BUNDLED),
     parity: (seed, turnCap) => parityPayload(seed, turnCap),
   };
