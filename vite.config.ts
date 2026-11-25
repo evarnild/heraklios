@@ -7,7 +7,11 @@ export default defineConfig({
   plugins: [saveApiPlugin()],
   server: {
     port: 5173,
+    // The Unity shell's Library/ holds tens of thousands of files (§85, B19).
+    watch: { ignored: ['**/unity/**'] },
   },
+  // The dependency scan crawls every **/*.html by default; name the two entries.
+  optimizeDeps: { entries: ['index.html', 'map-editor.html'] },
   build: {
     rollupOptions: {
       input: {

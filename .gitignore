@@ -24,3 +24,33 @@ playwright-report/
 
 # Saved games written by the local save API (server/, intents/45-save-api).
 saves/
+
+# The Unity shell (§85, B4): what Unity, setup, the bundle step and the parity
+# runs generate. Plugin .meta files and everything else under unity/ stay tracked.
+unity/Heraklios/Library/
+unity/Heraklios/Temp/
+unity/Heraklios/Logs/
+unity/Heraklios/UserSettings/
+unity/Heraklios/Build/
+unity/Heraklios/obj/
+unity/Heraklios/bin/
+unity/Heraklios/.vs/
+unity/Heraklios/.vscode/
+unity/Heraklios/MemoryCaptures/
+unity/Heraklios/*.csproj
+unity/Heraklios/*.sln
+unity/Heraklios/*.slnx
+unity/Heraklios/*.user
+unity/Heraklios/Assets/Plugins/*.dll
+unity/Heraklios/Assets/Plugins/*.dll.mdb
+unity/Heraklios/Assets/Plugins/License.txt
+unity/Heraklios/Assets/StreamingAssets/engine/*
+unity/Heraklios/Assets/StreamingAssets/engine.meta
+unity/Heraklios/Assets/StreamingAssets/parity/
+unity/Heraklios/Assets/StreamingAssets/parity.meta
+unity/Parity/obj/
+unity/Parity/bin/
+unity/Restore/obj/
+unity/Restore/bin/
+unity/Restore/packages/
+unity/out/
