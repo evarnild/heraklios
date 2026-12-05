@@ -275,7 +275,7 @@ need to carry; process rules live in the agent files.
 
 ## 5. The Unity shell and its parity gate (§85)
 
-A second front end lives in `unity/`: a Unity 6000.6.10f1 project that runs the
+A second front end lives in `unity/`: a Unity 6000.6.12f1 project that runs the
 unchanged TypeScript engine, bundled to one JavaScript file, inside V8
 (ClearScript) on one worker thread. It calls only `src/engine/hostJson.ts`
 (through the bundle) and holds no rule. Windows x64 only.
@@ -317,7 +317,7 @@ unity:bundle`. A docs-only commit does not make the bundle stale; a changed
 engine file does, committed or not.
 
 **Opening the project.** After `npm run unity:setup`, in Unity Hub choose Add,
-pick `unity/Heraklios` (6000.6.10f1) and open `Assets/Scenes/Shell.unity`. If
+pick `unity/Heraklios` (6000.6.12f1) and open `Assets/Scenes/Shell.unity`. If
 the scene is missing or damaged, delete it and use the menu Heraklios > Create
 Shell Scene. The first open writes the rest of `ProjectSettings/` and any
 `.meta` file the project did not ship; commit those once. "Run parity" in the

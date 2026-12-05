@@ -8,7 +8,7 @@
 // tool, where it looked and how to install it; it never returns a guess.
 import path from 'node:path';
 
-export const UNITY_VERSION = '6000.6.10f1';
+export const UNITY_VERSION = '6000.6.12f1';
 
 const HINTS = {
   dotnet: 'Install the .NET SDK (https://dotnet.microsoft.com/download) or set HERAKLIOS_DOTNET to dotnet.exe.',

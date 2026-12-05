@@ -1037,7 +1037,7 @@ terminal (the real `claude` command line in the page) is not built yet.
 ## Unity shell (experimental)
 
 A second front end, under `unity/`, hosts the same TypeScript engine in a
-Unity 6 (6000.6.10f1) Windows project. The engine is bundled to one JavaScript
+Unity 6 (6000.6.12f1) Windows project. The engine is bundled to one JavaScript
 file (`npm run unity:bundle`) and runs inside V8 (ClearScript) on a single
 worker thread; C# draws, routes clicks and compares hashes, and contains no
 rule. The scene shows the board, the units and a state panel, and offers "Run
