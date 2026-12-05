@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { defaultLocations, findTool, pluginCopies, UNITY_VERSION } from './unity-tools-lib.mjs';
@@ -8,6 +9,11 @@ const dotnetOnPath = path.join('C:\\tools\\dotnet', 'dotnet.exe');
 describe('findTool', () => {
   it('finds dotnet on PATH', () => {
     const found = findTool('dotnet', { env: { PATH: 'C:\\tools\\dotnet' }, exists: files(dotnetOnPath) });
+    expect(found).toEqual({ path: dotnetOnPath, how: 'PATH' });
+  });
+
+  it('reads the Windows spelling of the variable, Path', () => {
+    const found = findTool('dotnet', { env: { Path: 'C:\\tools\\dotnet' }, exists: files(dotnetOnPath) });
     expect(found).toEqual({ path: dotnetOnPath, how: 'PATH' });
   });
 
@@ -46,6 +52,14 @@ describe('findTool', () => {
 
   it('looks for the version the project names', () => {
     expect(defaultLocations('unity', '6000.0.1f1').every((p) => p.includes('6000.0.1f1'))).toBe(true);
+  });
+});
+
+describe('UNITY_VERSION', () => {
+  it('is the editor version the Unity project is saved with', () => {
+    const file = new URL('../unity/Heraklios/ProjectSettings/ProjectVersion.txt', import.meta.url);
+    const text = fs.readFileSync(file, 'utf8');
+    expect(/^m_EditorVersion: (\S+)/m.exec(text)?.[1]).toBe(UNITY_VERSION);
   });
 });
 

@@ -3,10 +3,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { generateDtos } from './unity-dtos-lib.mjs';
+import { DTO_FILE, generateDtos } from './unity-dtos-lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const DTO_FILE = path.join(root, 'unity/Heraklios/Assets/Heraklios/Host/Generated/HostDtos.g.cs');
 
 const { cs, protocolHash } = generateDtos({ rootDir: root });
 if (process.argv.includes('--print-hash')) {

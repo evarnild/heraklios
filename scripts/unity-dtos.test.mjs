@@ -3,10 +3,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { generateDtos } from './unity-dtos-lib.mjs';
+import { DTO_FILE, generateDtos } from './unity-dtos-lib.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DTO_FILE = path.join(root, 'unity/Heraklios/Assets/Heraklios/Host/Generated/HostDtos.g.cs');
 const lf = (text) => text.replace(/\r\n/g, '\n');
 
 describe('the committed HostDtos.g.cs', () => {
@@ -81,6 +80,27 @@ describe('the mapping, on a fixture program', () => {
     ['a mixed union', 'export interface Root { m: string | number }'],
   ])('throws, naming the type, for %s', (_what, source) => {
     expect(() => gen(source)).toThrow(/unity-dtos: unsupported type/);
+  });
+
+  it('refuses an index signature beside properties', () => {
+    expect(() => gen('export interface Root { m: { a: number; [k: string]: number } }')).toThrow(/index signature next to properties/);
+  });
+
+  it('refuses one class name for two different types, and accepts two of the same shape', () => {
+    const two = (b) => `
+      export namespace A { export interface Pt { q: number } }
+      export namespace B { export interface Pt { ${b} } }
+      export interface Root { a: A.Pt; b: B.Pt }`;
+    expect(() => gen(two('r: number'))).toThrow(/class name Pt is used for two different types/);
+    expect(() => gen(two('q: number'))).not.toThrow();
+  });
+
+  it('refuses one union name for two different unions', () => {
+    const source = `
+      export namespace A { export type U = { kind: 'x' } | { kind: 'y' } }
+      export namespace B { export type U = { kind: 'x' } | { kind: 'y' } | { kind: 'z' } }
+      export interface Root { a: A.U; b: B.U }`;
+    expect(() => gen(source)).toThrow(/union name U is used for two different unions/);
   });
 
   it('names the offending type in the message', () => {

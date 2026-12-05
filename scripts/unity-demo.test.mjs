@@ -42,11 +42,68 @@ describe('the demo finder, on the unbundled facade', () => {
     }
   });
 
-  it('moves only seat 0 light cavalry, one hex at a time, and attacks', () => {
-    const kinds = demo.steps.map((s) => JSON.parse(s.expect).kind);
-    expect(kinds).toContain('landMove');
-    expect(kinds).toContain('landAttack');
-    expect(kinds.at(-1)).toBe('answerRetreat');
+  it('follows the B16 policy at every step, from the first seed that qualifies', () => {
+    const H = createHostJson();
+    H.newGame(JSON.stringify(demo.config), demo.seed);
+    const initial = JSON.parse(H.state());
+    // the one unit seat 0 moves: its first light cavalry (first by id), from the initial state
+    const leader = initial.units.find((u) => u.owner === 0 && u.typeId === 'cavalerie-legere');
+    expect(leader).toBeDefined();
+    const distanceToEnemy = (state, hex) =>
+      Math.min(
+        ...state.units
+          .filter((u) => !u.destroyed && u.owner !== 0)
+          .map((u) => JSON.parse(H.distance(hex.q, hex.r, u.position.q, u.position.r))),
+      );
+    const seen = { moves: 0, attacks: 0, answers: 0, multiOption: 0 };
+    for (const step of demo.steps) {
+      const state = JSON.parse(H.state());
+      const question = JSON.parse(H.question());
+      const listing = JSON.parse(H.legal());
+      const chosen = listing.actions[step.index];
+      const firstEnd = listing.actions.findIndex((a) => a.kind === 'endPhase');
+      const seat = state.seatOrder[state.activePlayerIndex];
+      if (question) {
+        // every open question takes the first offered answer
+        expect(step.index).toBe(0);
+        seen.answers++;
+        if (listing.actions.length > 1) seen.multiOption++;
+      } else if (seat !== 0) {
+        // seat 1 only ends phases
+        expect(step.index).toBe(firstEnd);
+        expect(chosen.kind).toBe('endPhase');
+      } else if (state.phase === 'combat') {
+        // the first offered landAttack, else end the phase
+        const attack = listing.actions.findIndex((a) => a.kind === 'landAttack');
+        expect(step.index).toBe(attack >= 0 ? attack : firstEnd);
+        if (attack >= 0) seen.attacks++;
+      } else {
+        // the first listed move of the leader that most shortens its distance to the nearest enemy
+        const here = state.units.find((u) => u.id === leader.id);
+        let best = { index: -1, gain: 0 };
+        listing.actions.forEach((a, index) => {
+          if (a.kind !== 'landMove' || a.unitId !== leader.id) return;
+          const gain = distanceToEnemy(state, here.position) - distanceToEnemy(state, a.to);
+          if (gain > best.gain) best = { index, gain };
+        });
+        expect(step.index).toBe(best.index >= 0 ? best.index : firstEnd);
+        if (chosen.kind === 'landMove') {
+          expect(chosen.unitId).toBe(leader.id);
+          seen.moves++;
+        }
+      }
+      H.applyLegal(listing.listingId, step.index);
+    }
+    expect(seen.moves).toBeGreaterThan(0);
+    expect(seen.attacks).toBeGreaterThan(0);
+    expect(seen.multiOption).toBeGreaterThan(0);
+    expect(JSON.parse(demo.steps.at(-1).expect).kind).toBe('answerRetreat');
+    // seeds are tried upward from 1 and the first qualifying one wins (spec B16: seed 1, 51 steps)
+    expect(demo.seed).toBe(1);
+    expect(demo.steps).toHaveLength(51);
+    if (demo.seed > 1) {
+      expect(() => findDemo(createHostJson(), { maxSeed: demo.seed - 1 })).toThrow();
+    }
   });
 
   it('refuses a replay against a changed listing', () => {

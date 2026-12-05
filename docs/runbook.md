@@ -290,7 +290,8 @@ before starting a Unity process, and close it when done.
 **Where the tools are looked up** (`scripts/unity-tools-lib.mjs`): the
 environment variable first (`HERAKLIOS_DOTNET`, `HERAKLIOS_UNITY`), then, for
 `dotnet`, `PATH` and `C:\Program Files\dotnet\dotnet.exe`; for Unity, the exact
-editor of the project's version (`ProjectSettings/ProjectVersion.txt`) at
+editor of version `UNITY_VERSION` (the constant in `scripts/unity-tools-lib.mjs`, a test keeps it equal to
+`m_EditorVersion` in `ProjectSettings/ProjectVersion.txt`) at
 `<C|D|E>:\Program Files\Unity\Hub\Editor\<version>\Editor\Unity.exe` or
 `<C|D|E>:\Program Files\Unity Hub\<version>\Editor\Unity.exe`, then `PATH`
 (a `Unity.exe` on `PATH` may be Unity Hub's shim, so it comes last). A missing
@@ -319,8 +320,7 @@ engine file does, committed or not.
 **Opening the project.** After `npm run unity:setup`, in Unity Hub choose Add,
 pick `unity/Heraklios` (6000.6.12f1) and open `Assets/Scenes/Shell.unity`. If
 the scene is missing or damaged, delete it and use the menu Heraklios > Create
-Shell Scene. The first open writes the rest of `ProjectSettings/` and any
-`.meta` file the project did not ship; commit those once. "Run parity" in the
+Shell Scene. "Run parity" in the
 scene needs `StreamingAssets/parity/reference.json`, which `npm run
 unity:parity` writes.
 

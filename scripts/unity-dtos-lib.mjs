@@ -12,7 +12,14 @@
 // naming the type. It never falls back to `object`.
 import { createHash } from 'node:crypto';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+
+/** Where the committed C# DTOs live: the one declaration (the CLI, the bundle step and the tests import it). */
+export const DTO_FILE = path.join(
+  path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'),
+  'unity/Heraklios/Assets/Heraklios/Host/Generated/HostDtos.g.cs',
+);
 
 /** Roots: where each exposed type is declared (a name the module exports). */
 export const DEFAULT_ROOTS = [

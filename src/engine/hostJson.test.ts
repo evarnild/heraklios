@@ -30,6 +30,25 @@ function pick(actions: readonly SessionAction[]): number {
   return attack >= 0 ? attack : actions.length - 1;
 }
 
+/** A save in the push scenario: a land attack from its combat phase can open a question. */
+function pushScenarioSave(): string {
+  return JSON.stringify(
+    buildSavedGame({
+      savedAt: '2026-01-01T00:00:00.000Z',
+      playerCount: 2,
+      playerNames: ['A', 'B'],
+      edges: ['W', 'E'],
+      armySelections: [defaultArmySelection(), defaultArmySelection()],
+      combatMode: 'multi-defender',
+      seatControls: ['human', 'human'],
+      testMode: false,
+      gameState: buildPushScenarioGameState(),
+      attackedThisPhase: [],
+      rammedThisTurn: [],
+    }),
+);
+}
+
 describe('hostJson', () => {
   it('returns only strings that parse as JSON', async () => {
     const h = started();
@@ -82,6 +101,43 @@ describe('hostJson', () => {
     expect(JSON.parse(h.applyLegal(fresh.listingId, 0)).ok).toBe(true);
   });
 
+  it('refuses any id but the current listing, while that listing is current', () => {
+    const h = started();
+    const l = legal(h);
+    const before = h.state();
+    for (const id of [l.listingId - 1, l.listingId + 1, 999]) {
+      const out = JSON.parse(h.applyLegal(id, 0)) as { ok: boolean };
+      expect(out.ok).toBe(false);
+      expect(h.state()).toBe(before);
+    }
+    expect(JSON.stringify(legal(h))).toBe(JSON.stringify(l));
+    expect(JSON.parse(h.applyLegal(l.listingId, 0)).ok).toBe(true);
+  });
+
+  it('a new game invalidates the previous listing', () => {
+    const h = started(4);
+    const old = legal(h);
+    expect(JSON.parse(h.newGame(JSON.stringify(CONFIG), 9)).ok).toBe(true);
+    const before = h.state();
+    expect(JSON.parse(h.applyLegal(old.listingId, 0)).ok).toBe(false);
+    expect(h.state()).toBe(before);
+    const fresh = legal(h);
+    expect(fresh.listingId).not.toBe(old.listingId);
+    expect(fresh.actions).toEqual(newGame(CONFIG, 9).legalActions());
+    expect(JSON.parse(h.applyLegal(old.listingId, 0)).ok).toBe(false);
+  });
+
+  it('a load invalidates the previous listing', () => {
+    const h = started(4);
+    const old = legal(h);
+    const saved = h.save();
+    expect(JSON.parse(h.load(saved, 4)).ok).toBe(true);
+    expect(JSON.parse(h.applyLegal(old.listingId, 0)).ok).toBe(false);
+    const fresh = legal(h);
+    expect(fresh.listingId).not.toBe(old.listingId);
+    expect(fresh.actions).toEqual(load(saved, 4).legalActions());
+  });
+
   it('refuses a call that never listed, even with the right id', () => {
     const h = started();
     expect(JSON.parse(h.applyLegal(1, 0)).ok).toBe(false);
@@ -92,7 +148,9 @@ describe('hostJson', () => {
     const l = legal(h);
     const before = h.state();
     for (const index of [-1, l.actions.length, 1.5, NaN]) {
-      expect(JSON.parse(h.applyLegal(l.listingId, index)).ok).toBe(false);
+      const out = JSON.parse(h.applyLegal(l.listingId, index)) as { ok: boolean; error: { message: string } };
+      expect(out.ok).toBe(false);
+      expect(out.error.message).toContain('no action at index');
     }
     expect(h.state()).toBe(before);
     expect(JSON.parse(h.applyLegal(l.listingId, l.actions.length - 1)).ok).toBe(true);
@@ -104,21 +162,7 @@ describe('hostJson', () => {
   });
 
   it('lists exactly the answers while a question is open, endPhase not first', () => {
-    const saved = JSON.stringify(
-      buildSavedGame({
-        savedAt: '2026-01-01T00:00:00.000Z',
-        playerCount: 2,
-        playerNames: ['A', 'B'],
-        edges: ['W', 'E'],
-        armySelections: [defaultArmySelection(), defaultArmySelection()],
-        combatMode: 'multi-defender',
-        seatControls: ['human', 'human'],
-        testMode: false,
-        gameState: buildPushScenarioGameState(),
-        attackedThisPhase: [],
-        rammedThisTurn: [],
-      }),
-    );
+    const saved = pushScenarioSave();
     for (let seed = 1; seed <= 30; seed++) {
       const h = createHostJson();
       expect(JSON.parse(h.load(saved, seed)).ok).toBe(true);
@@ -220,6 +264,30 @@ describe('hostJson', () => {
     expect(JSON.parse(again.load(saved, 5)).ok).toBe(true);
     expect(again.state()).toBe(JSON.stringify(direct.state()));
     expect(legal(again).actions).toEqual(direct.legalActions());
+  });
+
+  it('load uses its seed: play on through a land attack matches host.ts load with that seed', () => {
+    const saved = pushScenarioSave();
+    const finals = new Set<string>();
+    for (const seed of [5, 6]) {
+      const facade = createHostJson();
+      expect(JSON.parse(facade.load(saved, seed)).ok).toBe(true);
+      const direct = load(saved, seed);
+      let attacked = false;
+      for (let i = 0; i < 12 && !attacked; i++) {
+        const l = legal(facade);
+        const attack = l.actions.findIndex((a) => a.kind === 'landAttack');
+        const index = attack >= 0 ? attack : l.actions.findIndex((a) => a.kind === 'endPhase');
+        attacked = attack >= 0;
+        const fromFacade = JSON.parse(facade.applyLegal(l.listingId, index)) as { step: HostStep };
+        const fromHost = direct.apply(direct.legalActions()[index]!);
+        expect(fromFacade.step).toEqual(fromHost);
+      }
+      expect(attacked).toBe(true);
+      expect(facade.state()).toBe(JSON.stringify(direct.state()));
+      finals.add(facade.state());
+    }
+    expect(finals.size).toBe(2);
   });
 
   it('parity() resolves to the parityPayload string', async () => {

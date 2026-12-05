@@ -13,14 +13,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import { build } from 'vite';
 import { findDemo } from './unity-demo-lib.mjs';
-import { generateDtos } from './unity-dtos-lib.mjs';
+import { DTO_FILE, generateDtos } from './unity-dtos-lib.mjs';
 import { buildStamp, compareStamp, gitFacts, protocolMismatch, staleMessage } from './unity-stamp-lib.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const ENTRY = 'scripts/unity-engine-entry.ts';
 export const STAMP_GLOBAL = '__HERAKLIOS_STAMP__';
 export const OUT_DIR = path.join(ROOT, 'unity/Heraklios/Assets/StreamingAssets/engine');
-export const DTO_FILE = path.join(ROOT, 'unity/Heraklios/Assets/Heraklios/Host/Generated/HostDtos.g.cs');
 
 const runGitIn = (root) => (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' });
 

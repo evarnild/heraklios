@@ -651,3 +651,12 @@ line of its own).
 
 Left for the owner's live check: open the scene in the editor, press Play, the
 demo and clicks, the stale-bundle refusal, and part B (web game untouched).
+
+### 2026-12-05: correction to the demo-policy note (review round 1, finding 7)
+
+The Progress note above ("With the armies about 38 hexes apart ... the spec's '14-16
+hexes' no longer holds") is wrong. Measured with `newGame(defaultConfig(), seed)` and
+`hexDistance` for seeds 1-5: the armies are still 14-16 hexes apart (nearest seat-0 unit
+to nearest seat-1 unit: 14, 16, 15, 15, 14), and it is seat 0's light cavalry that starts
+36-40 hexes from its nearest enemy (37, 40, 38, 38, 36). A listed move covers up to 5
+hexes, so the demo moves up to 5 hexes per action, not one. The spec's "14-16 hexes" holds.

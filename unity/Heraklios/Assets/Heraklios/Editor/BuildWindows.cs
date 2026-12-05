@@ -42,7 +42,7 @@ namespace Heraklios.EditorTools
       EditorApplication.Exit(0);
     }
 
-    /// <summary>Player settings the shell needs; also applied when the project opens.</summary>
+    /// <summary>Player settings the shell needs; applied by Build() before each player build.</summary>
     public static void Configure()
     {
       NamedBuildTarget standalone = NamedBuildTarget.Standalone;

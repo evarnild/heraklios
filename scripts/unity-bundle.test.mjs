@@ -69,6 +69,26 @@ describe('--check', () => {
     expect(message).toMatch(/npm run unity:bundle/);
   });
 
+  it('refuses when only the rebuilt stamp disagrees with the DTOs (a type-only change)', () => {
+    // the written stamp matches the DTOs, the fresh build does not: the bundle's module list missed the change
+    const message = checkWritten({ fresh: { ...built.stamp, protocolHash: 'type-only' }, written: built.stamp, dtoHash: dto() });
+    expect(message).toMatch(/npm run unity:dtos/);
+    expect(message).toMatch(/npm run unity:bundle/);
+  });
+
+  it('asks git about every input, for both the commit and the dirty flag', () => {
+    const calls = [];
+    const spy = (args) => {
+      calls.push(args);
+      return '';
+    };
+    stampFor({ root: ROOT, inputs: built.inputs, protocolHash: built.stamp.protocolHash, runGit: spy });
+    expect(calls.map((c) => c[0])).toEqual(['log', 'status']);
+    for (const call of calls) {
+      expect(call.slice(call.indexOf('--') + 1)).toEqual(built.inputs);
+    }
+  });
+
   it('recomputes the stamp from the same input list the build used', () => {
     const again = stampFor({ root: ROOT, inputs: built.inputs, protocolHash: built.stamp.protocolHash, runGit: git('abc123', false) });
     expect(again).toEqual(built.stamp);
