@@ -11,7 +11,7 @@ plan_approved: 2026-11-23 by-agent    # auto: owner "/auto 85" (auto_authorized 
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-05 by-agent    # owner: "/auto 85"
+auto_authorized: 2026-12-05 by-agent    # owner: "/auto 85 re-check ok to run, accept your wording"
 auto_round: 1
 auto_stopped: re-check incomplete, low memory
 follows_up:
