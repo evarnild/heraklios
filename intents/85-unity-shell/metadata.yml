@@ -12,7 +12,7 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-05 by-agent    # owner: "/auto 85 re-check ok to run, accept your wording"
-auto_round: 1
+auto_round: 2
 auto_stopped:
 follows_up:
 links:
