@@ -3,11 +3,136 @@
 
 verdict: rework
 tier: reviewed
-reviewed-commit: a6df0681bd538055db168fe014ce3182a54b7b58
-round: 1
+reviewed-commit: 3af171cfb2c8687395a28cd163905e9c0aa22659
+round: 2
 sampled: no
 run: auto
 live-check: owed
+
+Tier: Reviewed, set by input 2 (`review_tier: reviewed` in `metadata.yml`).
+The path table alone gives Attested; no CRITICAL or HIGH finding.
+
+Verdict: rework. Round 1's findings 1-5 and 7-15 are resolved: the 18 targeted
+mutants and 4 mutants on the rework's own lines are all killed, and verify is
+green. One new finding remains, prose only: "a listed move may cover up to 5
+hexes" in the amended spec B16 and in the Progress correction is wrong, the
+maximum is 6 (finding 20). The number came from round 1's finding 19 and went
+into the owner-accepted wording; its spec half is above the Progress marker, so
+it is "Needs decision:".
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass on the delta: the rework changes only tests, docs, one C# comment and the `DTO_FILE` constant; plan.md changes only under `## Progress`; the spec B16 edit (609b287) is the owner's amendment. Finding 19 stays "Worth a look" |
+| 2 | Type check | pass: `tsc -b` inside `npm run verify` exits 0; `check:intent` fails only on the owed live check (the owner's to clear, not rework) |
+| 3 | Rulebook fidelity | pass: no rulebook passage involved; the delta has no rule logic |
+| 4 | Tests prove the rule, not only pass | pass: 18 round-1 survivors and 4 delta mutants killed; the new tests are independent (below) |
+| 5 | Engine/presentation boundary and conventions | pass: no `src/` code changed outside `hostJson.test.ts` |
+| 6 | Numbers in prose | findings (1): finding 20 |
+| 7 | Documentation | pass: findings 12-14 fixed and accurate |
+| 8 | Guardrails and hygiene | pass: lint 17 warnings, cap 17 on branch and main; `package.json` unchanged; no new dependency; one cosmetic nit (finding 21) |
+| 9 | Repository-specific footguns | pass: drift, `combatResolution` and harness untouched; main c58068b is an ancestor; nothing pushed |
+| 10 | Architecture | pass: `DTO_FILE` declared once (`scripts/unity-dtos-lib.mjs:19`), imported by the bundle, the CLI and the test (finding 15 fixed) |
+
+## Type check
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: FAIL (intent 85, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/85-unity-shell/review.md → ## Live check, then set live_checked: <date> in intents/85-unity-shell/metadata.yml.
+  note:  110 file(s), 7213 line(s) changed outside intents/.
+exit: 1
+```
+The only error is the owed live check: the owner's to clear (review skill step 1), not a rework finding.
+
+## Findings
+
+### New in round 2
+20. **LOW** (pass 6) `intents/85-unity-shell/spec.md:324` ("a listed move may cover up to 5 hexes") and `intents/85-unity-shell/plan.md:661-662` ("A listed move covers up to 5 hexes, so the demo moves up to 5 hexes per action"). The demo (seed 1, 51 steps) replayed through `createHostJson()`: the 9 moves of `p0u4` measure 6, 5, 5, 3, 6, 6, 6, 2, 1 hexes, maximum **6**, the light cavalry's `movement: 6` (`src/data/units.ts:96`). Plan half: Needs rework: append a Progress correction (up to 6 hexes, the light cavalry's movement allowance). Spec half: Needs decision: replace "up to 5 hexes" with "up to 6 hexes (the light cavalry's movement allowance)" in the 2026-12-05 wording note of B16 and in the policy sentence's measured figures, as an owner amendment.
+21. **LOW** `src/engine/hostJson.test.ts:49`: the closing `);` of `pushScenarioSave()` sits at column 0 inside the function body. Cosmetic; lint passes. Worth a look.
+
+### Round 1 findings, resolution
+1. H10: resolved. "refuses any id but the current listing, while that listing is current" (`listingId - 1`, `+1`, 999; byte-equal `state()`) kills it.
+2. H5/H6: resolved. "a new game invalidates the previous listing" and "a load invalidates the previous listing" kill both (in the load test the `listingId` inequality does the work, the actions being equal).
+3. H8: resolved. "load uses its seed: play on through a land attack…" (seeds 5 and 6, compared with `host.ts` `load`, the two final states differ) kills it.
+4. D2-D6, D9: resolved. "follows the B16 policy at every step, from the first seed that qualifies" kills all six; D9 by `expect(demo.seed).toBe(1)` (the `if (demo.seed > 1)` branch cannot run while seed 1 is pinned: harmless).
+5. B6: resolved. "asks git about every input, for both the commit and the dirty flag" (a recording spy) kills it.
+6. Resolved by the owner's amendment 609b287; 36-40, 14-16 and 51 steps reproduce; its "up to 5 hexes" is wrong (finding 20).
+7. Resolved by the correction at `plan.md:655`; its 14-16 and 36-40 reproduce, its "up to 5 hexes" does not (finding 20).
+8. B4: resolved. "refuses when only the rebuilt stamp disagrees with the DTOs (a type-only change)" kills it.
+9. H11/H12: resolved. "refuses an index outside the listing" asserts "no action at index" for -1, `length`, 1.5, NaN.
+10. T6: resolved. "reads the Windows spelling of the variable, Path" kills it.
+11. G3/G4/G5: resolved by three fixture tests. G1 and G2 stay as round 1 left them (a later guard throws anyway).
+12. Resolved. "UNITY_VERSION is the editor version the Unity project is saved with" (kills N3); `docs/runbook.md:293-294` names the constant.
+13. Resolved: the stale sentence is gone from `docs/runbook.md`.
+14. Resolved: `BuildWindows.cs:45` reads "applied by Build() before each player build"; the only caller is `:24`.
+15. Resolved: one declaration at `scripts/unity-dtos-lib.mjs:19`; N1, N2, N4 killed.
+16. Not acted on; still Worth a look.
+17. Not acted on; still Worth a look.
+18. Not acted on; still Worth a look.
+19. Divergences unchanged; still Worth a look. Its "up to 5 hexes per action" is corrected by finding 20.
+
+### Resolution
+Round 2 → stop for the owner: finding 20's spec half is a decision. Its plan half is a mechanical Progress correction; 21 is cosmetic.
+
+### Mutants (pass 4)
+Killed (killing test): H5, H6 ["a new game invalidates the previous listing", "a load invalidates the previous listing"]; H8 ["load uses its seed: play on through a land attack matches host.ts load with that seed"]; H10 ["refuses any id but the current listing, while that listing is current"]; H11, H12 ["refuses an index outside the listing"]; B4 ["--check > refuses when only the rebuilt stamp disagrees with the DTOs (a type-only change)"]; B6 ["--check > asks git about every input, for both the commit and the dirty flag"]; D2, D3, D4, D5, D6, D9 ["follows the B16 policy at every step, from the first seed that qualifies"]; T6 ["findTool > reads the Windows spelling of the variable, Path"]; G3 ["refuses an index signature beside properties"]; G4 ["refuses one class name for two different types, and accepts two of the same shape"]; G5 ["refuses one union name for two different unions"]; N1 `unity-dtos-lib.mjs:20` (drop `'..'` from the `DTO_FILE` root), N2 `:21` (wrong `DTO_FILE` path), N4 `unity-bundle.mjs:73` (`DTO_FILE + '.x'`) ["the engine bundle > stamps the protocol hash of the committed DTOs" and the `--check` tests]; N3 `unity-tools-lib.mjs:11` (`'6000.6.12f2'`) ["UNITY_VERSION > is the editor version the Unity project is saved with"].
+
+Survived: none of the 22. Carried from round 1, not re-run: H9 (equivalent), S8 (contrived), G1, G2 (not targeted).
+
+Test independence: the demo policy test does not import `chooseIndex` or `bestCavalryStep`; it re-derives each choice from the replayed facade (leader from the initial state by `typeId`, distance from `H.distance`, strictly better step, first listed wins). It shares only the tie-break (first listed, strict `>`), which the spec does not fix. "load uses its seed" compares against a direct `host.ts` `load`, and `finals.size === 2` stops a seed-insensitive equality from passing. None of the new tests is tautological.
+
+## Not checked
+- e2e not run this round: `git diff --stat a6df068 3af171c` touches none of `src/scenes`, `src/ui`, `src/main.ts`, `e2e/`, `vite.config.ts`. Round 1's e2e at a6df068 passed 81/81 (reviewer and coordinator).
+- Unity parity gates not re-run (`npm run unity:parity`, `--unity`): the delta changes no C# behaviour (one doc comment), no bundle input and no engine source, only the `DTO_FILE` constant (N1, N2, N4). Round 1's MATCH results stand.
+- Round 1's Not checked items carry over: the Unity editor runtime (AC12); `PlayStampHook` and `BuildStampHook` on a stale bundle; the dev server with `Library/` populated; AC9's full rebuild-then-run; a real `unity:setup` NuGet restore; `-createProject` versus the opened project; the licence note beyond its line count; whether `unit-status-markers.spec.ts:186` is flaky; the 2026-11-25 Unity 2020.3 compile.
+
+## Live check
+- owed: rule 1 (the branch diff touches `vite.config.ts`) and rule 3 (Not checked: the Unity editor runtime, the stale-bundle refusals, the dev server once `Library/` is populated). The smoke suite cannot stand in: the change is new and not browser code.
+- steps, in `C:\Users\eric\src\heraklios-wt\85-unity-shell`, one heavy process at a time:
+  - **A. The Unity shell (AC12)**
+    1. Close any browser or dev server; run `npm run unity:setup` once.
+    2. Unity Hub: Add → `unity/Heraklios`, open with 6000.6.12f1 (`D:\Unity\Editors\6000.6.12f1`), open `Assets/Scenes/Shell.unity`.
+    3. Press Play.
+    4. Click "Run demo".
+    5. Click "New game", click a red unit, click a yellow hex, then "End phase".
+    6. Exit Play. Append a comment line to `src/engine/hex.ts` without rebundling, press Play; then remove the line.
+    7. Close Unity; `npm run unity:parity`. Optionally, with `HERAKLIOS_UNITY="D:\Unity\Editors\6000.6.12f1\Editor\Unity.exe"` set for that command, `npm run unity:parity -- --unity`.
+  - **B. The web game is untouched**
+    8. With Unity closed, `npm run dev` (worktree port 5285).
+    9. Start a seeded test-mode game from the Menu and move a unit.
+    10. Save any file under `unity/` unchanged (for example `unity/THIRD-PARTY.md`).
+    11. Stop the server; `git status --short`.
+- you should see: (3) no console errors; the panel shows the engine stamp, the protocol and "engine ready"; (4) the red light cavalry `p0u4` making nine moves east of up to 6 hexes each, two attacks on `p1u13`, an advance answer, an attack on `p1u2`, then a retreat question with its option hexes in orange for about 2 s, answered to (41,-10), and "demo finished after 51 steps"; (5) destinations in yellow, and during each call "Engine working… <method> <ms>" with clicks doing nothing; (6) Play refused with "Play refused. unity-bundle: engine bundle is stale: … Run: npm run unity:bundle"; (7) `PARITY OK`, and with `--unity` `PARITY OK (Unity player)`; (8) the menu at `/` and the map editor at `/map-editor.html`, no dependency-scan error in the terminal; (9) the unit moves; (10) no page reload; (11) nothing listed. Record `live_checked:` only if all of A and B behave so.
+
+## Verified myself vs. taken on trust
+Reviewer (`heraklios-reviewer`, worktree, HEAD 3af171c; main c58068b an ancestor):
+- `npm run verify` → exit 0; `Test Files 123 passed (123)`, `Tests 1968 passed | 2 skipped (1970)`; lint `✖ 17 problems (0 errors, 17 warnings)`; cap 17 on branch and main.
+- `npm run check:intent` → exit 1, FAIL on the owed live check only (above).
+- `git diff --stat a6df068 HEAD` → 14 files; no scenes, ui, `main.ts`, e2e or `vite.config.ts`.
+- The 18 rework mutants and N1-N4 through the backup-and-restore harness: all killed (targeted), tests as above.
+- Measurements (vite `ssrLoadModule`, from scratch, no tracked file touched): seeds 1-5 armies apart 14, 16, 15, 15, 14; `p0u4` to its nearest enemy 37, 40, 38, 38, 36; `findDemo` seed 1, 51 steps (landMove 9, endPhase 37, landAttack 3, answerAdvance 1, answerRetreat 1), ending `{"kind":"answerRetreat","hex":{"q":41,"r":-10}}`; `p0u4` move lengths 6, 5, 5, 3, 6, 6, 6, 2, 1 (finding 20); Progress test counts reproduce.
+- Greps: `Configure()` called only at `BuildWindows.cs:24`; one `DTO_FILE =`; the stale runbook sentence absent; `ProjectVersion.txt` `6000.6.12f1`.
+- `git status --short` empty, no `.mutbak` left.
+
+Coordinator, re-run (worktree, HEAD 3af171c):
+- **Coordinator, re-run:** `npm run verify` → exit 0; `Test Files 123 passed (123)`; `Tests 1968 passed | 2 skipped (1970)`; lint `✖ 17 problems (0 errors, 17 warnings)`. Matches.
+- **Coordinator, re-run:** `npm run check:intent` → exit 1, `type-check: FAIL (intent 85, feature)`, the owed live check the only error, `110 file(s), 7213 line(s) changed outside intents/`. Matches.
+- **Coordinator, re-run:** the 18 rework mutants (H5, H6, H8, H10, H11, H12, B4, B6, D2, D3, D4, D5, D6, D9, T6, G3, G4, G5) and N1-N4, each backed up, applied by single-occurrence replacement, checked with `git diff --quiet`, tested, restored by copy: all KILLED (targeted), each by the test the reviewer names. Matches. `git status --short` empty, no `.mutbak` left.
+- **Coordinator, re-run:** `src/data/units.ts:96` gives the light cavalry `movement: 6` (finding 20's source).
+
+Taken on trust: round 1's Unity parity, AC7, AC9 and e2e results (the delta does not touch them), and everything round 1 took on trust.
+
+# Round 1 (history)
+
+- verdict: rework
+- tier: reviewed
+- reviewed-commit: a6df0681bd538055db168fe014ce3182a54b7b58
+- round: 1
+- sampled: no
+- run: auto
+- live-check: owed
 
 Tier: Reviewed, set by input 2 (`review_tier: reviewed` in `metadata.yml`).
 The path table alone gives Attested (`src/engine/**`, `scripts/**`, build
