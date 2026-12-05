@@ -309,14 +309,19 @@ points at it and records the decisions that have no other home.
   `expect` is the action's compact description.
 
   **The finder's policy:**
-  - seat 0 moves **one** light cavalry unit (the first by id), one step at a
-    time, along the legal move that most shortens the distance to the
-    nearest enemy. **Amended 2026-11-25** (the owner, answering the build's
-    stop: "Accept one cavalry (amend)"). Moving every light cavalry used
-    up the 200-action cap before contact on current `main`, where the
-    armies start about 38 hexes apart, so no seed qualified. With one
-    cavalry, the finder keeps seed 1 (51 steps, ending on an answered
-    retreat); seed 4 also qualifies;
+  - seat 0 moves **one** light cavalry unit (the first by id), each action
+    taking the listed move that most shortens its distance to the nearest
+    enemy (a move may cover several hexes); the cavalry starts about 36-40
+    hexes from that enemy, the armies 14-16 apart. **Amended 2026-11-25**
+    (the owner, answering the build's stop: "Accept one cavalry (amend)"):
+    moving every light cavalry used up the 200-action cap before contact on
+    current `main`, so no seed qualified. With one cavalry, the finder keeps
+    seed 1 (51 steps, ending on an answered retreat); seed 4 also qualifies.
+    **Wording amended 2026-12-05** (the owner, answering review round 1's
+    finding 6: "accept your wording"): the 2026-11-25 text said "one step at
+    a time" and "the armies start about 38 hexes apart"; measured for seeds
+    1-5, the armies are 14-16 hexes apart and the cavalry 36-40 hexes from
+    its nearest enemy, and a listed move may cover up to 5 hexes;
   - seat 0 attacks with the first offered `landAttack` in its combat phase;
   - every other turn is `endPhase`;
   - every open question takes the first offered answer;
@@ -331,8 +336,10 @@ points at it and records the decisions that have no other home.
   the recorded description. A mismatch stops the demo with "demo is out of
   date: run `npm run unity:bundle`".
 
-  *(Superseded by the 2026-11-25 amendment above: the measurement below is
-  from `7a9b113` and no longer holds on `main`.)* Measured on `7a9b113` with that policy (scratch trial): with W/E edges no
+  *(Superseded by the 2026-11-25 amendment above: the seeds and action
+  counts below are from `7a9b113` under the old policy and no longer hold;
+  the 14-16 hexes between the armies still do, per the 2026-12-05
+  wording amendment.)* Measured on `7a9b113` with that policy (scratch trial): with W/E edges no
   first-phase move reaches contact. The armies start 14-16 hexes apart, for
   seeds 1-5. Seed 4 answers a `retreat` (attacker-retreat result, two
   options) after 61 actions (33 moves, 25 `endPhase`, 2 attacks) in turn 7.
