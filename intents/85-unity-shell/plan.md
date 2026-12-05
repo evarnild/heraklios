@@ -660,3 +660,28 @@ hexes' no longer holds") is wrong. Measured with `newGame(defaultConfig(), seed)
 to nearest seat-1 unit: 14, 16, 15, 15, 14), and it is seat 0's light cavalry that starts
 36-40 hexes from its nearest enemy (37, 40, 38, 38, 36). A listed move covers up to 5
 hexes, so the demo moves up to 5 hexes per action, not one. The spec's "14-16 hexes" holds.
+
+### 2026-12-05: rework round 1
+
+Commits: 752259f (tests, `DTO_FILE`, doc fixes); this entry's own commit follows it.
+Only tests, docs, one comment and the `DTO_FILE` constant changed; no behaviour, no spec or plan text above Progress.
+
+- 1 (H10): `hostJson.test.ts` "refuses any id but the current listing, while that listing is current": `listingId - 1`, `+ 1` and 999 refused with a byte-equal `state()`, the listing unchanged, the real id still applies.
+- 2 (H5, H6): "a new game invalidates the previous listing" and "a load invalidates the previous listing": the old id is refused, the new listing has another id and equals `newGame`/`load(...).legalActions()` of the direct host.
+- 3 (H8): "load uses its seed": after `load(saved, seed)` on the push scenario, both the facade and a direct `host.load` play endPhase then the first `landAttack`, step for step, for seeds 5 and 6, and the two end states differ. The push-scenario save moved into a `pushScenarioSave()` helper shared with the earlier test.
+- 4 (D2-D6, D9): the demo policy test is renamed "follows the B16 policy at every step, from the first seed that qualifies". It replays the recorded steps and checks each: every question takes index 0 (and some question has several answers), seat 1 takes the first `endPhase`, seat 0's combat phase takes the first offered `landAttack`, seat 0's other phases take the first listed move of the first light cavalry (from the initial state) that most shortens the distance (computed with `H.distance`), else `endPhase`; every `landMove` is by that unit. It pins seed 1 and 51 steps (spec B16) and, if the seed were above 1, that `findDemo` with `maxSeed: seed - 1` throws.
+- 5 (B6): `unity-bundle.test.mjs` "asks git about every input": a recording `runGit` must see `log` then `status`, each with `built.inputs` after `--`.
+- 8 (B4): "refuses when only the rebuilt stamp disagrees with the DTOs": `written` matches the DTOs, `fresh.protocolHash` does not, expecting the `unity:dtos` and `unity:bundle` message.
+- 9 (H11, H12): the index test asserts "no action at index" for -1, `length`, 1.5 and NaN.
+- 10 (T6): `findTool` with `env: { Path: ... }`.
+- 11 (G3, G4, G5): fixtures for an index signature beside properties, for `A.Pt`/`B.Pt` (refused when shapes differ, accepted when equal) and for `A.U`/`B.U` unions of different size.
+- 12: `UNITY_VERSION` test against `m_EditorVersion` in `ProjectVersion.txt`; `docs/runbook.md` names the constant.
+- 13: the stale "first open writes ... commit those once" sentence is dropped from `docs/runbook.md`.
+- 14: `BuildWindows.cs` doc comment: "applied by Build() before each player build".
+- 15: `DTO_FILE` is exported from `scripts/unity-dtos-lib.mjs` (path from `import.meta.url`) and imported by `unity-bundle.mjs`, `unity-dtos.mjs` and `unity-dtos.test.mjs`; the two other declarations are gone.
+- 7: the correction entry above.
+- Not acted on: 6 (the coordinator applied it), 16-19.
+
+Mutants (H5, H6, H8, H10, H11, H12, B4, B6, D2, D3, D4, D5, D6, D9, T6, G3, G4, G5), applied one at a time with the recheck harness: all 18 killed by a targeted test (H5, H6: the new-game and load tests; H8: the load-seed test; H10: the current-listing test; H11, H12: the index test; B4, B6, T6, G3-G5: the tests named above; D2-D6, D9: the B16 policy test). `git status` clean after, no `.mutbak`.
+
+Tests: `npm run verify` green, 123 files, 1968 passed, 2 skipped (was 1957), lint 17 warnings (cap 17).
