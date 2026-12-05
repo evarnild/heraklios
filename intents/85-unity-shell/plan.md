@@ -600,3 +600,54 @@ Divergences from the plan:
   were written by hand with deterministic GUIDs; Unity may rewrite some on first open.
 - The reference for the player's "Run parity" button is copied to
   `StreamingAssets/parity/reference.json` (gitignored) by `unity:parity`.
+
+### 2026-12-05: Unity runs on 6000.6.12f1 (subtasks 12, 13, 14, 15, 16 done)
+
+Commits: the pin move (code, README, runbook; the line `UNITY_VERSION`,
+`ProjectVersion.txt`), then "what Unity 6000.6.12f1 wrote in batch mode" (see
+`git log`). The editor is at `D:\Unity\Editors\6000.6.12f1\Editor\Unity.exe`,
+reached with `HERAKLIOS_UNITY` set per command (no `setx`, the default lookup is
+unchanged).
+
+What ran, all in batch mode (`-batchmode -quit -nographics -logFile`):
+- **12:** the hand-written project opened with `-projectPath` (not
+  `-createProject`: the folder already held the project). Exit 0, no `error CS`
+  in `unity/out/open.log`; the 2020.3 `NamedBuildTarget`/`NET_Standard` errors
+  are gone on Unity 6. Unity wrote `ProjectSettings/*.asset`,
+  `SceneTemplateSettings.json`, `Packages/packages-lock.json` and an extra line
+  in `ProjectVersion.txt`; all committed. `activeInputHandler: 0` (old Input
+  Manager).
+- **13:** `-executeMethod Heraklios.EditorTools.ShellSceneCreator.EnsureScene`
+  with the hand-written `Shell.unity` removed: exit 0, Unity wrote the scene
+  (committed in its place). `BundleStampCheck.Run` via `-executeMethod`: exit 0,
+  no error (a fresh bundle). The stale-bundle refusal on entering Play is
+  left to the live check.
+- **14:** the scene and `ShellBoard` compile and are built into the player.
+- **15:** `npm run unity:parity -- --unity`, exit 0. Verdict lines from
+  `unity/out/player.log`:
+  ```
+  parity seed7: MATCH b9e09c4a94656ad1 214 ms
+  parity seed42: MATCH a2efd90add83b61f 128 ms
+  parity seed2026: MATCH dd43208123abf930 173 ms
+  parity demo: MATCH 1d068e9a7542486d 1270 ms
+  PARITY OK
+  all 109 engine calls on the worker thread (main thread made 0)
+  unity-parity: PARITY OK (Unity player)
+  ```
+- **16:** after the Unity runs and the commit, `git status --porcelain unity`
+  prints nothing (`Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build/` stay
+  ignored).
+
+`npm run verify`: 123 test files passed, 1957 tests passed, 2 skipped (1959);
+lint 17 warnings, 0 errors, cap 17 in `package.json` (unchanged).
+`npm run check:intent`: PASS. `npm run e2e`: 80 passed, 1 failed on the full
+run (`unit-status-markers.spec.ts:186`, "a load restores the readings"), which
+passed when that file was run alone (8 of 8); the test is outside this change
+and looks timing-sensitive under load.
+
+Divergences: opened the existing project instead of `-createProject`; the
+stamp check was run as a plain `-executeMethod` (it has no batch verdict
+line of its own).
+
+Left for the owner's live check: open the scene in the editor, press Play, the
+demo and clicks, the stale-bundle refusal, and part B (web game untouched).
