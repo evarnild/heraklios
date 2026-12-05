@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-05 by-agent    # owner: "/auto 85 re-check ok to run, accept your wording"
 auto_round: 2
-auto_stopped:
+auto_stopped: decision needed
 follows_up:
 links:
   - intents/70-unity-front-end-probe    the probe and its "go, with conditions"
