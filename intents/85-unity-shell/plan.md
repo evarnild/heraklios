@@ -8,7 +8,7 @@ stop, fix the plan, and re-approve — don't push through.
 
 ## Goal
 
-Put a second front end on `main`: a clean Unity 6000.6.10f1 project under
+Put a second front end on `main`: a clean Unity 6000.6.12f1 project under
 `unity/` that runs the unchanged TypeScript engine through its supported entry,
 on one worker thread, and a parity gate that fails loudly when the engine run
 inside V8 stops matching the engine run in Node. The two seams come first, as
@@ -135,7 +135,10 @@ between the two hashes (the intervening commits touch `src/ui/` and intents).
 - `.gitignore` — no `unity/` entries today.
 - Machine: `C:\Program Files\dotnet\dotnet.exe` exists (SDK 11.0.100, not on
   PATH); `C:\Program Files\Unity\Hub\Editor\6000.6.10f1\Editor\Unity.exe`
-  exists; the NuGet cache already holds `microsoft.clearscript.v8` 7.5.1.1,
+  exists *(it did not: see Progress; amended 2026-12-05, the owner: "Amend
+  the pin to 6000.6.12f1". The editor is
+  `D:\Unity\Editors\6000.6.12f1\Editor\Unity.exe`, a path the default lookup
+  does not search, so `HERAKLIOS_UNITY` names it)*; the NuGet cache already holds `microsoft.clearscript.v8` 7.5.1.1,
   `...native.win-x64` 7.5.1.1 and `newtonsoft.json` 13.0.3, so the spec's pins
   exist and resolve.
 - Probe, read with `git show exp/70-unity-front-end-probe:unity-probe/...`
@@ -271,7 +274,7 @@ other file. No later subtask edits `host.ts`, `gameSession.ts`,
     `docs/architecture.md` boundary note, `CLAUDE.md` commands and module map,
     `unity/THIRD-PARTY.md`. Who: A. `npm run verify` green.
 12. **Unity project, clean** (B1): create `unity/Heraklios` with Unity
-    6000.6.10f1 in batch mode (`-createProject`), old Input Manager, IMGUI;
+    6000.6.12f1 in batch mode (`-createProject`), old Input Manager, IMGUI;
     commit `Packages/manifest.json`, `ProjectSettings/`, the plugin `.meta`
     files for the five DLLs (x86_64/Windows import settings for the native
     one), and the asmdefs. Who: **O** (may need the owner's licence and a free
@@ -468,7 +471,7 @@ it is not browser code. The check covers two things.
 
 **A. The Unity shell (AC12).**
 1. Close the browser and any dev server. Run `npm run unity:setup` once.
-2. In Unity Hub: Add `unity/Heraklios` (6000.6.10f1) and open
+2. In Unity Hub: Add `unity/Heraklios` (6000.6.12f1) and open
    `Assets/Scenes/Shell.unity`.
 3. Press Play. The console has no errors. The panel shows the stamp and
    "engine ready".

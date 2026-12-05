@@ -41,8 +41,11 @@ could silently break a non-browser host, and no one would notice.
 ## Outcome
 
 - **A Unity project on `main`.** It lives in a top-level folder (name decided
-  by the spec), on the same Unity version the probe used (6000.6.10f1). It
-  opens in Unity Hub and enters Play mode with no errors.
+  by the spec), on Unity 6000.6.12f1, a patch release of the 6000.6 line the
+  probe used (6000.6.10f1). It opens in Unity Hub and enters Play mode with no
+  errors. **Amended 2026-12-05** (the owner, answering the build's stop: "Amend
+  the pin to 6000.6.12f1"): 6000.6.10f1 would not install on this machine, and
+  6000.6.12f1 did.
 - **The engine bundle is built from the same commit.**
   - An `npm` script bundles `src/engine/host.ts` (the supported entry, not a
     probe file) into one JS file for the shell.
