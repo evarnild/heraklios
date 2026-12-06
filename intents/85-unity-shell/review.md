@@ -144,6 +144,24 @@ Coordinator, re-run (worktree, HEAD 8f85240):
 
 Taken on trust: round 1's Unity parity, AC7, AC9 and e2e results, round 2's mutant kills (code unchanged since), and everything rounds 1-2 took on trust.
 
+## KonMari check
+
+KonMari ran on base c0c44d6 (§85's `plan_approved` 2026-11-23 is after §61's
+merge 8190d41, 2026-11-10). `konmari.md` (3186d7e): `outcome: kept`, two
+tidy-ups: eeb074b (`hostJson.ts` uses `hex.ts`'s `parseHexKey` instead of a
+local `pair()` that duplicated it) and 0533ccd (`unity-demo-lib.mjs` drops a
+one-use alias `const unit = leader`). No C# touched; no size-baseline file
+touched (neither file is budgeted); no proposed refactor intent.
+
+- **Coordinator, re-run:** `npm run verify` at 3186d7e → exit 0; `Test Files 123 passed (123)`; `Tests 1968 passed | 2 skipped (1970)`; lint `✖ 17 problems (0 errors, 17 warnings)`. Test count unchanged, warnings unchanged.
+- **Coordinator, re-run:** `npm run check:intent` → exit 1, the owed live check the only error; `110 file(s), 7207 line(s) changed outside intents/` (7213 before: the tidy-up removed 6 lines).
+- **Coordinator, re-run:** e2e not needed: the tidy-up touches no `src/scenes`, `src/ui`, `src/main.ts` or `e2e/` path.
+- **Coordinator, re-run:** every killed mutant in a file the tidy-up changed, re-applied by its recorded text through the backup-and-restore harness: H5, H6, H8, H10, H11, H12 (`hostJson.ts`) and D2, D3, D4, D5, D6, D9 (`unity-demo-lib.mjs`), all still KILLED (targeted), by the same tests as round 2. `git status --short` empty, no `.mutbak` left.
+- **Coordinator, re-run:** the demo measurement after the tidy-up → seed 1, 51 steps, same action counts, mover `p0u4:cavalerie-legere`, move lengths 6,5,5,3,6,6,6,2,1, last `answerRetreat` to (41,-10). Unchanged.
+- **Coordinator, re-run:** size baseline: no ceiling changed, none went up.
+
+Reviewer's read (`heraklios-reviewer`, `git diff c0c44d6..3186d7e`, read-only): keep. Both files are new in this intent, so every touched line is the intent's own diff; `pair()` and `parseHexKey` (`hex.ts:71-74`) parse identically and every call site destructures at once, so `flattenBoard`'s JSON (field order and values) is unchanged; `unit` was the same object as `leader`; no test file, dependency or `eslint-disable` changed; `hostJson.ts` already imported from `./hex`, so no new module edge (principles 1, 2; 6 improved, 7-12 untouched); `konmari.md` is alone in its commit, `outcome: kept` matches `deliver-lib.mjs:232`'s pattern and the `## Tidied` bullets match `konmariCommits`. No finding.
+
 # Round 2 (history)
 
 - verdict: rework
