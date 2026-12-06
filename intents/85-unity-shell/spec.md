@@ -321,7 +321,10 @@ points at it and records the decisions that have no other home.
     finding 6: "accept your wording"): the 2026-11-25 text said "one step at
     a time" and "the armies start about 38 hexes apart"; measured for seeds
     1-5, the armies are 14-16 hexes apart and the cavalry 36-40 hexes from
-    its nearest enemy, and a listed move may cover up to 5 hexes;
+    its nearest enemy, and a listed move may cover up to 6 hexes (the light
+    cavalry's movement allowance). **Amended 2026-12-06** (the owner,
+    answering review round 2's finding 20: "accept 6 hexes"): the 2026-12-05
+    wording said "up to 5 hexes"; the demo's moves measure up to 6;
   - seat 0 attacks with the first offered `landAttack` in its combat phase;
   - every other turn is `endPhase`;
   - every open question takes the first offered answer;
