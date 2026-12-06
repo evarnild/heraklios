@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-06 by-agent    # owner: "/auto 85 diff read"
 auto_round: 3
-auto_stopped: escalate, owner reads the diff
+auto_stopped: live check owed
 follows_up:
 links:
   - intents/70-unity-front-end-probe    the probe and its "go, with conditions"
