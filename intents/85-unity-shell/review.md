@@ -1,13 +1,158 @@
 <!-- generated-by: heraklios/review@0.2.0 -->
 # §85 review — A Unity shell hosts the engine through its supported entry, with a parity gate
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 3af171cfb2c8687395a28cd163905e9c0aa22659
-round: 2
+reviewed-commit: 8f85240fb1931e0abaee508782e60388e5b7a5a3
+round: 3
 sampled: no
 run: auto
 live-check: owed
+
+Tier: Reviewed, set by input 2 (`review_tier: reviewed` in `metadata.yml`).
+The path table alone gives Attested; no CRITICAL or HIGH finding.
+
+Verdict: escalate. Round 2's findings 20 and 21 are resolved, and nothing
+changed behaviour this round: the only code change since 3af171c is
+whitespace (`git diff -w 3af171c HEAD -- src` is empty). Verify is green with
+round 2's counts. No finding needs rework or a decision; 16-19 stay open for
+the owner's diff read. Reviewed tier with no rework: the owner reads the diff,
+then runs the live check.
+
+Sampling: `npm run sdlc:scan -- --sample-due auto --exclude 85` prints
+"nth attested auto change = 24, every 3, sampled: yes", but it counts
+`attest` verdicts only; this verdict is `escalate` and the owner reads the
+diff, so `sampled: no`.
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass. Since 3af171c: spec.md B16 carries the owner's amendment (731a3d4, applied by the coordinator on the owner's "accept 6 hexes", quoted in the spec); plan.md only gains a Progress entry at its end (`plan.md:689-694`), below `## Progress` (`:536`); metadata.yml changes only `auto_authorized` and `auto_round`. 19 stays open for the owner |
+| 2 | Type check | pass. `tsc -b` in `npm run verify` exits 0; `check:intent` fails only on the owed live check, the owner's to clear |
+| 3 | Rulebook fidelity | pass. No rule logic in the delta |
+| 4 | Tests prove the rule, not only pass | pass. The delta has no behavioural line (one whitespace-only test line), so no mutant to enumerate; round 2's 22 kills stand on unchanged code |
+| 5 | Engine/presentation boundary and conventions | pass. No `src/`, `scripts/`, `unity/`, `e2e/`, `vite.config.ts` or `package.json` change besides the indentation |
+| 6 | Numbers in prose | pass. "up to 6 hexes" reproduces (below) |
+| 7 | Documentation | pass. Nothing changed; live check step 4 already said "up to 6 hexes" |
+| 8 | Guardrails and hygiene | pass. Lint 17 warnings, cap 17, on branch and main; no new dependency |
+| 9 | Repository-specific footguns | pass. main c58068b is an ancestor of HEAD; no remote branch |
+| 10 | Architecture | pass. No change |
+
+## Type check
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: FAIL (intent 85, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/85-unity-shell/review.md → ## Live check, then set live_checked: <date> in intents/85-unity-shell/metadata.yml.
+  note:  110 file(s), 7213 line(s) changed outside intents/.
+exit: 1
+```
+The only error is the owed live check: the owner's to clear, not rework.
+
+## Findings
+
+### Round 2 findings, resolution
+20. Resolved. Spec half: the owner's amendment (`spec.md:324-327`) reads "a
+    listed move may cover up to 6 hexes (the light cavalry's movement
+    allowance)", which is accurate: the demo (seed 1, 51 steps: landMove 9,
+    endPhase 37, landAttack 3, answerAdvance 1, answerRetreat 1) has one
+    mover, `p0u4` (`cavalerie-legere`), whose moves measure 6, 5, 5, 3, 6, 6,
+    6, 2, 1, max 6, matching `src/data/units.ts:96` `movement: 6`; it ends on
+    `answerRetreat` to (41,-10). Plan half: the appended Progress entry
+    (`plan.md:689-694`) states the same; the earlier wrong sentence
+    (`plan.md:661-662`) is left as written and corrected below it, as
+    Progress entries are.
+21. Resolved. `src/engine/hostJson.test.ts:49`: `);` is indented to match
+    `return JSON.stringify(`; whitespace only.
+
+### Still open from round 1, for the owner's diff read (unchanged code, not rework)
+16. **LOW** `unity/Heraklios/Assets/Heraklios/Host/EngineWorker.cs:180-184`:
+    the "main thread made 0" counter cannot become non-zero (`Invoke` is
+    private and only the worker loop reaches it), so AC8's thread line always
+    passes; the real guarantee is the encapsulation. Worth a look.
+17. **LOW** `EngineWorker.cs:218`: `save` results skip `ErrorOf`, so a
+    `{ok:false}` from `save()` would come back as a value. The shell never
+    calls `save` today. Worth a look.
+18. **LOW** `EngineWorker.cs:201`: `RunParity` builds script source from two
+    formatted integers: safe, but against B10's "C# never builds script
+    source from data". Worth a look.
+19. **LOW** (pass 1) Divergences recorded in Progress, the owner's to accept:
+    the project was opened with `-projectPath` rather than created with
+    `-createProject` (B1 "created clean"); the Unity lookup tries the
+    versioned path before `PATH` (assumption 8's reverse order); the stamp is
+    prepended rather than `define`d; B16's "one step at a time" became
+    multi-hex moves (its hex count now settled by 20). Worth a look.
+
+### Resolution
+Round 3 → escalate. No finding needs rework or a decision; 16-19 are for the
+owner's diff read.
+
+### Mutants (pass 4)
+None run this round: the only changed `src/` line is whitespace and there is
+no other code delta. Survived: none. Round 2's kill list (H5, H6, H8, H10,
+H11, H12, B4, B6, D2-D6, D9, T6, G3-G5, N1-N4) stands on identical code.
+Carried from round 1, not re-run: H9 (equivalent), S8 (contrived), G1 and G2
+(not targeted).
+
+## Not checked
+- e2e: not needed this round, not run. `git diff --stat 3af171c HEAD`
+  touches none of `src/scenes`, `src/ui`, `src/main.ts`, `e2e/`,
+  `vite.config.ts`. Round 1's e2e (a6df068) passed 81/81, and the
+  coordinator's re-run in round 1 passed 81/81.
+- Unity parity gates not re-run (`npm run unity:parity`, `--unity`): no
+  bundle input, C# or engine source changed; round 1's MATCH stands.
+- Round 1's Not checked items carry over: the Unity editor runtime (AC12);
+  `PlayStampHook`/`BuildStampHook` on a stale bundle; the dev server with
+  `Library/` populated; AC9's full rebuild-then-run; a real `unity:setup`
+  NuGet restore; `-createProject` versus the opened project; the licence note
+  beyond its line count; whether `unit-status-markers.spec.ts:186` is flaky;
+  the 2026-11-25 Unity 2020.3 compile.
+
+## Live check
+- owed: rule 1 (the branch diff touches `vite.config.ts`) and rule 3 (Not checked: the Unity editor runtime, the stale-bundle refusals, the dev server once `Library/` is populated). The smoke suite cannot stand in: the change is new and not browser code.
+- steps, in `C:\Users\eric\src\heraklios-wt\85-unity-shell`, one heavy process at a time:
+  - **A. The Unity shell (AC12)**
+    1. Close any browser or dev server; run `npm run unity:setup` once.
+    2. Unity Hub: Add → `unity/Heraklios`, open with 6000.6.12f1 (`D:\Unity\Editors\6000.6.12f1`), open `Assets/Scenes/Shell.unity`.
+    3. Press Play.
+    4. Click "Run demo".
+    5. Click "New game", click a red unit, click a yellow hex, then "End phase".
+    6. Exit Play. Append a comment line to `src/engine/hex.ts` without rebundling, press Play; then remove the line.
+    7. Close Unity; `npm run unity:parity`. Optionally, with `HERAKLIOS_UNITY="D:\Unity\Editors\6000.6.12f1\Editor\Unity.exe"` set for that command, `npm run unity:parity -- --unity`.
+  - **B. The web game is untouched**
+    8. With Unity closed, `npm run dev` (worktree port 5285).
+    9. Start a seeded test-mode game from the Menu and move a unit.
+    10. Save any file under `unity/` unchanged (for example `unity/THIRD-PARTY.md`).
+    11. Stop the server; `git status --short`.
+- you should see: (3) no console errors; the panel shows the engine stamp, the protocol and "engine ready"; (4) the red light cavalry `p0u4` making nine moves east of up to 6 hexes each, two attacks on `p1u13`, an advance answer, an attack on `p1u2`, then a retreat question with its option hexes in orange for about 2 s, answered to (41,-10), and "demo finished after 51 steps"; (5) destinations in yellow, and during each call "Engine working… <method> <ms>" with clicks doing nothing; (6) Play refused with "Play refused. unity-bundle: engine bundle is stale: … Run: npm run unity:bundle"; (7) `PARITY OK`, and with `--unity` `PARITY OK (Unity player)`; (8) the menu at `/` and the map editor at `/map-editor.html`, no dependency-scan error in the terminal; (9) the unit moves; (10) no page reload; (11) nothing listed. Record `live_checked:` only if all of A and B behave so.
+
+## Verified myself vs. taken on trust
+Reviewer (`heraklios-reviewer`, worktree, HEAD 8f85240; main c58068b an ancestor, no remote branch):
+- `git diff --stat 3af171c..HEAD` → 5 files (metadata.yml, plan.md, review.md, spec.md, `src/engine/hostJson.test.ts` 1+/1-); `git diff -w 3af171c HEAD -- src` empty. Read the spec, plan and metadata diffs in full; the plan edit is append-only below Progress.
+- `npm run verify` → exit 0; `Test Files 123 passed (123)`, `Tests 1968 passed | 2 skipped (1970)`; lint `✖ 17 problems (0 errors, 17 warnings)`; cap 17 on branch and main.
+- `npm run check:intent` → exit 1, FAIL on the owed live check only (above).
+- Measurement (scratch script, vite `ssrLoadModule`, the real `findDemo`, replayed): seed 1, 51 steps, counts as above, one mover `p0u4:cavalerie-legere`, move lengths 6,5,5,3,6,6,6,2,1, max 6, last action answerRetreat to (41,-10); `src/data/units.ts:96` `movement: 6`.
+- `git status --short` empty before and after; no mutants applied.
+
+Coordinator, re-run (worktree, HEAD 8f85240):
+- **Coordinator, re-run:** `npm run verify` → exit 0; `Test Files 123 passed (123)`; `Tests 1968 passed | 2 skipped (1970)`; lint `✖ 17 problems (0 errors, 17 warnings)`. Matches.
+- **Coordinator, re-run:** `npm run check:intent` → exit 1, `type-check: FAIL (intent 85, feature)`, the owed live check the only error, `110 file(s), 7213 line(s) changed outside intents/`. Matches.
+- **Coordinator, re-run:** `git diff -w 3af171c HEAD -- src` → empty (0 lines). Matches.
+- **Coordinator, re-run:** the demo measurement → `seed 1 steps 51 {"landMove":9,"endPhase":37,"landAttack":3,"answerAdvance":1,"answerRetreat":1}`, `movers p0u4:cavalerie-legere`, `move lengths 6,5,5,3,6,6,6,2,1 max 6`, `last {"kind":"answerRetreat","hex":{"q":41,"r":-10}}`. Matches.
+- No mutant surviving or newly claimed killed this round, so none re-run. `git status --short` empty.
+
+Taken on trust: round 1's Unity parity, AC7, AC9 and e2e results, round 2's mutant kills (code unchanged since), and everything rounds 1-2 took on trust.
+
+# Round 2 (history)
+
+- verdict: rework
+- tier: reviewed
+- reviewed-commit: 3af171cfb2c8687395a28cd163905e9c0aa22659
+- round: 2
+- sampled: no
+- run: auto
+- live-check: owed
 
 Tier: Reviewed, set by input 2 (`review_tier: reviewed` in `metadata.yml`).
 The path table alone gives Attested; no CRITICAL or HIGH finding.
