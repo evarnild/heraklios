@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-06 by-agent    # owner: "/auto 85 accept 6 hexes"
-auto_round: 2
-auto_stopped: decision needed
+auto_round: 3
+auto_stopped:
 follows_up:
 links:
   - intents/70-unity-front-end-probe    the probe and its "go, with conditions"
