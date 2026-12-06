@@ -2,7 +2,7 @@ import { defaultArmySelection } from './army';
 import { MAP_TERRAIN, RIVER_HEXSIDES } from '../data/map';
 import type { SessionAction } from './gameSession';
 import { HostDeployError, load, newGame, type Host, type HostConfig, type HostStep } from './host';
-import { hexDistance } from './hex';
+import { hexDistance, parseHexKey } from './hex';
 import { parityPayload } from './parity';
 
 /**
@@ -109,23 +109,18 @@ function refuse(message: string): string {
   return JSON.stringify({ ok: false, error: { message } });
 }
 
-function pair(key: string): [number, number] {
-  const [q, r] = key.split(',').map(Number);
-  return [q!, r!];
-}
-
 /** `MAP_TERRAIN` and `RIVER_HEXSIDES` are a Map and a Set, so not JSON: flatten them. */
 function flattenBoard(): BoardJson {
   const hexes: BoardHex[] = [];
   for (const [key, terrain] of MAP_TERRAIN) {
-    const [q, r] = pair(key);
+    const { q, r } = parseHexKey(key);
     hexes.push({ q, r, terrain });
   }
   const rivers: BoardRiver[] = [];
   for (const edge of RIVER_HEXSIDES) {
     const [a, b] = edge.split('|') as [string, string];
-    const [aq, ar] = pair(a);
-    const [bq, br] = pair(b);
+    const { q: aq, r: ar } = parseHexKey(a);
+    const { q: bq, r: br } = parseHexKey(b);
     rivers.push({ aq, ar, bq, br });
   }
   return { hexes, rivers };
