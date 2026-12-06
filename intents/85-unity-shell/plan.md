@@ -685,3 +685,10 @@ Only tests, docs, one comment and the `DTO_FILE` constant changed; no behaviour,
 Mutants (H5, H6, H8, H10, H11, H12, B4, B6, D2, D3, D4, D5, D6, D9, T6, G3, G4, G5), applied one at a time with the recheck harness: all 18 killed by a targeted test (H5, H6: the new-game and load tests; H8: the load-seed test; H10: the current-listing test; H11, H12: the index test; B4, B6, T6, G3-G5: the tests named above; D2-D6, D9: the B16 policy test). `git status` clean after, no `.mutbak`.
 
 Tests: `npm run verify` green, 123 files, 1968 passed, 2 skipped (was 1957), lint 17 warnings (cap 17).
+
+### 2026-12-06: rework round 2
+
+Commit: this entry's own commit. Only a test's indentation and this Progress text changed; no behaviour, no spec or plan text above Progress.
+
+- 20 (plan half): the correction in the rework round 1 correction above is itself wrong where it says "A listed move covers up to 5 hexes, so the demo moves up to 5 hexes per action". The moves measure 6, 5, 5, 3, 6, 6, 6, 2, 1, max 6. A listed move covers up to 6 hexes (the light cavalry's movement allowance, `src/data/units.ts` `movement: 6`), so the demo moves up to 6 hexes per action. The owner answered "accept 6 hexes"; the coordinator amended spec B16 to match (731a3d4). The earlier Progress text is left as written.
+- 21 (cosmetic): `src/engine/hostJson.test.ts`, `pushScenarioSave()`: the closing `);` at column 0 is indented to match its `return JSON.stringify(` call. No behaviour change.

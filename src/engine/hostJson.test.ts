@@ -46,7 +46,7 @@ function pushScenarioSave(): string {
       attackedThisPhase: [],
       rammedThisTurn: [],
     }),
-);
+  );
 }
 
 describe('hostJson', () => {
