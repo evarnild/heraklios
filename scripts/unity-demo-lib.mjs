@@ -39,8 +39,7 @@ function bestCavalryStep(H, state, seat, actions) {
   const leader = leaderOf(state, seat);
   actions.forEach((a, index) => {
     if (a.kind !== 'landMove' || !leader || a.unitId !== leader.id) return;
-    const unit = leader;
-    const gain = nearestEnemy(H, state, seat, unit.position) - nearestEnemy(H, state, seat, a.to);
+    const gain = nearestEnemy(H, state, seat, leader.position) - nearestEnemy(H, state, seat, a.to);
     if (gain > best.gain) best = { index, gain };
   });
   return best.index;
