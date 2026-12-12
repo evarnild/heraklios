@@ -2,7 +2,7 @@
 id: 100
 slug: placement-choose-unit-type
 type: feature
-status: accepted
+status: in-review
 title: On the Placement screen, the player chooses which unit type to place next
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 100"

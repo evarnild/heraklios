@@ -467,3 +467,18 @@ canvas clicks on `placement().picker.rows[i]` centres and by
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-12 — all subtasks (1 to 8), one phase
+
+Commits: engine seam `placementOrder` + tests; picker layout + `PAN_PADDING`; `bindCycleKeys`; `PlacementPicker` + en/fr text; scene and dev-hook wiring; e2e scenario; README (see `git log` on the branch for hashes).
+
+Shipped: the Placement screen's unit-type list (right dock, 160 px, inside the pan slack), `N` / `Shift+N`, the chosen type in `PlacementSnapshot` (counts derived from `state`, queue removed), `placement()` returns `picker` and reads the scene's `currentType()`. G1 = (a): nothing added to `confirmDialog.ts`. `PlacementScene.ts` ends at exactly 526 (the ceiling, so no baseline change); `devHook.ts` 498; `MapView.ts` 494.
+
+Tests: `npm run verify` green, 126 files, 1996 passed, 2 skipped; lint at 17 warnings (cap unchanged). New: `placementOrder.test.ts` (19), `placementPickerLayout.test.ts` (5), `shortcutKeys.test.ts` (4). `npm run e2e`: 82 passed, including `placement-choose-type.spec.ts`.
+
+Divergences from the plan:
+- No real deployment band holds a `marsh` hex (bands are plain, plateau and steep-flank only, probed), so the `placementHexesFor` terrain test appends one marsh hex from the map to the north band instead of "picking a band that contains one". The test asserts both terrains are present.
+- `messages.test.ts`'s `SAME_IN_BOTH` list gained `placement.pickerLeft` (`×${n}` is the same in English and French).
+- `e2e/helpers.ts` exports `clickCanvas` (was private) for the row clicks.
+- `MapView.ts` shrank by 1 line, not net 0 (it is under 500, no baseline entry).
+- Step 3 of the scenario checks the dimmed list with the staged ship (click on a row and `N`); there is no (b) assertion, as G1 = (a).
