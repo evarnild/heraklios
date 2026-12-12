@@ -2,14 +2,20 @@
 id: 29
 slug: grid-live-check-counts
 type: feature
-status: draft
+status: accepted
 title: Count live checks in the SDLC scan and grid
 review_tier:
-intent_accepted:
+intent_accepted: 2026-12-12 by-agent    # owner: "accept 29 101 /auto 29 /auto 101"
 spec_accepted:
 plan_approved:
+live_checked:
 merged:
+konmari:
+auto_authorized: 2026-12-12 by-agent    # owner: "/auto 29"
+auto_round:
+auto_stopped:
 follows_up:
 links:
   - intents/28-live-checks-and-merge-rule    depends on; adds the fields this counts
   - docs/sdlc-grid.md    where the counts appear
+blocked_by:
