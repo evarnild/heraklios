@@ -4,6 +4,9 @@
 // on the board, so a board that fits sits in the middle instead of against
 // the left edge. Vertical bounds never change. Pure, so it is unit-tested.
 
+/** The slack the camera may pan past the board's own box, in pixels (zoom 1). */
+export const PAN_PADDING = 200;
+
 export interface Box {
   x: number;
   y: number;
