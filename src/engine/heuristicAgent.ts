@@ -800,9 +800,9 @@ export class HeuristicAgent implements PlayerAgent, ActionChooser {
   /**
    * The strongest immediate combat reply any living enemy of `board`'s
    * active player could make SPECIFICALLY AGAINST `unitId` — the max over
-   * enemies (only one of them actually gets the next combat phase), filtered
-   * down to attacks that actually target this one unit rather than every
-   * attack the position offers (see `applyMovementLookahead`'s header on why
+   * enemies (only one of them actually gets the next combat phase), over
+   * attacks that actually target this one unit rather than every attack the
+   * position offers (the legal list is filtered before scoring; see `applyMovementLookahead`'s header on why
    * that distinction is the whole fix). Reaches its hypothetical combat
    * phase by hand-setting `phase`/`activePlayerIndex` rather than by walking
    * `turnManager.advancePhase`'s real sequence, so this is a threat PROBE,
@@ -841,10 +841,13 @@ export class HeuristicAgent implements PlayerAgent, ActionChooser {
       if (index < 0) continue;
       board.activePlayerIndex = index;
       board.phase = 'combat';
-      const candidatesAgainstUnit = this.combatCandidates(board, legalActions(board, {}), 'ev').filter((c) =>
-        targetsUnit(c.action, unitId),
-      );
-      const reply = this.pickBestDeterministic(candidatesAgainstUnit);
+      // Filter BEFORE scoring (§102): only attacks on `unitId` are built and
+      // scored. Same value as scoring all then filtering: each defender's group
+      // reads only `board` and its own attackers, in the same relative order;
+      // `order` (an index into this shorter list) is a monotone renumbering, so
+      // `pickBestDeterministic`'s order comparisons, and its pick, are unchanged.
+      const legalAgainstUnit = legalActions(board, {}).filter((a) => targetsUnit(a, unitId));
+      const reply = this.pickBestDeterministic(this.combatCandidates(board, legalAgainstUnit, 'ev'));
       if (reply && reply.score > this.weights.minAttackValue) {
         worstReply = Math.max(worstReply, reply.score);
       }
