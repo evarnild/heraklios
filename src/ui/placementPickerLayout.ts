@@ -21,6 +21,8 @@ export const PICKER_MARGIN = PAN_PADDING - HEX_SIZE - PICKER_W;
 /** The heading line plus the key-hint line above the first row. */
 export const PICKER_HEADER_H = 44;
 const PICKER_PAD = 8;
+/** Left inset of the heading and hint text inside the panel. */
+export const PICKER_PAD_X = 8;
 
 /** The list's panel for `rowCount` rows, docked on the right. */
 export function pickerRect(canvasWidth: number, rowCount: number): Rect {
