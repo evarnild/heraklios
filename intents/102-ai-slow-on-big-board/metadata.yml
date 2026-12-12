@@ -11,9 +11,9 @@ plan_approved: 2026-12-12 by-agent    # auto: owner "/auto 102" (auto_authorized
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-12 by-agent    # owner: "/auto 102"
-auto_round:
-auto_stopped: spec or plan amendment needed
+auto_authorized: 2026-12-12 by-agent    # owner: "fix the budget lines, /auto 102"
+auto_round: 1
+auto_stopped:
 follows_up:
 links:
   - intents/59-ai-unit-swaps    added the per-swap exposure probes that make ev slow
