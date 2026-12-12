@@ -855,6 +855,8 @@ one ship's bow pointing directly at the other is a ramming angle, not a
 boarding one. It resolves via the transcribed boarding table (force ratio ×
 1d6), stripping equipment points (5 attack/5 defense each) from the losing
 side; a ship reduced to 0 equipment is destroyed.
+Ships and land units never attack each other in the Combat phase: boarding is
+ship against ship, and no land unit (an archer included) can target a ship.
 
 The ramming bonus **extends** the printed per-ship-matchup table's success
 range rather than narrowing it: the rulebook's own text (see

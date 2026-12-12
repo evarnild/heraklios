@@ -2,7 +2,7 @@
 id: 103
 slug: ship-boards-land-unit
 type: fix
-status: accepted
+status: in-review
 title: A ship can "board" an adjacent enemy land unit
 review_tier:
 intent_accepted: 2026-12-13 by-agent    # owner: "accept 103 with b /auto 103"

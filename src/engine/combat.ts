@@ -422,8 +422,10 @@ export function describeLandAttack(
  * cavalerie ne peut effectuer de charge ou plus simplement d'attaques contre
  * ces unités" (`docs/research/05-rules-french-original.md`) — cavalry may
  * never attack a phalanx, whether by charge or by an ordinary attack. This
- * is the ONLY unit-vs-unit targeting restriction beyond range/adjacency, so
- * it's kept as its own small predicate rather than folded into
+ * is the only unit-type targeting restriction beyond range/adjacency (the
+ * other is the domain rule in `validTargets`: ships and land units never
+ * target each other), so it's kept as its own small predicate rather than
+ * folded into
  * `checkRangedEligibility` (which only knows the attacker and a distance,
  * not the defender's type).
  */
@@ -433,9 +435,10 @@ export function cavalryMayAttack(attacker: Unit, defender: Unit): boolean {
 }
 
 /**
- * Every enemy unit `attacker` could individually reach on its own (right
- * range for archers, adjacency for melee, domain rules for naval),
- * excluding anything already resolved against this combat phase ("a unit
+ * Every enemy unit `attacker` could individually reach on its own, within its
+ * own domain only: a ship's targets are enemy ships (adjacent, parallel
+ * facing), a land unit's are enemy land units (right range for archers,
+ * adjacency for melee). Excludes anything already resolved against this combat phase ("a unit
  * may only be attacked once per combat phase") and, for cavalry, phalanx
  * targets (see `cavalryMayAttack`).
  */
@@ -443,6 +446,15 @@ export function validTargets(state: GameState, attacker: Unit): Unit[] {
   const t = unitType(attacker);
   return state.units.filter((u) => {
     if (u.destroyed || u.owner === attacker.owner || u.defendedThisPhase) return false;
+    // Domain rule (§103). The rulebook has sea combat between ships only:
+    // "l'abordage et l'éperonnage" with tables of their own
+    // (05-rules-french-original.md:329-334), "l'abordage se produit lorsque
+    // deux vaisseaux ennemis se trouvent côte à côte" (:407-412), and "La mer
+    // n'est pas accessible aux armées de terre" (:187-188). The land-combat
+    // paragraph (:194-196) does not name the defender's kind, so "land units
+    // attack land units only" is the owner's decision (b) of 2026-12-13, an
+    // interpretation and not a quotation.
+    if (unitType(u).domain !== t.domain) return false;
     if (!cavalryMayAttack(attacker, u)) return false;
     const dist = hexDistance(attacker.position, u.position);
     // Ramming is a movement-phase event (see `navalMovement.findRammingContacts`) —

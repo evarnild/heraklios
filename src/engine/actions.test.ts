@@ -134,6 +134,24 @@ describe('legalActions', () => {
     const state = makeState([attacker, defender], 'combat');
     expect(legalActions(state, {})).toContainEqual({ kind: 'board', attackerId: 'a', defenderId: 'd' });
   });
+
+  it('combat phase (§103): ships and land units never target each other', () => {
+    const at = (d: number, n = 1) => ({
+      q: SEA_CENTER.q + DIRECTIONS[d]!.q * n,
+      r: SEA_CENTER.r + DIRECTIONS[d]!.r * n,
+    });
+    const ship = makeUnit({ id: 'ship', typeId: 'galeres', position: SEA_CENTER, facing: 0, owner: 0 });
+    // Distance 1 from `ship` (direction 0); facing 0 as deployed, so parallel.
+    const enemyLand = makeUnit({ id: 'eland', typeId: 'fantassins', position: at(0), facing: 0, owner: 1 });
+    // Distance 1 from `ship` (direction 3), facing 0: parallel.
+    const enemyShip = makeUnit({ id: 'eship', typeId: 'galeres', position: at(3), facing: 0, owner: 1 });
+    // Distance 1 from `enemyShip` (two steps from SEA_CENTER along direction 3).
+    const myLand = makeUnit({ id: 'myland', typeId: 'fantassins', position: at(3, 2), owner: 0 });
+    const actions = legalActions(makeState([ship, enemyLand, enemyShip, myLand], 'combat'), {});
+    expect(actions).toContainEqual({ kind: 'board', attackerId: 'ship', defenderId: 'eship' });
+    expect(actions.some((a) => a.kind === 'board' && a.defenderId === 'eland')).toBe(false);
+    expect(actions.some((a) => a.kind === 'landAttack' && a.defenderIds.includes('eship'))).toBe(false);
+  });
 });
 
 describe('applyAction — landMove', () => {

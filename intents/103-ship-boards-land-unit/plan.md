@@ -504,3 +504,10 @@ This doesn't block the fix: the intent's outcomes are all met without it.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-13 — all subtasks
+
+- Failing-first: on unchanged code T1, T2, T4, T5 failed (4 failed, 151 passed); T3 and T6 passed. After the fix, 155 of 155 in `combat.test.ts` + `actions.test.ts`.
+- Fix: one domain check in `validTargets` with the rulebook comment; the three stale comments updated. `applyAction` left unchanged (option (i)). `scripts/size-baseline.json` raised for `combat.ts` only. README sentence added next to Boarding.
+- `npm run verify`: lint 17 warnings (cap unchanged), 124 files, 1975 passed, 2 skipped. No pinned trace moved (`harnessPinned`, `heuristicSoak`, `parity.test.ts` unchanged and green), as measured. `unity:parity` and e2e not run (not owed).
+- Divergences from the plan: none.

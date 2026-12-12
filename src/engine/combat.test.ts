@@ -1404,6 +1404,38 @@ describe('validTargets (naval)', () => {
   });
 });
 
+describe('validTargets — domains (§103)', () => {
+  it('does not offer an adjacent enemy land unit as a boarding target', () => {
+    const ship = makeUnit({ typeId: 'galeres', position: { q: 0, r: 0 }, facing: 0 });
+    const land = makeUnit({ typeId: 'fantassins', owner: 1, position: { q: 1, r: 0 }, facing: 0 });
+    const enemyShip = makeUnit({ typeId: 'galeres', owner: 1, position: { q: -1, r: 0 }, facing: 0 });
+    expect(validTargets(makeState([ship, land, enemyShip]), ship).map((u) => u.id)).toEqual([enemyShip.id]);
+  });
+
+  it('a land unit never targets an adjacent enemy ship', () => {
+    const me = makeUnit({ typeId: 'fantassins', position: { q: 0, r: 0 } });
+    const ship = makeUnit({ typeId: 'galeres', owner: 1, position: { q: 1, r: 0 }, facing: 0 });
+    const enemyLand = makeUnit({ typeId: 'fantassins', owner: 1, position: { q: 0, r: 1 } });
+    expect(validTargets(makeState([me, ship, enemyLand]), me).map((u) => u.id)).toEqual([enemyLand.id]);
+  });
+
+  it('ship against ship is unchanged: an opposite-facing (parallel) enemy ship is offered', () => {
+    const ship = makeUnit({ typeId: 'galeres', position: { q: 0, r: 0 }, facing: 0 });
+    const enemy = makeUnit({ typeId: 'galeres', owner: 1, position: { q: 1, r: 0 }, facing: 3 });
+    expect(validTargets(makeState([ship, enemy]), ship).map((u) => u.id)).toEqual([enemy.id]);
+  });
+
+  it('an archer never targets an enemy ship at its range', () => {
+    const archer = makeUnit({ typeId: 'archers', position: { q: 0, r: 0 } });
+    const ship = makeUnit({ typeId: 'galeres', owner: 1, position: { q: 2, r: 0 }, facing: 0 });
+    const enemyLand = makeUnit({ typeId: 'fantassins', owner: 1, position: { q: -2, r: 0 } });
+    const state = makeState([archer, ship, enemyLand]);
+    expect(validTargets(state, archer).map((u) => u.id)).toEqual([enemyLand.id]);
+    expect(unionValidTargets(state, [archer]).map((u) => u.id)).not.toContain(ship.id);
+    expect(defenderCanJoin(state, ship, [archer], 'multi-defender')).toBe(false);
+  });
+});
+
 describe('previewLandAttack — the pre-roll summary the roll itself uses (§53)', () => {
   function expectSameAsRoll(attackers: Unit[], defenders: Unit[]) {
     const p = previewLandAttack(attackers, defenders);
