@@ -1,64 +1,12 @@
 <!-- generated-by: heraklios/build-plan@0.2.0 -->
 # §93 plan — A whole hotseat game is playable on the Unity shell's flat board, with a setup panel and save/load
 
-Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md) (accepted 2026-12-12)
+Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md) (accepted 2026-12-12;
+amended 2026-12-12 at `7fb669a` in B6, B10 and AC4, answering this plan's
+first draft's three gaps)
 
 Approved before any code exists. If the plan turns out wrong mid-execution,
 stop, fix the plan, and re-approve — don't push through.
-
-## Spec gaps (stop)
-
-The plan found three points the spec leaves open or states against the code.
-They are not decided here. Subtasks 4 and 9 are written so that the parts
-the gaps do not touch can go ahead, and each says what changes with each
-answer. The plan needs the owner's answers (a spec amendment) before
-`plan_approved`.
-
-1. **What `applyLandAttack` refuses (B6, AC4).** The spec says the call goes
-   through `host.apply`, "so `applyAction` checks it", and AC4 says "an
-   illegal group comes back as `{ ok: false }` … and leaves the state
-   unchanged". But `applyAction`'s `landAttack` case checks only that both
-   lists are non-empty and that every id is a living unit
-   (`actions.ts:371-382`, `:163-168`). It does not check adjacency or range,
-   ownership, the phase, "already attacked this phase", the phalanx rule, or
-   one defender in single-defender mode. `sessionApply` adds only "no question
-   open" (`gameSession.ts:180-181`). So a non-adjacent group, an enemy unit as
-   attacker, or two defenders in single-defender mode would roll a die and
-   resolve. The choice:
-   - (a) the facade refuses any group the web game could not build: an
-     engine function checks it (attackers are the active player's, in the
-     combat phase, not yet attacked; every defender is in the group's
-     eligible set; one defender in single-defender mode; and nothing in it
-     would be dropped by `pruneIllegalSelections`, `combat.ts:583`), and
-     `applyLandAttack` calls it before `host.apply`; or
-   - (b) only what `applyAction` and `sessionApply` refuse (empty lists,
-     unknown or destroyed ids, a question open), and the shell builds groups
-     only from engine output. "Illegal group" in AC4 then means those cases.
-2. **Which attackers may join a group, and what a removal drops (B6).**
-   `BoardScene` refuses an attacker that cannot reach the chosen defenders
-   (`attackerCanJoin`, `BoardScene.ts:1819`), refuses one that leaves a
-   single-defender group with no common target (`:1823-1829`), refuses a
-   second defender in single-defender mode (`:1911-1914`), and prunes both
-   groups after a removal (`pruneIllegalSelections`, `:1870-1882`). The spec
-   gives the shell only `attackTargets(attackerIds)`, which answers none of
-   these. Without an engine answer the shell either lets the player build
-   groups the web game refuses, or decides these rules in C# (against the
-   intent's "No rule is decided in C#"). The choice:
-   - (a) a wider call, for example `attackGroup(attackerIdsJson,
-     defenderIdsJson)` returning the eligible defenders, the units that may
-     still join as attackers, and the groups after the prune, from one engine
-     function that `BoardScene` would then share too (principle 6; more
-     scene change than B19 allows);
-   - (b) keep `attackTargets` as specified, and rely on gap 1 (a) to refuse
-     a bad group when "Attack" is pressed (the player learns only then);
-   - (c) keep `attackTargets`, and the shell clears the chosen defenders
-     whenever the attacker set changes (no prune needed, but more clicks).
-3. **The game-over text when `winnerIds` is empty (B10, minor).** The spec
-   says "a draw when the list is empty". In the engine an empty list means
-   nobody is left, and a draw is two or more winners (`state.ts:184-195`;
-   `GameOverScene.ts:15-18` words it the same way). Proposed reading, for
-   the owner to confirm: one winner by name; two or more is "Draw between
-   …"; none is "No one is left".
 
 ## Goal
 
@@ -69,10 +17,13 @@ answer every question, end phases and reach game over. They save to six slots
 and an autosave, in today's `SavedGame` format, and read a log of what
 happened. The rules stay in the engine. Four new facade calls
 (`setupConfig`, `attackTargets`, `applyLandAttack`, `describeSave`) sit on
-three small new engine modules, all tested. The web game changes in one
-place: `BoardScene` takes its combat highlight from the same engine function
-the shell uses. The C# holds the screens, the save files and the log's
-wording.
+three small new engine modules, all tested. `applyLandAttack` first runs a
+new engine check of the whole group, so a group the rules don't allow is
+refused as data before any die is rolled (B6 as amended). The web game
+changes in one place: `BoardScene` takes its combat highlight from the same
+engine function the shell uses. The C# holds the screens, the save files and
+the log's wording. It decides no rule: any own unit can be clicked into a
+group, and the engine refuses a bad group at "Attack".
 
 ## Risks
 
@@ -93,6 +44,18 @@ wording.
   index from a listing that no longer matches the game. A refused
   `applyLandAttack` changes nothing, so it keeps the listing (assumption 7).
   Tests for all three below.
+- **A refusal that still rolls** (AC4). The group check must run before
+  `host.apply`, because `applyAction` rolls the die as soon as the ids are
+  living (`actions.ts:378`). A check placed after the roll, or one that
+  calls anything taking the host's rng, would shift every later die. The
+  check takes no rng by signature, and a twin-facade test proves that no draw
+  happened (Tests, subtask 4).
+- **The group check restating rules.** `checkAttackGroup` must call the
+  existing predicates (`attackerCanJoin`, `defenderCanJoin`,
+  `cavalryMayAttack`, which use `commonValidTargets`/`unionValidTargets`),
+  not re-derive adjacency or range (spec B6: "reuses the existing combat
+  rules rather than restating them"). Pass 10 judges it as duplication
+  otherwise.
 - **The main-thread guard and the legal counter** (§70, B17, AC10). Every new
   call goes through `EngineWorker.Post`. `EngineWorker.Invoke` already throws
   and counts a call from another thread (`EngineWorker.cs:178-188`). The
@@ -102,7 +65,7 @@ wording.
 - **A refused save written to disk.** `EngineWorker.Fill` returns the text of
   `save` without looking for `ok: false` (`EngineWorker.cs:218`). With a
   question open, `hostJson.save` returns `{ok:false,…}` and the shell would
-  write that to a slot. Subtask 7 makes `save` go through `ErrorOf` first.
+  write that to a slot. Subtask 8 makes `save` go through `ErrorOf` first.
 - **§85 demo and parity drift.** `defaultConfig()` feeds the demo finder
   (`scripts/unity-demo-lib.mjs:80`). If `setupConfig` is written by
   refactoring `defaultHostConfig` (`hostJson.ts:129-137`), the demo can move.
@@ -125,10 +88,11 @@ wording.
 - **Lint cap.** `package.json:12` is `--max-warnings 17`. New files stay under
   500 lines and 80-line functions. If the BoardScene change removes a
   warning, lower the cap in the same commit. Never raise it.
-- **Stale line citations.** The spec was written at `4d01f9d`. No `src/`
-  file changed between it and `186a570` (`git diff --stat 4d01f9d 186a570 --
-  src` is empty). One spec citation is off by one:
-  `refreshCombatHighlights`'s expression runs to line 1948, not 1947.
+- **Stale line citations.** The spec was written at `4d01f9d` and amended at
+  `7fb669a`. No file under `src/`, `scripts/`, `unity/`, `docs/`,
+  `README.md`, `CLAUDE.md` or `package.json` changed between `4d01f9d` and
+  `7fb669a` (the commits since touch intents only). One spec citation is off
+  by one: `refreshCombatHighlights`'s expression runs to line 1948, not 1947.
 - **Drift-machine fall-through** (this repo's known class): not touched.
   `drift.ts`, `combatResolution.ts` and `gameSession.ts` are not edited.
 - **Compiles under .NET, not under Unity.** The new `Host/` files compile in
@@ -138,7 +102,9 @@ wording.
 
 ## Verified against the codebase
 
-Re-read on `main` at `186a570`.
+Re-read on `main` at `7fb669a` (first drafted at `186a570`; `git diff --stat
+186a570 7fb669a` lists only files under `intents/`, so every line below
+stands).
 
 - `src/engine/hostJson.ts:78-92` — the `HostJson` interface: `newGame`, `load`,
   `legal`, `applyLegal`, `question`, `state`, `save`, `board`,
@@ -160,7 +126,12 @@ Re-read on `main` at `186a570`.
   `save()`; the host itself plays no seat".
 - `src/engine/host.ts:84-86` — "A turn action is checked only by
   `applyAction`'s own errors, so a combined attack is accepted (A3)."
+- `src/engine/host.ts:80-91` — the `Host` interface exposes no session
+  context (`attackedThisPhase` is reachable only inside `save()`).
 - `src/engine/host.ts:104-108` — `requireSeed` (not exported).
+- `src/engine/host.ts:110-137` — `hostFor`: each accessor returns `copy(...)`.
+- `src/engine/gameSession.ts:35-40` — `SessionContext` (`attackedThisPhase`,
+  `rammedThisTurn`).
 - `src/engine/host.ts:119-120` — `save()` throws while `session.pending`.
 - `src/engine/host.ts:148-159` — `deployAll`: `if (!player.placements)` →
   `autoDeploy` (`:150`).
@@ -173,16 +144,22 @@ Re-read on `main` at `186a570`.
 - `src/engine/actions.ts:215-221` — `swapActionsFor`: each pair once, the lower
   id as `unitId`.
 - `src/engine/actions.ts:371-382` — `landAttack`: non-empty lists and living
-  ids, then `rollDie`; no other check (gap 1).
+  ids, then `rollDie` (`:378`); no rule of the group is checked (the reason
+  for B6's amended check).
+- `src/engine/actions.ts:472-483` — the combat-phase listing skips units in
+  `attackedThisPhase` and lists ships as `board`, land units as `landAttack`.
 - `src/engine/actions.ts:420-431` — combat-phase enumeration is one vs one; a
   caller may build a larger group.
 - `src/engine/gameSession.ts:120-121` — a `landAttack` adds its attackers to
   `attackedThisPhase` after `applyAction` returns.
 - `src/engine/gameSession.ts:180-183` — a turn action with a question open
   throws before `applyAction`.
-- `src/engine/combat.ts:442-453` — `validTargets` (naval: boarding only).
+- `src/engine/combat.ts:430-433` — `cavalryMayAttack`.
+- `src/engine/combat.ts:442-453` — `validTargets`: excludes own units,
+  `defendedThisPhase` and cavalry-vs-phalanx; naval is boarding only.
 - `src/engine/combat.ts:471` `commonValidTargets`, `:487` `unionValidTargets`,
-  `:509` `attackerCanJoin`, `:533` `defenderCanJoin`, `:583`
+  `:509-522` `attackerCanJoin` (single: reaches every defender; multi: some),
+  `:533-544` `defenderCanJoin` (single: common; multi: union), `:583`
   `pruneIllegalSelections`.
 - `src/engine/combat.test.ts:518-532` — the archer/melee fixture where union and
   common differ; `:585-616` — the phalanx-with-cavalry cases.
@@ -194,7 +171,9 @@ Re-read on `main` at `186a570`.
   `:1823-1829` the single-defender common-target check).
 - `src/scenes/BoardScene.ts:1870-1882` — `pruneIllegalCombatSelections`.
 - `src/scenes/BoardScene.ts:1884-1932` — `toggleDefender` (`:1911-1914` one
-  defender in single-defender mode).
+  defender in single-defender mode; `:1921` cavalry-vs-phalanx reported apart
+  from "not reachable"). These clicks are why `BoardScene` needs no group
+  check (spec B6, amended).
 - `src/scenes/BoardScene.ts:1934-1955` — `refreshCombatHighlights`; the
   eligibility expression is `:1936-1948`.
 - `src/scenes/BoardScene.ts:765`, `:883-888`, `:2605-2614` — the web autosave:
@@ -259,9 +238,11 @@ Re-read on `main` at `186a570`.
 ## Where this goes
 
 - **Modules touched:**
-  - `src/engine/hostJson.ts`: four calls and two result types (about +60
-    lines, to about 270);
-  - `src/engine/host.ts`: `export` on `requireSeed` (one word);
+  - `src/engine/hostJson.ts`: four calls and two result types (about +70
+    lines, to about 280);
+  - `src/engine/host.ts`: `export` on `requireSeed`, and a read-only
+    `context(): SessionContext` on `Host` (a copy, like every other accessor),
+    so the group check can see `attackedThisPhase` (about +4 lines);
   - `src/scenes/BoardScene.ts`: `refreshCombatHighlights` calls the shared
     function; one import drops (about −13 lines);
   - `scripts/size-baseline.json`: the lowered `BoardScene.ts` ceiling;
@@ -273,8 +254,11 @@ Re-read on `main` at `186a570`.
     screens, split into the new files below;
   - `README.md`, `docs/runbook.md`, `CLAUDE.md`.
 - **New modules:**
-  - `src/engine/combatGroup.ts`: the defenders a combat group may take on in
-    a combat mode, the one rule both front ends highlight from;
+  - `src/engine/combatGroup.ts`: the rules of a land-attack group, built on
+    `combat.ts`'s predicates: which defenders a group may take on
+    (`eligibleDefenders`, the one rule both front ends highlight from), and
+    whether a whole group may attack (`checkAttackGroup`, a refusal as data
+    or null);
   - `src/engine/hostSetup.ts`: builds a 2-4 seat `HostConfig` from a player
     count and a seed (default armies, no placements, seeded edges);
   - `src/engine/saveSummary.ts`: validates a save's text and returns its
@@ -290,7 +274,7 @@ Re-read on `main` at `186a570`.
   - `unity/.../Shell/SetupPanel.cs`, `PlayPanel.cs`, `SavePanel.cs`: the three
     IMGUI panels, as `partial class ShellBoard`;
   - `unity/.../Shell/CombatGroup.cs`: the attackers and defenders being chosen
-    (presentation state only), its shape depending on gap 2.
+    (presentation state only): toggling an attacker clears the defenders.
   - Each new `.cs` gets a `.meta` with a fresh GUID, as §85 wrote them.
 - **Why there:**
   - The three engine modules are rules or data the shell must not compute
@@ -298,7 +282,14 @@ Re-read on `main` at `186a570`.
     (1135, at its ceiling) or `saveGame.ts` (a Reviewed path whose format is
     unchanged), so each has one job (principle 12).
   - `combatGroup.ts` is the shared seam: `BoardScene` and `attackTargets`
-    both call it (principle 6, B19).
+    both call `eligibleDefenders` (principle 6, B19). `checkAttackGroup` is
+    called by the facade only; `BoardScene` prevents the same groups through
+    its clicks and does not call it (spec B6, amended). It calls
+    `attackerCanJoin`, `defenderCanJoin` and `cavalryMayAttack` and restates
+    no range or adjacency rule (principle 6).
+  - `Host.context()` sits in `host.ts` because the host owns the session; the
+    facade reads it instead of parsing `save()` (which also refuses with a
+    question open).
   - `hostJson.ts` stays a facade with no rule: each new call parses its
     arguments, calls an engine function and returns JSON (§85 B10).
   - `hostSetup.ts` draws edges from `createSeededRng`, never `Math.random`
@@ -313,15 +304,17 @@ Re-read on `main` at `186a570`.
     build compiles it at C# 9. Screens go in `Shell/`. No rule in either
     (the §85 row in `docs/architecture.md`).
   - Principle 10: every turn action is still an `Action` that
-    `applyAction` knows. A combined attack is an `Action` too, built from ids
-    the engine listed. Principle 11: no `GameState` change, no undo.
+    `applyAction` knows. A combined attack is an `Action` too, and the engine
+    checks it before applying it. Principle 9: the check takes no rng, so a
+    refusal leaves the seeded stream where it was. Principle 11: no
+    `GameState` change, no undo.
   - Principle 6, known duplication: `saveSummary.ts` reads the same three
     fields `describeSlot` (`format.ts:50-55`) reads. B19 allows no `src/ui`
     change, so `describeSlot` is left alone (assumption 11).
   - Principle 17: no new layer, boundary or exception.
 - **Budget lines:** none. `BoardScene.ts` shrinks and its ceiling is lowered
-  in the same commit. No other file over 500 lines is edited. If gap 2 is
-  answered (a), `BoardScene` changes more, and this section is re-planned.
+  in the same commit. No other file over 500 lines is edited (`combat.ts` is
+  only imported from). `combatGroup.ts` stays well under 500 lines.
 - **Dependencies (principle 14):** none added.
 
 ## Subtasks
@@ -353,15 +346,43 @@ owner, or a reviewer on the owner's machine.
    `{ ok: true, defenderIds }` from `eligibleDefenders` on the host's state
    and its combat mode. It never touches `revision` or the listing. New
    exported type `AttackTargetsJson { ok; defenderIds?; error? }`. Who: A.
-4. **`applyLandAttack`** (B6, AC4). `hostJson.applyLandAttack(attackerIdsJson,
-   defenderIdsJson)`: parses both arrays as in 3; builds `{ kind:
-   'landAttack', attackerIds, defenderIds }`; calls `current().apply`. On
-   success: `revision += 1; listing = null`, and returns `{ ok: true, step }`
-   (`ReplyJson`). On a throw: `{ ok: false, error }`, with `revision` and the
-   listing unchanged. **Depends on gap 1.** With (a), the engine check is a
-   new function in `combatGroup.ts` (`checkAttackGroup`, returning a reason
-   as data), called before `apply`, with its own tests; with (b), nothing is
-   added. Who: A.
+4. **The group check and `applyLandAttack`** (B6, AC4). One commit:
+   - `src/engine/host.ts`: `context(): SessionContext` on `Host`, returning
+     `copy(session.context)`; a `host.test.ts` case.
+   - `src/engine/combatGroup.ts` `checkAttackGroup(state, attackedThisPhase,
+     attackerIds, defenderIds): AttackGroupRefusal | null`. Pure: no rng
+     parameter, no mutation. A refusal is `{ kind, unitId? }`, checked in
+     this order, first failure wins:
+     1. `notCombatPhase`: `state.phase !== 'combat'`;
+     2. `emptyGroup`: either list empty;
+     3. `duplicateUnit`: an id twice, or in both lists;
+     4. `unknownUnit`: an id that is not a living unit;
+     5. `notActivePlayers`: an attacker not owned by
+        `state.seatOrder[state.activePlayerIndex]`;
+     6. `navalAttacker`: a ship as attacker (ships fight by `board`);
+     7. `alreadyAttacked`: an attacker in `attackedThisPhase`;
+     8. `notEnemy`: a defender owned by the active player;
+     9. `singleDefenderOnly`: more than one defender in `'single-defender'`;
+     10. `cavalryVsPhalanx`: `cavalryMayAttack(a, d)` false for some pair
+         (before 11-12, so it is reported as itself, as `BoardScene.ts:1921`
+         does);
+     11. `defenderUnreachable`: `defenderCanJoin(state, d, attackers, mode)`
+         false for a defender (this covers range, adjacency and
+         `defendedThisPhase`, through `common`/`unionValidTargets`);
+     12. `attackerUnreachable`: `attackerCanJoin(state, a, defenders, mode)`
+         false for an attacker (in multi-defender mode, an attacker that
+         reaches none of the defenders; in single, one that misses it).
+     Test in `combatGroup.test.ts`.
+   - `hostJson.applyLandAttack(attackerIdsJson, defenderIdsJson)`: parses
+     both arrays as in 3; calls `checkAttackGroup(h.state(),
+     h.context().attackedThisPhase, …)`; a refusal returns `{ ok: false,
+     error: { message: 'landAttack refused: <kind> <unitId>', kind } }` with
+     nothing applied. Otherwise it calls `current().apply({ kind:
+     'landAttack', attackerIds, defenderIds })`. On success: `revision += 1;
+     listing = null`, and `{ ok: true, step }` (`ReplyJson`). A throw from
+     `apply` (a question open) is `{ ok: false, error }`. On every refusal,
+     `revision` and the listing are unchanged.
+   Who: A.
 5. **`describeSave`** (B14, AC5). `src/engine/saveSummary.ts`
    `describeSavedGame(text)`: `parseSavedGame`, then `{ turnNumber, phase,
    activePlayerId: activePlayerIdOf(gameState), activePlayerName,
@@ -390,7 +411,11 @@ owner, or a reviewer on the owner's machine.
      errors as values, never thrown to the caller;
    - `PlayLog.cs`: one line per applied action, event, question, answer,
      refusal, save and load, from the DTOs (B11). Units are named by type id
-     and unit id, players by name (assumption 8).
+     and unit id, players by name (assumption 8). A refused attack is worded
+     from its `kind` (one English line per refusal kind of subtask 4, the
+     unit id appended), and an unknown kind falls back to the engine's
+     message. The game-over line follows B10 as amended: one winner "<name>
+     wins", two or more "Draw between <names>", none "Nobody is left".
    Compiled by `npm run unity:parity` (its `dotnet build`). Who: A.
 9. **Shell screens** (B1, B3-B10, B17). In `Shell/`, the scene moves through
    three modes: Setup, Playing, Over.
@@ -404,20 +429,25 @@ owner, or a reviewer on the owner's machine.
      with a question open or the game over); ship buttons from the listing:
      turn left, turn right, ram (B5); Attack and Clear (B6); the question
      prompt naming `question.player` (B7), with "Don't advance" and the
-     sacrifice buttons; game over with the result (B10, gap 3) and "New
-     game"; the log (B11); the counters (AC10).
+     sacrifice buttons; game over with the result (B10 as amended, worded by
+     `PlayLog`) and "New game"; the log (B11); the counters (AC10).
    - Board clicks (B3-B7): an open question's answer first (a retreat hex, a
      push or advance candidate's hex), then a listed move, swap (either unit
      of the pair, since only the lower id is listed, `actions.ts:215-221`)
      or board for the selected unit, then combat-group building in the combat
      phase, then selection. Every choice is a listed index, except the
      group's ids, which come from engine output.
-   - `CombatGroup.cs` (B6): the chosen attackers and defenders; on each
-     attacker change it posts `attackTargets` and highlights the answer.
-     **Depends on gap 2.** With (a) it posts the wider call and adopts its
-     groups; with (b) it adds what is clicked; with (c) it also clears the
-     defenders on each attacker change. Attackers are offered only from
-     units that appear as attackers in a listed `landAttack` (assumption 12).
+   - `CombatGroup.cs` (B6 as amended): the chosen attackers and defenders.
+     In the combat phase a click on any of the active player's own units
+     toggles it as an attacker; the shell asks nothing about whether it may
+     join. A ship that the listing offers a `board` for is the exception:
+     clicking it selects it for boarding (B5), read from the listing, not
+     from its type. Every attacker change clears the chosen defenders, then
+     posts `attackTargets` with the new attackers and highlights the answer
+     (none with no attackers). A click on a highlighted enemy toggles it as a
+     defender; an enemy that is not highlighted is ignored. "Attack" posts
+     `applyLandAttack` with both lists; a refusal is logged by `PlayLog` and
+     the group is kept, so the player can change it. "Clear" empties both.
    - `BoardDrawing.cs`: highlight layers for the attackers, the eligible
      defenders and the chosen defenders (the web's three colours).
    - Results are matched by request id where a method can be in flight
@@ -507,25 +537,85 @@ its mutant is rewritten.
 - Between `legal()` and `applyLegal`, an `attackTargets` call leaves the
   listing current: the `applyLegal` succeeds. Mutant: bump `revision`.
 
+**`src/engine/combatGroup.test.ts`, `checkAttackGroup` (subtask 4, AC4).**
+Fixtures are small hand-built states (`makeUnit`/`makeState` style, as in
+`combat.test.ts`), in the combat phase, seat 0 active, unless a case says
+otherwise. Each refusal kind has one failing case, and each case also has a
+twin that differs only in the point under test and is accepted (`null`), so
+a check that always refuses is caught too.
+- `notCombatPhase`: a legal group with `phase: 'movement'`. Mutant: drop the
+  phase check.
+- `emptyGroup`: no attackers; no defenders. Mutant: drop it (no attackers
+  then reports `defenderUnreachable`, and no defenders passes every other
+  check).
+- `duplicateUnit`: an attacker listed twice; a unit in both lists. Mutant:
+  drop it (a doubled attacker would count twice in the odds).
+- `unknownUnit`: an id not in the state; a destroyed unit. Mutant: look up
+  without `!destroyed`.
+- `notActivePlayers`: seat 1's unit as attacker while seat 0 is active. Its
+  twin: `seatOrder` `[1, 0]` with `activePlayerIndex` 0, where seat 1 is the
+  active player and the same group (mirrored) is accepted. Mutants: compare
+  the owner with `activePlayerIndex` instead of
+  `seatOrder[activePlayerIndex]`; drop the check.
+- `navalAttacker`: a ship next to an enemy land unit. Mutant: drop it.
+- `alreadyAttacked`: an attacker in `attackedThisPhase`. Mutant: ignore the
+  argument.
+- `notEnemy`: one's own unit as defender. Mutant: drop it.
+- `singleDefenderOnly`: two adjacent enemies, two attackers that can each
+  reach both, `'single-defender'`; the same group is accepted in
+  `'multi-defender'`. Mutants: drop it; test the state's mode inverted.
+- `cavalryVsPhalanx`: infantry and cavalry against a phalanx the infantry
+  reaches (`combat.test.ts:585-600`'s layout), in both modes, reported as
+  this kind and not `defenderUnreachable`. Mutants: drop the check (then 11
+  refuses with the other kind); move it after 11.
+- `defenderUnreachable`: a defender three hexes from a melee attacker; a
+  defender with `defendedThisPhase`; in `'single-defender'`, the
+  `combat.test.ts:518` `archerOnly` unit against `[archer, melee]` (reached
+  by one, not both). Mutants: use `unionValidTargets` in single mode; drop
+  the check.
+- `attackerUnreachable`: in `'multi-defender'`, `[archer, farAway]` against
+  `shared`, where `farAway` reaches nothing. Mutant: drop the check (the
+  stranded attacker would join at 0, the §15 defect `pruneIllegalSelections`
+  guards against).
+- Accepted: the `[archer, melee]` vs `[shared]` group in both modes, and
+  `[archer, melee]` vs `[shared, archerOnly]` in multi. Mutant: any check
+  that refuses a legal group.
+- Purity: for every case above, `JSON.stringify(state)` is equal before and
+  after the call. Mutant: a check that marks `defendedThisPhase`.
+
 **`hostJson.test.ts`, `applyLandAttack` (subtask 4, AC4).**
-- A two-attacker attack on one defender (crafted combat-phase save): `ok`,
-  `step.result.kind` is `landAttack` with two `attackers`, and the step equals
-  `load(saved, seed).apply(...)` with the same seed. Mutants: pass only the
-  first attacker; swap the two lists.
+- A two-attacker attack on one defender (a crafted combat-phase save, both
+  combat modes): `ok`, `step.result.kind` is `landAttack` with two
+  `attackers`, and the step equals `load(saved, seed).apply(...)` with the
+  same seed. Mutants: pass only the first attacker; swap the two lists.
 - After success the old `listingId` is refused, and the fresh listing offers
-  no `landAttack` from either attacker. Mutants: no `revision` bump; no
-  `listing = null`.
+  no `landAttack` from either attacker; a second `applyLandAttack` with one
+  of them gives `alreadyAttacked` (the facade passes the host's context).
+  Mutants: no `revision` bump; no `listing = null`; pass `[]` as
+  `attackedThisPhase`.
 - An attack that opens a question returns it in `step.question`, and `legal()`
-  then lists its answers.
-- Empty lists, an unknown id, and a call while a question is open each give
-  `{ ok: false }` with the engine's message; `state()` is byte-equal; the
-  current listing still applies. Mutants: bump `revision` on failure; catch
-  and return `ok: true`.
-- Malformed JSON in either argument gives `{ ok: false }`, not a throw.
-- Gap 1 (a) only: a non-adjacent defender, an enemy attacker, a second
-  defender in single-defender mode and a cavalry-with-phalanx group each give
-  `{ ok: false }` with their reason, and no die is rolled (state byte-equal).
-  One mutant per clause of `checkAttackGroup`.
+  then lists its answers. A call made then gives `{ ok: false }` (the host's
+  "question open" throw).
+- Each refusal kind AC4 names comes through the facade with its `kind`:
+  `notCombatPhase` (the save in its movement phase), `notActivePlayers`,
+  `alreadyAttacked`, `defenderUnreachable`, `singleDefenderOnly`,
+  `cavalryVsPhalanx`. For each: `state()` is byte-equal, and the listing
+  taken before the call still applies. Mutants: call `apply` first and catch;
+  bump `revision` on a refusal; drop `kind` from the error.
+- **No rng draw on a refusal.** Two facades load the same save with the same
+  seed. On the first, every refusal above is tried in turn; on the second,
+  none. Then both apply the same legal combined attack, and then the same
+  listed `endPhase` and the next listed attack: the steps (die rolls
+  included) and the final `state()` are equal. Mutants: run the check after
+  `apply`; draw an rng value before checking (for example a check that calls
+  anything with the host's rng); roll and undo.
+- Malformed JSON, a non-array and a number array in either argument give
+  `{ ok: false }`, not a throw.
+
+**`host.test.ts`, `context()` (subtask 4).** After a land attack the
+context lists its attackers, and after `endPhase` it is empty again; mutating
+the returned arrays changes nothing. Mutants: return the live context; return
+a fresh empty one.
 
 **`src/engine/saveSummary.test.ts` and `hostJson.test.ts` (subtask 5, AC5).**
 - A valid save with `seatOrder` `[1, 0]` and `activePlayerIndex` 0: the active
@@ -563,12 +653,13 @@ checks are:
   "main thread made 0";
 - a grep of `unity/` finds `V8ScriptEngine` only in `EngineWorker.cs`, and no
   `JsonUtility`, `Jint` or `SerializeObject`;
-- the live check (AC9, AC10).
+- the live check (AC9, AC10), which includes a refused group (B6 as
+  amended) and the game-over text (B10 as amended).
 
 **Map of B and AC to subtasks and checks.**
 B1 → 9 (AC9); B2 → 1, 9 (AC1, AC2); B3 → 9 (AC9, AC10); B4 → 9 (AC9);
-B5 → 9 (AC9); B6 → 2, 3, 4, 9 (AC3, AC4, AC9; gaps 1, 2); B7 → 9 (AC9);
-B8 → 8, 9 (AC9); B9 → 9 (AC9); B10 → 9 (AC9; gap 3); B11 → 8, 9 (AC9);
+B5 → 9 (AC9); B6 → 2, 3, 4, 9 (AC3, AC4, AC9); B7 → 9 (AC9);
+B8 → 8, 9 (AC9); B9 → 9 (AC9); B10 → 8, 9 (AC9); B11 → 8, 9 (AC9);
 B12 → 8, 10 (AC9); B13 → 8, 10 (AC9); B14 → 5, 10 (AC5, AC9); B15 → 10
 (AC9); B16 → 6, 10 (AC6, AC9); B17 → 8, 11, 12 (AC10); B18 → 7 (AC8);
 B19 → 2 (AC3, AC7, the web live check). I1 → 1; I2 → 10; I3 → 9.
@@ -614,7 +705,10 @@ dev port 5293.
    left", then "Turn right", then move it to a highlighted hex.
 5. End phase into combat. Click two own units next to one enemy, click the
    highlighted enemy, Attack. The log shows the odds column, the die and the
-   result.
+   result. Then build a group the rules refuse (for example add an own unit
+   far from the target: the chosen target clears as the attackers change;
+   pick it again, Attack). The log says why it was refused, and nothing on
+   the board changes.
 6. A retreat for the defender: if step 5 gave none, save to slot 1 in the
    next combat phase before attacking, attack, and load slot 1 again (each
    load draws a new seed, logged) until a retreat comes. The prompt names the
@@ -628,8 +722,9 @@ dev port 5293.
    the shell's `slot-2.json` into the worktree's `saves\` as `slot-4.json`;
    load it in the web game's Save / Load panel.
 10. "New game" with 2 players and round limit 1; End phase until the game
-    ends. The result shows the winner (or the draw), and no turn action is
-    offered. "New game" returns to the setup panel.
+    ends. The result reads "<name> wins", or "Draw between …" when both
+    armies are worth the same, and no turn action is offered. "New game"
+    returns to the setup panel.
 11. Throughout: while a call runs, "Engine working… <method> <ms>" and clicks
     do nothing. The counter shows main thread 0, and legal equal to changes;
     left idle for 10 s, no number moves.
@@ -693,12 +788,17 @@ Beyond the spec's own eight (accepted, not repeated):
 11. **`describeSlot` stays as it is.** It reads the same three fields as
     `saveSummary.ts`. Moving it onto the engine function is a `src/ui`
     change that B19 does not allow; a follow-up can do it.
-12. **The attackers offered** are the active player's units that appear as an
-    attacker in a listed `landAttack`. That listing already leaves out units
-    that attacked this phase or reach nothing (`actions.ts:472-483`), so the
-    shell reads it from the engine. Joining against the chosen defenders is
-    gap 2.
-13. **`.meta` files** for new C# files are written by hand with fresh GUIDs,
+12. **The refusal order** in `checkAttackGroup` (subtask 4) is mine: the
+    first failing rule is reported, cheapest and most general first, with
+    cavalry-vs-phalanx before reachability so it is named as itself. The spec
+    asks for the reason as data, not for an order.
+13. **A ship with a listed `board` is a boarding selection** in the combat
+    phase, not an attacker (B5). Any other own unit clicked joins the group,
+    a ship included, and a ship in a group is refused at "Attack"
+    (`navalAttacker`). The shell tells the two apart from the listing only.
+14. **A refused group is kept** in the shell after "Attack", so the player can
+    fix it rather than rebuild it. The spec does not say.
+15. **`.meta` files** for new C# files are written by hand with fresh GUIDs,
     as §85 did; Unity may rewrite them on first open, and those changes are
     committed.
 
