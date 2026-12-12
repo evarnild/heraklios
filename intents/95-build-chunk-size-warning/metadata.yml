@@ -2,7 +2,7 @@
 id: 95
 slug: build-chunk-size-warning
 type: adjustment
-status: accepted
+status: in-review
 title: The production build stops warning about a chunk over 500 kB
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 95"
