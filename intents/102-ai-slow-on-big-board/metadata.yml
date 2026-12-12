@@ -2,16 +2,16 @@
 id: 102
 slug: ai-slow-on-big-board
 type: fix
-status: draft
+status: accepted
 title: The cautious and expected-value AI seats take seconds to minutes per move on a full board
 review_tier:
-intent_accepted:
+intent_accepted: 2026-12-12 by-agent    # owner: "accept 102 /auto 102"
 spec_accepted:
 plan_approved:
 live_checked:
 merged:
 konmari:
-auto_authorized:
+auto_authorized: 2026-12-12 by-agent    # owner: "/auto 102"
 auto_round:
 auto_stopped:
 follows_up:
