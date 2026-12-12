@@ -2,7 +2,7 @@
 id: 101
 slug: readme-dev-port-fallback
 type: adjustment
-status: accepted
+status: in-review
 title: The README's dev-server address allows for a taken port
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 29 101 /auto 29 /auto 101"
@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 101"
-auto_round:
-auto_stopped:
+auto_round: 1
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/92-readme-start-instructions    its review's LOW finding on README.md:31
