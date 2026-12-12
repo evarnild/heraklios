@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "accept 93 /auto 93"
 auto_round:
-auto_stopped:
+auto_stopped: plan found the spec incomplete
 follows_up:
 links:
   - intents/96-host-computer-seats    split out: computer seats
