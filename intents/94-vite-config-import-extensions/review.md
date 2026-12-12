@@ -230,3 +230,8 @@ Coordinator, re-run (worktree, HEAD 65ecf3e):
 - **Coordinator, re-run:** M6 (`randomAgent.ts:3` → `'./actions'`): full `npx vitest run` → `124 passed (124)`, `1970 passed | 2 skipped` (survived); `npx vite build` → 1 "without a file extension" warning. Restored by copy, `git status --short` clean. Matches.
 
 Taken on trust: e2e (81 passed, the implementer's run).
+
+## KonMari check
+- outcome: nothing to tidy (`konmari.md`, record commit `78c51e7`, base `fa42906`). No tidy-up commit was made.
+- **Coordinator, re-run:** `git log fa42906..HEAD` → only `78c51e7`; `git diff --stat fa42906..HEAD` → `konmari.md` only. No code changed, so the round 2 verify, lint and mutant results above stand unchanged: no test, warning or mutant to re-check, and no size ceiling touched.
+- Reviewer's read of the KonMari commits: not delegated, since there are no tidy-up commits to read.
