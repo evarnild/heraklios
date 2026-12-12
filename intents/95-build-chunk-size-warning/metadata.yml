@@ -2,18 +2,18 @@
 id: 95
 slug: build-chunk-size-warning
 type: adjustment
-status: accepted
+status: in-review
 title: The production build stops warning about a chunk over 500 kB
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 95"
 spec_accepted:
 plan_approved:
-live_checked:
+live_checked: 2026-12-12 by-agent    # owner: "live checked 95 /auto 95"
 merged:
 konmari:
-auto_authorized: 2026-12-12 by-agent    # owner: "accept 95 /auto 95"
-auto_round:
-auto_stopped:
+auto_authorized: 2026-12-12 by-agent    # owner: "live checked 95 /auto 95"
+auto_round: 1
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/94-vite-config-import-extensions    the other build-output warning; also edits vite.config.ts
