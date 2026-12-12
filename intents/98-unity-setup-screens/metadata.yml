@@ -1,0 +1,23 @@
+# generated-by: heraklios/intent@0.1.5
+id: 98
+slug: unity-setup-screens
+type: feature
+status: draft
+title: The Unity shell has its own Menu, Army Builder and Placement screens
+review_tier: reviewed    # the C# shell is outside verify's tests, as for 85 and 93
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/70-unity-front-end-probe    step 3 of its proposed sequence
+  - intents/93-unity-playable-board    the board it starts a game on; its setup panel is replaced
+  - intents/96-host-computer-seats    computer seats in the Menu come with it
+blocked_by:
+  - 93    replaces 93's setup panel and starts a game on 93's board

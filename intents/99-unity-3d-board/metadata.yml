@@ -1,0 +1,23 @@
+# generated-by: heraklios/intent@0.1.5
+id: 99
+slug: unity-3d-board
+type: feature
+status: draft
+title: The Unity shell can show the board in 3D, as a view of the same game
+review_tier: reviewed    # the C# shell is outside verify's tests, as for 85 and 93
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/70-unity-front-end-probe    "then a 3D board as a view-only change"
+  - intents/93-unity-playable-board    the playable board it is a second view of
+  - intents/98-unity-setup-screens    deployment bands in 3D if merged first
+blocked_by:
+  - 93    it is a second view of 93's playable board
