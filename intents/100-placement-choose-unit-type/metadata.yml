@@ -6,14 +6,14 @@ status: accepted
 title: On the Placement screen, the player chooses which unit type to place next
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 100"
-spec_accepted:
+spec_accepted: 2026-12-12 by-agent    # owner: "spec accepted" (as written: Done placing as today, list over the map, N/Shift+N)
 plan_approved:
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 100"
 auto_round:
-auto_stopped: spec drafted, waiting for spec_accepted
+auto_stopped:
 follows_up:
 links:
   - intents/98-unity-setup-screens    its Unity Placement screen gets the same freedom
