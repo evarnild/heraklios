@@ -131,8 +131,8 @@ Re-read on `main` at `026bae6`.
   not in `combatOdds.ts`, so the rule body exists once. No scene, UI or save
   change.
 - **Budget lines:**
-  - `budget: src/engine/combat.ts +10: the internal ZOC-taking variant of legalRetreatHexes (B) and its comment`
-  - `budget: src/engine/heuristicAgent.ts +10: filtering the probe's legal list by target before scoring (A), with the order argument in a comment`
+  - budget: `src/engine/combat.ts` +10: the internal ZOC-taking variant of legalRetreatHexes (B) and its comment
+  - budget: `src/engine/heuristicAgent.ts` +10: filtering the probe's legal list by target before scoring (A), with the order argument in a comment
 
 ## Subtasks
 
