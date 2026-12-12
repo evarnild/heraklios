@@ -22,6 +22,7 @@ import { GHOST_SHIP_ID, type UnitMark } from './boardView';
 import { landscapeBuilds } from './landscape/paintLandscape';
 import { animationSpeed, type AnimationSpeed } from './animationSpeed';
 import type { CameraScan } from './cameraStrays';
+import type { PlacementPickerSnapshot } from './placementPicker';
 
 type Hex = { q: number; r: number };
 type Point = { x: number; y: number };
@@ -82,10 +83,10 @@ export interface DevHook {
   driftArrow(): { hex: Hex; facing: number } | null;
   /**
    * While the Placement scene is up: the unit type it is placing now (null
-   * once the queue is empty) and the hexes it accepts a click on for it.
-   * Read-only; a scenario clicks one, as a player would (§40).
+   * once all are placed), the hexes it accepts a click on for it, and the
+   * type list with its row centres (§100). Read-only; a scenario clicks, as a player would (§40).
    */
-  placement(): { current: string | null; legalHexes: Hex[] };
+  placement(): { current: string | null; legalHexes: Hex[]; picker: PlacementPickerSnapshot };
   /**
    * While the ArmyBuilder scene is up: the active seat's counts per unit type,
    * the total cost, and which `«` / `»` buttons are dimmed. Read-only (§51).
@@ -183,10 +184,11 @@ interface LogInternals {
 type SnapshotMember = 'rulesPanel' | 'endMoveWarning';
 
 /** `PlacementScene` members `placement()` reads, by name; guarded like `BUSY_FIELDS`. */
-const PLACEMENT_MEMBERS = ['queue', 'currentLegalHexes'] as const;
+const PLACEMENT_MEMBERS = ['currentType', 'currentLegalHexes', 'picker'] as const;
 
 interface PlacementInternals {
-  queue: { typeId: string; remaining: number }[];
+  currentType(): string | null;
+  picker: { snapshot(): PlacementPickerSnapshot };
   currentLegalHexes(): Hex[];
 }
 
@@ -367,7 +369,7 @@ function placementSnapshot(game: Phaser.Game): ReturnType<DevHook['placement']> 
   for (const m of PLACEMENT_MEMBERS) {
     if (!(m in p)) throw new Error(`devHook: PlacementScene has no "${m}" any more — update PLACEMENT_MEMBERS`);
   }
-  return { current: p.queue.find((q) => q.remaining > 0)?.typeId ?? null, legalHexes: p.currentLegalHexes() };
+  return { current: p.currentType(), legalHexes: p.currentLegalHexes(), picker: p.picker.snapshot() };
 }
 
 /** `BoardScene.retreatChoice` read by name (§73); `pendingHexes` can't tell a push from a retreat. */
