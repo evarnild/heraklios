@@ -166,3 +166,13 @@ Re-read on `main` at `7fb669a`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-12 — subtasks 1-7 (implementer)
+
+Commit `4e1cb63`. Shipped: `scripts/vite-native-config.test.mjs` (child-process `loadConfigFromFile(..., 'native')`; asserts exit 0, loaded config, no `configLoader` warning, plugin `heraklios-save-api` present); `allowImportingTsExtensions` in `tsconfig.json`; `.ts` on the 78 chain imports in 19 files; `RandomAgent` declared field; `serialize.ts:18` and `map.ts:3` both `'./terrain.ts'`, with a `serialize.test.ts` case; a runbook section 6.
+
+- Failing first: confirmed on the unchanged tree (`ERR_MODULE_NOT_FOUND` for `server/saveApiPlugin`). Committed together with the fix, since a red commit would break verify.
+- Divergence: subtask 5 compares the import line of the generated source with `map.ts`'s, not the whole file byte for byte (no cheap shipped grid).
+- Divergence: my import-rewriting script also touched `src/engine/agent.ts` and `army.ts`, which are off the loaded chain (type-only / not reached). I reverted both, so only the 19 listed files changed.
+- `npm run verify`: green, 124 files, 1970 passed, 2 skipped (was +2 cases: guard and serialize), lint 17 warnings, no timeouts. `npx vite build`: 0 `configLoader` warnings. `npx vite build --configLoader native`: succeeds (only chunk-size warnings).
+- Live check still owed (plan's Validation).
