@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 100" (again, after "spec accepted")
 auto_round:
-auto_stopped:
+auto_stopped: plan found the spec incomplete
 follows_up:
 links:
   - intents/98-unity-setup-screens    its Unity Placement screen gets the same freedom
