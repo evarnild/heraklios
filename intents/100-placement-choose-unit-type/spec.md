@@ -72,6 +72,7 @@ recorded under "Owner's decisions" and are not reopened here.
 | D3 | Ships mid-facing | The picker (click and key) is refused, shown disabled, while a ship's facing is pending. The player confirms or cancels the ship first. |
 | D4 | The camera | Re-centre on each domain switch the player makes: picking a ship centres on the fleet's sea zone, picking a land type centres on the land band, as the automatic land-to-sea crossing does today. |
 | D5 | Moving a placed unit | Out of scope. Undo covers it (the intent's Assumption 2, unchallenged). |
+| D6 | `N` under the Abandon dialog (Q3; amended 2026-12-12, the owner answering the plan's gap G1: "100 a") | Not refused, the same as Ctrl+Z today: no extra code. Row clicks stay refused by the dialog's backdrop. |
 
 ## Behaviour
 
@@ -402,3 +403,4 @@ recorded under "Owner's decisions" and are not reopened here.
   modal for clicks (`src/ui/confirmDialog.ts:42`). Today Ctrl+Z is not
   checked against it either. The spec does not require `N` to be refused
   under the dialog. Say if it should be.
+  **Settled 2026-12-12 as D6: not refused.**

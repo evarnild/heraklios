@@ -6,7 +6,9 @@ Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md) (accepted 2026-12-12 
 Approved before any code exists. If the plan turns out wrong mid-execution,
 stop, fix the plan, and re-approve — don't push through.
 
-## Spec gaps (stop)
+## Spec gaps (settled)
+
+**G1 settled 2026-12-12 by the owner: (a), not refused** ("100 a"; spec D6). Subtask 5 takes the (a) branch: nothing is added to `confirmDialog.ts`, and the e2e scenario has no (b) assertion.
 
 The plan needs one design point that the accepted spec leaves open. It is
 not decided here (`/build-plan` step 3). Everything else below is written
@@ -423,8 +425,8 @@ canvas clicks on `placement().picker.rows[i]` centres and by
        or Cancel brings them back.
     5. Place two of a picked type, then Undo and Redo: the type and the
        counts come back right.
-    6. With the Abandon dialog open, a row click does nothing (and, per G1,
-       `N` does or does not act).
+    6. With the Abandon dialog open, a row click does nothing, and `N` still
+       changes the type behind it (G1 = (a)).
     7. Done placing part-way finishes the seat. Seat 1 sees seat 0's army
        dimmed and gets its own list.
     8. Repeat in the Drawn view and in French (Menu language switch),
