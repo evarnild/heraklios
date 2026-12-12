@@ -1,5 +1,5 @@
-import type { HexCoord } from '../data/map';
-import { getUnitType, type UnitType } from '../data/units';
+import type { HexCoord } from '../data/map.ts';
+import { getUnitType, type UnitType } from '../data/units.ts';
 
 export type PlayerId = 0 | 1 | 2 | 3;
 export type Phase = 'movement' | 'combat';

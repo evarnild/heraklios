@@ -1,11 +1,11 @@
-import type { HexCoord } from '../data/map';
-import { MAP_TERRAIN, hexKey as mapHexKey } from '../data/map';
-import { TERRAIN_EFFECTS, canEnterTerrain } from '../data/terrain';
-import { rammingBonusFromUnusedMovement } from '../data/navalRamming';
-import { hexAdd, hexKey, DIRECTIONS } from './hex';
-import { unitAt } from './combat';
-import type { GameState, Unit } from './state';
-import { unitType } from './state';
+import type { HexCoord } from '../data/map.ts';
+import { MAP_TERRAIN, hexKey as mapHexKey } from '../data/map.ts';
+import { TERRAIN_EFFECTS, canEnterTerrain } from '../data/terrain.ts';
+import { rammingBonusFromUnusedMovement } from '../data/navalRamming.ts';
+import { hexAdd, hexKey, DIRECTIONS } from './hex.ts';
+import { unitAt } from './combat.ts';
+import type { GameState, Unit } from './state.ts';
+import { unitType } from './state.ts';
 
 function stateKey(hex: HexCoord, facing: number): string {
   return `${hexKey(hex)}|${facing}`;

@@ -1,5 +1,5 @@
-import type { CombatResult } from '../data/combatTable';
-import { isRammingHitWithBonus, type ShipTypeId } from '../data/navalRamming';
+import type { CombatResult } from '../data/combatTable.ts';
+import { isRammingHitWithBonus, type ShipTypeId } from '../data/navalRamming.ts';
 import {
   describeLandAttack,
   exchangeSacrificeForce,
@@ -7,7 +7,7 @@ import {
   pushCandidates,
   resolveNavalBoarding,
   type LandAttackDetail,
-} from './combat';
+} from './combat.ts';
 import {
   currentAttack,
   currentDefense,
@@ -15,7 +15,7 @@ import {
   unitType,
   type GameState,
   type Unit,
-} from './state';
+} from './state.ts';
 
 /**
  * Exact outcome distributions and expected-value scoring for a candidate

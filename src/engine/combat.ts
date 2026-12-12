@@ -1,9 +1,9 @@
-import type { HexCoord } from '../data/map';
-import { MAP_TERRAIN, RIVER_HEXSIDES, riverEdgeKey, hexKey as mapHexKey } from '../data/map';
-import { TERRAIN_EFFECTS, RIVER_CROSSING, canEnterTerrain, type TerrainType } from '../data/terrain';
-import { resolveLandCombat, ratioToColumnIndex, RATIO_COLUMNS, type CombatResult } from '../data/combatTable';
-import { resolveBoarding, type BoardingResult } from '../data/navalBoarding';
-import { hexAdd, hexDistance, hexEquals, areFacingsParallel, DIRECTIONS } from './hex';
+import type { HexCoord } from '../data/map.ts';
+import { MAP_TERRAIN, RIVER_HEXSIDES, riverEdgeKey, hexKey as mapHexKey } from '../data/map.ts';
+import { TERRAIN_EFFECTS, RIVER_CROSSING, canEnterTerrain, type TerrainType } from '../data/terrain.ts';
+import { resolveLandCombat, ratioToColumnIndex, RATIO_COLUMNS, type CombatResult } from '../data/combatTable.ts';
+import { resolveBoarding, type BoardingResult } from '../data/navalBoarding.ts';
+import { hexAdd, hexDistance, hexEquals, areFacingsParallel, DIRECTIONS } from './hex.ts';
 import {
   type GameState,
   type Unit,
@@ -13,7 +13,7 @@ import {
   currentAttack,
   currentRangedAttack,
   currentDefense,
-} from './state';
+} from './state.ts';
 
 export function terrainAt(hex: HexCoord): TerrainType {
   return MAP_TERRAIN.get(mapHexKey(hex.q, hex.r)) ?? 'plain';
