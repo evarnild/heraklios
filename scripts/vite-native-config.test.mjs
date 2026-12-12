@@ -17,8 +17,13 @@ const warnings = [];
 const logger = createLogger('warn');
 logger.warn = (msg) => { warnings.push(String(msg)); };
 logger.warnOnce = logger.warn;
-const loaded = await loadConfigFromFile(
-  { command: 'build', mode: 'production' }, 'vite.config.ts', process.cwd(), 'warn', logger, 'native');
+const load = (loader) => loadConfigFromFile(
+  { command: 'build', mode: 'production' }, 'vite.config.ts', process.cwd(), 'warn', logger, loader);
+const loaded = await load('native');
+// Vite emits the configLoader warning only from the bundle loader, and Node's
+// type stripping drops \`import type\` lines, so a type-only extensionless import
+// breaks nothing natively. The bundle load is what reports those.
+await load('bundle');
 const plugins = ((loaded && loaded.config.plugins) || []).flat().filter(Boolean).map((p) => p.name);
 process.stdout.write('RESULT:' + JSON.stringify({ loaded: Boolean(loaded), plugins, warnings }));
 `;

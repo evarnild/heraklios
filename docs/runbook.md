@@ -337,5 +337,7 @@ Vite's native config loader (the planned default) runs `vite.config.ts` and what
 it imports through Node's type stripping, which needs `./x.ts` specifiers and
 erasable syntax (no enum, namespace or parameter property). Everything else
 keeps extensionless imports. `scripts/vite-native-config.test.mjs` loads the
-config that way in a child process and fails on a missed extension; a new
-extensionless import on the chain trips it.
+config that way in a child process and fails on a missed extension, and also
+loads it with the bundle loader to catch the `configLoader` warning that
+type-only imports (which Node erases) would otherwise hide. A new extensionless
+import on the chain, type-only or not, trips it.
