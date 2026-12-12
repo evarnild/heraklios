@@ -2,7 +2,7 @@
 id: 29
 slug: grid-live-check-counts
 type: feature
-status: accepted
+status: abandoned    # owner: "abandon 29" (2026-12-12)
 title: Count live checks in the SDLC scan and grid
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 29 101 /auto 29 /auto 101"
@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 29"
 auto_round:
-auto_stopped: spec drafted, waiting for spec_accepted
+auto_stopped:
 follows_up:
 links:
   - intents/28-live-checks-and-merge-rule    depends on; adds the fields this counts
