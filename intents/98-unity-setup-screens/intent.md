@@ -41,7 +41,9 @@ places one at a time and needs each legal hex as it goes.
   being placed (land or naval band, and the 4-hex gap around armies already
   placed) highlighted from the engine; a ship's facing chosen; earlier
   seats' armies shown dimmed; "finish early" and an auto-place for the
-  rest, as the web game offers.
+  rest, as the web game offers. The player chooses which unit type to
+  place next instead of following a fixed order, as §100 does for the web
+  game (the owner, 2026-12-12: "Web game and §98").
 - **The game then starts** through `newGame` with those armies and
   placements, and the result is the same `GameState` the web game would
   build from the same choices.
