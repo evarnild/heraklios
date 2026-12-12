@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 93
+slug: unity-playable-board
+type: feature
+status: draft
+title: A whole game is playable on the Unity shell's flat board, with save/load, computer seats and undo
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/70-unity-front-end-probe    the probe; step 3 of its proposed sequence
+  - intents/72-engine-host-seams    step 1: host.ts, the question/answer session
+  - intents/85-unity-shell    step 2: the shell, worker thread, DTOs, parity gate
+blocked_by:
