@@ -20,13 +20,30 @@ removed, please open an issue.
 
 ## Running it
 
+You need Node.js with npm (tested with Node 22; check with `node -v`). Then,
+in the project folder:
+
 ```
 npm install
 npm run dev
 ```
 
-Then open the printed `localhost` URL in a browser. 2-4 players share one
-screen/machine, taking turns.
+Open http://localhost:5173 in a browser. The Menu is the first screen: pick
+the players and options there, then see "How to play" below. 2-4 players share
+one screen/machine, taking turns.
+
+### Play from a build
+
+```
+npm run build     # a fresh clone has no dist/ yet; rerun after pulling changes
+npm run preview
+```
+
+`npm run preview` serves the built game and prints its address:
+http://localhost:4173 by default, or the next free port if that one is taken
+(for example 4174). Saving works there too (see "Saving and loading").
+
+### For developers
 
 ```
 npm test    # run the engine's unit tests (Vitest)

@@ -2,7 +2,7 @@
 id: 92
 slug: readme-start-instructions
 type: adjustment
-status: accepted
+status: in-review
 title: The README says plainly how to start and play the game
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 92"
@@ -11,9 +11,9 @@ plan_approved:
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-12 by-agent    # owner: "/auto 92"
-auto_round:
-auto_stopped:
+auto_authorized: 2026-12-12 by-agent    # owner: "/auto 92" (second message, during round 1)
+auto_round: 1
+auto_stopped: ready for /deliver
 follows_up:
 links:
 blocked_by:
