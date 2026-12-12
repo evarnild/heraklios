@@ -1,0 +1,21 @@
+# generated-by: heraklios/intent@0.1.5
+id: 94
+slug: vite-config-import-extensions
+type: fix
+status: draft
+title: Vite's config loads without the configLoader native warnings, and under the native loader
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up: 45
+links:
+  - intents/45-save-api    put the engine on vite.config.ts's import chain
+  - intents/92-readme-start-instructions    the README's play-from-a-build note (a fresh stable clone needs npm run build first)
+blocked_by:
