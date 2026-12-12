@@ -319,3 +319,52 @@ unit-level case instead.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### Phase 1 — A and B (2026-12-12)
+
+- Commit `629438b`: A (`enemyThreatAgainstUnit` filters `legal` with
+  `targetsUnit` before `combatCandidates`) and B (private
+  `retreatHexesOutside(state, unit, enemyZoc)` in `combat.ts`;
+  `legalRetreatHexes` calls it with `hexesUnderZoc(state, unit.owner)`,
+  `pushCandidates` with its own set). C and D not taken. Exported signatures
+  unchanged.
+- `src/engine/heuristicAgentCost.test.ts`, 8 tests: the dense position
+  (guards), Test 1 (probe scores only its target), Test 2 (same value as the
+  old score-then-filter path for all 21 seat-0 units, plus the monotone-renumber
+  tie case), Test 3 (one `units` iteration per `pushCandidates`, calibrated
+  against one `hexesUnderZoc`), Test 4 (`pushCandidates` ids for all 40 units, as
+  literals), Test 5 (4 `ev` and 4 `lookahead` movement choices, as literals).
+- Failing-first: the literals for Tests 4 and 5 were recorded on UNCHANGED code
+  first; then the file was run on unchanged code with exactly Tests 1 and 3
+  red (Test 1: `expected ['p0u14_3'] to equal ['p0u14_5']`; Test 3: `expected 21
+  to be 1`) and the other six green. The tests are committed together with the
+  fix, not as `it.fails`.
+- Tests: `npm run verify` green at `629438b` (125 files, 1978 passed, 2 skipped;
+  lint 17 warnings, cap 17, none new). `heuristicSoak`, `harnessPinned`,
+  `fuzzHarness` unchanged and green.
+- Measured on the fixture (seat 2, movement; scratch probe copied into this
+  worktree and deleted, `git status` clean; each action applied with a seeded
+  rng; machine not idle, another review running). Load gauge, one boxed
+  `pushCandidates`: 1.52 ms before and 0.83 ms after the decisions (with B; the
+  handover's 15.3 ms was without it, so the 1.5x gauge test has nothing to
+  compare to: the gauge itself shows B's effect, 10x down).
+
+  | Decision | `ev` | `lookahead` |
+  | --- | --- | --- |
+  | #1 | navalMove 280 ms | navalMove 378 ms |
+  | #2 | ram 253 ms | ram 299 ms |
+  | #3 | ram 240 ms | ram 289 ms |
+  | #4 | ram 241 ms | ram 262 ms |
+
+  Before (planning, loaded machine): `ev` 40 365 ms, `lookahead` unfinished.
+  Target (< 1 s per decision, first 4 each) met with margin.
+- Divergence: `npm run check:intent` FAILS on the size budget, because the plan's
+  two `budget:` lines in "Where this goes" are wrapped in backticks that open
+  before `budget:` (`` `budget: src/engine/combat.ts +10: ...` ``), and
+  `scripts/size-budget-lib.mjs`'s `BUDGET_RE` (`^[\s>*-]*budget:`) does not allow
+  a backtick before `budget:`. The code is within the stated budgets
+  (`combat.ts` 1140, +5; `heuristicAgent.ts` 1068, +3). Plan above Progress not
+  edited; the lines need the opening backtick removed (e.g.
+  `- budget: src/engine/combat.ts +10: ...`).
+- README: grepped the AI section for "slow"/"seconds"; no timing claims, no
+  change.
