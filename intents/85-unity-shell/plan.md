@@ -8,7 +8,7 @@ stop, fix the plan, and re-approve — don't push through.
 
 ## Goal
 
-Put a second front end on `main`: a clean Unity 6000.6.10f1 project under
+Put a second front end on `main`: a clean Unity 6000.6.12f1 project under
 `unity/` that runs the unchanged TypeScript engine through its supported entry,
 on one worker thread, and a parity gate that fails loudly when the engine run
 inside V8 stops matching the engine run in Node. The two seams come first, as
@@ -135,7 +135,10 @@ between the two hashes (the intervening commits touch `src/ui/` and intents).
 - `.gitignore` — no `unity/` entries today.
 - Machine: `C:\Program Files\dotnet\dotnet.exe` exists (SDK 11.0.100, not on
   PATH); `C:\Program Files\Unity\Hub\Editor\6000.6.10f1\Editor\Unity.exe`
-  exists; the NuGet cache already holds `microsoft.clearscript.v8` 7.5.1.1,
+  exists *(it did not: see Progress; amended 2026-12-05, the owner: "Amend
+  the pin to 6000.6.12f1". The editor is
+  `D:\Unity\Editors\6000.6.12f1\Editor\Unity.exe`, a path the default lookup
+  does not search, so `HERAKLIOS_UNITY` names it)*; the NuGet cache already holds `microsoft.clearscript.v8` 7.5.1.1,
   `...native.win-x64` 7.5.1.1 and `newtonsoft.json` 13.0.3, so the spec's pins
   exist and resolve.
 - Probe, read with `git show exp/70-unity-front-end-probe:unity-probe/...`
@@ -271,7 +274,7 @@ other file. No later subtask edits `host.ts`, `gameSession.ts`,
     `docs/architecture.md` boundary note, `CLAUDE.md` commands and module map,
     `unity/THIRD-PARTY.md`. Who: A. `npm run verify` green.
 12. **Unity project, clean** (B1): create `unity/Heraklios` with Unity
-    6000.6.10f1 in batch mode (`-createProject`), old Input Manager, IMGUI;
+    6000.6.12f1 in batch mode (`-createProject`), old Input Manager, IMGUI;
     commit `Packages/manifest.json`, `ProjectSettings/`, the plugin `.meta`
     files for the five DLLs (x86_64/Windows import settings for the native
     one), and the asmdefs. Who: **O** (may need the owner's licence and a free
@@ -468,7 +471,7 @@ it is not browser code. The check covers two things.
 
 **A. The Unity shell (AC12).**
 1. Close the browser and any dev server. Run `npm run unity:setup` once.
-2. In Unity Hub: Add `unity/Heraklios` (6000.6.10f1) and open
+2. In Unity Hub: Add `unity/Heraklios` (6000.6.12f1) and open
    `Assets/Scenes/Shell.unity`.
 3. Press Play. The console has no errors. The panel shows the stamp and
    "engine ready".
@@ -535,3 +538,157 @@ Beyond the spec (the spec's own nine assumptions are accepted and not repeated):
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-11-25: implementation (subtasks 1-11, 13, 14, 17 done; 12, 15, 16-after-Unity not run)
+
+Commits on `feat/85-unity-shell`: `2f2f64d` parity.ts (1), `9287065` hostJson.ts (2),
+`86a3541` exclusion and tool trap (3), `b037115` stamp (4), `2cfaae6` DTO generator (5),
+`dde2dee` bundle and demo finder (6, 7), `27d3a85` tool lookup and unity:setup (8),
+`71506a0` shared C# host (9), `4ae9583` .NET parity console and `unity:parity` (10),
+`c88fffe` docs (11), `7dd1499` Unity project files, editor scripts, scene and board
+(12-14, written by hand), `fbee52b` `unity/.gitattributes` (LF).
+
+What shipped: the two seams with tests; the exclusion proof and trap; the stamp, DTO
+generator (70 classes, drift test), bundle (Vite `build()`, IIFE, ES2020) and demo
+finder (seed 1, 51 steps, ends on an answered retreat); tool lookup and
+`unity:setup` (really run: restore from nuget.org, five DLLs copied, idempotent);
+the C# host (worker thread, converter, stamp check, demo and parity runners); the
+.NET console and `unity:parity`; docs. `npm run unity:parity` prints `MATCH` for seeds
+7, 42, 2026 and the demo, `PARITY OK`, "all 109 engine calls on the worker thread
+(main thread made 0)" and "legal calls = state changes + 1 (52 = 51 + 1)". AC7
+mismatch proof (reference edited by one trace entry): `parity seed42: MISMATCH`, first
+differing trace index 5, `PARITY FAILED`, exit 1. AC9 both ways: console `REFUSED:
+engine bundle and C# DTOs disagree ... Run: npm run unity:dtos, then npm run
+unity:bundle`, exit 3; `--check` reports the stale bundle. AC11 grep: `V8ScriptEngine`
+only in `EngineWorker.cs`; no `JsonUtility` or `Jint`.
+
+Test counts: verify 123 files, 1957 passed, 2 skipped (main was 116 files before this
+intent; the new files are parity, hostJson, unity-exclusion, stamp, dtos, demo, bundle,
+tools). Lint 17 warnings, the cap unchanged. e2e 81 passed (once, after subtask 3).
+
+Not run: **Unity itself.** The editor at `D:\Program Files\Unity Hub\6000.6.10f1\Editor`
+does not start (`Unity.dll failed to load`, exit 126): that folder has no
+`mono-2.0-bdwgc.dll` and its `Data` has no `Managed`, `MonoBleedingEdge` or
+`PlaybackEngines`, so the install looks incomplete. Hence subtask 12 (project creation),
+15 (player build and `-parity` run) and the Unity half of 16 were not run, and
+AC8, AC10 (after Unity) and AC12 are the owner's. The C# for the project and the scene
+was written without Unity and compiled only against Unity 2020.3 reference assemblies
+at C# 9 (three expected errors: `NamedBuildTarget` and `NET_Standard`, names that exist
+from 2021.2).
+
+Divergences from the plan:
+- The stamp is prepended to the bundle as a statement, not injected with `define`
+  (its `sourceHash` needs the bundler's own module list, known only after the build).
+- The bundle entry is a real file, `scripts/unity-engine-entry.ts` (Vite resolves a lib
+  entry as a path, so a virtual module did not work).
+- `HostJson` gained `distance(aq, ar, bq, br)` so the demo's choices use the engine's
+  `hexDistance` (B16: "geometry comes from the engine"); `OkJson`/`StepJson` became one
+  flat `ReplyJson` so the generated DTO is one plain class; `StampJson` has no
+  `bundled` field (the global equals `engine.stamp.json`, AC4).
+- The demo policy moves ONE light cavalry unit, to the listed move that most shortens
+  the distance to the nearest enemy (not any light cavalry, not one hex at a time).
+  With the armies about 38 hexes apart, moving the whole cavalry spends the 200-action
+  cap before contact; the spec's "14-16 hexes" no longer holds on this `main`. It finds
+  seed 1 (51 actions); seed 4 also qualifies (57).
+- The NuGet cache did not hold the pinned packages (the plan said it did); setup
+  restored them from nuget.org.
+- Unity is looked up at its exact versioned path before `PATH`, because `PATH` here
+  holds a `Unity.exe` that is Unity Hub's shim.
+- `ProjectSettings/` holds only `ProjectVersion.txt` (no editor to write the rest) and
+  `Packages/manifest.json` lists built-in modules only. The shell reads clicks through
+  IMGUI events, so it does not depend on the active input handler. All `.meta` files
+  were written by hand with deterministic GUIDs; Unity may rewrite some on first open.
+- The reference for the player's "Run parity" button is copied to
+  `StreamingAssets/parity/reference.json` (gitignored) by `unity:parity`.
+
+### 2026-12-05: Unity runs on 6000.6.12f1 (subtasks 12, 13, 14, 15, 16 done)
+
+Commits: the pin move (code, README, runbook; the line `UNITY_VERSION`,
+`ProjectVersion.txt`), then "what Unity 6000.6.12f1 wrote in batch mode" (see
+`git log`). The editor is at `D:\Unity\Editors\6000.6.12f1\Editor\Unity.exe`,
+reached with `HERAKLIOS_UNITY` set per command (no `setx`, the default lookup is
+unchanged).
+
+What ran, all in batch mode (`-batchmode -quit -nographics -logFile`):
+- **12:** the hand-written project opened with `-projectPath` (not
+  `-createProject`: the folder already held the project). Exit 0, no `error CS`
+  in `unity/out/open.log`; the 2020.3 `NamedBuildTarget`/`NET_Standard` errors
+  are gone on Unity 6. Unity wrote `ProjectSettings/*.asset`,
+  `SceneTemplateSettings.json`, `Packages/packages-lock.json` and an extra line
+  in `ProjectVersion.txt`; all committed. `activeInputHandler: 0` (old Input
+  Manager).
+- **13:** `-executeMethod Heraklios.EditorTools.ShellSceneCreator.EnsureScene`
+  with the hand-written `Shell.unity` removed: exit 0, Unity wrote the scene
+  (committed in its place). `BundleStampCheck.Run` via `-executeMethod`: exit 0,
+  no error (a fresh bundle). The stale-bundle refusal on entering Play is
+  left to the live check.
+- **14:** the scene and `ShellBoard` compile and are built into the player.
+- **15:** `npm run unity:parity -- --unity`, exit 0. Verdict lines from
+  `unity/out/player.log`:
+  ```
+  parity seed7: MATCH b9e09c4a94656ad1 214 ms
+  parity seed42: MATCH a2efd90add83b61f 128 ms
+  parity seed2026: MATCH dd43208123abf930 173 ms
+  parity demo: MATCH 1d068e9a7542486d 1270 ms
+  PARITY OK
+  all 109 engine calls on the worker thread (main thread made 0)
+  unity-parity: PARITY OK (Unity player)
+  ```
+- **16:** after the Unity runs and the commit, `git status --porcelain unity`
+  prints nothing (`Library/`, `Temp/`, `Logs/`, `UserSettings/`, `Build/` stay
+  ignored).
+
+`npm run verify`: 123 test files passed, 1957 tests passed, 2 skipped (1959);
+lint 17 warnings, 0 errors, cap 17 in `package.json` (unchanged).
+`npm run check:intent`: PASS. `npm run e2e`: 80 passed, 1 failed on the full
+run (`unit-status-markers.spec.ts:186`, "a load restores the readings"), which
+passed when that file was run alone (8 of 8); the test is outside this change
+and looks timing-sensitive under load.
+
+Divergences: opened the existing project instead of `-createProject`; the
+stamp check was run as a plain `-executeMethod` (it has no batch verdict
+line of its own).
+
+Left for the owner's live check: open the scene in the editor, press Play, the
+demo and clicks, the stale-bundle refusal, and part B (web game untouched).
+
+### 2026-12-05: correction to the demo-policy note (review round 1, finding 7)
+
+The Progress note above ("With the armies about 38 hexes apart ... the spec's '14-16
+hexes' no longer holds") is wrong. Measured with `newGame(defaultConfig(), seed)` and
+`hexDistance` for seeds 1-5: the armies are still 14-16 hexes apart (nearest seat-0 unit
+to nearest seat-1 unit: 14, 16, 15, 15, 14), and it is seat 0's light cavalry that starts
+36-40 hexes from its nearest enemy (37, 40, 38, 38, 36). A listed move covers up to 5
+hexes, so the demo moves up to 5 hexes per action, not one. The spec's "14-16 hexes" holds.
+
+### 2026-12-05: rework round 1
+
+Commits: 752259f (tests, `DTO_FILE`, doc fixes); this entry's own commit follows it.
+Only tests, docs, one comment and the `DTO_FILE` constant changed; no behaviour, no spec or plan text above Progress.
+
+- 1 (H10): `hostJson.test.ts` "refuses any id but the current listing, while that listing is current": `listingId - 1`, `+ 1` and 999 refused with a byte-equal `state()`, the listing unchanged, the real id still applies.
+- 2 (H5, H6): "a new game invalidates the previous listing" and "a load invalidates the previous listing": the old id is refused, the new listing has another id and equals `newGame`/`load(...).legalActions()` of the direct host.
+- 3 (H8): "load uses its seed": after `load(saved, seed)` on the push scenario, both the facade and a direct `host.load` play endPhase then the first `landAttack`, step for step, for seeds 5 and 6, and the two end states differ. The push-scenario save moved into a `pushScenarioSave()` helper shared with the earlier test.
+- 4 (D2-D6, D9): the demo policy test is renamed "follows the B16 policy at every step, from the first seed that qualifies". It replays the recorded steps and checks each: every question takes index 0 (and some question has several answers), seat 1 takes the first `endPhase`, seat 0's combat phase takes the first offered `landAttack`, seat 0's other phases take the first listed move of the first light cavalry (from the initial state) that most shortens the distance (computed with `H.distance`), else `endPhase`; every `landMove` is by that unit. It pins seed 1 and 51 steps (spec B16) and, if the seed were above 1, that `findDemo` with `maxSeed: seed - 1` throws.
+- 5 (B6): `unity-bundle.test.mjs` "asks git about every input": a recording `runGit` must see `log` then `status`, each with `built.inputs` after `--`.
+- 8 (B4): "refuses when only the rebuilt stamp disagrees with the DTOs": `written` matches the DTOs, `fresh.protocolHash` does not, expecting the `unity:dtos` and `unity:bundle` message.
+- 9 (H11, H12): the index test asserts "no action at index" for -1, `length`, 1.5 and NaN.
+- 10 (T6): `findTool` with `env: { Path: ... }`.
+- 11 (G3, G4, G5): fixtures for an index signature beside properties, for `A.Pt`/`B.Pt` (refused when shapes differ, accepted when equal) and for `A.U`/`B.U` unions of different size.
+- 12: `UNITY_VERSION` test against `m_EditorVersion` in `ProjectVersion.txt`; `docs/runbook.md` names the constant.
+- 13: the stale "first open writes ... commit those once" sentence is dropped from `docs/runbook.md`.
+- 14: `BuildWindows.cs` doc comment: "applied by Build() before each player build".
+- 15: `DTO_FILE` is exported from `scripts/unity-dtos-lib.mjs` (path from `import.meta.url`) and imported by `unity-bundle.mjs`, `unity-dtos.mjs` and `unity-dtos.test.mjs`; the two other declarations are gone.
+- 7: the correction entry above.
+- Not acted on: 6 (the coordinator applied it), 16-19.
+
+Mutants (H5, H6, H8, H10, H11, H12, B4, B6, D2, D3, D4, D5, D6, D9, T6, G3, G4, G5), applied one at a time with the recheck harness: all 18 killed by a targeted test (H5, H6: the new-game and load tests; H8: the load-seed test; H10: the current-listing test; H11, H12: the index test; B4, B6, T6, G3-G5: the tests named above; D2-D6, D9: the B16 policy test). `git status` clean after, no `.mutbak`.
+
+Tests: `npm run verify` green, 123 files, 1968 passed, 2 skipped (was 1957), lint 17 warnings (cap 17).
+
+### 2026-12-06: rework round 2
+
+Commit: this entry's own commit. Only a test's indentation and this Progress text changed; no behaviour, no spec or plan text above Progress.
+
+- 20 (plan half): the correction in the rework round 1 correction above is itself wrong where it says "A listed move covers up to 5 hexes, so the demo moves up to 5 hexes per action". The moves measure 6, 5, 5, 3, 6, 6, 6, 2, 1, max 6. A listed move covers up to 6 hexes (the light cavalry's movement allowance, `src/data/units.ts` `movement: 6`), so the demo moves up to 6 hexes per action. The owner answered "accept 6 hexes"; the coordinator amended spec B16 to match (731a3d4). The earlier Progress text is left as written.
+- 21 (cosmetic): `src/engine/hostJson.test.ts`, `pushScenarioSave()`: the closing `);` at column 0 is indented to match its `return JSON.stringify(` call. No behaviour change.

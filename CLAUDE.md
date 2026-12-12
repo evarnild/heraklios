@@ -31,6 +31,10 @@ npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove workt
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
 npm run sessions   # what every worktree/session is doing (--json for data, --log for the event tail)
 npm run orchestrator  # local page (127.0.0.1:5299, --port): intents, worktrees, headless Claude sessions, gate and ship buttons (§52)
+npm run unity:setup    # the Unity shell (§85): restore NuGet DLLs into unity/, then bundle
+npm run unity:bundle   # bundle the engine facade for the shell, with its stamp (-- --check: stale?)
+npm run unity:dtos     # regenerate the shell's C# DTOs from the engine types
+npm run unity:parity   # parity gate: Node vs the bundle in V8 under .NET (-- --unity: the Windows player too)
 npm run e2e        # browser smoke suite (Playwright, port 5232) — not part of verify;
                    # once per machine: npx playwright install chromium
 ```
@@ -298,6 +302,13 @@ and rendering.
   hit-testing), `render.ts`, `input.ts`, `serialize.ts` (generates the
   `map.ts` source + JSON save/load), `main.ts` (DOM wiring). Built as a
   second Vite entry point (see `vite.config.ts`).
+- `unity/` — the Unity shell (§85), a second front end: `Heraklios/` (the Unity 6
+  project; `Assets/Heraklios/Host/` is the C# engine host with no `UnityEngine`,
+  compiled by Unity and, by file link, by the `Parity/` .NET console), `Restore/`,
+  `tool-trap/`, `THIRD-PARTY.md`. It calls only `src/engine/hostJson.ts` through a
+  bundle (`scripts/unity-*.mjs`), is ignored by every TypeScript tool and holds no
+  rule; `src/engine/parity.ts` builds the string both sides of the parity gate
+  hash. Setup and commands: `docs/runbook.md` section 5.
 - `tools/orchestrator/` — the orchestrator (§52): a plain `.mjs` local server and
   page wrapping the scripts and headless SDK sessions; its logic modules are
   tested with an injected runner, file system and fake `query`, and

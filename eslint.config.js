@@ -60,6 +60,8 @@ export default tseslint.config(
       '.claude/',
       '.codex/',
       'tools/map-extract/',
+      // The Unity shell (§85): C# and its tool-trap; no TypeScript tool reads it.
+      'unity/',
       '**/*.tsbuildinfo',
       'test-results/',
       'playwright-report/',

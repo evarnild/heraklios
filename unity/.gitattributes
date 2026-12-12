@@ -1,0 +1,5 @@
+# Unity reads LF and CRLF alike but rewrites a file whose line endings it dislikes,
+# which would show as a change after the first open (§85, AC10).
+* text eol=lf
+*.dll binary
+*.png binary

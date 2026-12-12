@@ -272,3 +272,61 @@ output schema (see [§1](#1-agent-workflow)). The feature brief
 (slug / files / design question — from whichever section
 `npm run queue` points at) is the only per-run content the prompts
 need to carry; process rules live in the agent files.
+
+## 5. The Unity shell and its parity gate (§85)
+
+A second front end lives in `unity/`: a Unity 6000.6.12f1 project that runs the
+unchanged TypeScript engine, bundled to one JavaScript file, inside V8
+(ClearScript) on one worker thread. It calls only `src/engine/hostJson.ts`
+(through the bundle) and holds no rule. Windows x64 only.
+
+**Machine load: one heavy command at a time.** Never run a Unity editor or
+player, a `dotnet` build, `vitest`, `npm run verify`, `npm run e2e`, a dev
+server and a browser together; the machine this was built on has little memory
+to spare. `npm run unity:parity` runs its steps one after another and shuts the
+`dotnet` build server down after each build. Look at free memory and `tasklist`
+before starting a Unity process, and close it when done.
+
+**Where the tools are looked up** (`scripts/unity-tools-lib.mjs`): the
+environment variable first (`HERAKLIOS_DOTNET`, `HERAKLIOS_UNITY`), then, for
+`dotnet`, `PATH` and `C:\Program Files\dotnet\dotnet.exe`; for Unity, the exact
+editor of version `UNITY_VERSION` (the constant in `scripts/unity-tools-lib.mjs`, a test keeps it equal to
+`m_EditorVersion` in `ProjectSettings/ProjectVersion.txt`) at
+`<C|D|E>:\Program Files\Unity\Hub\Editor\<version>\Editor\Unity.exe` or
+`<C|D|E>:\Program Files\Unity Hub\<version>\Editor\Unity.exe`, then `PATH`
+(a `Unity.exe` on `PATH` may be Unity Hub's shim, so it comes last). A missing
+tool stops with the install hint.
+
+| Command | What it does |
+| --- | --- |
+| `npm run unity:setup` | Restores the pinned NuGet packages (`unity/Restore`), copies the five DLLs and the native licence into `unity/Heraklios/Assets/Plugins/`, then bundles. Idempotent. |
+| `npm run unity:bundle` | Bundles `scripts/unity-engine-entry.ts` (the facade `hostJson`) with Vite's build API into `unity/Heraklios/Assets/StreamingAssets/engine/engine.bundle.js`, with `engine.stamp.json` and `demo.json`. `-- --check` rebuilds in memory and exits 1 if the written bundle is stale or disagrees with the DTOs. |
+| `npm run unity:dtos` | Regenerates `unity/Heraklios/Assets/Heraklios/Host/Generated/HostDtos.g.cs` from the engine types. A vitest test fails `verify` when the committed file differs. |
+| `npm run unity:parity` | The routine gate, no Unity needed: rebundle, compute the Node reference from the **unbundled** `src/` under vitest, build and run `unity/Parity`. Prints `parity <case>: MATCH or MISMATCH <hash16> <ms>` for seeds 7, 42, 2026 and the demo, then `PARITY OK` or `PARITY FAILED`; exit 0 only when all match. `-- --reference <file>` compares against that file instead of recomputing (the deliberate-mismatch proof). |
+| `npm run unity:parity -- --unity` | Before a release: also builds the Windows player in batch mode and runs `Heraklios.exe -batchmode -nographics -parity <reference> -demo`, relaying its log verdict and exit code. |
+
+Neither gate is part of `npm run verify`. The `--unity` run is owed once per
+intent that touches `unity/` or the bundle pipeline, and before any
+distributed build.
+
+**The stamp.** The bundle carries `{ engineCommit, dirty, sourceHash,
+protocolHash }`. Entering Play and a player build run `node
+scripts/unity-bundle.mjs --check` and refuse a stale bundle, naming
+`npm run unity:bundle`. The C# host refuses a bundle whose `protocolHash`
+differs from the generated DTOs', naming `npm run unity:dtos` and `npm run
+unity:bundle`. A docs-only commit does not make the bundle stale; a changed
+engine file does, committed or not.
+
+**Opening the project.** After `npm run unity:setup`, in Unity Hub choose Add,
+pick `unity/Heraklios` (6000.6.12f1) and open `Assets/Scenes/Shell.unity`. If
+the scene is missing or damaged, delete it and use the menu Heraklios > Create
+Shell Scene. "Run parity" in the
+scene needs `StreamingAssets/parity/reference.json`, which `npm run
+unity:parity` writes.
+
+**Generated and gitignored:** `Library/`, `Temp/`, `Logs/`, `UserSettings/`,
+`Build/`, the `*.csproj`/`*.sln` Unity writes, `Assets/Plugins/*.dll`, the
+bundle, stamp, demo and parity reference under `StreamingAssets/`, and
+`unity/out/`. `unity/tool-trap/` holds deliberately broken TypeScript, a failing
+test and a bad HTML page: if a TypeScript tool ever picks `unity/` up,
+`npm run verify` or the dev server fails at once.

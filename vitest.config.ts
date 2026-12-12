@@ -1,6 +1,8 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // test:watch must not watch the Unity shell's Library/ (§85, B19).
+  server: { watch: { ignored: ['**/unity/**'] } },
   test: {
     environment: 'node',
     // The seeded self-play soaks (fuzzHarness, heuristicSoak) run 10-20 s of

@@ -66,6 +66,9 @@ points at it and records the decisions that have no other home.
   Input Manager (`exp/70:UnityProbe/ProjectSettings/ProjectSettings.asset:685`,
   `activeInputHandler: 0`) and
   IMGUI.
+- **Not proved on the shell's version:** the shell pins 6000.6.12f1, not the
+  probe's 6000.6.10f1 (amended 2026-12-05, B1). V8 in the 6000.6.12f1 editor
+  and player is shown by the shell's own runs (AC8, AC12), not by the probe.
 - **Not carried over:**
   - its bridge reached into engine modules directly
     (`exp/70:engine-entry.ts:6-12`) and passed an empty `ActionContext`
@@ -89,9 +92,12 @@ points at it and records the decisions that have no other home.
 
 - **B1. One top-level `unity/` folder** holds everything that is not
   TypeScript tooling:
-  - `unity/Heraklios/`: a Unity 6000.6.10f1 project created clean. It is not
+  - `unity/Heraklios/`: a Unity 6000.6.12f1 project created clean. It is not
     a copy of the probe's project or settings. It uses the old Input Manager
-    and IMGUI, as the probe did.
+    and IMGUI, as the probe did. **Amended 2026-12-05** (the owner, answering
+    the build's stop: "Amend the pin to 6000.6.12f1"): the pin was
+    6000.6.10f1, the probe's version, which would not install on this machine.
+    Every "6000.6.12f1" below was "6000.6.10f1" before this amendment.
   - `unity/Heraklios/Assets/Heraklios/Host/`: the C# engine host. Its
     assembly definition has no `UnityEngine` reference, so the same source
     compiles into Unity and into the console host (B9).
@@ -303,8 +309,22 @@ points at it and records the decisions that have no other home.
   `expect` is the action's compact description.
 
   **The finder's policy:**
-  - seat 0 moves its light cavalry, one step at a time, along the legal move
-    that most shortens the distance to the nearest enemy;
+  - seat 0 moves **one** light cavalry unit (the first by id), each action
+    taking the listed move that most shortens its distance to the nearest
+    enemy (a move may cover several hexes); the cavalry starts about 36-40
+    hexes from that enemy, the armies 14-16 apart. **Amended 2026-11-25**
+    (the owner, answering the build's stop: "Accept one cavalry (amend)"):
+    moving every light cavalry used up the 200-action cap before contact on
+    current `main`, so no seed qualified. With one cavalry, the finder keeps
+    seed 1 (51 steps, ending on an answered retreat); seed 4 also qualifies.
+    **Wording amended 2026-12-05** (the owner, answering review round 1's
+    finding 6: "accept your wording"): the 2026-11-25 text said "one step at
+    a time" and "the armies start about 38 hexes apart"; measured for seeds
+    1-5, the armies are 14-16 hexes apart and the cavalry 36-40 hexes from
+    its nearest enemy, and a listed move may cover up to 6 hexes (the light
+    cavalry's movement allowance). **Amended 2026-12-06** (the owner,
+    answering review round 2's finding 20: "accept 6 hexes"): the 2026-12-05
+    wording said "up to 5 hexes"; the demo's moves measure up to 6;
   - seat 0 attacks with the first offered `landAttack` in its combat phase;
   - every other turn is `endPhase`;
   - every open question takes the first offered answer;
@@ -319,7 +339,10 @@ points at it and records the decisions that have no other home.
   the recorded description. A mismatch stops the demo with "demo is out of
   date: run `npm run unity:bundle`".
 
-  Measured on `7a9b113` with that policy (scratch trial): with W/E edges no
+  *(Superseded by the 2026-11-25 amendment above: the seeds and action
+  counts below are from `7a9b113` under the old policy and no longer hold;
+  the 14-16 hexes between the armies still do, per the 2026-12-05
+  wording amendment.)* Measured on `7a9b113` with that policy (scratch trial): with W/E edges no
   first-phase move reaches contact. The armies start 14-16 hexes apart, for
   seeds 1-5. Seed 4 answers a `retreat` (attacker-retreat result, two
   options) after 61 actions (33 moves, 25 `endPhase`, 2 attacks) in turn 7.
@@ -476,7 +499,7 @@ site.
   review pass output.
 - **AC12 (B1, B12, B17), the live check** (owed, by the owner):
   1. Run `npm run unity:setup` once.
-  2. In Unity Hub, Add → `unity/Heraklios` (6000.6.10f1), then open
+  2. In Unity Hub, Add → `unity/Heraklios` (6000.6.12f1), then open
      `Assets/Scenes/Shell.unity`.
   3. Press Play. The console shows no errors, and the panel shows the stamp
      and "engine ready".
@@ -514,7 +537,7 @@ site.
 - **Dependencies (principle 14):**
   - no new npm dependency; bundling uses Vite's API;
   - NuGet packages pinned exactly (B2), with no floating versions;
-  - no Unity registry package beyond those a clean 6000.6.10f1 project
+  - no Unity registry package beyond those a clean 6000.6.12f1 project
     creates.
 - **Size:** new TypeScript modules stay under 500 lines. The lint cap (19,
   `package.json:12`) does not rise: the trap file is ignored, not

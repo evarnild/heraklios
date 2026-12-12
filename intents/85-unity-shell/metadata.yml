@@ -2,18 +2,18 @@
 id: 85
 slug: unity-shell
 type: feature
-status: accepted
+status: in-review
 title: A Unity shell hosts the engine through its supported entry, with a parity gate
 review_tier: reviewed    # no path-table row for a Unity tree; C# is outside verify's tests
 intent_accepted: 2026-11-22 by-agent    # owner: "accept 85 intent"
 spec_accepted: 2026-11-23 by-agent    # owner: "spec accepted 85"
 plan_approved: 2026-11-23 by-agent    # auto: owner "/auto 85" (auto_authorized 2026-11-22)
-live_checked:
+live_checked: 2026-12-12 by-agent    # owner: "yes, record live_checked and commit" (all 11 steps of review.md ## Live check passed)
 merged:
 konmari:
-auto_authorized: 2026-11-25 by-agent    # owner: "/auto 85"
-auto_round:
-auto_stopped:
+auto_authorized: 2026-12-12 by-agent    # owner: "/auto 85"
+auto_round: 3
+auto_stopped: ship dry-run blocked
 follows_up:
 links:
   - intents/70-unity-front-end-probe    the probe and its "go, with conditions"
