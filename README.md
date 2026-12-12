@@ -28,7 +28,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 in a browser. The Menu is the first screen: pick
+Open http://localhost:5173 in a browser. If that port is taken, `npm run dev`
+moves to the next free one (for example 5174) and prints it: open the address
+it prints. The Menu is the first screen: pick
 the players and options there, then see "How to play" below. 2-4 players share
 one screen/machine, taking turns.
 
