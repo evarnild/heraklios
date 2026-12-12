@@ -63,6 +63,7 @@ The existing boarding tests (`src/engine/combat.test.ts:1315`, `:1321`,
 
 ## Outcome
 
+- A land unit's combat-phase targets are enemy **land** units only (the owner's (b)).
 - A ship's combat-phase targets are enemy **ships** only: `validTargets`
   for a naval attacker requires the defender's domain to be naval.
   `legalActions` therefore never lists a `board` against a land unit.
@@ -100,7 +101,10 @@ The existing boarding tests (`src/engine/combat.test.ts:1315`, `:1321`,
   an enemy land unit (facing 0): `validTargets` excludes it, and
   `legalActions` holds no `board` for it. It fails today.
 
-## Open question (for the owner, before the plan)
+## Open question (settled)
+
+**Decided 2026-12-13 by the owner: (b)** ("accept 103 with b"). Land units may not target ships either. In the combat phase, a land attacker's targets are enemy land units only. The plan cites the rulebook passages that bear on it and records the interpretation in a code comment. The question as it was put:
+
 
 - **May a land unit attack a ship in the combat phase?** For a land
   attacker, `validTargets` uses `checkRangedEligibility(attacker, dist)`
