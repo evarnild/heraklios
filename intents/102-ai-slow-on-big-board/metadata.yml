@@ -1,0 +1,21 @@
+# generated-by: heraklios/intent@0.1.5
+id: 102
+slug: ai-slow-on-big-board
+type: fix
+status: draft
+title: The cautious and expected-value AI seats take seconds to minutes per move on a full board
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/59-ai-unit-swaps    added the per-swap exposure probes that make ev slow
+  - intents/90-push-never-into-enemy-zoc    added a ZOC build per pushCandidates call
+blocked_by:
