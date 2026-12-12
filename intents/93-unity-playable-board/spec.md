@@ -56,6 +56,11 @@ Written against `main` at `4d01f9d`.
   - In the combat phase, the player builds a group. Clicking own units adds
     or removes attackers, and clicking a highlighted enemy adds or removes a
     defender. "Attack" resolves the group, and "Clear" empties it.
+  - **Amended 2026-12-12** (the owner, gap 2 of the plan: "Refuse at Attack
+    + clear"). Any of the active player's own units can be clicked into the
+    group; the shell doesn't decide which attackers may join. Whenever the
+    attackers change, the chosen defenders are cleared. A group the rules
+    don't allow is refused when "Attack" is pressed (next bullet but one).
   - Which defenders are highlighted comes from the engine. A new facade
     call, `attackTargets(attackerIdsJson)`, returns the ids of the enemies a
     group may take on in the current combat mode. It calls one new engine
@@ -64,10 +69,23 @@ Written against `main` at `4d01f9d`.
     filtered by `defenderCanJoin`). The scene calls the same function, so
     both front ends highlight from one rule (architecture principle 6).
   - Resolving goes through a new facade call,
-    `applyLandAttack(attackerIdsJson, defenderIdsJson)`. It calls
-    `host.apply({ kind: 'landAttack', … })`, so `applyAction` checks it
-    (`host.ts:84-86`). A refusal comes back as `{ ok: false, … }` with the
-    engine's reason, shown in the log, and the game is unchanged.
+    `applyLandAttack(attackerIdsJson, defenderIdsJson)`. **Amended
+    2026-12-12** (the owner, gap 1: "Engine checks the group"). `applyAction`'s
+    `landAttack` case checks only that both lists are non-empty and that
+    every id is a living unit (`actions.ts:371-382`); it does not check the
+    rules of a group. So a new engine function validates the whole group
+    first, before anything is rolled: the combat phase, the attackers being
+    the active player's and not yet having attacked this phase, the
+    defenders being enemies each attacker may take on (the rules
+    `attackerCanJoin`, `commonValidTargets`/`unionValidTargets` and
+    `defenderCanJoin` already encode), the single-defender limit, and
+    cavalry against a phalanx. Only a group it accepts goes on to
+    `host.apply({ kind: 'landAttack', … })`. A refusal comes back as
+    `{ ok: false, … }` with the engine's reason as data, shown in the log,
+    and the game is unchanged and nothing is rolled. The function reuses the
+    existing combat rules rather than restating them. `BoardScene` already
+    prevents these groups through its clicks, so it doesn't need to call it
+    (B19 stays as it is).
   - The arguments are JSON arrays of unit ids that C# took from engine
     output. C# builds no script source (§85 B10).
 - **B7. Questions.** When an apply returns a step with a `question`, the
@@ -87,8 +105,11 @@ Written against `main` at `4d01f9d`.
 - **B9. End phase.** An "End phase" button applies the listed `endPhase`. It
   is disabled while a question is open.
 - **B10. Game over.** When `state.gameOver` is true, the panel shows the
-  result from `state.winnerIds` (each winner's name, or a draw when the list
-  is empty), and no further turn action is offered. "New game" returns to
+  result from `state.winnerIds`, as the engine defines it (`state.ts:184-195`)
+  and `GameOverScene` shows it: one id is that player's win, two or more are
+  a draw between them, and none means nobody is left. **Amended 2026-12-12**
+  (the owner, gap 3: "Yes, as the engine says"); the first draft wrongly
+  read an empty list as a draw. No further turn action is offered. "New game" returns to
   the setup panel.
 
 ### Log
@@ -167,9 +188,13 @@ Written against `main` at `4d01f9d`.
   `defenderCanJoin` filter exists for. (test: `combat.test.ts` or a new
   engine test file; e2e for the scene)
 - **AC4 (B6).** `attackTargets` and `applyLandAttack`: a two-attacker
-  combined attack is accepted and resolves. An illegal group comes back as
-  `{ ok: false }` with the engine's reason and leaves the state unchanged.
-  Malformed JSON is an error result, not a throw. (test: `hostJson.test.ts`)
+  combined attack is accepted and resolves. Each kind of illegal group the
+  validation of B6 names (wrong phase, an attacker not the active player's
+  or already used, a defender no attacker may take on, two defenders in
+  single-defender mode, cavalry against a phalanx) comes back as
+  `{ ok: false }` with the engine's reason, leaves the state unchanged and
+  draws nothing from the rng. Malformed JSON is an error result, not a throw.
+  (test: the validation's own engine test, and `hostJson.test.ts`)
 - **AC5 (B14).** `describeSave` returns turn, active player and phase for a
   valid save, and the validation error for an invalid one. (test:
   `hostJson.test.ts`)
