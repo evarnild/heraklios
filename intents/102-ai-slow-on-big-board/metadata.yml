@@ -7,7 +7,7 @@ title: The cautious and expected-value AI seats take seconds to minutes per move
 review_tier:
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 102 /auto 102"
 spec_accepted:
-plan_approved:
+plan_approved: 2026-12-12 by-agent    # auto: owner "/auto 102" (auto_authorized 2026-12-12)
 live_checked:
 merged:
 konmari:
