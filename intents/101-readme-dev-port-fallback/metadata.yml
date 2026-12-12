@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 101"
 auto_round: 1
-auto_stopped:
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/92-readme-start-instructions    its review's LOW finding on README.md:31
