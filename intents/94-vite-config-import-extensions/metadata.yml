@@ -4,16 +4,16 @@ slug: vite-config-import-extensions
 type: fix
 status: accepted
 title: Vite's config loads without the configLoader native warnings, and under the native loader
-review_tier:
+review_tier: reviewed    # plan: src/data/map.ts is Reviewed by path
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 94"
 spec_accepted:
-plan_approved:
+plan_approved: 2026-12-12 by-agent    # auto: owner "/auto 94" (auto_authorized 2026-12-12)
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 94"
 auto_round:
-auto_stopped: plan found the spec incomplete
+auto_stopped:
 follows_up: 45
 links:
   - intents/45-save-api    put the engine on vite.config.ts's import chain
