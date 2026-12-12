@@ -1,8 +1,8 @@
-import type { HexCoord } from '../data/map';
-import { MAP_TERRAIN, hexKey as mapHexKey } from '../data/map';
-import { TERRAIN_EFFECTS } from '../data/terrain';
-import { applyAction, legalActions, type Action } from './actions';
-import type { ActionChooser, PlayerAgent } from './agent';
+import type { HexCoord } from '../data/map.ts';
+import { MAP_TERRAIN, hexKey as mapHexKey } from '../data/map.ts';
+import { TERRAIN_EFFECTS } from '../data/terrain.ts';
+import { applyAction, legalActions, type Action } from './actions.ts';
+import type { ActionChooser, PlayerAgent } from './agent.ts';
 import {
   attackerCanJoin,
   exchangeSacrificeMeetsThreshold,
@@ -10,14 +10,14 @@ import {
   legalRetreatHexes,
   unitAt,
   validTargets,
-} from './combat';
-import { cheapestSacrifice, evaluateAttack, evaluateBoarding, evaluateRam, unitValue } from './combatOdds';
-import { hexDistance, neighbors } from './hex';
-import { evaluateCharge } from './movement';
-import { findRammingContacts, type RammingContact } from './navalMovement';
-import { RandomAgent } from './randomAgent';
-import { scoreSwaps, type ScoredSwap } from './swapScoring';
-import { currentDefense, livingUnits, unitType, type GameState, type PlayerId, type Unit } from './state';
+} from './combat.ts';
+import { cheapestSacrifice, evaluateAttack, evaluateBoarding, evaluateRam, unitValue } from './combatOdds.ts';
+import { hexDistance, neighbors } from './hex.ts';
+import { evaluateCharge } from './movement.ts';
+import { findRammingContacts, type RammingContact } from './navalMovement.ts';
+import { RandomAgent } from './randomAgent.ts';
+import { scoreSwaps, type ScoredSwap } from './swapScoring.ts';
+import { currentDefense, livingUnits, unitType, type GameState, type PlayerId, type Unit } from './state.ts';
 
 /**
  * Stage 3 of plan-history.md §6 — an agent that actually tries to win, built on the

@@ -1,5 +1,5 @@
-import type { DrivingAgent } from './agent';
-import { HeuristicAgent, type Difficulty } from './heuristicAgent';
+import type { DrivingAgent } from './agent.ts';
+import { HeuristicAgent, type Difficulty } from './heuristicAgent.ts';
 
 /**
  * Who plays a seat: the player at the keyboard, or one of the four

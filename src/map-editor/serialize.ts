@@ -15,7 +15,7 @@ export function toMapTsSource(state: EditorState): string {
   const lines: string[] = [];
   lines.push('// Hand-authored with the Héraklios map editor (map-editor.html).');
   lines.push('// Coordinates are axial (q, r) for flat-top hexes.');
-  lines.push("import type { TerrainType } from './terrain';");
+  lines.push("import type { TerrainType } from './terrain.ts';");
   lines.push('');
   lines.push('export interface HexCoord {');
   lines.push('  q: number;');

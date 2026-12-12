@@ -1,6 +1,6 @@
-import { hexKey as mapHexKey } from '../data/map';
-import { applyAction, type Action } from './actions';
-import type { GameState, Unit } from './state';
+import { hexKey as mapHexKey } from '../data/map.ts';
+import { applyAction, type Action } from './actions.ts';
+import type { GameState, Unit } from './state.ts';
 
 /**
  * §59: how a planning-tier computer seat values a unit swap (`landSwap`).

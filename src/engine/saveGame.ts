@@ -1,6 +1,6 @@
-import type { ArmySelection } from './army';
-import { isSeatControl, normalizeSeatControls, type SeatControl } from './seatControl';
-import type { CombatMode, GameState, Phase, PlayerId } from './state';
+import type { ArmySelection } from './army.ts';
+import { isSeatControl, normalizeSeatControls, type SeatControl } from './seatControl.ts';
+import type { CombatMode, GameState, Phase, PlayerId } from './state.ts';
 
 /** Why a file couldn't be loaded, as data — the presentation words it in the
  * player's language (`ui/i18n/format.ts`'s `formatSaveError`). */

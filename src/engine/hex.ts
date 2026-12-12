@@ -1,4 +1,4 @@
-import type { HexCoord } from '../data/map';
+import type { HexCoord } from '../data/map.ts';
 
 // Flat-top hex, axial coordinates (q, r). The six directions are numbered
 // 1-6 to match the d6 used for elephant stampede / ramming-direction rolls

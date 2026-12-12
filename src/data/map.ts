@@ -1,6 +1,6 @@
 // Hand-authored with the Héraklios map editor (map-editor.html).
 // Coordinates are axial (q, r) for flat-top hexes.
-import type { TerrainType } from './terrain';
+import type { TerrainType } from './terrain.ts';
 
 export interface HexCoord {
   q: number;

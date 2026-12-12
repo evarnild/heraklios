@@ -1,6 +1,6 @@
-import type { CombatMode, GameState, Player, PlayerId } from './state';
-import { playerScores } from './score';
-import { livingUnits, unitType } from './state';
+import type { CombatMode, GameState, Player, PlayerId } from './state.ts';
+import { playerScores } from './score.ts';
+import { livingUnits, unitType } from './state.ts';
 
 export function createInitialState(
   players: Player[],

@@ -1,8 +1,8 @@
-import type { HexCoord } from '../data/map';
-import { exchangeSacrificeMeetsThreshold } from './combat';
-import type { Action } from './actions';
-import type { ActionChooser, PlayerAgent } from './agent';
-import type { GameState, Unit } from './state';
+import type { HexCoord } from '../data/map.ts';
+import { exchangeSacrificeMeetsThreshold } from './combat.ts';
+import type { Action } from './actions.ts';
+import type { ActionChooser, PlayerAgent } from './agent.ts';
+import type { GameState, Unit } from './state.ts';
 
 /**
  * The trivial agent Stage 2 needs: picks uniformly at random among whatever
@@ -20,7 +20,13 @@ import type { GameState, Unit } from './state';
  * `applyAction`'s own die rolls (see `engine/fuzzHarness.ts`).
  */
 export class RandomAgent implements PlayerAgent, ActionChooser {
-  constructor(private readonly rng: () => number = Math.random) {}
+  // A declared field, not a parameter property: Node's type stripping (Vite's
+  // native config loader, §94) refuses parameter properties.
+  private readonly rng: () => number;
+
+  constructor(rng: () => number = Math.random) {
+    this.rng = rng;
+  }
 
   private pick<T>(options: readonly T[]): T {
     if (options.length === 0) {

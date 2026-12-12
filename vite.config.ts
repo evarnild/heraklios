@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { saveApiPlugin } from './server/saveApiPlugin';
+import { saveApiPlugin } from './server/saveApiPlugin.ts';
 
 export default defineConfig({
   root: '.',

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { EditorState, offsetToAxial } from './editorState';
 import { toMapTsSource, toSaveFile, fromSaveFile } from './serialize';
@@ -22,6 +23,18 @@ describe('toMapTsSource', () => {
     const lo = a.q < b.q || (a.q === b.q && a.r <= b.r) ? a : b;
     const hi = lo === a ? b : a;
     expect(src).toContain(`'${lo.q},${lo.r}|${hi.q},${hi.r}'`);
+  });
+});
+
+describe('toMapTsSource header', () => {
+  // The generated src/data/map.ts import line carries a `.ts` extension so the
+  // native Vite config loader can follow it (§94); the generator and the
+  // shipped file must agree or the next export would revert it.
+  it('emits the same import line as the shipped src/data/map.ts', () => {
+    const shipped = readFileSync(new URL('../data/map.ts', import.meta.url), 'utf8');
+    const importOf = (text: string) => text.split(/\r?\n/).find((l) => l.startsWith('import '));
+    expect(importOf(shipped)).toBeDefined();
+    expect(importOf(toMapTsSource(new EditorState(2, 2)))).toBe(importOf(shipped));
   });
 });
 

@@ -1,15 +1,15 @@
-import type { HexCoord } from '../data/map';
-import { boardingRatioToColumnIndex, type BoardingResult } from '../data/navalBoarding';
-import { isRammingHitWithBonus, type ShipTypeId } from '../data/navalRamming';
-import { rollDie } from './dice';
-import { hexKey, parseHexKey } from './hex';
+import type { HexCoord } from '../data/map.ts';
+import { boardingRatioToColumnIndex, type BoardingResult } from '../data/navalBoarding.ts';
+import { isRammingHitWithBonus, type ShipTypeId } from '../data/navalRamming.ts';
+import { rollDie } from './dice.ts';
+import { hexKey, parseHexKey } from './hex.ts';
 import {
   reachableHexes,
   reachableNavalHexes,
   findRammingContacts,
   evaluateCharge,
   swapStep,
-} from './movement';
+} from './movement.ts';
 import {
   describeLandAttack,
   applyLandCombatResult,
@@ -19,9 +19,9 @@ import {
   validTargets,
   type LandAttackDetail,
   type LandCombatOutcome,
-} from './combat';
-import { advancePhase, resetMovementForActivePlayer } from './turnManager';
-import { unitType, currentAttack, currentDefense, type GameState, type Unit } from './state';
+} from './combat.ts';
+import { advancePhase, resetMovementForActivePlayer } from './turnManager.ts';
+import { unitType, currentAttack, currentDefense, type GameState, type Unit } from './state.ts';
 
 /**
  * A headless description of one legal thing the active player could do,

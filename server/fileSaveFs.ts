@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { SLOTS, type SaveFs, type Slot } from './saveApi';
+import { SLOTS, type SaveFs, type Slot } from './saveApi.ts';
 
 export function fileNameOf(slot: Slot): string {
   return slot === 'autosave' ? 'autosave.json' : `slot-${slot}.json`;

@@ -1,11 +1,11 @@
-import type { HexCoord } from '../data/map';
-import { MAP_TERRAIN, hexKey as mapHexKey } from '../data/map';
-import { TERRAIN_EFFECTS, RIVER_CROSSING, canEnterTerrain } from '../data/terrain';
-import { getUnitType } from '../data/units';
-import { hexKey, hexAdd, hexEquals, hexDistance, neighbors, DIRECTIONS } from './hex';
-import { hexesUnderZoc, unitAt, terrainAt, riverBetween } from './combat';
-import { reachableNavalHexes } from './navalMovement';
-import { unitCategory, type GameState, type Unit } from './state';
+import type { HexCoord } from '../data/map.ts';
+import { MAP_TERRAIN, hexKey as mapHexKey } from '../data/map.ts';
+import { TERRAIN_EFFECTS, RIVER_CROSSING, canEnterTerrain } from '../data/terrain.ts';
+import { getUnitType } from '../data/units.ts';
+import { hexKey, hexAdd, hexEquals, hexDistance, neighbors, DIRECTIONS } from './hex.ts';
+import { hexesUnderZoc, unitAt, terrainAt, riverBetween } from './combat.ts';
+import { reachableNavalHexes } from './navalMovement.ts';
+import { unitCategory, type GameState, type Unit } from './state.ts';
 
 export {
   reachableNavalHexes,
@@ -13,8 +13,8 @@ export {
   findRammingContacts,
   navalContactHexKeys,
   resolveNavalAutoPathClick,
-} from './navalMovement';
-export type { NavalState, RammingContact } from './navalMovement';
+} from './navalMovement.ts';
+export type { NavalState, RammingContact } from './navalMovement.ts';
 
 /** The `canEnterTerrain` category a unit type falls into — re-exported from
  * `engine/state.ts` (its actual home, chosen to avoid a `combat.ts` <->

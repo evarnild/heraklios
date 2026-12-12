@@ -7,7 +7,7 @@
 // No game rule lives here: this is storage only. The one engine import is
 // `parseSavedGame`, used to validate a save before it is written and after
 // it is read.
-import { parseSavedGame } from '../src/engine/saveGame';
+import { parseSavedGame } from '../src/engine/saveGame.ts';
 
 /** The only slot names that ever reach the file system (spec B3). */
 export const SLOTS = ['1', '2', '3', '4', '5', '6', 'autosave'] as const;

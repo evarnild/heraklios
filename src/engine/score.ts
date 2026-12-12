@@ -1,5 +1,5 @@
-import type { GameState, PlayerId } from './state';
-import { armyValue, livingUnits, unitType } from './state';
+import type { GameState, PlayerId } from './state.ts';
+import { armyValue, livingUnits, unitType } from './state.ts';
 
 /**
  * The score at the final count, and what the Board's score panel shows live.

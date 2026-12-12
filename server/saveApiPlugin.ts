@@ -4,8 +4,8 @@
 // default). Storage only; no game rule lives here.
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
-import { fileSaveFs, savesDir } from './fileSaveFs';
-import { MAX_BODY_BYTES, handleSaveApi, type SaveFs } from './saveApi';
+import { fileSaveFs, savesDir } from './fileSaveFs.ts';
+import { MAX_BODY_BYTES, handleSaveApi, type SaveFs } from './saveApi.ts';
 
 function header(request: IncomingMessage, name: string): string | undefined {
   const value = request.headers[name];
