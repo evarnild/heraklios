@@ -31,6 +31,8 @@ unity/Heraklios/Library/
 unity/Heraklios/Temp/
 unity/Heraklios/Logs/
 unity/Heraklios/UserSettings/
+# Written by Unity when the project is first opened (live check, 2026-12-12).
+unity/Heraklios/ProjectSettings/PackageManagerSettings.asset
 unity/Heraklios/Build/
 unity/Heraklios/obj/
 unity/Heraklios/bin/
