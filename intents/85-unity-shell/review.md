@@ -3,11 +3,127 @@
 
 verdict: escalate
 tier: reviewed
-reviewed-commit: 8f85240fb1931e0abaee508782e60388e5b7a5a3
-round: 3
+reviewed-commit: 9529c863d7467f58080eba3b9ab4239ed05ff890
+round: 4
 sampled: no
-run: auto
+run: manual
 live-check: owed
+
+Tier: Reviewed, set by input 2 (`review_tier: reviewed` in `metadata.yml`).
+The path table alone gives Attested; no CRITICAL or HIGH finding.
+
+Why a round 4: the owner asked for it by hand after the `/auto 85` ship
+dry-run stopped on `unreviewed-changes: ffe488f (.gitignore)`. The auto run
+had used its three rounds, so this round is `run: manual`. It covers
+`8f85240..9529c86`. Besides `ffe488f`, those commits touch only this intent's
+`review.md`, `metadata.yml` and `konmari.md`, or are the KonMari commits that
+`konmari.md` lists and round 3's `## KonMari check` re-ran.
+
+Verdict: escalate. No finding needs rework or a decision. Reviewed tier: the
+owner reads the delta (the two `.gitignore` lines below). Round 1's 16-19 stay
+open for that read, as in round 3. The live check is owed and already
+recorded (`live_checked: 2026-12-12`, `c6433f8`), and the commit under review
+predates it, so the check ran with the ignore line in place.
+
+Sampling: `npm run sdlc:scan -- --sample-due manual --exclude 85` →
+"nth attested manual change = 16, every 5, sampled: no".
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | findings (1). `ffe488f` adds `unity/Heraklios/ProjectSettings/PackageManagerSettings.asset` to `.gitignore`. That serves spec B4's sentence ("`git status` stays clean after setup, … a Play session"), and plan.md:162 assigns `.gitignore` "the B4 list". The file is not one of B4's listed entries, though: finding 22 |
+| 2 | Type check | pass. `check:intent` PASS (below) |
+| 3 | Rulebook fidelity | pass. No rule logic in the delta |
+| 4 | Tests prove the rule, not only pass | pass. No behavioural line in the delta (a `.gitignore` entry and a comment), so no mutant to enumerate. Round 2's kills, re-run after KonMari in round 3, stand on unchanged code |
+| 5 | Engine/presentation boundary and conventions | pass. No `src/`, `scripts/`, `unity/`, `e2e/` or config change besides `.gitignore` |
+| 6 | Numbers in prose | pass. The comment's date (2026-12-12) is the live check's date, and the commit's author date matches |
+| 7 | Documentation | pass. Nothing user-facing changed |
+| 8 | Guardrails and hygiene | pass. Lint 17 warnings, cap 17; no dependency; the ignore rule matches exactly one path, the untracked file (`git check-ignore -v` → `.gitignore:35`); no tracked file is ignored by it |
+| 9 | Repository-specific footguns | pass. `main` (c58068b) is an ancestor of HEAD; `git status --short` clean |
+| 10 | Architecture | pass. No module change. `konmari.md` was checked in round 3 and is unchanged since |
+
+## Type check
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: PASS (intent 85, feature)
+  note:  110 file(s), 7209 line(s) changed outside intents/.
+```
+
+## Findings
+
+### New this round
+22. **LOW** `.gitignore:35` (pass 1): the new entry is not in spec B4's list.
+    It does what B4's sentence asks for (Unity writes the file the first time
+    it opens the project, so without the entry `git status` is dirty after a
+    Play session). The list is the spec's example of what to ignore, so this
+    does not change what the spec means. Worth a look; no amendment needed
+    unless you want the list to be exhaustive.
+
+### Still open from round 1, for the owner's diff read (unchanged code, not rework)
+16-19 as in round 3 (history below): the `EngineWorker.cs` main-thread
+counter that cannot become non-zero (16), `save` skipping `ErrorOf` (17),
+`RunParity` building script source from two integers (18), and the recorded
+divergences from B1, assumption 8, the stamp and B16 (19). All are LOW and
+"Worth a look".
+
+### Resolution
+Round 4 → escalate. Nothing to rework. Read the two-line delta and 16-19, then
+`/deliver 85`.
+
+### Mutants (pass 4)
+None: the delta has no behavioural line. Survived: none.
+
+## Not checked
+- Whether Unity writes any other untracked file on a later open, an editor
+  upgrade or a player build. Only the owner's live check (step 11:
+  `git status --short` → nothing) covers this, and it ran once, on
+  6000.6.12f1.
+- e2e not run: the delta touches no `src/scenes`, `src/ui`, `src/main.ts` or
+  `e2e/` path. Round 1's 81/81 stands.
+- Unity parity gates not re-run: no bundle input, C# or engine source changed
+  since round 3. The owner's live check ran `npm run unity:parity` (step 7).
+- Round 1's and round 3's Not-checked items carry over unchanged.
+
+## Live check
+- owed: rule 1 (the branch diff touches `vite.config.ts`) and rule 3 (the
+  Unity editor runtime), as in round 3.
+- recorded: `live_checked: 2026-12-12 by-agent` (`c6433f8`), on the owner's
+  word that all 11 steps of round 3's `## Live check` passed. That check ran
+  after `ffe488f`, the only non-record change this round, so nothing is owed
+  again. The steps are unchanged (round 3, below).
+
+## Verified myself vs. taken on trust
+Reviewer (this session, by hand; worktree `heraklios-wt/85-unity-shell`, HEAD 9529c86):
+- `git log 8f85240..HEAD` with each commit's files: c0c44d6, 8968139 (review.md);
+  eeb074b, 0533ccd (the KonMari tidy-ups that `konmari.md` lists); 3186d7e
+  (konmari.md); eb20d52, e512a28, 35fba41, c6433f8, 23f3336, 9529c86
+  (metadata.yml); ffe488f (.gitignore, +2). Nothing else.
+- `git show ffe488f` → the comment line and the one path, as above.
+- `git ls-files unity/Heraklios/ProjectSettings` → 23 tracked files, without
+  `PackageManagerSettings.asset`. `git check-ignore -v` on it →
+  `.gitignore:35`.
+- `npm run verify` → exit 0; `Test Files 123 passed (123)`;
+  `Tests 1968 passed | 2 skipped (1970)`; lint
+  `✖ 17 problems (0 errors, 17 warnings)`. Same counts as round 3.
+- `npm run check:intent` → exit 0, PASS (above).
+- `git merge-base --is-ancestor main HEAD` → true. `git status --short` →
+  empty.
+- `npm run sdlc:scan -- --sample-due manual --exclude 85` → sampled: no.
+
+Taken on trust: the owner's live check (recorded on their word), and
+everything rounds 1-3 took on trust.
+
+# Round 3 (history)
+
+- verdict: escalate
+- tier: reviewed
+- reviewed-commit: 8f85240fb1931e0abaee508782e60388e5b7a5a3
+- round: 3
+- sampled: no
+- run: auto
+- live-check: owed
 
 Tier: Reviewed, set by input 2 (`review_tier: reviewed` in `metadata.yml`).
 The path table alone gives Attested; no CRITICAL or HIGH finding.
