@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 102"
 auto_round:
-auto_stopped:
+auto_stopped: spec or plan amendment needed
 follows_up:
 links:
   - intents/59-ai-unit-swaps    added the per-swap exposure probes that make ev slow
