@@ -1,0 +1,20 @@
+# generated-by: heraklios/intent@0.1.5
+id: 101
+slug: readme-dev-port-fallback
+type: adjustment
+status: draft
+title: The README's dev-server address allows for a taken port
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/92-readme-start-instructions    its review's LOW finding on README.md:31
+blocked_by:
