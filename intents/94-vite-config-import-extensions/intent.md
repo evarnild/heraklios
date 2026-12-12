@@ -87,7 +87,7 @@ codebase (`tsconfig.json:5`, `"moduleResolution": "Bundler"`).
   loader) or a guard: an eslint rule, or a test that requires extensions on
   the config's import chain. Without one, a new extensionless import on the
   chain brings the warning back silently.
-- **Scope, an open choice for the owner (settled before the plan):**
+- **Scope: option 1, narrow.** Decided 2026-12-12 by the owner, answering `/auto 94`'s stop: "1". The four options as they were put:
   1. **Narrow (the handover's recommendation):** `.ts` extensions only on
      the config's import chain (78 imports, about 19 files), plus
      `"allowImportingTsExtensions": true` in `tsconfig.json` (allowed because
