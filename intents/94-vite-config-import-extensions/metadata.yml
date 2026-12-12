@@ -2,10 +2,10 @@
 id: 94
 slug: vite-config-import-extensions
 type: fix
-status: draft
+status: accepted
 title: Vite's config loads without the configLoader native warnings, and under the native loader
 review_tier:
-intent_accepted:
+intent_accepted: 2026-12-12 by-agent    # owner: "accept 94"
 spec_accepted:
 plan_approved:
 live_checked:
