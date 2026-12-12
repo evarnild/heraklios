@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 97
+slug: host-undo
+type: feature
+status: draft
+title: The engine host owns undo/redo and its boundaries, and both front ends use it
+review_tier: reviewed    # likely touches src/engine/history.ts (Reviewed by path)
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/93-unity-playable-board    split out of it; the Unity half hooks into its board
+  - intents/72-engine-host-seams    host.ts
+blocked_by:
+  - 93    the Unity half needs 93's board

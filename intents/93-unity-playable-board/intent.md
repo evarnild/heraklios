@@ -1,8 +1,9 @@
 <!-- generated-by: heraklios/intent@0.1.5 -->
-# §93 — A whole game is playable on the Unity shell's flat board, with save/load, computer seats and undo
+# §93 — A whole hotseat game is playable on the Unity shell's flat board, with a setup panel and save/load
 
 **Type:** feature
 **Originator:** the owner (2026-12-12): "next step for unity version of the game"; scope chosen in the question round: "Playable board", with "Save and load, Computer seats, Undo/redo".
+**Amended 2026-12-12** (the owner, answering `/auto 93`'s spec question round): "Split in three". Computer seats moved to §96 and undo/redo to §97, each engine-first with "BoardScene moves too". This intent keeps hotseat play, save/load ("Slots + autosave + log") and a "Small setup panel". The outcome and assumptions below are narrowed to match; the problem text still describes all three gaps, for the record.
 **Source:**
 - `intents/70-unity-front-end-probe/result.md` → "Proposed next intent", step 3: "*Playable flat board* (menu, army builder, placement, play, save/load via the engine's `saveGame`), then a 3D board as a view-only change."
 - §72 (`intents/72-engine-host-seams/`), step 1, and §85 (`intents/85-unity-shell/`, merged e9d2377), step 2.
@@ -50,15 +51,15 @@ a 3D board as a view-only change") has nothing to be a view of.
 
   Every choice offered is one of `legal()`'s entries. No rule is decided in
   C#.
-- **Computer seats.** Any seat can be set to the engine's computer opponent.
-  Its turn actions and its answers are chosen in the engine, with the same
-  seeded result Node gives for the same seed and inputs. The parity gate (or
-  a new seeded case in it) shows the match.
-- **Undo/redo** with the web game's boundaries: a die roll (land combat, ram,
-  boarding, drift direction) and a phase change clear the history.
-- **Save and load.** A game saved from the shell, in today's `SavedGame`
-  format, loads in the shell and in the web game, and a web save loads in the
-  shell.
+- **A small setup panel** starts the game: number of players (2-4), the
+  game options the host takes, and a seed. Each seat gets its default army
+  through `autoDeploy`. (Computer seats join this panel in §96.)
+- **Save and load,** in slots 1-6 plus an autosave, like the web game. A
+  game saved from the shell, in today's `SavedGame` format, loads in the
+  shell and in the web game, and a web save loads in the shell.
+- **A message log** in English shows what happened (moves, combat results,
+  questions answered), built from the engine's structured results and
+  events.
 - **The web game is unchanged** except for engine seams moved into the
   engine: `npm run verify`, `npm run e2e` and the existing parity gate stay
   green.
@@ -87,8 +88,8 @@ a 3D board as a view-only change") has nothing to be a view of.
   mobile and WebGL.
 - **Machine load:** Unity runs one at a time, never beside an e2e run
   (§85).
-- **Live check owed:** the owner plays a game in Unity (including a computer
-  seat, an undo, a save and a load).
+- **Live check owed:** the owner plays a hotseat game in Unity, including a
+  save, a load and an autosave.
 
 ## Type-specific questions
 
@@ -125,8 +126,8 @@ a 3D board as a view-only change") has nothing to be a view of.
 
 ## Assumptions I made
 
-1. **Feature, not a split into several intents:** the owner chose one scope
-   with three extras. Whether to split is question 1, for the spec.
+1. **Split (amended):** the owner chose to split it. Computer seats are §96
+   and undo is §97. Questions 2 and 3 move with them.
 2. **Default armies only**, through `autoDeploy`: the owner's choice ("No
    Menu/Army Builder/Placement yet").
 3. **Computer seats and undo need engine seams.** `host.ts` plays no seat
