@@ -19,5 +19,6 @@ links:
   - intents/70-unity-front-end-probe    step 3 of its proposed sequence
   - intents/93-unity-playable-board    the board it starts a game on; its setup panel is replaced
   - intents/96-host-computer-seats    computer seats in the Menu come with it
+  - intents/100-placement-choose-unit-type    the same choose-the-type placement, in Unity
 blocked_by:
   - 93    replaces 93's setup panel and starts a game on 93's board
