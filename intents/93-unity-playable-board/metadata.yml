@@ -7,13 +7,13 @@ title: A whole hotseat game is playable on the Unity shell's flat board, with a 
 review_tier: reviewed    # spec: the C# shell is outside verify's tests, as for 85
 intent_accepted: 2026-12-12 by-agent    # owner: "accept 93"
 spec_accepted: 2026-12-12 by-agent    # owner: "Yes, spec accepted" (to the spec-drafted stop)
-plan_approved:
+plan_approved: 2026-12-12 by-agent    # auto: owner "accept 93 /auto 93" (auto_authorized 2026-12-12)
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "accept 93 /auto 93"
 auto_round:
-auto_stopped: plan found the spec incomplete
+auto_stopped:
 follows_up:
 links:
   - intents/96-host-computer-seats    split out: computer seats
