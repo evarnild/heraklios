@@ -11,7 +11,7 @@ plan_approved: 2026-11-23 by-agent    # auto: owner "/auto 85" (auto_authorized 
 live_checked: 2026-12-12 by-agent    # owner: "yes, record live_checked and commit" (all 11 steps of review.md ## Live check passed)
 merged:
 konmari:
-auto_authorized: 2026-12-06 by-agent    # owner: "/auto 85 diff read"
+auto_authorized: 2026-12-12 by-agent    # owner: "/auto 85"
 auto_round: 3
 auto_stopped: live check owed
 follows_up:
