@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "/auto 94"
 auto_round:
-auto_stopped:
+auto_stopped: plan found the spec incomplete
 follows_up: 45
 links:
   - intents/45-save-api    put the engine on vite.config.ts's import chain
