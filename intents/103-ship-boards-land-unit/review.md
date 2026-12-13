@@ -1,13 +1,143 @@
 <!-- generated-by: heraklios/review@0.2.0 -->
 # §103 review — A ship can "board" an adjacent enemy land unit
 
-verdict: rework
+verdict: attest
 tier: attested
-reviewed-commit: de2c7d80f0f7a24fe979fdcfec2a3e71ea8231e5
-round: 1
+reviewed-commit: 0286322
+round: 2
 sampled: no
 run: auto
 live-check: not-needed
+
+Tier: Attested, set by input 1 (paths), as in round 1. No CRITICAL or HIGH
+finding.
+
+Verdict: attest. The round 1 rework (ef6f3e5) fixes all four findings, the
+merge of main (5f400bb, on the owner's "yes") is resolved correctly, and all
+four mutants die on the merged tree.
+
+Sampled: `npm run sdlc:scan -- --sample-due auto --exclude 103` → "nth
+attested auto change = 29, every 3, sampled: no".
+
+## The rework (de2c7d8..ef6f3e5)
+- Finding 1 fixed. Every quote in `validTargets`' comment
+  (`src/engine/combat.ts:453-461`) was compared character for character with
+  `docs/research/05-rules-french-original.md`:
+  - "l'abordage se produit lorsqu'à la suite d'un mouvement, deux vaisseaux
+    ennemis se trouvent côte à côte" matches :407-408; only the source's bold
+    markup differs.
+  - "l'abordage et l'éperonnage" is at :332.
+  - "La mer n'est pas accessible aux armées de terre" matches :187-188.
+  - The land-combat paragraph is at :194-196.
+- Item 2 fixed: `cavalryMayAttack`'s doc (`:425-429`) says "one of two
+  unit-type targeting restrictions … (the other is the domain rule …)".
+- Item 4 fixed: README.md:867-871 credits "ship against ship" to the rulebook
+  and marks the ban on land units targeting ships as "this edition's reading
+  … the owner chose to forbid it".
+- Item 3 fixed: the new Progress entry is below the marker only, and
+  truthful (README went into f34e4b6; the owner's choice among (i)-(iii) is
+  still open).
+
+## The merge (5f400bb)
+- `git diff ef6f3e5..5f400bb -- scripts/size-baseline.json`: `combat.ts`
+  1147 → 1152, plus main's own `heuristicAgent.ts` 1067.
+- The merged `combat.ts` is 1152 lines. `git diff main...HEAD -- src/engine/combat.ts`
+  holds only §103's three hunks (the cavalry doc, the `validTargets` doc, the
+  domain check at :462), so §102's code is unchanged from main.
+- Size budget, rules 1-5 (`scripts/size-budget-lib.mjs`): 1152 against a
+  ceiling of 1152. Growth is +12 over the merge base (main, 1140) and +17 over
+  the original 1135, both within `budget: src/engine/combat.ts +20`
+  (plan.md:271).
+- `git merge-tree --write-tree main HEAD` exits 0. `main...HEAD` is now §103
+  only: 8 files.
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass |
+| 2 | Type check | pass (below) |
+| 3 | Rulebook fidelity | pass: quotes verbatim |
+| 4 | Tests prove the rule | pass: 4 of 4 mutants killed on the full suite; each half of the check pinned by its own tests |
+| 5 | Boundary and conventions | pass: engine only; the interpretation is recorded in a comment |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | pass |
+| 8 | Guardrails and hygiene | pass: lint 17, cap 17 |
+| 9 | Repository footguns | pass: pinned traces and parity hashes unchanged |
+| 10 | Architecture | pass |
+
+## Type check
+```
+type-check: PASS (intent 103, fix)
+  note:  5 file(s), 83 line(s) changed outside intents/.
+```
+
+## Findings
+1. **LOW** `src/engine/combat.ts:440`: one reworded line of `validTargets`'
+   doc runs to about 95 columns, where its neighbours wrap near 80. Cosmetic;
+   lint passes. Worth a look.
+
+Carried from round 1, unchanged: the `notBoardable` wording, and
+`applyAction` still accepting a hand-built cross-domain action (both under
+Not checked).
+
+## Mutants
+On the merged tree, full suite each, restored by copy, on `combat.ts:462`
+(`if (unitType(u).domain !== t.domain) return false;`).
+
+| Mutant | Result | Killed by |
+| --- | --- | --- |
+| check removed | killed (4) | the `actions.test.ts` §103 test; `combat.test.ts` land-unit, archer and boarding-target tests |
+| naval attackers only | killed (3) | the land-unit, archer and `actions.test.ts` §103 tests |
+| land attackers only | killed (2) | the boarding-target and `actions.test.ts` §103 tests |
+| check after the naval `return` | killed (2) | the boarding-target and `actions.test.ts` §103 tests |
+
+No survivors.
+
+## Not checked
+- The `notBoardable` text: a ship clicking an enemy land unit is told "isn't
+  adjacent with a parallel facing" (`en.ts:294`, `fr.ts:278`). Out of scope; a
+  follow-up candidate.
+- `applyAction` still accepts a hand-built cross-domain `board` or
+  `landAttack` (plan, "Gaps for the owner"; the owner's choice is open).
+- Charges and ZOC against ships: not examined beyond round 1's notes.
+- The plan's 447-game measurement and the §93 interaction analysis, taken
+  from round 1.
+- e2e: no e2e path changed.
+
+## Live check
+not-needed: the diff is `src/engine/**`, tests, README, `intents/**` and
+`scripts/size-baseline.json`; none of rules 1-3 applies.
+
+## Verified myself vs. taken on trust
+Reviewer (`heraklios-reviewer`, worktree, HEAD 0286322):
+- `npm run verify` → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`;
+  `Test Files 128 passed (128)`, `Tests 2013 passed | 2 skipped (2015)`.
+- `npm run check:intent` → PASS.
+- `npm run unity:bundle -- --check` → stale; rebuilt (gitignored); `npm run
+  unity:parity` → `PARITY OK (.NET)`, hashes identical to round 1 (seed7
+  `b9e09c4a94656ad1`, seed42 `a2efd90add83b61f`, seed2026 `dd43208123abf930`,
+  demo `1d068e9a7542486d`).
+- The four mutants; the quotes; the merge resolution; `git merge-tree`;
+  `sdlc:scan --sample-due` → sampled: no. `git status --short` empty.
+
+Coordinator, re-run (worktree, after the merge 5f400bb):
+- **Coordinator, re-run:** `npm run verify` → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`; `Test Files 128 passed (128)`; `Tests 2013 passed | 2 skipped (2015)`. Matches. (0286322 only adds `auto_round: 2` to `metadata.yml`, so the code is the same.)
+- **Coordinator, re-run:** `npm run check:intent` → `type-check: PASS (intent 103, fix)`, `5 file(s), 83 line(s) changed outside intents/`. Matches.
+- **Coordinator, re-run:** the merge resolution: the `combat.ts` ceiling 1152 equals `wc -l src/engine/combat.ts` (1152); `npm run size:baseline` shows no other entry moving.
+- No mutant survived and the rework killed none new (comments and README only), so no mutant to re-run.
+
+Taken on trust: round 1's 447-game measurement and §93 interaction analysis.
+
+# Round 1 (history)
+## §103 review — A ship can "board" an adjacent enemy land unit
+
+- verdict: rework
+- tier: attested
+- reviewed-commit: de2c7d80f0f7a24fe979fdcfec2a3e71ea8231e5
+- round: 1
+- sampled: no
+- run: auto
+- live-check: not-needed
 
 Tier: Attested, set by input 1 (paths: `src/engine/combat.ts` and its tests,
 `scripts/size-baseline.json`, README). Input 2 doesn't raise it: `review_tier`
@@ -20,7 +150,7 @@ tidied. The code is right, and all 7 mutants die on the full suite.
 
 `reviewed-commit` de2c7d8 only sets `auto_round: 1`; the code is f34e4b6.
 
-## Merge with main
+### Merge with main
 `git merge-tree --write-tree main HEAD` exits 1 with one conflict, in
 `scripts/size-baseline.json`:
 ```
@@ -36,7 +166,7 @@ has the domain check and is 1152 lines (`wc -l`), so the resolution is
 Nothing else conflicts. Not resolved: merging main into the branch is the
 owner's call.
 
-## Passes
+### Passes
 | # | Pass | Result |
 | --- | --- | --- |
 | 1 | Intent and plan match | pass (finding 3, worth a look) |
@@ -50,13 +180,13 @@ owner's call.
 | 9 | Repository footguns | pass: pinned traces and parity hashes identical to main |
 | 10 | Architecture | pass |
 
-## Type check
+### Type check
 ```
 type-check: PASS (intent 103, fix)
   note:  5 file(s), 76 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 1. **LOW** `src/engine/combat.ts:451-452`: a tidied quote. The comment quotes
    "l'abordage se produit lorsque deux vaisseaux ennemis se trouvent côte à
    côte" (:407-412). The source, `05-rules-french-original.md:407-408`, reads
@@ -83,7 +213,7 @@ type-check: PASS (intent 103, fix)
    Worth a look: mark it as this edition's reading, as the README does for
    other interpretations.
 
-## Mutants
+### Mutants
 Full suite each, on `combat.ts:457`
 (`if (unitType(u).domain !== t.domain) return false;`), restored by copy.
 
@@ -100,7 +230,7 @@ Full suite each, on `combat.ts:457`
 No survivors. Failing-first: merge-base 54fad24's `combat.ts` in the
 worktree → `4 failed | 151 passed (155)`, exactly T1, T2, T4, T5.
 
-## Not checked
+### Not checked
 - The `notBoardable` text: a ship clicking an enemy land unit is told "isn't
   adjacent with a parallel facing", the wrong reason (`en.ts:294`,
   `fr.ts:278`). Presentation, out of scope, recorded in the plan; a follow-up
@@ -118,13 +248,13 @@ worktree → `4 failed | 151 passed (155)`, exactly T1, T2, T4, T5.
   reproduced.
 - e2e: no e2e path changed.
 
-## Live check
+### Live check
 not-needed: the diff is `src/engine/**`, tests, README, `intents/**` and
 `scripts/size-baseline.json`, so rules 1 and 2 don't apply. The highlights
 come straight from `validTargets`, which T1-T5 prove. The wrong `notBoardable`
 wording is known and out of scope, so it isn't owed under rule 3.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 Reviewer (`heraklios-reviewer`, worktree, HEAD de2c7d8):
 - `npm run verify` → exit 0; lint 17 warnings; 124 files, `1975 passed, 2
   skipped`.
