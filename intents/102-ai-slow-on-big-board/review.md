@@ -1,13 +1,123 @@
 <!-- generated-by: heraklios/review@0.2.0 -->
 # §102 review — The cautious and expected-value AI seats take seconds to minutes per move on a full board
 
-verdict: rework
+verdict: attest
 tier: attested
-reviewed-commit: 397a779
-round: 1
-sampled: no
+reviewed-commit: 77ffa09
+round: 2
+sampled: yes
 run: auto
 live-check: not-needed
+
+Tier: Attested, set by input 1 (paths: `src/engine/**`,
+`scripts/size-baseline.json`). `review_tier` is empty; no finding is CRITICAL
+or HIGH.
+
+Verdict: attest. Round 1's findings 1 (B_empty, MEDIUM) and 2 (the
+`targetsUnit` doc comment, LOW) are fixed; finding 3 (A_noBoard,
+pre-existing) stays worth a look.
+
+Sampled: `npm run sdlc:scan -- --sample-due auto --exclude 102` → "nth
+attested auto change = 27, every 3, sampled: yes". A full diff read after
+the merge is due.
+
+The rework commit a79d68c changes `combat.test.ts` (one new test, two
+imports), `heuristicAgent.ts` (comment lines only, 7 replaced by 6),
+`scripts/size-baseline.json` (the `heuristicAgent.ts` ceiling lowered from
+1068 to 1067, as rule 5 requires), and Progress below its marker. No other
+source change.
+
+## Merge state
+- With main: `git merge-tree --write-tree main HEAD` is clean.
+- With §103 (`fix/103-ship-boards-land-unit`): one conflict, in
+  `scripts/size-baseline.json` on the `src/engine/combat.ts` line (main 1135,
+  §102 1140, §103 1147). Everything else auto-merges; the merged `combat.ts`
+  is 1152 lines and `heuristicAgent.ts` 1067. Whoever merges second sets the
+  `combat.ts` ceiling to 1152 (`npm run size:baseline -- --write` on the
+  merged tree, changing only that line), within both budgets: §102 +5 over
+  1147 (budget +10), §103 +12 over 1140 (budget +20). Then `npm run verify`
+  on main.
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: round 1's findings 1 and 2 done as asked; plan edits only below the Progress marker |
+| 2 | Type check | pass (below) |
+| 3 | Rulebook fidelity | pass: no rule change; the new test uses the existing ZOC rule (a river hexside blocks ZOC) |
+| 4 | Tests prove the rule | pass: B_empty killed by the new test alone; its own asserts guard the geometry |
+| 5 | Boundary and conventions | pass: engine only, no `GameState` shape change |
+| 6 | Numbers in prose | pass: Progress counts (1 failed, 1978 passed, 2 skipped; 1067; 1140) reproduced |
+| 7 | Documentation | pass: the doc comment matches `heuristicAgent.ts:849-850` |
+| 8 | Guardrails and hygiene | pass: lint 17, cap 17; the ceiling equals the measured 1067 |
+| 9 | Repository footguns | pass: no behavioural source change in the delta; pinned traces and soak green |
+| 10 | Architecture | pass: unchanged since round 1 |
+
+The new test is not vacuous. `b` at (15,5) has three free hexes; only free[1]
+(16,4), the one the test uses, is under ZOC (enemy at (17,3)), and `b`'s own
+hex is clear in every case. free[0] gets no ZOC because of the river hexside
+`'16,5|17,5'` (`src/data/map.ts:1357`), as Progress says.
+
+## Type check
+```
+type-check: PASS (intent 102, fix)
+  note:  5 file(s), 343 line(s) changed outside intents/.
+```
+
+## Findings
+1. **LOW, carried from round 1 (finding 3, pre-existing)**
+   `src/engine/heuristicAgent.ts:849`: A_noBoard (filter on `landAttack`
+   only) survives: `targetsUnit`'s `board` branch is untested, and the plan
+   puts ships out of scope. Not re-run: the delta changes no behaviour there.
+   Worth a look: a follow-up could add a ship case.
+
+## Mutants
+| Mutant | Target | Result |
+| --- | --- | --- |
+| B_empty: pool filter gets `new Set()` | `src/engine/combat.ts:893` | **killed**: `1 failed \| 1978 passed \| 2 skipped`, the new §102 test only |
+
+The delta has no behavioural source line, so no other mutant is owed.
+
+## Not checked
+- §102 and §103 merged together: analysed with `git merge-tree` only.
+- A_noBoard not re-run this round.
+- From round 1, still standing: the AI's feel in the browser (a live
+  four-seat full-army game), naval-heavy positions, decisions 2-4 on the
+  fixture.
+- e2e: engine-only diff.
+
+## Live check
+not-needed: only `src/engine/**`, `scripts/size-baseline.json` and intent
+files changed, so rule 1 doesn't apply, and no Not-checked item is
+runtime-only behaviour this change owes.
+
+## Verified myself vs. taken on trust
+Reviewer (`heraklios-reviewer`, worktree, HEAD 77ffa09):
+- `npm run verify` → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`;
+  `Test Files 125 passed (125)`, `Tests 1979 passed | 2 skipped (1981)`.
+- `npm run check:intent` → PASS.
+- B_empty on the full suite: killed.
+- The test geometry and the river hexside, by an out-of-repo probe and a
+  grep of `map.ts`; both merge trees and the merged line counts;
+  `sdlc:scan --sample-due` → sampled: yes. `git status --short` empty.
+
+Coordinator, re-run (worktree, HEAD 77ffa09):
+- **Coordinator, re-run:** `npm run verify` → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`; `Test Files 125 passed (125)`; `Tests 1979 passed | 2 skipped (1981)`. Matches.
+- **Coordinator, re-run:** `npm run check:intent` → `type-check: PASS (intent 102, fix)`, `5 file(s), 343 line(s) changed outside intents/`. Matches.
+- **Coordinator, re-run:** B_empty (`retreatHexesOutside(state, u, new Set()).length`): full `npx vitest run` → `1 failed | 1978 passed | 2 skipped`; the failure is `combat.test.ts > cascading push > §102: a pool friend whose only free hex is under a land enemy's ZOC (enemy two hexes away) cannot make room`. Killed. Matches.
+- File restored by copy; `git status --short` clean.
+
+Taken on trust: round 1's timing measurements and its other mutant results.
+
+# Round 1 (history)
+## §102 review — The cautious and expected-value AI seats take seconds to minutes per move on a full board
+
+- verdict: rework
+- tier: attested
+- reviewed-commit: 397a779
+- round: 1
+- sampled: no
+- run: auto
+- live-check: not-needed
 
 Tier: Attested, set by input 1 (paths: `src/engine/**`,
 `scripts/size-baseline.json`). `review_tier` is empty; no finding is CRITICAL
@@ -22,7 +132,7 @@ decision from 33 685 ms to 290 ms. Both versions chose
 `{"kind":"navalMove","unitId":"p2u43","to":{"q":33,"r":4}}`, and no pinned
 trace changed.
 
-## Merge state
+### Merge state
 - With main: `git merge-tree --write-tree main HEAD` is clean.
 - With §103 (`fix/103-ship-boards-land-unit`, f34e4b6): one conflict, in
   `scripts/size-baseline.json` on the `src/engine/combat.ts` line (§103 1147,
@@ -31,7 +141,7 @@ trace changed.
   budgets: §102 grows +5 over 1147 (budget +10), or §103 grows +12 over 1140
   (budget +20).
 
-## Passes
+### Passes
 | # | Pass | Result |
 | --- | --- | --- |
 | 1 | Intent and plan match | findings (1): `targetsUnit`'s doc comment not updated (plan Subtask 1) |
@@ -45,13 +155,13 @@ trace changed.
 | 9 | Repository footguns | pass: AI tiers byte-identical (heuristicSoak fingerprints, harnessPinned, fuzzHarness unchanged); drift untouched |
 | 10 | Architecture | pass: one rule body (`legalRetreatHexes` delegates to the private `retreatHexesOutside`) |
 
-## Type check
+### Type check
 ```
 type-check: PASS (intent 102, fix)
   note:  4 file(s), 298 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 1. **MEDIUM** `src/engine/combat.ts:893` (`pushCandidates`' pool filter) and
    `src/engine/heuristicAgentCost.test.ts:227-234`: mutant B_empty
    (`retreatHexesOutside(state, u, new Set())`) passes the full suite. The
@@ -76,7 +186,7 @@ type-check: PASS (intent 102, fix)
    says its `board` branch is untested, and the plan puts ships out of scope.
    Worth a look: a follow-up could add a ship case.
 
-## Mutants
+### Mutants
 Full suite each; the harness asserted a non-empty `git diff` before each run;
 restored by copy.
 
@@ -96,7 +206,7 @@ restored by copy.
 To re-run after rework: B_empty must be killed. A_noBoard is expected to
 survive unless a ship case is added.
 
-## Not checked
+### Not checked
 - That the AI no longer looks stuck in the browser: needs a live four-seat
   full-army game; not owed by path.
 - §102 and §103 merged together: analysed with `git merge-tree` only. That
@@ -106,14 +216,14 @@ survive unless a ship case is added.
 - Decisions 2-4 on the fixture (one decision per tier measured).
 - e2e: engine-only diff.
 
-## Live check
+### Live check
 not-needed: the diff touches only `src/engine/**`,
 `scripts/size-baseline.json` and intent files, so rule 1 doesn't apply, and
 no Not-checked item is runtime-only behaviour this change owes. "The AI no
 longer looks stuck in the browser" stays in Not checked for an optional
 confirmation by the owner.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 Reviewer (`heraklios-reviewer`, worktree, HEAD 397a779):
 - `npm run verify` → exit 0; 125 files, 1978 passed, 2 skipped; lint
   `✖ 17 problems (0 errors, 17 warnings)`.
