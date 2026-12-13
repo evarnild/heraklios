@@ -147,6 +147,23 @@ Coordinator, re-run (worktree, HEAD 4388172):
 Taken on trust: what round 1 verified and the delta didn't touch; the plan's
 east-band probe figure; the live look of the list.
 
+## KonMari check
+`konmari.md`: `outcome: kept`. base 919cc1a; tidy-up 7948cce (`placementHexesFor`
+moved into `deployment.ts`, and `autoDeploy` uses it instead of its inline copy);
+record a965784.
+
+- **Coordinator, re-run:** `npm run verify` (HEAD a965784) → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`; `Test Files 126 passed (126)`; `Tests 1997 passed | 2 skipped (1999)`. The test count didn't fall, and the warnings didn't rise.
+- **Coordinator, re-run:** `npm run check:intent` → `type-check: FAIL (intent 100, feature)`, only the owed live check; `18 file(s), 996 line(s) changed outside intents/`.
+- **Coordinator, re-run:** `npm run e2e` → `82 passed (3.6m)`, exit 0 (`PlacementScene.ts` changed one import line).
+- **Coordinator, re-run:** the killed mutants whose target moved, re-applied in `src/engine/deployment.ts`'s `placementHexesFor`: E13 (ship gets land hexes) → `34 failed`; E14 (no terrain filter) → `23 failed`; E15 (category forced to elephants) → `23 failed`. All still killed, now also by `deployment.test.ts` "autoDeploy (B11) › deploys the units autoPlaceSeat deployed before the move" and the host tests.
+- **Coordinator, re-run:** size: neither `deployment.ts` (419 lines) nor `placementOrder.ts` is baselined; `PlacementScene.ts` stays at 526; `scripts/size-baseline.json` untouched.
+- **Reviewer's read** (`heraklios-reviewer`, `git diff 919cc1a..HEAD`): **keep**.
+  - Within reach: `placementHexesFor` was §100's copy of `autoDeploy`'s filter; the body moved unchanged.
+  - `autoDeploy` behaves the same: the same `seaHexes` reference for ships, and the same filter and order for land, with `unitCategory` (pure, `state.ts:56-63`) hoisted. The RNG draws see the same pools, and the seeded fixture in `deployment.test.ts:161-167` stays green.
+  - No test assertion or case changed (31 cases before and after); no dependency, no `eslint-disable`; no new import, no cycle. `deployment.ts` is not on `vite.config.ts`'s import chain.
+  - Spec B12, I4, AC12 and Out of scope constrain behaviour, which is unchanged, and AC12's proof holds.
+- **For the owner:** plan.md Assumption 4 (":452-453", "`autoDeploy`'s duplicate terrain filter is left alone … not a shared helper") no longer holds after this tidy-up, and `konmari.md` doesn't say so. Changing plan.md above its Progress marker is the owner's. Spec.md:176's reference `deployment.ts:367-409` has drifted by about 15 lines.
+
 # Round 1 (history)
 ## §100 review — On the Placement screen, the player chooses which unit type to place next
 
