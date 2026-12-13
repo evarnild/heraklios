@@ -128,6 +128,17 @@ Coordinator, re-run (worktree, after the merge 5f400bb):
 
 Taken on trust: round 1's 447-game measurement and §93 interaction analysis.
 
+## KonMari check
+`konmari.md`: `outcome: kept`. base 4df7c99; tidy-up 36a38ac (rewrapping
+`validTargets`' doc comment, `src/engine/combat.ts:440-442`, comment only);
+record 298d6f5.
+
+- **Coordinator, re-run:** `npm run verify` (HEAD 298d6f5) → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`; `Test Files 128 passed (128)`; `Tests 2013 passed | 2 skipped (2015)`. The test count didn't fall, and the warnings didn't rise.
+- **Coordinator, re-run:** `npm run check:intent` → `type-check: PASS (intent 103, fix)`, `5 file(s), 87 line(s) changed outside intents/`.
+- **Coordinator, re-run:** the killed mutants in the changed file, on `combat.ts`'s domain check, full suite each, restored by copy: check removed → `4 failed`; naval attackers only → `3 failed`; land attackers only → `2 failed`. All still killed, with the same counts as round 2.
+- **Coordinator, re-run:** size: `combat.ts` still 1152 lines at its 1152 ceiling; `scripts/size-baseline.json` untouched. No e2e path changed.
+- **Reviewer's read** (`heraklios-reviewer`, `git diff 4df7c99..HEAD`): **keep**. A comment only (`--word-diff`: identical words, only the line breaks moved). The overlong line was §103's own; the two lines reflowed with it finish the same sentence. The quotation "a unit may only be attacked once per combat phase" keeps its words (`02-rules-transcription.md:126`). No test, dependency or `eslint-disable` change.
+
 # Round 1 (history)
 ## §103 review — A ship can "board" an adjacent enemy land unit
 
