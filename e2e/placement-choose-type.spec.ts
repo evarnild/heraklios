@@ -50,23 +50,26 @@ async function placeLand(page: Page): Promise<void> {
 const leftOf = async (page: Page, typeId: string) =>
   (await placement(page)).picker.rows.find((r) => r.typeId === typeId)?.left;
 
+/** Before any pick the list shows the roster in order and the first type is current. */
+async function expectRosterOrder(page: Page): Promise<void> {
+  const p = await placement(page);
+  expect(p.current).toBe('archers');
+  expect(p.picker.rows.map((r) => [r.typeId, r.left])).toEqual([
+    ['archers', 1],
+    ['phalanges', 5],
+    ['elephants', 2],
+    ['galeres', 6],
+    ['biremes', 5],
+    ['triremes', 3],
+    ['quintiremes', 1],
+  ]);
+}
+
 test('the player picks the unit type to place next (list click, N, Shift+N, undo, redo)', async ({ page }) => {
   const errors = collectErrors(page);
   await buildShipHeavyArmies(page);
 
-  await test.step('before any pick, the roster order applies', async () => {
-    const p = await placement(page);
-    expect(p.current).toBe('archers');
-    expect(p.picker.rows.map((r) => [r.typeId, r.left])).toEqual([
-      ['archers', 1],
-      ['phalanges', 5],
-      ['elephants', 2],
-      ['galeres', 6],
-      ['biremes', 5],
-      ['triremes', 3],
-      ['quintiremes', 1],
-    ]);
-  });
+  await expectRosterOrder(page);
 
   const edge = (await state(page)).players[0]!.edge;
   const startScroll = await scroll(page);
