@@ -19,6 +19,7 @@ import {
   exchangeSacrificeForce,
   exchangeSacrificeMeetsThreshold,
   estimateAttackTotals,
+  hexesUnderZoc,
   legalRetreatHexes,
   previewLandAttack,
   pruneIllegalSelections,
@@ -31,7 +32,7 @@ import {
 } from './combat';
 import { DIRECTIONS, hexAdd, hexDistance } from './hex';
 import { createInitialState } from './turnManager';
-import { RIVER_HEXSIDES } from '../data/map';
+import { RIVER_HEXSIDES, hexKey as mapHexKey } from '../data/map';
 import { UNIT_TYPES } from '../data/units';
 import type { GameState, Unit } from './state';
 
@@ -933,6 +934,35 @@ describe('cascading push', () => {
     expect(legalRetreatHexes(state, c).length).toBeGreaterThan(0);
     expect(pushCandidates(state, b)).toEqual([]); // top-level filter: c's hex is in ZOC
     expect(pushCandidates(state, a)).toEqual([]); // fixpoint edge: b could only make room by taking c's hex
+  });
+
+  it("§102: a pool friend whose only free hex is under a land enemy's ZOC (enemy two hexes away) cannot make room", () => {
+    const a = makeUnit({ id: 'a', typeId: 'fantassins', position: { q: 14, r: 5 } });
+    const bPos = hexAdd(a.position, DIRECTIONS[0]!);
+    const b = makeUnit({ id: 'b', typeId: 'fantassins', position: bPos });
+    const units: Unit[] = [a, b];
+    const occupied = (h: { q: number; r: number }) => units.some((u) => u.position.q === h.q && u.position.r === h.r);
+    let n = 0;
+    // Naval blockers project no ZOC: box a in completely, and box b in except one hex.
+    const block = (h: { q: number; r: number }) => units.push(makeUnit({ id: `g${n++}`, typeId: 'galeres', position: h, owner: 1 }));
+    for (const d of DIRECTIONS) {
+      const h = hexAdd(a.position, d);
+      if (!occupied(h)) block(h);
+    }
+    const free = DIRECTIONS.map((d, i) => ({ h: hexAdd(bPos, d), i })).filter((x) => !occupied(x.h));
+    const keep = free[1]!;
+    for (const x of free.filter((_, j) => j !== 1)) block(x.h);
+    // The land enemy sits beside the kept hex, two hexes from b: b's own hex is clear of its ZOC.
+    const e = hexAdd(keep.h, DIRECTIONS[keep.i]!);
+    units.push(makeUnit({ id: 'e', typeId: 'fantassins', position: e, owner: 1 }));
+    const state = makeState(units);
+
+    const zoc = hexesUnderZoc(state, 0);
+    expect(zoc.has(mapHexKey(keep.h.q, keep.h.r))).toBe(true);
+    expect(zoc.has(mapHexKey(bPos.q, bPos.r))).toBe(false);
+    expect(legalRetreatHexes(state, a)).toHaveLength(0);
+    expect(legalRetreatHexes(state, b)).toHaveLength(0); // the kept hex is ZOC-barred
+    expect(pushCandidates(state, a)).toEqual([]);
   });
 
   it('single push: a boxed unit pushes its one friendly neighbor, which has a direct retreat of its own', () => {
