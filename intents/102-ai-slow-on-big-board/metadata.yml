@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "fix the budget lines, /auto 102"
 auto_round: 2
-auto_stopped:
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/59-ai-unit-swaps    added the per-swap exposure probes that make ev slow
