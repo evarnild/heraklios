@@ -130,6 +130,9 @@ export const fr: Messages = {
     placingShip: (unit) => `Placement : ${unit} — orientez-le avec « Pivoter », puis « Valider » (ou « Annuler »).`,
     allPlaced: 'Toutes les unités sont placées. Cliquez sur « Terminé » pour continuer.',
     placing: (unit, left) => `Placement : ${unit} (${left} restant${left > 1 ? 's' : ''}) — cliquez sur un hexagone en surbrillance`,
+    pickerHeading: 'À placer',
+    pickerHint: 'N / Maj+N : changer de type',
+    pickerLeft: (left) => `×${left}`,
   },
 
   gameOver: {

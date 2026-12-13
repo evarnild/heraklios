@@ -729,7 +729,12 @@ export function canElephantEnterHex(hex: HexCoord): boolean {
  * this path never needs the land/naval domain split that flag exists for.
  */
 export function legalRetreatHexes(state: GameState, unit: Unit): HexCoord[] {
-  const enemyZoc = hexesUnderZoc(state, unit.owner);
+  return retreatHexesOutside(state, unit, hexesUnderZoc(state, unit.owner));
+}
+
+/** `legalRetreatHexes`' body with the enemy ZOC set passed in (§102), so
+ * `pushCandidates` can build it once for its whole pool. */
+function retreatHexesOutside(state: GameState, unit: Unit, enemyZoc: ReadonlySet<string>): HexCoord[] {
   const category = unitCategory(unit.typeId);
   return DIRECTIONS.map((d) => hexAdd(unit.position, d)).filter((hex) => {
     const terrain = MAP_TERRAIN.get(mapHexKey(hex.q, hex.r));
@@ -890,14 +895,14 @@ export function pushCandidates(state: GameState, unit: Unit, visited: ReadonlySe
 
   // Every OTHER friendly unit still eligible to be part of this chain.
   const pool = state.units.filter((u) => !u.destroyed && u.owner === unit.owner && !excluded.has(u.id));
-  const enemyZoc = hexesUnderZoc(state, unit.owner);
+  const enemyZoc = hexesUnderZoc(state, unit.owner); // the pool shares `unit.owner`: one set for all
 
   // Fixpoint: start from units with a direct legal retreat, then repeatedly
   // absorb any pool unit adjacent to an already-"can make room" friendly
   // whose hex it could itself enter — exactly the recursive filter's own
   // termination condition, computed as a flood-fill instead of a per-call
   // DFS.
-  const canMakeRoom = new Set<string>(pool.filter((u) => legalRetreatHexes(state, u).length > 0).map((u) => u.id));
+  const canMakeRoom = new Set<string>(pool.filter((u) => retreatHexesOutside(state, u, enemyZoc).length > 0).map((u) => u.id));
   for (let changed = true; changed; ) {
     changed = false;
     for (const u of pool) {

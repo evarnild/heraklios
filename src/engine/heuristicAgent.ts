@@ -800,9 +800,9 @@ export class HeuristicAgent implements PlayerAgent, ActionChooser {
   /**
    * The strongest immediate combat reply any living enemy of `board`'s
    * active player could make SPECIFICALLY AGAINST `unitId` — the max over
-   * enemies (only one of them actually gets the next combat phase), filtered
-   * down to attacks that actually target this one unit rather than every
-   * attack the position offers (see `applyMovementLookahead`'s header on why
+   * enemies (only one of them actually gets the next combat phase), over
+   * attacks that actually target this one unit rather than every attack the
+   * position offers (the legal list is filtered before scoring; see `applyMovementLookahead`'s header on why
    * that distinction is the whole fix). Reaches its hypothetical combat
    * phase by hand-setting `phase`/`activePlayerIndex` rather than by walking
    * `turnManager.advancePhase`'s real sequence, so this is a threat PROBE,
@@ -841,10 +841,13 @@ export class HeuristicAgent implements PlayerAgent, ActionChooser {
       if (index < 0) continue;
       board.activePlayerIndex = index;
       board.phase = 'combat';
-      const candidatesAgainstUnit = this.combatCandidates(board, legalActions(board, {}), 'ev').filter((c) =>
-        targetsUnit(c.action, unitId),
-      );
-      const reply = this.pickBestDeterministic(candidatesAgainstUnit);
+      // Filter BEFORE scoring (§102): only attacks on `unitId` are built and
+      // scored. Same value as scoring all then filtering: each defender's group
+      // reads only `board` and its own attackers, in the same relative order;
+      // `order` (an index into this shorter list) is a monotone renumbering, so
+      // `pickBestDeterministic`'s order comparisons, and its pick, are unchanged.
+      const legalAgainstUnit = legalActions(board, {}).filter((a) => targetsUnit(a, unitId));
+      const reply = this.pickBestDeterministic(this.combatCandidates(board, legalAgainstUnit, 'ev'));
       if (reply && reply.score > this.weights.minAttackValue) {
         worstReply = Math.max(worstReply, reply.score);
       }
@@ -1051,13 +1054,12 @@ function threatenedUnitIds(action: Action): string[] {
   return action.kind === 'landSwap' ? [action.unitId, action.otherId] : [movingUnitId(action)];
 }
 
-/** Whether `action` (a combat candidate — `landAttack` or `board`) targets
- * `unitId` as a defender. Used by `enemyThreatAgainstUnit` to isolate the
- * threat against ONE specific unit out of every attack a hypothetical
- * combat phase offers. The `'board'` branch — a hypothetical boarding
- * attack, reachable only when `cloneAfterDeterministicMovementAction`
- * clone-probes a `navalMove`/`navalRotate` — is untested: no lookahead
- * test involves a ship (plan-history.md §6.15). */
+/** Whether `action` (a `landAttack`/`board` entry of `legalActions`) targets
+ * `unitId` as a defender. `enemyThreatAgainstUnit` filters `legalActions`
+ * with it before `combatCandidates` scores them, to isolate the threat
+ * against ONE unit among a hypothetical combat phase's attacks. The
+ * `'board'` branch (reached only via a clone-probed naval move) is untested:
+ * no lookahead test involves a ship (plan-history.md §6.15). */
 function targetsUnit(action: Action, unitId: string): boolean {
   if (action.kind === 'landAttack') return action.defenderIds.includes(unitId);
   if (action.kind === 'board') return action.defenderId === unitId;

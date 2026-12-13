@@ -9,31 +9,26 @@ import { messages } from '../ui/i18n';
 import { edgeName, unitName } from '../ui/i18n/names';
 import { createInitialState } from '../engine/turnManager';
 import { History } from '../engine/history';
-import { unitCategory } from '../engine/movement';
 import type { GameState } from '../engine/state';
-import { deployUnit } from '../engine/deployment';
+import { deployUnit, placementHexesFor } from '../engine/deployment';
+import { currentPlacementType, remainingToPlace, type RemainingType } from '../engine/placementOrder';
 import { getUnitType } from '../data/units';
-import { canEnterTerrain } from '../data/terrain';
-import { MAP_TERRAIN, hexKey } from '../data/map';
 import type { HexCoord } from '../data/map';
 import { createViewToggle } from '../ui/viewToggle';
 import type { FacingShip } from '../ui/boardView';
 import { placementFacingShips, placementUnitDrawings, type PendingShip } from '../ui/placementDrawings';
 import { bindUndoRedoKeys } from '../ui/shortcutKeys';
+import { PlacementPicker } from '../ui/placementPicker';
 
-interface QueueItem {
-  typeId: string;
-  remaining: number;
-}
-
-/** Everything a placement undo has to put back — the board plus this scene's
- * own placing progress. See engine/history.ts for why this is snapshot-based.
+/** Everything a placement undo has to put back — the board plus the type the
+ * player chose to place next (the counts left derive from `state`, so they
+ * cannot disagree with it). See engine/history.ts for why this is snapshot-based.
  * Any in-progress ship-facing pick is deliberately NOT part of this: a
  * pending ship is, by definition, not committed to `state` yet — undoing
  * simply cancels it (see `undo`/`redo` below). */
 interface PlacementSnapshot {
   state: GameState;
-  queue: QueueItem[];
+  chosenType: string | null;
 }
 
 export class PlacementScene extends Phaser.Scene {
@@ -50,11 +45,14 @@ export class PlacementScene extends Phaser.Scene {
    * land band — a fleet deploys in a specific sea zone, never on land. */
   private legalSeaHexes: HexCoord[] = [];
   /** Which domain's legal-hex set is currently highlighted on the map, so
-   * `refreshPlacementHighlight` only re-centers the camera when the player's
-   * queue actually crosses from land units to ships or back, not on every
+   * `refreshPlacementHighlight` only re-centers the camera when the current
+   * type's domain actually changes from land to ships or back, not on every
    * single placement. */
   private highlightedDomain: 'land' | 'naval' | null = null;
-  private queue: QueueItem[] = [];
+  /** The type the player picked to place next, or null while none is picked
+   * (the current type is then the first remaining one). See `placementOrder.ts`. */
+  private chosenType: string | null = null;
+  private picker!: PlacementPicker;
   private infoText!: Phaser.GameObjects.Text;
   private skipBtn!: Phaser.GameObjects.Text;
   private undoBtn!: Phaser.GameObjects.Text;
@@ -111,6 +109,7 @@ export class PlacementScene extends Phaser.Scene {
     this.playerIndex = firstHumanSeat;
 
     this.pendingShip = null;
+    this.chosenType = null;
     this.history.clear();
 
     const { width, height } = this.scale;
@@ -259,6 +258,9 @@ export class PlacementScene extends Phaser.Scene {
     bindUndoRedoKeys(this.input.keyboard, { undo: () => this.undo(), redo: () => this.redo() });
 
     const viewToggle = createViewToggle(this, 20, height - 136, this.mapView);
+    this.picker = new PlacementPicker(this, this.playerIndex, (typeId) => this.chooseType(typeId));
+    this.picker.bindKeys(this.input.keyboard);
+    this.mapView.pointerBlocked = (x, y) => this.picker.contains(x, y);
 
     this.mapView.pinUIObjects([
       titleText,
@@ -274,12 +276,8 @@ export class PlacementScene extends Phaser.Scene {
       this.turnCwGlyph,
       this.confirmShipBtn,
       this.cancelShipBtn,
+      ...this.picker.objects(),
     ]);
-
-    const selection = session.armySelections[this.playerIndex]!;
-    this.queue = Object.entries(selection)
-      .filter(([, count]) => count > 0)
-      .map(([typeId, count]) => ({ typeId, remaining: count }));
 
     this.refreshPlacementHighlight();
     this.updateInfo();
@@ -292,13 +290,13 @@ export class PlacementScene extends Phaser.Scene {
   private captureSnapshot(): PlacementSnapshot {
     return {
       state: structuredClone(session.gameState!),
-      queue: structuredClone(this.queue),
+      chosenType: this.chosenType,
     };
   }
 
   private restoreSnapshot(snapshot: PlacementSnapshot): void {
     session.gameState = structuredClone(snapshot.state);
-    this.queue = structuredClone(snapshot.queue);
+    this.chosenType = snapshot.chosenType;
     this.redrawPlacedUnits();
     this.refreshPlacementHighlight();
     this.updateInfo();
@@ -344,50 +342,55 @@ export class PlacementScene extends Phaser.Scene {
     this.redoBtn.setAlpha(this.history.canRedo ? 1 : 0.4);
   }
 
-  private currentItem(): QueueItem | undefined {
-    return this.queue.find((q) => q.remaining > 0);
+  private remaining(): RemainingType[] {
+    return remainingToPlace(session.armySelections[this.playerIndex]!, session.gameState!, this.playerIndex);
+  }
+
+  /** The type being placed: the chosen one while it has units left, else the first remaining. */
+  private currentType(): string | null {
+    return currentPlacementType(this.remaining(), this.chosenType);
+  }
+
+  /** The picker's choice (a row click or N / Shift+N). Not an undoable action. Refused while a ship is pending. */
+  private chooseType(typeId: string): void {
+    if (this.pendingShip || typeId === this.currentType()) return;
+    this.chosenType = typeId;
+    this.refreshPlacementHighlight();
+    this.updateInfo();
   }
 
   private updateInfo(): void {
+    const remaining = this.remaining();
+    const current = currentPlacementType(remaining, this.chosenType);
+    this.picker.refresh(remaining, current, !!this.pendingShip);
     if (this.pendingShip) {
       this.infoText.setText(messages().placement.placingShip(unitName(this.pendingShip.typeId)));
       return;
     }
-    const item = this.currentItem();
-    if (!item) {
+    if (current === null) {
       this.infoText.setText(messages().placement.allPlaced);
       return;
     }
-    this.infoText.setText(messages().placement.placing(unitName(item.typeId), item.remaining));
+    this.infoText.setText(messages().placement.placing(unitName(current), remaining.find((r) => r.typeId === current)!.left));
   }
 
-  /** The legal-hex set for whatever the queue is currently placing — land
-   * band or bay, per `legalLandHexes`/`legalSeaHexes` — or the land set as a
-   * harmless default once the queue is empty (nothing more to click there).
-   * Land units are further filtered by the same terrain-access rule
-   * `engine/movement.ts` uses for movement (`data/terrain.ts`'s
-   * `canEnterTerrain`): chariots/cavalry can't stand on a flanc-abrupt hex,
-   * and chariots/cavalry/elephants can't stand on a marais hex, even at
-   * initial deployment. */
+  /** The legal-hex set for the type being placed — land band or bay, per
+   * `legalLandHexes`/`legalSeaHexes`, with land types filtered by the terrain
+   * rule (`placementHexesFor`) — or the land set as a harmless default once
+   * everything is placed (nothing more to click there). */
   private currentLegalHexes(): HexCoord[] {
-    const item = this.currentItem();
-    if (!item) return this.legalLandHexes;
-    const t = getUnitType(item.typeId);
-    if (t.domain === 'naval') return this.legalSeaHexes;
-    const category = unitCategory(item.typeId);
-    return this.legalLandHexes.filter((h) => {
-      const terrain = MAP_TERRAIN.get(hexKey(h.q, h.r));
-      return terrain !== undefined && canEnterTerrain(terrain, category);
-    });
+    const current = this.currentType();
+    if (current === null) return this.legalLandHexes;
+    return placementHexesFor(current, this.legalLandHexes, this.legalSeaHexes);
   }
 
-  /** Re-highlights the map for the current queue item's domain, re-centering
+  /** Re-highlights the map for the current type's domain, re-centering
    * the camera only when the domain actually changed since the last call —
-   * e.g. once a player's land units are all placed and the queue moves on to
-   * ships, the highlight (and camera) jumps from the land band to the bay. */
+   * e.g. the player picks a ship, or the land units run out, and the highlight
+   * (and camera) jumps from the land band to the bay. */
   private refreshPlacementHighlight(): void {
-    const item = this.currentItem();
-    const domain: 'land' | 'naval' = item ? getUnitType(item.typeId).domain : 'land';
+    const current = this.currentType();
+    const domain: 'land' | 'naval' = current ? getUnitType(current).domain : 'land';
     const legal = this.currentLegalHexes();
     this.mapView.highlightHexes(legal, 0x30ff30, 0.35);
     if (domain !== this.highlightedDomain && legal[0]) this.mapView.centerOn(legal[0]);
@@ -401,21 +404,21 @@ export class PlacementScene extends Phaser.Scene {
   }
 
   private tryPlace(hex: HexCoord): void {
-    const item = this.currentItem();
-    if (!item) return;
+    const current = this.currentType();
+    if (!current) return;
     const isLegal = this.currentLegalHexes().some((h) => h.q === hex.q && h.r === hex.r);
     if (!isLegal) return;
     const state = session.gameState!;
     const occupied = state.units.some((u) => !u.destroyed && u.position.q === hex.q && u.position.r === hex.r);
     if (occupied) return;
 
-    const t = getUnitType(item.typeId);
+    const t = getUnitType(current);
     if (t.domain === 'naval') {
       // Ship facing is chosen before the unit is actually placed (Feature C)
       // — clicking a hex just stages it; re-clicking a different hex while
       // one is already pending simply relocates the preview, keeping
       // whatever facing was already picked.
-      this.pendingShip = { hex, typeId: item.typeId, facing: this.pendingShip?.facing ?? 0 };
+      this.pendingShip = { hex, typeId: current, facing: this.pendingShip?.facing ?? 0 };
       this.refreshShipControls();
       this.mapView.setFacingIndicators(this.shipArrowList());
       this.updateInfo();
@@ -426,9 +429,8 @@ export class PlacementScene extends Phaser.Scene {
     // units the seat already has - no counter to keep alive across Phaser's
     // scene restarts or to put back on undo.
     const snapshot = this.captureSnapshot();
-    if (!deployUnit(state, this.playerIndex, { typeId: item.typeId, hex }).ok) return;
-    this.history.push(snapshot, messages().placement.placeAction(unitName(item.typeId)));
-    item.remaining -= 1;
+    if (!deployUnit(state, this.playerIndex, { typeId: current, hex }).ok) return;
+    this.history.push(snapshot, messages().placement.placeAction(unitName(current)));
     this.drawPlacedUnits();
     this.refreshPlacementHighlight();
     this.updateInfo();
@@ -475,13 +477,11 @@ export class PlacementScene extends Phaser.Scene {
 
   private confirmPendingShip(): void {
     const pending = this.pendingShip;
-    const item = this.currentItem();
-    if (!pending || !item) return;
+    if (!pending) return;
     const state = session.gameState!;
     const snapshot = this.captureSnapshot();
     if (!deployUnit(state, this.playerIndex, { typeId: pending.typeId, hex: pending.hex, facing: pending.facing }).ok) return;
     this.history.push(snapshot, messages().placement.placeAction(unitName(pending.typeId)));
-    item.remaining -= 1;
     this.drawPlacedUnits();
     this.pendingShip = null;
     this.mapView.setFacingIndicators(this.shipArrowList());

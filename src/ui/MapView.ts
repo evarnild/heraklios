@@ -4,7 +4,7 @@ import type { HexCoord } from '../data/map';
 import { HEX_SIZE, hexToPixel } from './hexRender';
 import { allHexes } from './mapBounds';
 import { MAX_ZOOM, MIN_ZOOM, frameBox, type Box, type CameraView } from './cameraFraming';
-import { panBounds } from './panBounds';
+import { PAN_PADDING, panBounds } from './panBounds';
 import { formatHexTooltip } from './hexTooltip';
 import { hexAtPoint } from './hexHitTest';
 import { StandardBoardView } from './standardBoardView';
@@ -132,8 +132,7 @@ export class MapView {
     // Bound panning/zooming to roughly the board's own extent (plus a little
     // slack) rather than a fixed margin sized for the old centering — so the
     // board can't be scrolled away into empty space next to the panel.
-    const boundsPadding = 200;
-    this.enableDrag(panBounds({ x: this.originX + minX, y: this.originY + minY, width: boardWidth, height: boardHeight }, availableWidth, boundsPadding));
+    this.enableDrag(panBounds({ x: this.originX + minX, y: this.originY + minY, width: boardWidth, height: boardHeight }, availableWidth, PAN_PADDING));
     this.enableZoom();
     const mainCam = scene.cameras.main;
     mainCam.setViewport(leftPanelWidth, 0, availableWidth, viewportHeight);

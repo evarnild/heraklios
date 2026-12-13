@@ -1,7 +1,7 @@
 {
-  "src/engine/combat.ts": 1147,
+  "src/engine/combat.ts": 1152,
   "src/engine/fuzzHarness.ts": 1275,
-  "src/engine/heuristicAgent.ts": 1065,
+  "src/engine/heuristicAgent.ts": 1067,
   "src/scenes/BoardScene.ts": 2826,
   "src/scenes/PlacementScene.ts": 526
 }

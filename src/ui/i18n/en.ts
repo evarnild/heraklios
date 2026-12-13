@@ -144,6 +144,9 @@ export const en = {
     placingShip: (unit: string) => `Placing ${unit}: turn it with "Turn", then "Confirm facing" (or "Cancel").`,
     allPlaced: 'All units placed. Click "Done placing" to continue.',
     placing: (unit: string, left: number) => `Placing: ${unit} (${left} left) — click a highlighted hex`,
+    pickerHeading: 'Place next',
+    pickerHint: 'N / Shift+N: switch type',
+    pickerLeft: (left: number) => `×${left}`,
   },
 
   gameOver: {
