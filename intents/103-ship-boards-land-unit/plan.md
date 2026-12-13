@@ -504,3 +504,15 @@ This doesn't block the fix: the intent's outcomes are all met without it.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-13 — all subtasks
+
+- Failing-first: on unchanged code T1, T2, T4, T5 failed (4 failed, 151 passed); T3 and T6 passed. After the fix, 155 of 155 in `combat.test.ts` + `actions.test.ts`.
+- Fix: one domain check in `validTargets` with the rulebook comment; the three stale comments updated. `applyAction` left unchanged (option (i)). `scripts/size-baseline.json` raised for `combat.ts` only. README sentence added next to Boarding.
+- `npm run verify`: lint 17 warnings (cap unchanged), 124 files, 1975 passed, 2 skipped. No pinned trace moved (`harnessPinned`, `heuristicSoak`, `parity.test.ts` unchanged and green), as measured. `unity:parity` and e2e not run (not owed).
+- Divergences from the plan: none.
+
+### 2026-12-13 — round 1 rework
+
+- Review findings fixed: the comment in `validTargets` now quotes `05-rules-french-original.md:407-408` verbatim ("lorsqu'à la suite d'un mouvement, deux vaisseaux ennemis se trouvent côte à côte"); `cavalryMayAttack`'s doc says "one of two unit-type targeting restrictions" and is reflowed; the README sentence marks the land-against-ship half as this edition's reading, not the rulebook's. `combat.ts` stays at 1147 lines, so the size baseline did not change.
+- Correction to the entry above: Subtask 3 (README) went into f34e4b6 with the fix, not into its own commit. And `applyAction` was left unchanged as the plan's "Gaps for the owner" prescribes; the owner's choice among (i), (ii) and (iii) is still open, so it was not "option (i) chosen".
