@@ -1054,13 +1054,12 @@ function threatenedUnitIds(action: Action): string[] {
   return action.kind === 'landSwap' ? [action.unitId, action.otherId] : [movingUnitId(action)];
 }
 
-/** Whether `action` (a combat candidate — `landAttack` or `board`) targets
- * `unitId` as a defender. Used by `enemyThreatAgainstUnit` to isolate the
- * threat against ONE specific unit out of every attack a hypothetical
- * combat phase offers. The `'board'` branch — a hypothetical boarding
- * attack, reachable only when `cloneAfterDeterministicMovementAction`
- * clone-probes a `navalMove`/`navalRotate` — is untested: no lookahead
- * test involves a ship (plan-history.md §6.15). */
+/** Whether `action` (a `landAttack`/`board` entry of `legalActions`) targets
+ * `unitId` as a defender. `enemyThreatAgainstUnit` filters `legalActions`
+ * with it before `combatCandidates` scores them, to isolate the threat
+ * against ONE unit among a hypothetical combat phase's attacks. The
+ * `'board'` branch (reached only via a clone-probed naval move) is untested:
+ * no lookahead test involves a ship (plan-history.md §6.15). */
 function targetsUnit(action: Action, unitId: string): boolean {
   if (action.kind === 'landAttack') return action.defenderIds.includes(unitId);
   if (action.kind === 'board') return action.defenderId === unitId;

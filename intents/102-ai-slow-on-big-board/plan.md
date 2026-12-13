@@ -368,3 +368,21 @@ this line is the implementer's to edit. -->
   `- budget: src/engine/combat.ts +10: ...`).
 - README: grepped the AI section for "slow"/"seconds"; no timing claims, no
   change.
+
+### Round 1 rework (2026-12-13)
+
+- Review finding 1 (MEDIUM, mutant B_empty: `pushCandidates`' pool filter
+  `retreatHexesOutside(state, u, enemyZoc)` -> `new Set()`): added a test to
+  `combat.test.ts`'s "cascading push" block. A pool friend `b` is beside the
+  defender `a`, every `a` neighbour but `b` is a galley, `b`'s only free
+  neighbour is under a land enemy's ZOC (the enemy is two hexes from `b`, `b`'s
+  own hex clear of ZOC); expects `pushCandidates(a)` to be `[]`. The first free
+  hex tried had a river between it and the enemy (no ZOC), so the test uses the
+  second free hex. Proof: with B_empty applied the FULL `npx vitest run` gave
+  1 failed | 1978 passed | 2 skipped, the one failure being this new test;
+  `combat.ts` restored by copy.
+- Review finding 2 (LOW): reworded `targetsUnit`'s doc comment (it filters
+  `legalActions`' `landAttack`/`board` entries before `combatCandidates` scores
+  them); kept to 7 lines, so `heuristicAgent.ts` shrank by one line (1067; its ceiling in size-baseline.json lowered 1068 -> 1067) and
+  `combat.ts` is untouched (1140).
+- Finding 3 (A_noBoard): left, as instructed.
