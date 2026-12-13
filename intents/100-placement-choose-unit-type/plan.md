@@ -482,3 +482,9 @@ Divergences from the plan:
 - `e2e/helpers.ts` exports `clickCanvas` (was private) for the row clicks.
 - `MapView.ts` shrank by 1 line, not net 0 (it is under 500, no baseline entry).
 - Step 3 of the scenario checks the dimmed list with the staged ship (click on a row and `N`); there is no (b) assertion, as G1 = (a).
+
+### 2026-12-13 — round 1 rework
+
+- MEDIUM (mutant S5, `this.chosenType = null;` deleted in `create`): the new scenario now ends with "Done placing" and asserts seat 1's `placement().current === 'archers'` (seat 0 ends on phalanges). With S5 applied, `placement-choose-type.spec.ts` fails at that step while `placement.spec.ts` and `placement-earlier-armies.spec.ts` pass (1 failed, 2 passed); the scene was restored by copy.
+- LOW (mutant L4, row top without `PICKER_HEADER_H`): `placementPickerLayout.test.ts` gained "puts the first row below the heading and hint". With L4 applied it fails (1 failed, 5 passed); restored by copy, 6 passed.
+- Divergence recorded: the row names are drawn at 11 px (the plan said 12), with word wrap at 80 px, to fit the 160 px list. No code change.

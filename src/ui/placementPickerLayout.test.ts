@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { allHexes, legalDeploymentHexes } from '../engine/deployment';
 import { HEX_SIZE, hexToPixel } from './hexRender';
 import { PAN_PADDING, panBounds } from './panBounds';
-import { PICKER_ROW_H, pickerRect, pickerRowRect, placementHudRects } from './placementPickerLayout';
+import { PICKER_HEADER_H, PICKER_ROW_H, pickerRect, pickerRowRect, placementHudRects } from './placementPickerLayout';
 import { rectsIntersect } from './rulesPanelLayout';
 
 const TYPES = 14;
@@ -35,6 +35,12 @@ describe('the Placement unit-type list layout (§100)', () => {
         expect(rectsIntersect(row, rows[i - 1]!)).toBe(false);
       }
     });
+  });
+
+  it('puts the first row below the heading and hint', () => {
+    for (const w of [1100, 1600]) {
+      expect(pickerRowRect(w, 0).top).toBeGreaterThanOrEqual(pickerRect(w, TYPES).top + PICKER_HEADER_H);
+    }
   });
 
   // Kills widening the list past the pan slack: a hex the camera can bring on

@@ -137,5 +137,13 @@ test('the player picks the unit type to place next (list click, N, Shift+N, undo
     expect(await leftOf(page, 'phalanges')).toBe(3);
   });
 
+  await test.step("the next seat starts with no chosen type", async () => {
+    // Seat 0 ends on phalanges; seat 1's first roster type is archers (a chosen
+    // type left over from seat 0 would show here).
+    await clickButton(page, 'Done placing');
+    await page.waitForFunction(() => window.__heraklios.placement().picker.rows.length > 0 && window.__heraklios.placement().current !== 'phalanges');
+    expect((await placement(page)).current).toBe('archers');
+  });
+
   expect(errors).toEqual([]);
 });
