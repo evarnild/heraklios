@@ -1,9 +1,4 @@
-import { MAP_TERRAIN, hexKey } from '../data/map';
-import type { HexCoord } from '../data/map';
-import { canEnterTerrain } from '../data/terrain';
-import { getUnitType } from '../data/units';
 import type { ArmySelection } from './army';
-import { unitCategory } from './movement';
 import type { GameState } from './state';
 
 /**
@@ -57,19 +52,4 @@ export function cyclePlacementType(
   // remaining); start from the first type if it somehow does.
   if (index < 0) return remaining[0]!.typeId;
   return remaining[(index + direction + remaining.length) % remaining.length]!.typeId;
-}
-
-/**
- * The hexes a type may be placed on: a ship gets the bay; a land type gets the
- * land band minus the hexes its terrain category cannot enter (chariots and
- * cavalry: flanc-abrupt and marais; elephants: marais), the same filter
- * `autoDeploy` and `deployUnit` apply.
- */
-export function placementHexesFor(typeId: string, landHexes: HexCoord[], seaHexes: HexCoord[]): HexCoord[] {
-  if (getUnitType(typeId).domain === 'naval') return seaHexes;
-  const category = unitCategory(typeId);
-  return landHexes.filter((h) => {
-    const terrain = MAP_TERRAIN.get(hexKey(h.q, h.r));
-    return terrain !== undefined && canEnterTerrain(terrain, category);
-  });
 }

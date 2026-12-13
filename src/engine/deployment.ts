@@ -194,6 +194,21 @@ export function legalNavalDeploymentHexes(edge: Edge, enemyHexes: readonly HexCo
   return excludeTooClose(navalDeploymentBand(edge), enemyHexes, minGap);
 }
 
+/**
+ * The hexes a type may be placed on: a ship gets the bay; a land type gets the
+ * land band minus the hexes its terrain category cannot enter (chariots and
+ * cavalry: flanc-abrupt and marais; elephants: marais), the same filter
+ * `deployUnit` applies. Placement (§100) and `autoDeploy` both draw from it.
+ */
+export function placementHexesFor(typeId: string, landHexes: HexCoord[], seaHexes: HexCoord[]): HexCoord[] {
+  if (getUnitType(typeId).domain === 'naval') return seaHexes;
+  const category = unitCategory(typeId);
+  return landHexes.filter((h) => {
+    const terrain = MAP_TERRAIN.get(hexKey(h.q, h.r));
+    return terrain !== undefined && canEnterTerrain(terrain, category);
+  });
+}
+
 /** Every unit an army selection contains, one entry per individual unit,
  * ordered so the ones with the tightest choice of hex come first — see
  * `keepsOffPlateauxAtDeployment` and `unitsInPlacementOrder`. */
@@ -390,12 +405,7 @@ export function autoDeploy(state: GameState, playerIndex: number, selection: Arm
 
   for (const typeId of unitsInPlacementOrder(selection)) {
     const naval = getUnitType(typeId).domain === 'naval';
-    const candidates = naval
-      ? seaHexes
-      : landHexes.filter((h) => {
-          const terrain = MAP_TERRAIN.get(hexKey(h.q, h.r));
-          return terrain !== undefined && canEnterTerrain(terrain, unitCategory(typeId));
-        });
+    const candidates = placementHexesFor(typeId, landHexes, seaHexes);
     const preferred =
       !naval && keepsOffPlateauxAtDeployment(typeId)
         ? candidates.filter((h) => MAP_TERRAIN.get(hexKey(h.q, h.r)) !== 'plateau')

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { MAP_TERRAIN, hexKey } from '../data/map';
 import { defaultArmySelection, type ArmySelection } from './army';
-import { deployUnit, legalDeploymentHexes, legalNavalDeploymentHexes, type Edge } from './deployment';
+import { deployUnit, legalDeploymentHexes, legalNavalDeploymentHexes, placementHexesFor, type Edge } from './deployment';
 import {
   currentPlacementType,
   cyclePlacementType,
-  placementHexesFor,
   remainingToPlace,
   type RemainingType,
 } from './placementOrder';
