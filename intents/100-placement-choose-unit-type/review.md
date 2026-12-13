@@ -1,13 +1,162 @@
 <!-- generated-by: heraklios/review@0.2.0 -->
 # §100 review — On the Placement screen, the player chooses which unit type to place next
 
-verdict: rework
+verdict: attest
 tier: attested
-reviewed-commit: 1edae3ef52dc37152af01eadf4373b6a35f1113e
-round: 1
-sampled: no
+reviewed-commit: 4388172e04a46c7aad85de262b74a30ad1d600cc
+round: 2
+sampled: yes
 run: auto
 live-check: owed
+
+Tier: Attested, set by input 1 (paths: `src/scenes`, `src/ui`, a new
+`src/engine/placementOrder.ts`, `e2e`, README). `review_tier` is empty; no
+rulebook rule is added, and no finding is CRITICAL or HIGH.
+
+Verdict: attest. Round 1's MEDIUM (S5) and LOW (L4) are fixed by the tests it
+asked for, and both mutants now die. The 11 px divergence is recorded in
+Progress. The rework delta (`git diff 1edae3e..HEAD`) changes only tests,
+Progress, `metadata.yml` and `review.md`: no production line.
+
+Sampled: `npm run sdlc:scan -- --sample-due auto --exclude 100` → "nth
+attested auto change = 27, every 3, sampled: yes". A full diff read after
+the merge is due.
+
+Merge with main: `git merge-tree --write-tree main HEAD` is clean. Main has
+§94's merge since the merge base (f41faa7). The branch touches no file on
+`vite.config.ts`'s import chain, so §94's `.ts`-specifier rule doesn't bite.
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass. The rework matches round 1's findings 1-3. The Progress entry is truthful but doesn't mention 066b49c (finding 2) |
+| 2 | Type check | FAIL, whose only error is the owed live check: the owner's gate, not rework (below) |
+| 3 | Rulebook fidelity | pass: unchanged since round 1; the delta touches no rule code |
+| 4 | Tests prove the rule | pass: S5 and L4 killed. S5's kill is a timeout (finding 1) |
+| 5 | Boundary and conventions | pass: unchanged since round 1 |
+| 6 | Numbers in prose | pass: `PlacementScene.ts` 526, `devHook.ts` 498, `MapView.ts` 494; 1997 tests; the layout file has 6 tests |
+| 7 | Documentation | pass: README unchanged since round 1 and accurate |
+| 8 | Guardrails and hygiene | pass: lint 17, cap 17. 066b49c keeps the new test under the function-length warning |
+| 9 | Repository footguns | pass: nothing applies |
+| 10 | Architecture | round 1's finding 4 carried as worth a look (finding 3) |
+
+The e2e helper extraction (066b49c) changed no assertion: the step body moved
+verbatim into `expectRosterOrder(page)`.
+
+## Type check
+```
+type-check: FAIL (intent 100, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/100-placement-choose-unit-type/review.md → ## Live check, then set live_checked: <date> in intents/100-placement-choose-unit-type/metadata.yml.
+  note:  17 file(s), 993 line(s) changed outside intents/.
+```
+
+## Findings
+1. **LOW** `e2e/placement-choose-type.spec.ts:147`: S5 is killed by the 30 s
+   test timeout, not by the assertion on line 148. Under the mutant the wait
+   `current !== 'phalanges'` never comes true, so the failure reads as a
+   timeout rather than "expected archers". A real kill, but slow and vague.
+   Worth a look: wait on the seat change instead, as
+   `placement-earlier-armies.spec.ts:45` does.
+2. **LOW** `intents/100-placement-choose-unit-type/plan.md`, Progress, the
+   round 1 rework entry: it doesn't mention 066b49c (the `expectRosterOrder`
+   helper). Worth a look: add one line.
+3. **LOW, pass 10, carried from round 1** `src/engine/placementOrder.ts:68-74`:
+   the terrain filter duplicates `autoDeploy`'s (plan Assumption 4). Worth a
+   look: a later tidy-up.
+
+## Mutants
+| Mutant | Target | Run | Result |
+| --- | --- | --- | --- |
+| L4 | `src/ui/placementPickerLayout.ts:42`, row top without `PICKER_HEADER_H` | full `vitest run` | **killed**: 1 failed, "puts the first row below the heading and hint" |
+| S5 | `src/scenes/PlacementScene.ts:112`, `this.chosenType = null;` deleted | the three placement specs | **killed**: `placement-choose-type` fails at :147 (timeout, finding 1) |
+
+The rework has no behavioural production line, so no other mutant is owed.
+
+## Not checked
+- `npm run verify` on the merged tree (main + branch): merge-tree is clean,
+  and §94's import-chain rule was traced by reading.
+- The look: counter scaling, wrapping of the 11 px names, French names in the
+  160 px list, the Drawn view, the dimming, the current-row fill.
+- Clicks on the heading or gaps (S8), the shrunk hit area (S9), drag or wheel
+  over the list (S10): no e2e covers them.
+- The east seat in a real game, and the plan's "E band x 834..900" figure,
+  taken on trust.
+- Spec B8's marsh losses don't show in play: no band holds marsh.
+
+## Live check
+- owed: rule 1 (`src/scenes/`, `src/ui/`); the change is new and visual, so
+  the smoke suite can't stand in.
+- setup: in `C:\Users\eric\src\heraklios-wt\100-placement-choose-unit-type`,
+  `npm run dev -- --port 5200 --strictPort --host 127.0.0.1`, open
+  `http://127.0.0.1:5200/`. Menu → **2** players → seat 0 **Use default
+  army** (it includes a galley and a bireme) → Confirm army → seat 1 the same
+  → seat 0's Placement.
+- steps:
+  1. **The list:** 10 rows on the right, each with a counter in the seat's
+     colour, the name and ×count. Archers is highlighted; the info line says
+     "Placing: Archers (10 left)". The list covers none of Abandon, "Done
+     placing", the info line or the Undo/Redo/view column. The first row sits
+     below the heading and hint.
+  2. **Picking:** click "Chars lourds": the highlight changes and steep-flank
+     hexes drop out of the green band. `N`: the next row (galley) becomes
+     current. `Shift+N`: back to Chars lourds. With Ctrl or Alt held, `N`
+     does nothing. A row click never places a unit.
+  3. **Camera:** picking Galeres or Biremes moves the camera to the seat's
+     bay; picking a land type moves it back; Archers → Phalanges doesn't move
+     it.
+  4. **Clicks and drags on the list:** a click on the heading or between rows
+     places nothing, even over a green hex. Once the list is shorter, a click
+     just below its last row reaches the map. Dragging or wheeling over the
+     list doesn't pan or zoom.
+  5. **Ship pending:** pick Galeres and click a bay hex. All rows dim; a row
+     click or `N` does nothing. Cancel, or turn and Confirm facing: the rows
+     are live again. A type with none left drops out.
+  6. **Undo and redo:** pick Phalanges, place two. Ctrl+Z: Phalanges current
+     with ×2. Click Archers, then Ctrl+Y: Phalanges current again with ×1.
+  7. **Abandon dialog:** click Abandon. A row click under it does nothing;
+     `N` still changes the type behind it (D6), visible after you cancel.
+  8. **Done placing part-way:** on seat 0, pick Phalanges, place one, click
+     "Done placing". Seat 1's Placement opens with seat 0's units dimmed;
+     seat 1's list is its own and starts on **Archers**, not Phalanges.
+  9. **East seat:** repeat (edges are random; a new game re-rolls) until a
+     seat gets the east edge. The list (from x 922 at 1100 wide) doesn't
+     cover the band where the camera lands; at the right-most scroll every
+     band hex is visible left of the list.
+  10. **Drawn view and French:** switch to the Drawn view: the list is
+      unchanged. Switch to French in the Menu and repeat step 1: "À placer",
+      "N / Maj+N : changer de type"; "Cavalerie légère" and
+      "Fantassins-archers" are not clipped (they may wrap inside a row).
+
+## Verified myself vs. taken on trust
+Reviewer (`heraklios-reviewer`, worktree, HEAD 4388172):
+- `npm run verify` → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`;
+  `Test Files 126 passed (126)`, `Tests 1997 passed | 2 skipped (1999)`.
+- `npm run check:intent` → FAIL, only the owed live check.
+- `npm run e2e`, alone → `82 passed (4.3m)`.
+- S5 and L4 as in the table, restored by copy; the rework diff read line by
+  line; `sdlc:scan --sample-due` → sampled: yes; `git status --short` empty.
+
+Coordinator, re-run (worktree, HEAD 4388172):
+- **Coordinator, re-run:** `npm run verify` → exit 0; lint `✖ 17 problems (0 errors, 17 warnings)`; `Test Files 126 passed (126)`; `Tests 1997 passed | 2 skipped (1999)`. Matches.
+- **Coordinator, re-run:** `npm run check:intent` → exit 1, `type-check: FAIL (intent 100, feature)`, only the live-check error; `17 file(s), 993 line(s)`. Matches.
+- **Coordinator, re-run:** L4: full `npx vitest run` → `1 failed | 1996 passed | 2 skipped`. Killed. Matches.
+- **Coordinator, re-run:** `npm run e2e` → `82 passed (3.5m)`, exit 0. Matches.
+- **Coordinator, re-run:** S5: the three placement specs → `1 failed, 2 passed`; `placement-choose-type.spec.ts:68` failed (31.9 s, the timeout). Killed. Matches.
+- Files restored by copy; `git status --short` clean.
+
+Taken on trust: what round 1 verified and the delta didn't touch; the plan's
+east-band probe figure; the live look of the list.
+
+# Round 1 (history)
+## §100 review — On the Placement screen, the player chooses which unit type to place next
+
+- verdict: rework
+- tier: attested
+- reviewed-commit: 1edae3ef52dc37152af01eadf4373b6a35f1113e
+- round: 1
+- sampled: no
+- run: auto
+- live-check: owed
 
 Tier: Attested, set by input 1 (paths: `src/scenes`, `src/ui`,
 `src/engine/placementOrder.ts`, `e2e`, README). `review_tier` is empty; no
@@ -21,7 +170,7 @@ Merge with main: `git merge-tree --write-tree main HEAD` is clean. §94's
 `PlacementScene.ts` and `placementPicker.ts`, neither on `vite.config.ts`'s
 import chain.
 
-## Passes
+### Passes
 | # | Pass | Result |
 | --- | --- | --- |
 | 1 | Intent and plan match | pass. Subtasks 1-8 and G1 = (a), with nothing added to `confirmDialog.ts`. The four Progress divergences are accurate. One small unrecorded divergence (finding 3) |
@@ -35,13 +184,13 @@ import chain.
 | 9 | Repository footguns | pass: nothing applies |
 | 10 | Architecture | findings (1, worth a look): finding 4 |
 
-## Type check
+### Type check
 ```
 type-check: PASS (intent 100, feature)
   note:  17 file(s), 976 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 1. **MEDIUM** `src/scenes/PlacementScene.ts:112` (`this.chosenType = null;`
    in `create`): mutant S5 (delete the line) survives the new scenario,
    `placement.spec.ts` and `placement-earlier-armies.spec.ts`.
@@ -71,7 +220,7 @@ type-check: PASS (intent 100, feature)
    records it (Assumption 4); B12/AC12 keep `autoDeploy` untouched. Worth a
    look: a later tidy-up.
 
-## Mutants
+### Mutants
 Engine and ui mutants: full vitest each. Scene and picker mutants: Playwright
 on the named specs. Each was an exact-string replace, restored from a backup
 copy.
@@ -90,7 +239,7 @@ copy.
 | S1, S2, S13 | one of the double guards for a pending ship dropped | survived alone, by design (plan Assumption 3); S1+S2 and S1+S13 together killed |
 | S8-S12 | background not interactive; hit area not resized; `contains` always false; info-line count; current-row fill | survived: clicks outside a row, drag/wheel over the list, text and look; live check steps 4 and 1 |
 
-## Not checked
+### Not checked
 - `npm run verify` on the merged tree (main + branch): merge-tree is clean,
   and the chain was traced statically.
 - The look: counter scaling, wrapping of the 11 px names, French names in the
@@ -103,7 +252,7 @@ copy.
 - Spec B8's marsh losses aren't visible in play: no band holds marsh, so only
   the steep-flank loss shows.
 
-## Live check
+### Live check
 - owed: rule 1 (`src/scenes/`, `src/ui/`); the change is new and visual, so
   the smoke suite can't stand in. Taken after the rework.
 - setup: in `C:\Users\eric\src\heraklios-wt\100-placement-choose-unit-type`,
@@ -145,7 +294,7 @@ copy.
       "N / Maj+N : changer de type"; "Cavalerie légère" and
       "Fantassins-archers" are not clipped (they may wrap inside a row).
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 Reviewer (`heraklios-reviewer`, worktree, HEAD 1edae3e):
 - `npm run verify` → lint `17 problems (0 errors, 17 warnings)`; 1995
   passed, 1 failed, 2 skipped. The failure, `server/fileSaveFs.test.ts` "a
