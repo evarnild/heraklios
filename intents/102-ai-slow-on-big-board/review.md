@@ -108,6 +108,15 @@ Coordinator, re-run (worktree, HEAD 77ffa09):
 
 Taken on trust: round 1's timing measurements and its other mutant results.
 
+## KonMari check
+`konmari.md`: `outcome: nothing to tidy`. base 5bd023b; record 698dd94, the
+only commit, touching `konmari.md` alone. No tidy-up commit, so there is nothing
+to revert and no code to re-check.
+
+- **Coordinator, re-run:** `git diff 5bd023b..698dd94 --stat` → only `intents/102-ai-slow-on-big-board/konmari.md`. The round 2 re-check above (verify 1979 passed, lint 17, `check:intent` PASS, B_empty killed) covers the code unchanged.
+- KonMari agent: `npm run verify` at 5bd023b → exit 0, `1979 passed | 2 skipped (1981)`, lint 17. It looked at `retreatHexesOutside` (the old body moved unchanged), the other `hexesUnderZoc` callers, the comments and the cost test's own filter, and left them all. `validTargets` was not touched, for §103's sake. No size ceiling changed, and no refactor intent is proposed.
+- Reviewer's read: not run, because there are no KonMari tidy-up commits to read.
+
 # Round 1 (history)
 ## §102 review — The cautious and expected-value AI seats take seconds to minutes per move on a full board
 
