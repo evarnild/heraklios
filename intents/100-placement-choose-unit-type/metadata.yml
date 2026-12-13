@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-13 by-agent    # owner: "100 live checked /auto 100"
 auto_round: 2
-auto_stopped:
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/98-unity-setup-screens    its Unity Placement screen gets the same freedom
