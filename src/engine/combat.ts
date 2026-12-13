@@ -437,9 +437,9 @@ export function cavalryMayAttack(attacker: Unit, defender: Unit): boolean {
  * Every enemy unit `attacker` could individually reach on its own, within its
  * own domain only: a ship's targets are enemy ships (adjacent, parallel
  * facing), a land unit's are enemy land units (right range for archers,
- * adjacency for melee). Excludes anything already resolved against this combat phase ("a unit
- * may only be attacked once per combat phase") and, for cavalry, phalanx
- * targets (see `cavalryMayAttack`).
+ * adjacency for melee). Excludes anything already resolved against this
+ * combat phase ("a unit may only be attacked once per combat phase") and,
+ * for cavalry, phalanx targets (see `cavalryMayAttack`).
  */
 export function validTargets(state: GameState, attacker: Unit): Unit[] {
   const t = unitType(attacker);
