@@ -117,6 +117,14 @@ To make a change — intent, plan, build, review, merge — see
    that already placed (human or computer) are shown on the board from the
    first frame, dimmed in both views and with their ships' facing; they can't
    be clicked or moved, and the 4-hex gap around them shapes the green band.
+   The player picks which unit type to place next: a list on the right shows
+   each type still to place (counter, name, count left) with the current one
+   highlighted, and clicking a row or pressing `N` (`Shift+N` goes back)
+   switches to it. A picked type stays current until it runs out; with no
+   pick the army is placed in roster order, one type at a time. The list is
+   dimmed and inert while a ship's facing is pending, and choosing a type is
+   not an undo step, but Undo and Redo put back the board and the chosen type
+   together.
    Steps 2 and 3 are skipped
    for any seat the computer is playing — it buys and deploys its own army.
 4. **Board** — turns proceed player by player, each running a Movement
@@ -333,9 +341,10 @@ A fleet doesn't deploy in that land band at all: per the rulebook, each
 edge has one specific named bay assigned to it (west → Anse d'Hypnos,
 south → Pointe d'Eole, north → Baie d'Argos, east → Cap Zénon) and ships
 may only start there, never in the coastal fringe or open sea. The
-placement screen's highlight switches from the land band to that bay
-(and the camera follows) once the player's queue reaches their first
-ship — see `mapBounds.ts`'s `legalNavalDeploymentHexes`.
+placement screen's highlight follows the type being placed: it switches
+from the land band to that bay (and the camera follows) whenever that
+type's domain changes, whether the player picks a ship or the land units
+run out — see `mapBounds.ts`'s `legalNavalDeploymentHexes`.
 
 Within the land band, the highlight also respects each land unit's normal
 terrain-access restrictions — "chars et cavaleries sont interdits sur les

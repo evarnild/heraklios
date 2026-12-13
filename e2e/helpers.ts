@@ -5,6 +5,7 @@ import { expect, type Page } from '@playwright/test';
 import type { DevHook } from '../src/ui/devHook';
 import type { GameState } from '../src/engine/state';
 import { messagesFor } from '../src/ui/i18n/index';
+import { UNIT_TYPES } from '../src/data/units';
 
 declare global {
   interface Window {
@@ -157,7 +158,7 @@ async function canvasBox(page: Page): Promise<{ x: number; y: number }> {
   return box;
 }
 
-async function clickCanvas(page: Page, pt: { x: number; y: number }): Promise<void> {
+export async function clickCanvas(page: Page, pt: { x: number; y: number }): Promise<void> {
   const box = await canvasBox(page);
   await page.mouse.click(box.x + pt.x, box.y + pt.y);
 }
@@ -247,4 +248,27 @@ export async function waitLoaded(page: Page): Promise<void> {
   await page.waitForFunction((text) => window.__heraklios.logEntries().some((e) => e.text === text), loaded);
   await waitIdle(page);
   await frames(page);
+}
+
+/**
+ * From the menu to seat 0's Placement with a small, ship-heavy army (the `»`
+ * fills of placement.spec.ts: quintiremes 1, triremes 3, biremes 5, galeres 6,
+ * phalanges 5, elephants 2, archers 1 = 400 points) and the default army for
+ * seat 1.
+ */
+export async function buildShipHeavyArmies(page: Page): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('heraklios.language', 'en'));
+  await page.goto('/');
+  await page.waitForFunction(() => window.__heraklios?.buttonCount('2') === 1);
+  await clickButton(page, '2');
+  await page.waitForFunction(() => window.__heraklios.buttonCount('»') > 0);
+  for (const id of ['quintiremes', 'triremes', 'biremes', 'galeres', 'phalanges', 'elephants', 'archers']) {
+    await clickButton(page, '»', UNIT_TYPES.findIndex((u) => u.id === id));
+  }
+  await clickButton(page, 'Confirm army');
+  await page.waitForFunction(() => window.__heraklios.buttonCount('Use default army') === 1);
+  await clickButton(page, 'Use default army');
+  await clickButton(page, 'Confirm army');
+  await page.waitForFunction(() => window.__heraklios.scenes().includes('Placement'));
+  await page.waitForFunction(() => window.__heraklios.state() !== null);
 }

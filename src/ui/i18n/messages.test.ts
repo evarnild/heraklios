@@ -76,6 +76,7 @@ const SAME_IN_BOTH = new Set([
   'rules.terrainHeaders.terrain',
   'rules.modifierFlat',
   'rules.nobody',
+  'placement.pickerLeft',
 ]);
 
 /** Every leaf message of a table, functions called with sample values. */
