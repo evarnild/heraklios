@@ -12,7 +12,7 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-12 by-agent    # owner: "fix the budget lines, /auto 102"
-auto_round: 1
+auto_round: 2
 auto_stopped:
 follows_up:
 links:
