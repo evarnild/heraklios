@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-18 by-agent    # owner: "/auto 104" (after the escalate stop: diff read)
 auto_round: 3
-auto_stopped:
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/28-live-checks-and-merge-rule    the live-check rule this changes
