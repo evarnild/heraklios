@@ -312,3 +312,34 @@ Re-read on `main` at `d62476b`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-18 — subtasks 1 to 7 (subtask 8 is the coordinator's)
+
+Commits: d8b95a4 (header checks), e5d5bb2 (sampling and scan), 237c86e
+(REVIEW-POLICY.md), d31c495 (/review and reviewer agents), 1dfad47 (live
+checker agent, its Codex twin, /live-check), 7fe4ef1 (/auto, /deliver,
+orchestrator), 7a752e6 (README, CLAUDE.md, sdlc.md, intents/README.md).
+
+Shipped: `checkReviewHeaderValues` in `scripts/intent-check-lib.mjs` (`diff-read:`
+and `sample-result:`, em dash or ` - `); `parseReviewFields` returns `diffRead`
+and `sampleResult`, `sampleDue` counts `attest` and `escalate` and skips
+`diff-read: needed`, `sampledReads` and the scan's "Sampled reads" line,
+`sampleDueCommand` says "approved"; the policy, both reviewer agents, `/review`
+and `/auto` (0.3.0), `/deliver`, the new `/live-check` skill and the
+`heraklios-live-checker` agent and twin; orchestrator `reviewStep` and the two
+confirm texts. Tests: 2025 passed, 2 skipped (was 2018 before this work: +7 in
+`intent-check-lib.test.mjs`, `scan-lib.test.mjs` and `orchestrator-lib.test.mjs`).
+Lint: 17 warnings, unchanged cap.
+
+Subtask 7 grep (REVIEW-POLICY.md, intents/README.md, CLAUDE.md, sdlc.md,
+README.md, .claude/, .codex/, tools/orchestrator/, docs/*.md) for "plus you
+read the diff", "owner reads the diff", "read the diff too", "never the check",
+"never that gate", "you ran it yourself", "once you have run the live check",
+"never the owner's live check", "never replaces the owner": only two hits, both
+the stop-reason text `escalate, owner reads the diff` kept on purpose for
+`diff-read: needed` (spec B22): `tools/orchestrator/orchestrator-lib.test.mjs:313`
+and `tools/orchestrator/server.test.mjs:477`.
+
+Divergences: none from the plan. Small additions: `sampledReads` helper in
+`scan-lib.mjs` (tested) for the "Sampled reads" line; README.md's one Auto
+confirm sentence updated; `/auto` step 11's sampling sentence says "approved".
