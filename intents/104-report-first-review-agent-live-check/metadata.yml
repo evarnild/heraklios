@@ -2,18 +2,18 @@
 id: 104
 slug: report-first-review-agent-live-check
 type: feature
-status: accepted
+status: in-review
 title: The owner approves from a review report and an agent-run live check, and rarely reads the diff
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "accept 92 /auto 92" (drafted as §92, renumbered §104 after refreshing from GitHub)
 spec_accepted: 2026-12-18 by-agent    # owner: "accept 92 /auto 92", in reply to the spec stop (as §92; renumbered §104)
 plan_approved: 2026-12-18 by-agent    # auto: owner "/auto 92" (auto_authorized 2026-12-18; the intent renumbered §104)
-live_checked:
+live_checked: 2026-12-18 by-agent    # owner: "Yes" (approved the agent live-check result, https://claude.ai/artifact/9Q4hL57dxdFZrpBEKy9iNt)
 merged:
 konmari:
-auto_authorized: 2026-12-18 by-agent    # owner: "/auto 92" (resume after the spec stop; renumbered §104)
-auto_round:
-auto_stopped:
+auto_authorized: 2026-12-18 by-agent    # owner: "/auto 104" (after the escalate stop: diff read)
+auto_round: 3
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/28-live-checks-and-merge-rule    the live-check rule this changes

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampleDue, sampleDueCommand } from './scan-lib.mjs';
+import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand } from './scan-lib.mjs';
 
 const intent = (over = {}) => ({ id: '1', merged: null, gates: {}, ...over });
 
@@ -170,14 +170,28 @@ describe('sampleDue (spec §50 B14)', () => {
     expect(sampleDue({ reviews, run: 'manual' })).toMatchObject({ nth: 6, due: false });
   });
 
-  it('T9: escalate, rework and unreadable verdicts do not count', () => {
+  it('T9: rework and unreadable verdicts do not count', () => {
     const reviews = [
       ...autos(2),
-      { id: 1, verdict: 'escalate', run: 'auto' },
       { id: 2, verdict: 'rework', run: 'auto' },
       { id: 3, verdict: null, run: 'auto' },
     ];
     expect(sampleDue({ reviews, run: 'auto' })).toMatchObject({ nth: 3, due: true });
+  });
+
+  it('§104 B8: escalate counts with attest, a diff-read: needed review is skipped, kinds and the excluded id stay apart', () => {
+    const reviews = [
+      att('auto', 1),
+      { id: 2, verdict: 'escalate', run: 'auto', diffRead: 'not-needed' },
+      { id: 3, verdict: 'rework', run: 'auto' },
+      { id: 4, verdict: 'escalate', run: 'auto', diffRead: 'needed' },
+      att('manual', 5),
+      { id: 6, verdict: 'escalate', run: 'auto' },
+    ];
+    // 1 and 2 count; 3 (rework), 4 (read already), 5 (manual) do not; 6 is the excluded id.
+    expect(sampleDue({ reviews, run: 'auto', excludeId: 6 })).toMatchObject({ nth: 3, due: true });
+    expect(sampleDue({ reviews, run: 'auto' }).nth).toBe(4);
+    expect(sampleDue({ reviews, run: 'manual' }).nth).toBe(2);
   });
 
   it('T9: the intent under review is left out, so its earlier rounds are not another change', () => {
@@ -196,7 +210,7 @@ describe('parseReviewFields (spec §50 B14)', () => {
   const review = (...head) => ['<!-- generated-by: heraklios/review@0.1.5 -->', '# §1 review', '', ...head, '', '## Passes', ''].join('\n');
   it('MS1: reads the header fields, run included', () => {
     const f = parseReviewFields(review('verdict: attest', 'tier: attested', 'round: 2', 'sampled: yes', 'run: auto', 'live-check: owed'));
-    expect(f).toEqual({ verdict: 'attest', tier: 'attested', round: '2', sampled: 'yes', run: 'auto' });
+    expect(f).toEqual({ verdict: 'attest', tier: 'attested', round: '2', sampled: 'yes', run: 'auto', diffRead: null, sampleResult: null });
     expect(parseReviewFields(review('verdict: attest', 'run: manual')).run).toBe('manual');
   });
   it('reads CRLF text', () => {
@@ -219,6 +233,36 @@ describe('parseReviewFields (spec §50 B14)', () => {
   });
 });
 
+describe('parseReviewFields diff-read and sample-result (§104)', () => {
+  const review = (...head) => ['# §1 review', '', ...head, '', '## Findings', ''].join('\n');
+  it('reads diff-read from the header', () => {
+    expect(parseReviewFields(review('verdict: escalate', 'diff-read: needed — five hunks')).diffRead).toBe('needed');
+    expect(parseReviewFields(review('verdict: escalate', 'diff-read: not-needed')).diffRead).toBe('not-needed');
+    expect(parseReviewFields(review('verdict: escalate')).diffRead).toBeNull();
+  });
+  it('reads sample-result from the header', () => {
+    expect(parseReviewFields(review('sample-result: clean')).sampleResult).toBe('clean');
+    expect(parseReviewFields(review('sample-result: found — §105')).sampleResult).toBe('found');
+    expect(parseReviewFields(review('sample-result: ok')).sampleResult).toBeNull();
+    expect(parseReviewFields(review('verdict: attest')).sampleResult).toBeNull();
+  });
+  it('does not take either line from under a ## heading', () => {
+    const f = parseReviewFields(review('verdict: attest') + 'diff-read: needed — x\nsample-result: clean\n');
+    expect(f.diffRead).toBeNull();
+    expect(f.sampleResult).toBeNull();
+  });
+});
+
+describe('sampledReads (§104 B9)', () => {
+  it('counts sampled reads and their results', () => {
+    expect(sampledReads([{ sampleResult: 'clean' }, { sampleResult: 'found' }, { sampleResult: 'clean' }, { sampleResult: null }, {}])).toEqual({
+      sampled: 3,
+      clean: 2,
+      found: 1,
+    });
+  });
+});
+
 describe('sampleDueCommand', () => {
   const att = (id, run) => ({ id, review: { verdict: 'attest', tier: 'attested', ...(run ? { run } : {}) } });
   const intents = [att('1', 'auto'), att('2', 'auto'), att('3', 'auto')];
@@ -228,9 +272,13 @@ describe('sampleDueCommand', () => {
   it('prints the decision for the next attested change of that kind', () => {
     expect(sampleDueCommand(['--sample-due', 'auto'], intents)).toEqual({
       exit: 0,
-      stdout: 'sample-due auto: nth attested auto change = 4, every 3, sampled: no',
+      stdout: 'sample-due auto: nth approved auto change = 4, every 3, sampled: no',
     });
     expect(sampleDueCommand(['--sample-due', 'auto'], intents.slice(0, 2)).stdout).toContain('= 3, every 3, sampled: yes');
+  });
+  it('§104: counts a reviewed (escalate) change too, and says approved', () => {
+    const mixed = [att('1', 'auto'), { id: '2', review: { verdict: 'escalate', run: 'auto', diffRead: 'not-needed' } }];
+    expect(sampleDueCommand(['--sample-due', 'auto'], mixed).stdout).toContain('approved auto change = 3, every 3, sampled: yes');
   });
   it('MS3: --exclude leaves the named intent out', () => {
     expect(sampleDueCommand(['--sample-due', 'auto', '--exclude', '3'], intents).stdout).toContain('= 3, every 3, sampled: yes');

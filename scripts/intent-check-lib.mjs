@@ -219,6 +219,7 @@ export function checkChange({ branch, metadata, intentDir, intentFiles, diff, re
   checkBlockers({ metadata, intentDir, id, blockers }, errors, notes);
   checkKonmari(metadata, intentDir, errors);
   checkLiveCheck({ review, metadata, intentDir }, errors);
+  checkReviewHeaderValues({ review, intentDir }, errors);
   checkShape(declared, diff, routes, notes);
   return { errors, routes, notes, type: declared, id };
 }
@@ -277,6 +278,31 @@ function checkLiveCheck({ review, metadata, intentDir }, errors) {
 }
 
 /**
+ * §104 B6, B9: the report-first header lines. `diff-read:` is `not-needed` or
+ * `needed — <reason>`; `sample-result:` is `clean` or `found — <what>`. An
+ * em dash is the written form; " - " is accepted too, as either may be typed.
+ * A report without the line passes (reports written before §104).
+ */
+const DASH_REASON = /^ (?:—|-) \S/;
+function dashedValue(value, word) {
+  return value.startsWith(word) && DASH_REASON.test(value.slice(word.length));
+}
+function checkReviewHeaderValues({ review, intentDir }, errors) {
+  const diffRead = review?.['diff-read'];
+  if (diffRead !== undefined && diffRead !== 'not-needed' && !dashedValue(diffRead, 'needed')) {
+    errors.push(
+      `${intentDir}/review.md: diff-read: "${diffRead}" is not a value; use "diff-read: not-needed" or "diff-read: needed — <reason>" (an em dash; " - " is accepted too).`,
+    );
+  }
+  const sample = review?.['sample-result'];
+  if (sample !== undefined && sample !== 'clean' && !dashedValue(sample, 'found')) {
+    errors.push(
+      `${intentDir}/review.md: sample-result: "${sample}" is not a value; use "sample-result: clean" or "sample-result: found — <what>" (an em dash; " - " is accepted too).`,
+    );
+  }
+}
+
+/**
  * The current round's header of a review.md: the `key: value` lines before its
  * first `## ` section. Stopping there keeps report text (a pasted
  * `type-check: PASS`) and earlier rounds, below `# Round N (history)`, from
@@ -290,6 +316,14 @@ export function parseReviewHeader(text) {
     if (kv) out[kv[1]] = kv[2];
   }
   return out;
+}
+
+/**
+ * §104 B7, B8: does a review header's `diff-read:` ask the owner to read the
+ * diff? Any value starting with the word `needed` does.
+ */
+export function diffReadNeeded(header) {
+  return /^needed\b/.test(header?.['diff-read'] ?? '');
 }
 
 /** Compares what arrived against what the declared type should look like. */

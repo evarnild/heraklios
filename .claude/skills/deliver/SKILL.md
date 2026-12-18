@@ -30,10 +30,13 @@ another.
 ## Run it
 
 1. **The live check.** Add `--live-checked "<the owner's words>"` only when
-   the owner's message invoking `/deliver` says they ran the live check (for
-   example "live checked, /deliver 44"), quoting their words as they wrote them.
-   Never add it from your own reading of the state, from `review.md`, or from
-   your own browser run. Without it, a live check that is owed and not
+   the owner's message invoking `/deliver` says they approve the live-check
+   result, or ran the check themselves (for example "live check approved,
+   /deliver 44"), quoting their words as they wrote them. It means "I read
+   the live-check result, did the owner-only steps, and approve it". Never
+   add it from your own reading of the state, from `review.md`, or from an
+   agent's browser run, including the live checker's: that is the evidence,
+   not the approval. Without it, a live check that is owed and not
    recorded stops the run, which is the right outcome.
 2. **Attribution.** Pass each attribution line your session was given for
    commits as `--trailer "<line>"` (repeat the flag). The script adds none of

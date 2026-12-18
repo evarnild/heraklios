@@ -74,8 +74,8 @@ live check when a review says one is owed; each is your decision.
 | accept the intent | `intent_accepted: <date>` | worth doing, and the problem statement is right |
 | accept the spec | `spec_accepted: <date>` | this is what we will build |
 | approve the plan | `plan_approved: <date>` | this is how — no code before this |
-| live check, when owed | `live_checked: <date>` | you ran it yourself and saw what `review.md` → `## Live check` said you should; no merge before this (`REVIEW-POLICY.md` → "Live checks") |
-| approve the change | `review.md` verdict + the merge commit | you read the report (and the diff, at the Reviewed tier) and take responsibility |
+| live check, when owed | `live_checked: <date>` | I read the live-check result, did the owner-only steps, and approve it (a fresh agent ran the steps and recorded the evidence; `review.md` → `## Live check` links its page); no merge before this (`REVIEW-POLICY.md` → "Live checks") |
+| approve the change | `review.md` verdict + the merge commit | you read the report (at the Reviewed tier, its `## Read before approving`; the diff only when the header says `diff-read: needed`) and take responsibility |
 
 The other two — authorise the release (push to `origin/main` /
 `scripts/update-stable.sh`) and triage a finding (turn a bug you hit while
@@ -113,7 +113,7 @@ type needs were recorded.
   take a "yes" in the conversation, so the click resumes only stops that need
   no answer: no run yet or a closed session; `spec drafted` and `live check
   owed` (record the gate with its button first); `escalate` (the click also
-  means "I have read the diff"; the confirm says so); `ready for /ship`; a
+  means "I have read the report (and the diff, if it asks for one)"; the confirm says so); `ready for /ship`; a
   cause you have cleared. A stop that needs your answer (`spec questions`,
   `decision needed`, `spec or plan amendment needed`, `critical finding`,
   `plan exists unapproved`, `plan found the spec incomplete`) is answered in a
@@ -134,9 +134,11 @@ type needs were recorded.
   stay yours, and so does `/ship` (`REVIEW-POLICY.md` → "Merging"). A
   subagent still never records a gate; the coordinator writes this one, in
   the conversation that holds your message.
-- **The decision stays yours.** For `live_checked:` you run the check; an
-  agent records it only after you say you ran it. An agent's own browser run
-  or a passing `npm run e2e` is never the check.
+- **The decision stays yours.** `live_checked:` means "I read the live-check
+  result, did the owner-only steps, and approve it". The agent's run (the
+  live checker's, or a passing `npm run e2e`) is the check's evidence; your
+  approval is the gate. An agent records it only after you approve in the
+  conversation, or say you ran the check yourself.
 - **The marker.** An agent-recorded gate carries `by-agent` after the date,
   on the same line: `intent_accepted: 2026-10-20 by-agent`. Your own gate
   stays a bare date. The token is part of the value, not a comment; a free

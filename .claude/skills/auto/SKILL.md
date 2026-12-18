@@ -3,7 +3,7 @@ name: auto
 description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for the owner's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when the owner types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
-  version: 0.2.0
+  version: 0.3.0
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -26,7 +26,7 @@ to another id, and it covers none of these, which stay the owner's:
 
 - `intent_accepted` (the run starts from an accepted intent);
 - `spec_accepted` (a feature stops once for it, step 2);
-- `live_checked` (the owner runs the check, step 7);
+- `live_checked` (the owner approves the live-check result, step 7);
 - `/deliver` and every merge, push, branch deletion and worktree removal.
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>
@@ -93,8 +93,9 @@ the build step, then round 1.
 | plan found the spec incomplete, plan.md exists unapproved | step 3 again, only after the owner has settled it; never approve a plan this run did not draft |
 | decision needed, spec or plan amendment needed | give the implementer the owner's answer (a new `heraklios-implementer` if it cannot be resumed), wait, then **a new round** `auto_round` + 1 (step 5, item 1) |
 | re-check mismatch | redo the re-check (step 6) for round `auto_round` and write that round's `review.md`; **no new round**. If the reviewer's report is not in this conversation (a new session), redo the review as the same round, then the re-check |
-| escalate | the owner's `/auto <id>` means "diff read": go on to the live-check stop (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
-| live check owed | step 7: if the owner says it passed and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
+| live check mismatch | re-run `/live-check` (step 7) for the same round; **no new round** |
+| escalate (only with `diff-read: needed`) | the owner's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
+| live check owed | step 7: if the owner approves the live-check result and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
 | critical finding | like a decision: give the implementer the owner's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
@@ -186,13 +187,22 @@ table marks "no new round" does not come through here):
    skill, never remembered), the format of `REVIEW-POLICY.md` → "The report",
    including `## Type check` with the pasted `npm run check:intent` output and
    the `## Verified myself vs. taken on trust` heading, with `run: auto`.
-   Commit it on the branch.
+   **On the Reviewed tier, launch the second reading (B5) yourself here**,
+   as `/review` step 4 says (the reviewer agent cannot launch an agent): a
+   fresh `heraklios-reviewer` given only the hunks of `## Read before
+   approving`, the spec and the plan, never the report; record each answer
+   under its hunk ("second reading: agrees" or its objection) before you
+   commit. Commit it on the branch.
 5. Act on the verdict. For `attest` and `escalate`, **first run the KonMari
    step (5a)**, then act:
-   - **`escalate`**: always stop, `auto_stopped: escalate, owner reads the
-     diff`. The Reviewed tier needs the owner's diff read. The owner's next
-     `/auto <id>` means "diff read" and goes on to the live-check or ship
-     stop with no new round (spec B5, amended).
+   - **`escalate`**: with `diff-read: not-needed` (§104 B22) it goes on, like
+     `attest`, to the live check (step 7) or the ship stop (step 8), and the
+     stop report names the tier and points to `## Read before approving`.
+     Only with `diff-read: needed` stop, `auto_stopped: escalate, owner reads
+     the diff`; the owner's next `/auto <id>` means "I have read the diff"
+     and goes on with no new round. On the Reviewed tier you ran the
+     second reading at 5.4 (B5); check the report has it under `## Read
+     before approving`, and that an objection is a finding, before you go on.
    - **`rework`**: every finding needing rework must be "Needs rework:"
      (step 7 defines mechanical). Resume the implementer with the findings
      (same agent if it can be resumed, else a new `heraklios-implementer`
@@ -203,10 +213,10 @@ table marks "no new round" does not come through here):
 
 ### 5a. The KonMari step (§61)
 
-Before the stop or the ship stop that an `attest` or `escalate` verdict
+Before the live check or the ship stop that an `attest` or `escalate` verdict
 leads to, run `.claude/skills/konmari/SKILL.md`'s steps 1 to 6 (read the
-skill; do not work from memory), so that the owner's diff read and the live
-check both cover the tidied code.
+skill; do not work from memory), so that the live check and the owner's
+reading of the report both cover the tidied code.
 
 - **Which runs.** Only an intent whose `plan_approved` date is later than
   the date of the merge commit named by `merged:` in
@@ -266,12 +276,18 @@ stop when a mechanical fix would edit `spec.md` or `plan.md` above its
 Progress marker: any amendment is the owner's (`auto_stopped: spec or plan
 amendment needed`). If you doubt a finding's kind, treat it as a decision.
 
-**The live check (B8).** On `live-check: owed`, stop with `auto_stopped: live
-check owed`, and give the owner the report's `## Live check` steps. The
-owner runs them.
-- Pass: the owner says so, and `live_checked` is recorded as today, on the
-  owner's request (`deliver` also takes it with `--live-checked`). Then
-  continue to step 8.
+**The live check (B8, §104 B23).** On `live-check: owed`, run
+`.claude/skills/live-check/SKILL.md` for the intent (read the skill; do not
+work from memory): a fresh `heraklios-live-checker` runs the steps, you
+re-check two of them, publish the private page and write the result into
+`## Live check`. Then stop with `auto_stopped: live check owed` (the reason
+text is unchanged), and report the page link, the `result:` line and the
+owner-only steps, if any. A `fail` result is not a stop: the skill makes it
+a finding, and it goes to rework first (step 5, against the same cap).
+- Pass: the owner approves the result in the conversation, and `live_checked`
+  is recorded as today, on the owner's request (`deliver` also takes it with
+  `--live-checked`); it means "I read the live-check result, did the
+  owner-only steps, and approve it". Then continue to step 8.
 - Defect: the owner describes it and says to rework. Resume the implementer
   with that description and continue the loop at step 5 (it is the next
   round, against the same cap).
@@ -286,8 +302,8 @@ agent (`agent error`); a worktree held by a session you didn't start
 ## 8. The ship stop (B10)
 
 The run ends at a merge-ready branch: the verdict is `attest`, or
-`escalate` after the owner's diff read (`/auto <id>` after an escalate
-stop), the live
+`escalate` (with `diff-read: needed`, after the owner's diff read: `/auto <id>`
+after that stop), the live
 check is recorded or `not-needed`, and `npm run deliver -- <id> --dry-run`
 (run from the main checkout) shows nothing in the way. It changes nothing
 and does not even fetch. Report:
@@ -344,5 +360,5 @@ Put these in the brief of each agent you launch, and keep them yourself:
 
 Every `review.md` of a run says `run: auto`. `sampled:` comes from
 `npm run sdlc:scan -- --sample-due auto --exclude <id>`: every third
-attested auto-run change gets a post-merge full read. `npm run sdlc:scan`
+approved (attested or reviewed) auto-run change gets a post-merge full read. `npm run sdlc:scan`
 splits follow-up fixes and reverts by tier and run kind.

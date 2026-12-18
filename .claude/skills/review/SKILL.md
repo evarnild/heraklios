@@ -3,7 +3,7 @@ name: review
 description: Run heraklios's review policy against a branch and write the review report (intents/<id>-<slug>/review.md) with passes, findings, a Not-checked section and an attest/escalate/rework verdict. Use before merging any heraklios branch into main, or to re-review after rework. Invoke as /review [branch].
 metadata:
   owner: evarnild
-  version: 0.2.0
+  version: 0.3.0
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -15,7 +15,7 @@ metadata:
 policy first, every time — it changes, and the version you remember may not
 be current.
 
-Stamp: `<!-- generated-by: heraklios/review@0.2.0 -->` as the first line of
+Stamp: `<!-- generated-by: heraklios/review@0.3.0 -->` as the first line of
 `review.md`.
 
 ## 0. Orient
@@ -82,16 +82,46 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
   you didn't run and why. An empty Not-checked section is almost always wrong.
 - **Verified myself vs. taken on trust** lists the commands you actually ran
   with their results.
+- **`## The change`** (every report, after the header, spec B3): per changed
+  file or group, what it does now that it did not before, in plain words,
+  with the spec B or AC (or plan step) it serves. A file you cannot tie to
+  one is a pass-1 finding.
+- **`## Read before approving`** (required on the Reviewed tier, optional on
+  Attested; B4): quote, inline and as the diff has them (file and line range,
+  no tidying), every hunk touching a Reviewed path (for the generated
+  `src/data/map.ts`, a summary of which hexes changed) and the hunk that
+  fixed each HIGH or CRITICAL finding of the run, each followed by one or two
+  sentences: what it does and why it is right (the test, or the rule or
+  policy text it implements). **The second reading (B5):** on the Reviewed
+  tier, **the coordinator launches it** (the `heraklios-reviewer` agent has no
+  tool to launch an agent, so a reviewer agent writing this report leaves the
+  answers to the coordinator, who adds them when it writes `review.md`, in a
+  manual `/review` and in `/auto` step 5.4 alike): a fresh `heraklios-reviewer`
+  that has not seen the first report, given only those hunks, the spec and the
+  plan; ask it only whether each hunk is correct and complete. Record each
+  answer under its hunk
+  ("second reading: agrees" or its objection). An objection is a finding of
+  the round, "Needs rework:" or "Needs decision:" like any other.
+- **`diff-read:`** (header line, B6): `not-needed`, or `needed — <reason>`
+  for the rare change you cannot make reviewable through the report: the risk
+  is spread over more hunks than can usefully be quoted (more than about
+  ten), or it is a redesign whose correctness is the whole shape. Never set
+  it to pass an open finding on to the owner.
 - **Verdict:** `rework` if any finding needs rework; else `escalate` if the
-  tier is Reviewed; else `attest`.
+  tier is Reviewed (meaning: read `## Read before approving`; with
+  `diff-read: needed`, also read the diff); else `attest`.
 - **`live-check:`** — decide it after the passes, by the three rules in
   `REVIEW-POLICY.md` → "Live checks" (paths; `.claude/settings.json`; a
   runtime-only Not-checked item). When `owed`, the `## Live check` section
-  gives steps the owner can follow without asking: the exact command and
+  gives steps a fresh agent can follow without asking: the exact command and
   port, the `src/ui/testMode.ts` shortcut or seed, the clicks, and what they
-  should see. When `not-needed`, one line saying why. If you drove the
-  browser yourself, list what you saw under "Verified myself"; it never
-  replaces the owner's check, and you never write `live_checked:` unless the owner asks you to, after running the check themselves.
+  should see. Tag each step (B11): `agent` (the evidence settles it),
+  `agent, owner judges` (how it looks or moves) or `owner only — <reason>`
+  (only for the reasons in the policy's "What only you can do"). When
+  `not-needed`, one line saying why. `/live-check` runs the steps later; if
+  you drove the browser yourself, list what you saw under "Verified myself".
+  That is evidence, not the gate: you never write `live_checked:` unless the
+  owner asks you to, after approving the live-check result.
   **The smoke suite** is the one exception the policy allows: if the check
   is owed by the path rule alone, a named `e2e/` scenario already covers
   the changed behaviour, the change is neither new nor visual, and your own
@@ -100,11 +130,16 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
 - `run:` — `auto` when `/auto` called this review (its brief says so),
   otherwise `manual` (spec B14).
 - `sampled:` — run `npm run sdlc:scan -- --sample-due <run> --exclude <id>`
-  (this review's run kind and intent id). It counts the attested reviews of
-  that run kind in `intents/*/review.md`, leaving this intent out: every 5th
-  attested manual change and every 3rd attested auto-run change is due. When
-  it prints `sampled: yes` (and only if the verdict is `attest`), set
-  `sampled: yes` and tell the user a post-merge full read is due.
+  (this review's run kind and intent id). It counts the approved reviews
+  (`attest` and `escalate`, both tiers) of that run kind in
+  `intents/*/review.md`, leaving this intent out and skipping any with
+  `diff-read: needed`: every 5th manual change and every 3rd auto-run change
+  is due (B8). When it prints `sampled: yes` (and only if the verdict is
+  `attest` or `escalate` and `diff-read:` is `not-needed`), set `sampled: yes`
+  and tell the user a post-merge full read is due. When they report that
+  read, the coordinator records `sample-result: clean` or `sample-result:
+  found — <what>` in that intent's `review.md` on `main`, committed as
+  `§<id>: sampled read recorded` (B9).
 
 Write nothing but `review.md`. The implementer sets `status: in-review`; if
 it is still something else, say so in the report rather than fixing it.
@@ -114,8 +149,9 @@ it is still something else, say so in the report rather than fixing it.
 One short block: verdict, tier and why, counts of findings by severity, the
 top finding if any, the Not-checked headline, "live check owed: <one-line
 summary>" when it is, and what they do next — "read the report and merge",
-"read the diff too (Reviewed)", or "rework, then /review again". A live
-check owed comes before the merge: "do the live check, record
-`live_checked:`, then merge". If they ask you to merge, apply
+"read `## Read before approving`, then merge" (Reviewed), "read the diff"
+(only with `diff-read: needed`), or "rework, then /review again". A live
+check owed comes before the merge: "run `/live-check <id>`, approve its
+result, record `live_checked:`, then merge". If they ask you to merge, apply
 `REVIEW-POLICY.md` → "Merging" (its preconditions, then `verify` on `main`
 and the bookkeeping).

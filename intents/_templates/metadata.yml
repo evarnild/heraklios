@@ -11,7 +11,7 @@ review_tier:             # empty = REVIEW-POLICY.md's path table decides; set on
 intent_accepted:
 spec_accepted:           # feature only
 plan_approved:           # feature, fix, refactor
-live_checked:            # only when review.md says live-check: owed — the day you ran it yourself
+live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
 merged:                  # merge commit hash
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized:         # /auto only: the date the owner typed /auto <id> (a bare date, or `<date> by-agent`); NOT a gate

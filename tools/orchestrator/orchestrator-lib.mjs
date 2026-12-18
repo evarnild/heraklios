@@ -4,7 +4,7 @@
 // processes: server.mjs does those through injected seams, and this file is
 // unit-tested (orchestrator-lib.test.mjs). The rules themselves stay in
 // intents/README.md, REVIEW-POLICY.md and the skills; this only reads them.
-import { GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
+import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
 import { setKeys } from '../../scripts/deliver-lib.mjs';
 
@@ -103,9 +103,13 @@ function reviewStep(metadata, reviewHeader) {
   const verdict = reviewHeader?.verdict;
   if (!verdict) return agent('Run /review');
   if (verdict === 'rework') return agent('Rework the findings, then /review again');
-  if (verdict === 'escalate') return owner('Decide the escalated findings');
+  // §104 B7, owner decision (round 1): an escalate whose `diff-read:` is not `needed` is treated like an attest;
+  // only `diff-read: needed` asks the owner for the diff.
+  if (verdict === 'escalate' && diffReadNeeded(reviewHeader)) {
+    return owner('Read the diff (the report asks for it)');
+  }
   if (reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked')) {
-    return owner('Run the live check, then record it', 'live_checked');
+    return owner('Approve the live-check result, then record it', 'live_checked');
   }
   return owner('Ship (dry-run first)');
 }
@@ -243,8 +247,8 @@ export function autoLaunch(autoStopped, id = '<id>') {
   let tail = '';
   if (stop === '') tail = 'It starts a run, or resumes one a closed session left.';
   else if (stop.startsWith('spec drafted')) tail = 'Record spec_accepted with its button first: this resumes the run from the accepted spec.';
-  else if (stop.startsWith('live check owed')) tail = 'Record live_checked with its button first, once you have run the live check and it passed.';
-  else if (stop.startsWith('escalate')) tail = 'It ALSO means "I have read the diff": the run goes on to the live-check or ship stop with no further review. Click only if you have read it.';
+  else if (stop.startsWith('live check owed')) tail = 'Record live_checked with its button first, once you have approved the live-check result.';
+  else if (stop.startsWith('escalate')) tail = 'It ALSO means "I have read the report (and the diff, if it asks for one)": the run goes on to the live-check or ship stop with no further review. Click only if you have read it.';
   else if (startsWithAny(stop, BLOCKER_STOPS)) tail = 'The run spawns only if every blocked_by intent is merged into main, or the blocked_by record is fixed; otherwise it stops again at the same place. It starts no new round.';
   else if (/^ready for \/(deliver|ship)/.test(stop)) tail = 'It re-runs the ship dry-run and reports; it never ships.';
   else tail = `The run stopped at "${stop}". Click only if you have cleared that cause: the run redoes the step that stopped.`;
