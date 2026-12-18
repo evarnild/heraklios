@@ -1,10 +1,10 @@
 <!-- generated-by: heraklios/review@0.2.0 -->
 # §104 review — The owner approves from a review report and an agent-run live check, and rarely reads the diff
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 6eed9a9ba1a4e568720e9300189644f6b2ed7576
-round: 2
+reviewed-commit: bc832b989d34363331cb54bdec0a36abbe6d0e06
+round: 3
 sampled: no
 run: auto
 live-check: owed
@@ -13,22 +13,22 @@ This round was reviewed under `main`'s `REVIEW-POLICY.md` and `main`'s `/review`
 
 - **Tier: Reviewed**, from the path table: `REVIEW-POLICY.md`, `.claude/skills/**`, `.claude/agents/**` and `.codex/agents/**`.
 - **`sampled: no`**: `main`'s `/review` sets it only on `attest`.
-- **Verdict: `rework`.** All six round-1 MEDIUMs are resolved, and MEDIUM 5 and 6 follow the owner's decisions ("1: like attest, 2: separate reason").
-  - The rework left one surviving mutant on a line it changed: R1 at `orchestrator-lib.mjs:108`, a LOW "Needs rework:" with a one-test fix.
-  - There are no decisions, so the run does not stop for the owner. This is round 2 of 3.
+- **Verdict: `escalate`.** No finding needs rework. Round 2's "Needs rework:" item (mutant R1) is resolved and its mutant is killed. The live-checker brief wording is fixed in the Claude agent; the Codex twin now reads "or for otherwise", a one-word slip noted below as worth a look.
+  - Under `main`'s policy, a Reviewed-tier change with no rework finding goes to `escalate`: the owner reads the diff.
+  - The live check is still owed (plan subtask 8 and AC11, below).
 
 The passes were run by the `heraklios-reviewer` agent. The coordinator re-ran verify, `check:intent` and mutant R1 (marked **Coordinator, re-run** below).
 
 ## Passes
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass, with two deliberate divergences from plan subtask 6 and B17 (the owner's decisions, recorded in Progress) |
+| 1 | Intent and plan match | pass, with the two owner-decided divergences from plan subtask 6 and B17 recorded in Progress; AC11 / subtask 8 still pending (Not checked) |
 | 2 | Type check | pass (build green; `check:intent` passes its type check, and its only error is the owed live check) |
 | 3 | Rulebook fidelity | not run: a process change with no rule behaviour |
-| 4 | Tests prove the rule | findings (1 surviving mutant, R1) |
+| 4 | Tests prove the rule | pass: R1 now killed by a named test; no surviving mutant on the rework's changed lines |
 | 5 | Boundary and conventions | pass: no game code, no `GameState` change |
-| 6 | Numbers in prose | pass: Progress's counts re-measured |
-| 7 | Documentation | findings (1 LOW: the live-checker agent's brief wording) |
+| 6 | Numbers in prose | pass: Progress's round-2 numbers (2029 passed, 2 skipped; lint 17) reproduced |
+| 7 | Documentation | findings (1 LOW worth a look: the Codex twin's brief wording) |
 | 8 | Guardrails and hygiene | pass: lint 0 errors and 17 warnings, cap unchanged, no new dependency |
 | 9 | Footguns | pass (not applicable) |
 | 10 | Architecture | pass: tooling stays in `scripts/` and `tools/` |
@@ -40,7 +40,7 @@ The passes were run by the `heraklios-reviewer` agent. The coordinator re-ran ve
 
 type-check: FAIL (intent 104, feature)
   error: A live check is owed and not recorded. Do the steps in intents/104-report-first-review-agent-live-check/review.md → ## Live check, then set live_checked: <date> in intents/104-report-first-review-agent-live-check/metadata.yml.
-  note:  19 file(s), 908 line(s) changed outside intents/.
+  note:  19 file(s), 917 line(s) changed outside intents/.
 ```
 - exit 1.
 - The only error is the owed live check. That is the owner's to clear (plan subtask 8 and AC11, then `live_checked:`), not a rework finding.
@@ -49,30 +49,24 @@ type-check: FAIL (intent 104, feature)
 
 ### LOW
 
-- **`tools/orchestrator/orchestrator-lib.mjs:108`: mutant R1 survives.**
-  - The mutant changes `if (verdict === 'escalate' && /^needed\b/.test(...))` to `if (/^needed\b/.test(...))`, and the full suite still passes.
-  - With that mutant, an `attest` whose header says `diff-read: needed — …` would show "Read the diff (the report asks for it)" instead of the live-check or ship step.
-  - The owner's decision 1 scopes that step to an `escalate` with `diff-read: needed` only, and no test pins the `escalate` half.
-  - **Needs rework:** add a `nextStep` case in `tools/orchestrator/orchestrator-lib.test.mjs`: `{ verdict: 'attest', 'diff-read': 'needed — x', 'live-check': 'owed' }` gives `{ step: 'Approve the live-check result, then record it', owner: 'owner', gate: 'live_checked' }`. It is expected to kill R1.
-- **`.claude/agents/heraklios-live-checker.md:12-13` and `.codex/agents/heraklios-live-checker.toml:11-12`: the old brief wording is still there.**
-  - Both still say "or for a fix or refactor `intent.md`'s outcome".
-  - Round 1's worth-a-look (c) was fixed in `/live-check` (`SKILL.md:44-45`) and in the policy (`REVIEW-POLICY.md:141`), but not here.
-  - The skill sends the actual brief, so this is a description mismatch, not a behaviour gap.
-  - Worth a look: "or otherwise `intent.md`'s outcome" in both files.
-- **`tools/orchestrator/orchestrator-lib.mjs:108-110`: no `Record live_checked` button on an `escalate` with `diff-read: needed`.**
-  - The step "Read the diff (the report asks for it)" carries no `gate`, so when that review also says `live-check: owed`, the page never offers the `live_checked` button. The owner records it by hand, or an agent does on their words.
-  - The same gap existed in round 1's "Decide the escalated findings" step, and `diff-read: needed` is meant to be rare.
-  - The owner's decision 1 covered only the not-needed case. Worth a look: whether this step should also carry `gate: 'live_checked'` when one is owed. That would be a decision, not a rework, and it does not block this verdict.
+- **`.codex/agents/heraklios-live-checker.toml:11-12`: the round-2 rework left "or for otherwise".**
+  - The rework replaced line 12 but kept "or for" at the end of line 11. The brief now reads "the intent's acceptance criteria (spec.md's ACs, or for otherwise intent.md's outcome)". **Coordinator, re-run:** confirmed by reading the lines.
+  - The Claude agent (`.claude/agents/heraklios-live-checker.md:12-13`) reads correctly: "or otherwise `intent.md`'s outcome".
+  - `/live-check` sends the actual brief, so this is a description slip, not a behaviour gap, the same judgement round 2 made on these lines.
+  - Worth a look: change "or for" to "or" at the end of line 11. It fits in a KonMari tidy-up commit before `/live-check`.
+- **`tools/orchestrator/orchestrator-lib.mjs:108-110`: no `Record live_checked` button on an `escalate` with `diff-read: needed`.** Carried over from round 2, unchanged.
+  - The step "Read the diff (the report asks for it)" carries no `gate`. When that review also says `live-check: owed`, the page never offers the `live_checked` button, and the owner records it by hand.
+  - Left alone as a possible owner decision (Progress, "Round 2 rework"). Worth a look, not a rework, and it does not block this verdict.
 
 ## Not checked
 - **AC11 is pending.** Plan subtask 8 (the real `/live-check` run on §100 and the `docs/runbook.md` §7 section) is the coordinator's, after the review rounds. Nothing about the live checker or `/live-check` has run yet.
-- **Whether agents follow the prompts.** Pass 1 read each skill and agent against B1 to B24. That an agent keeps the reading restrictions (now also on the second reading), records evidence per step and stops only its own processes shows only in AC11's run.
-- **The B5 second reading** is now launched by the coordinator (`/auto` 5.4, `/review` step 4). It has never run, and its effect on round time is unmeasured.
+- **Whether agents follow the prompts.** Earlier rounds read each skill and agent against B1 to B24. Only AC11's run shows that an agent keeps the reading restrictions (now also on the second reading), records evidence per step and stops only its own processes.
+- **The B5 second reading** is launched by the coordinator (`/auto` 5.4, `/review` step 4). It has never run, and its effect on round time is unmeasured.
 - **The Codex live-checker twin under `sandbox_mode = "workspace-write"`.** That sandbox allows writes inside the worktree, which is the reverse of the brief's "write only inside the evidence folder". Not run.
 - **Publishing** through `claude-artifacts`' `publish_files` (private by default) is untested.
 - **The orchestrator page's display** of the new step texts (`public/app.js` is untested glue).
 - **`/live-check`'s preconditions vs. AC11's trial.** The preconditions (the worktree is listed in `npm run sessions`; the commit is the reviewed commit or tidy-ups after it) do not fit a throwaway worktree at §100's merge commit. The trial must record how it bent them.
-- **The fixed Playwright import, in the agent's own run.** The implementer probed `createRequire('<wt>/package.json')('playwright')` from a scratch folder (recorded in Progress); this round did not re-run that probe.
+- **The fixed Playwright import, in the agent's own run.** The implementer probed `createRequire('<wt>/package.json')('playwright')` from a scratch folder (recorded in Progress). This round did not re-run that probe.
 
 ## Live check
 - **owed:** rule 3. The Not-checked item "AC11: a real `/live-check` run and its published page" is runtime behaviour only a live run can show.
@@ -108,38 +102,53 @@ type-check: FAIL (intent 104, feature)
 ## Verified myself vs. taken on trust
 
 **Coordinator, re-run:**
-- **`npm run verify`** in the worktree at `6eed9a9`: lint 0 errors and 17 warnings; vitest 128 files, 2028 passed and 2 skipped. Matches.
-- **`npm run check:intent`:** `type-check: FAIL`, whose only error is the owed live check. Matches.
-- **Mutant R1** (`tools/orchestrator/orchestrator-lib.mjs:108`, drop `verdict === 'escalate' && `), full `npx vitest run`: 2028 passed. **Survived**, as reported.
+- **`npm run verify`** in the worktree at `bc832b9`: lint 0 errors and 17 warnings; vitest 128 files, 2029 passed and 2 skipped. Matches.
+- **`npm run check:intent`:** `type-check: FAIL`, whose only error is the owed live check; 19 files, 917 lines. Matches.
+- **Mutant R1** (`tools/orchestrator/orchestrator-lib.mjs:108`, drop `verdict === 'escalate' && `), full `npx vitest run`: 1 failed, 2028 passed, 2 skipped. **Killed** by "nextStep (spec B3) › in-review › attest with diff-read: needed and a live check owed: still the live_checked step (only escalate asks for the diff)". Matches.
 - **Harness:** backup by copy, `git diff --stat` showing one file, restore by copy. `git status --short` was empty afterwards.
 
 **Reviewer agent, ran itself:**
-- **Branch and state.**
-  - `git rev-parse HEAD` = `6eed9a9`, on the branch in the worktree; nothing was checked out.
-  - `git ls-remote --heads origin feat/104-…` is empty: not pushed.
-- **`npm run verify`** (exit 0) and **`npm run check:intent`** (exit 1, owed live check only).
-- **Progress's numbers.** The `it(` counts against `main` are intent-check-lib 58 → 63, scan-lib 28 → 34 and orchestrator-lib 51 → 55, as the rework entry says.
-- **Rework diff `git diff e45530c..HEAD`** read in full (17 files), each round-1 finding checked against its resolution (see Round 1 below).
-- **Full diff `git diff main...HEAD`** re-read (24 files). Nothing new beyond the LOWs above.
-- **Old-wording grep** over `REVIEW-POLICY.md`, `intents/README.md`, `intents/_templates/`, `CLAUDE.md`, `sdlc.md`, `README.md`, `AGENTS.md`, `.claude/`, `.codex/`, `tools/orchestrator/` and `docs/*.md`.
-  - `re-check mismatch` survives only where it means the review re-check.
-  - "for a fix or refactor" survives in the live-checker agent and its twin (the LOW above).
-  - Nothing else.
-- **Mutation pass** (full suite each time; backup and restore by copy; `git status --short` empty after every batch):
-  - **I10** (`scripts/intent-check-lib.mjs:298`, `if (sample !== undefined && ` → `if (sample && `): killed by "accepts sample-result: clean and found — <what>, and fails other values".
-  - **R1** (`orchestrator-lib.mjs:108`, drop `verdict === 'escalate' && `): **survived**.
-  - **R2** (`:108`, drop the `/^needed\b/` test): killed by the "escalate without diff-read: needed …" and "escalate with a live check owed and already recorded: ship" tests.
-  - **R3** (`:108`, `/^needed\b/` → `/needed\b/`): killed by "escalate without diff-read: needed is treated like attest …".
-  - **R4** (`:109`, step text → "Decide the escalated findings"): killed by "escalate with diff-read: needed: the owner reads the diff first, even with a live check owed".
-  - **R5** (`:108`, drop `?? ''`): equivalent. `RegExp.test(undefined)` tests the string "undefined", which never matches `^needed`. Not a gap.
-  - **R6** (`:109`, add `gate: 'live_checked'` to the needed step): killed by the same "reads the diff first" test.
-  - **A1 to A3** (`autoLaunch` and `live check mismatch`: a wider `startsWith`, the reason added to `NEEDS_ANSWER`, the reason added to `BY_HAND`): each killed by "a live check mismatch stop (§104 B17): allowed, and the run redoes the step that stopped".
+- **Branch and state.** `git rev-parse HEAD` = `bc832b9` on the branch in the worktree; nothing was checked out. `git ls-remote --heads origin feat/104-…` is empty: not pushed.
+- **`npm run verify`** (exit 0, 2029 passed) and **`npm run check:intent`** (exit 1, owed live check only).
+- **Mutant R1** on the full suite: killed by the test named above.
+- **Rework diff `git diff 6eed9a9..HEAD`** read in full: the two live-checker briefs, the new test, `plan.md` Progress and `metadata.yml` (`auto_round: 3`). It broke nothing except the "or for otherwise" slip.
+- **Full diff `git diff main...HEAD`** (24 files) re-read, with the `scripts/`, `tools/orchestrator/orchestrator-lib.mjs`, `REVIEW-POLICY.md` and `/live-check` hunks read line by line. Nothing new beyond the LOWs above.
+- **Old-wording grep** for "for a fix or refactor" over `.claude/`, `.codex/` and `REVIEW-POLICY.md`. The remaining hits (`auto/SKILL.md:134`, `build-plan/SKILL.md`, `intent/SKILL.md`) are about plan time and predate this branch.
+- **Progress's numbers:** the orchestrator-lib `it(` count against `main` is 51 → 56, round 1's 55 plus round 2's one new test.
 
 **Taken on trust:**
 - The 2 skipped tests are pre-existing skips.
-- The implementer's Playwright probe (Progress, MEDIUM 3).
+- The implementer's Playwright probe (Progress, round 1 MEDIUM 3).
 - That `publish_files` exists and publishes privately by default.
 - The Codex sandbox behaviour described under Not checked.
+- Earlier rounds' mutation results apart from R1: the rework changed no line they target.
+
+# Round 2 (history)
+
+- verdict: rework
+- tier: reviewed
+- reviewed-commit: 6eed9a9ba1a4e568720e9300189644f6b2ed7576
+- round: 2
+- sampled: no
+- run: auto
+- live-check: owed
+
+Reviewed under `main`'s `REVIEW-POLICY.md` and `/review` 0.2.0. The passes were run by `heraklios-reviewer`; the coordinator re-ran verify, `check:intent` and mutant R1.
+
+- **Verify:** 2028 passed, 2 skipped; lint 17 warnings.
+- **check:intent:** type-check FAIL, only on the owed live check.
+- **Mutants:** I10, R2 to R6 and A1 to A3 were killed (R5 equivalent). R1 survived.
+
+## Findings and their resolution (checked in round 3)
+
+### LOW
+- **`tools/orchestrator/orchestrator-lib.mjs:108`: mutant R1 survives.** Needs rework.
+  - **Resolved** (`4997975`). The new test "attest with diff-read: needed and a live check owed: still the live_checked step (only escalate asks for the diff)" kills it (round 3, re-run by the reviewer and the coordinator).
+- **`.claude/agents/heraklios-live-checker.md:12-13` and `.codex/agents/heraklios-live-checker.toml:11-12`: the old brief wording.** Worth a look.
+  - **Resolved in the Claude agent:** "or otherwise `intent.md`'s outcome".
+  - **The Codex twin reads "or for otherwise"**, because "or for" was kept on line 11. This is the round 3 LOW.
+- **`tools/orchestrator/orchestrator-lib.mjs:108-110`: no `Record live_checked` button on an `escalate` with `diff-read: needed`.** Worth a look.
+  - **Left alone** as a possible owner decision. Still listed in round 3.
 
 # Round 1 (history)
 
