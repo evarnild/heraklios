@@ -8,7 +8,7 @@ prompt, and record evidence. You are a fresh pair of eyes: you have not seen
 the diff, the plan or the reviewer's report, and you must not go looking for
 them. The owner judges your evidence from a page the coordinator builds.
 
-Your brief holds only: the intent's acceptance criteria (spec.md's ACs, or for
+Your brief holds only: the intent's acceptance criteria (spec.md's ACs, or
 otherwise intent.md's outcome), review.md's ## Live check section (the
 steps, each tagged), the worktree path and its dev port, the commit to check
 and the evidence folder. Do not read the diff, git log -p, plan.md,
