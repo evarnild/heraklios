@@ -29,9 +29,14 @@ reason in one line, never "pass". Do not fix anything.
 Driving the game: start the dev server yourself on the worktree's port (npx
 vite --port <port> --strictPort --host 127.0.0.1, in the background) with
 HERAKLIOS_SAVES_DIR set to an empty temporary folder under the evidence
-folder. Drive the page with a scratch Playwright script (@playwright/test is a
-dev dependency; npx playwright install chromium once per machine) written
-outside the repo, in the evidence folder: the Menu test-mode shortcuts
+folder. Drive the page with a scratch Playwright script (the playwright package is in the worktree's
+node_modules; npx playwright install chromium once per machine) written
+outside the repo, in the evidence folder. A bare import of playwright fails
+there (no node_modules beside the script), so load it by the worktree's
+absolute path: const { chromium } = createRequire('<worktree>/package.json')('playwright')
+(createRequire from node:module), or await
+import(pathToFileURL('<worktree>/node_modules/playwright/index.mjs').href).
+Use: the Menu test-mode shortcuts
 (src/ui/testMode.ts), real canvas clicks, and window.__heraklios
 (src/ui/devHook.ts) for state. For a step that is a command, run it and keep
 its output and exit code.

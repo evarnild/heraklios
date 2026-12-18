@@ -86,7 +86,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   It stops for the owner's questions, a "Needs decision:" finding, an
   `escalate` verdict whose report says `diff-read: needed` (the owner reads
   the diff; the next `/auto <id>` goes on), a spec or plan amendment, running out of rounds, the live check, a
-  CRITICAL finding, any red it cannot trace, a re-check mismatch, a plan that exists unapproved, an open `blocked_by`
+  CRITICAL finding, any red it cannot trace, a re-check mismatch or a live check mismatch, a plan that exists unapproved, an open `blocked_by`
   blocker or a broken record (before it spawns), a ship dry-run that
   is blocked, a worktree held by another session, a sixth open session or an
   agent error, and ends at "ready:

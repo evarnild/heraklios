@@ -36,13 +36,13 @@ on their words, as `/deliver` and `intents/README.md` say.
 
 ## 1. Brief and launch
 
-Evidence folder: `C:/Users/eric/src/heraklios-wt/live-checks/<id>-r<round>/`
+Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
 (create it; it is outside every repo and never committed). Launch one
 `heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
 with a brief holding only:
 
-- the intent's `spec.md` acceptance criteria (for a fix or refactor,
-  `intent.md`'s outcome), pasted;
+- the intent's `spec.md` acceptance criteria, or otherwise `intent.md`'s
+  outcome (a fix, refactor, adjustment or experiment has no spec), pasted;
 - `review.md`'s `## Live check` section, pasted (steps with their tags);
 - the worktree path, its dev port (`CLAUDE.local.md`), the commit to check;
 - the evidence folder;
@@ -59,9 +59,11 @@ Do not paste the findings, the verdict or anything else from the review.
 
 Read `result.md` and the evidence. Then **re-run, yourself, at least one
 `fail` step and one `pass` step** (all of them when there are only a few).
-A step's re-run that disagrees with the agent's account is a **re-check
-mismatch**: stop (`/auto` reason `re-check mismatch`), name the step, and do
-not publish. With no `fail` step, re-run two `pass` steps.
+Re-run with the agent's setup: its script, and `HERAKLIOS_SAVES_DIR` set to
+a temporary folder under the evidence folder, never the worktree's `saves/`
+(`/auto` step 10). A step's re-run that disagrees with the agent's account is
+a **live check mismatch**: stop (`/auto` reason `live check mismatch`, which
+is not the review's `re-check mismatch`), name the step, and do not publish. With no `fail` step, re-run two `pass` steps.
 
 ## 3. A failed step is a finding (B18)
 

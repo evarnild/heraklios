@@ -93,6 +93,7 @@ the build step, then round 1.
 | plan found the spec incomplete, plan.md exists unapproved | step 3 again, only after the owner has settled it; never approve a plan this run did not draft |
 | decision needed, spec or plan amendment needed | give the implementer the owner's answer (a new `heraklios-implementer` if it cannot be resumed), wait, then **a new round** `auto_round` + 1 (step 5, item 1) |
 | re-check mismatch | redo the re-check (step 6) for round `auto_round` and write that round's `review.md`; **no new round**. If the reviewer's report is not in this conversation (a new session), redo the review as the same round, then the re-check |
+| live check mismatch | re-run `/live-check` (step 7) for the same round; **no new round** |
 | escalate (only with `diff-read: needed`) | the owner's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
 | live check owed | step 7: if the owner approves the live-check result and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
@@ -186,7 +187,12 @@ table marks "no new round" does not come through here):
    skill, never remembered), the format of `REVIEW-POLICY.md` → "The report",
    including `## Type check` with the pasted `npm run check:intent` output and
    the `## Verified myself vs. taken on trust` heading, with `run: auto`.
-   Commit it on the branch.
+   **On the Reviewed tier, launch the second reading (B5) yourself here**,
+   as `/review` step 4 says (the reviewer agent cannot launch an agent): a
+   fresh `heraklios-reviewer` given only the hunks of `## Read before
+   approving`, the spec and the plan, never the report; record each answer
+   under its hunk ("second reading: agrees" or its objection) before you
+   commit. Commit it on the branch.
 5. Act on the verdict. For `attest` and `escalate`, **first run the KonMari
    step (5a)**, then act:
    - **`escalate`**: with `diff-read: not-needed` (§104 B22) it goes on, like
@@ -194,10 +200,9 @@ table marks "no new round" does not come through here):
      stop report names the tier and points to `## Read before approving`.
      Only with `diff-read: needed` stop, `auto_stopped: escalate, owner reads
      the diff`; the owner's next `/auto <id>` means "I have read the diff"
-     and goes on with no new round. On the Reviewed tier the review has
-     already run the second reading (B5, `/review` step 4); check the report
-     has it under `## Read before approving`, and that an objection is a
-     finding, before you go on.
+     and goes on with no new round. On the Reviewed tier you ran the
+     second reading at 5.4 (B5); check the report has it under `## Read
+     before approving`, and that an objection is a finding, before you go on.
    - **`rework`**: every finding needing rework must be "Needs rework:"
      (step 7 defines mechanical). Resume the implementer with the findings
      (same agent if it can be resumed, else a new `heraklios-implementer`

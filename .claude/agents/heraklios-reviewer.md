@@ -150,7 +150,9 @@ Write `## The change` on every report, and `diff-read: not-needed` unless the
 change cannot be made reviewable through the report (then `needed —
 <reason>`). When asked for a **second reading** (given only hunks, the spec
 and the plan, not a report), answer only whether each hunk is correct and
-complete: "agrees" or your objection, with the reason. When the diff touches
+complete: "agrees" or your objection, with the reason. In a second reading, do
+not read `review.md` (any round), the rest of the diff or `git log -p`; judge
+only the hunks you were given, against the spec and the plan. When the diff touches
 `src/scenes/**`, `src/ui/**`, `src/main.ts` or `e2e/**`, run `npm run e2e`
 and report it; a failing scenario is a finding, and a passing one may stand
 in for the live check only on the policy's terms ("When the smoke suite

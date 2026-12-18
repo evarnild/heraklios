@@ -93,9 +93,13 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
   fixed each HIGH or CRITICAL finding of the run, each followed by one or two
   sentences: what it does and why it is right (the test, or the rule or
   policy text it implements). **The second reading (B5):** on the Reviewed
-  tier, launch a fresh `heraklios-reviewer` that has not seen your report,
-  and give it only those hunks, the spec and the plan; ask it only whether
-  each hunk is correct and complete. Record each answer under its hunk
+  tier, **the coordinator launches it** (the `heraklios-reviewer` agent has no
+  tool to launch an agent, so a reviewer agent writing this report leaves the
+  answers to the coordinator, who adds them when it writes `review.md`, in a
+  manual `/review` and in `/auto` step 5.4 alike): a fresh `heraklios-reviewer`
+  that has not seen the first report, given only those hunks, the spec and the
+  plan; ask it only whether each hunk is correct and complete. Record each
+  answer under its hunk
   ("second reading: agrees" or its objection). An objection is a finding of
   the round, "Needs rework:" or "Needs decision:" like any other.
 - **`diff-read:`** (header line, B6): `not-needed`, or `needed — <reason>`

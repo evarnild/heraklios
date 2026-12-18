@@ -54,7 +54,7 @@ the Attested tier is suspended for those paths until it is restored.
 
 `src/scenes/**`, `src/ui/**` and `src/map-editor/**` have no test suite.
 They stay Attested because a **live check** (below) stands in for it: a
-change there cannot merge until you have run it. Reading the diff would not
+change there cannot merge until you have approved its live-check result. Reading the diff would not
 show that it runs, so moving them to Reviewed would not close the gap.
 
 ### Against rubber-stamping
@@ -65,7 +65,9 @@ show that it runs, so moving them to Reviewed would not close the gap.
   gets a full diff read by you after merge. "Approved" counts attested and
   reviewed changes together (`attest` and `escalate` verdicts, §104 B8); a
   change whose header says `diff-read: needed` already had its read and is
-  not counted (1 in 5 — volume here is low, so
+  not counted. Escalated reviews from before §104 carry no `diff-read:` line
+  and count toward the counter from §104 on, which moves where the next sample
+  falls, not the rate (1 in 5 — volume here is low, so
   1 in 20 would never fire; 1 in 3 for auto, which has no owner prompt
   between its steps). `npm run sdlc:scan -- --sample-due <auto|manual>
   --exclude <id>` says whether the change under review is the one. Mark it
@@ -136,7 +138,7 @@ you** before the merge (§104).
   disposable clone whose push URL is disabled.
 - **Who runs it.** `/live-check <id>` (coordinator only; `/auto` calls it)
   launches a fresh `heraklios-live-checker`. Its brief holds only: the
-  intent's `spec.md` acceptance criteria (for a fix or refactor, `intent.md`'s
+  intent's `spec.md` acceptance criteria (or, if the spec has none, `intent.md`'s
   outcome), `review.md`'s `## Live check` section, the worktree path and its
   dev port, the commit to check and the evidence folder. It is told not to
   read the diff, `plan.md`, `konmari.md` or the rest of `review.md`, and it
@@ -157,7 +159,7 @@ you** before the merge (§104).
   records a gate; stops only the processes it started.
 - **The coordinator publishes the result.** It re-runs at least one `fail`
   step and one `pass` step itself, to check the agent's account (a mismatch
-  is the `re-check mismatch` stop). It then publishes a **private** page: the
+  is the `live check mismatch` stop). It then publishes a **private** page: the
   intent, the commit checked, one block per step (tag, who did it, what was
   done, what was seen, result, screenshots and recordings), and the
   owner-only steps with their instructions. It writes the summary into
@@ -187,8 +189,8 @@ you** before the merge (§104).
   the date empty and send the change back to rework (or open a fix intent if
   the defect is out of scope).
 - **Enforced.** `npm run check:intent` fails while the current review says
-  `owed` and `live_checked:` holds no date. The verdict is unaffected:
-  `attest`, `escalate` and `rework` mean what they did.
+  `owed` and `live_checked:` holds no date. A live check does not
+  change the verdict.
 
 ## Merging
 

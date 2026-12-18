@@ -154,7 +154,7 @@ to 5 without a prompt between them, and ends at step 6's door:
   spec or plan amendment, running out of rounds,
   a live check owed (the live checker has already run; the stop gives its
   page link and `result:`), a CRITICAL finding, a red it cannot trace, a mismatch
-  in the re-check, a plan that exists unapproved, a blocked ship dry-run, an
+  in the re-check or in the live check, a plan that exists unapproved, a blocked ship dry-run, an
   agent error, a worktree held by another session, or a
   sixth open session. Each stop writes `auto_round` and
   `auto_stopped` into `metadata.yml`, shows in `npm run sessions` and

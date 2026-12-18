@@ -36,10 +36,15 @@ it `pass`. Do not fix anything.
 (`npx vite --port <port> --strictPort --host 127.0.0.1`, from the worktree,
 in the background) with `HERAKLIOS_SAVES_DIR` set to an empty temporary
 folder you create under the evidence folder. Drive the page with a scratch
-Playwright script (`@playwright/test` is already a dev dependency; Chromium
-via `npx playwright install chromium`, once per machine) that you write
-**outside the repo**, in the evidence folder, and run from the worktree with
-node. Use the same means as `e2e/`: the Menu test-mode shortcuts
+Playwright script (the `playwright` package is in the worktree's
+`node_modules`; Chromium via `npx playwright install chromium`, once per
+machine) that you write **outside the repo**, in the evidence folder, and run
+with node. A script there cannot import `playwright` by its bare name (Node
+looks for `node_modules` beside the script, and there is none), so load it by
+the worktree's absolute path:
+`import { createRequire } from 'node:module'; const { chromium } =
+createRequire('<worktree>/package.json')('playwright');` (or `await
+import(pathToFileURL('<worktree>/node_modules/playwright/index.mjs').href)`). Use the same means as `e2e/`: the Menu test-mode shortcuts
 (`src/ui/testMode.ts`), real canvas clicks, and `window.__heraklios` (the
 dev-only hook, `src/ui/devHook.ts`) for reading state and for where to click.
 Set the viewport the step needs (the default is 1100x750). For a step that is
