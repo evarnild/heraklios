@@ -26,7 +26,7 @@ to another id, and it covers none of these, which stay the owner's:
 
 - `intent_accepted` (the run starts from an accepted intent);
 - `spec_accepted` (a feature stops once for it, step 2);
-- `live_checked` (the owner runs the check, step 7);
+- `live_checked` (the owner approves the live-check result, step 7);
 - `/deliver` and every merge, push, branch deletion and worktree removal.
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>

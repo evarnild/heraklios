@@ -1043,8 +1043,8 @@ your `/auto <id>` message: its confirm says it authorises recording
 bare `/auto <id>` to a headless session, so it can resume only the stops that
 need no answer from you: no run yet, or a session closed mid-run; `spec
 drafted` and `live check owed` (record the gate with its button first, then
-click Auto); `escalate` (the click also means "I have read the diff", and the
-confirm says so); `ready for /deliver` (re-runs the dry-run); and a stop whose
+click Auto); `escalate` (the click also means "I have read the report (and the diff, if
+it asks for one)", and the confirm says so); `ready for /deliver` (re-runs the dry-run); and a stop whose
 cause you have cleared (a red verify and the like). A stop that needs your
 answer (`spec questions`, `decision needed`, `spec or plan amendment needed`,
 `critical finding`, `plan exists unapproved`, `plan found the spec

@@ -75,7 +75,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
 - No code before the plan's gate is recorded in `metadata.yml`.
 - `/intent` drafts an intent, `/spec` a feature's spec, `/build-plan` a
   plan, `/review` runs `REVIEW-POLICY.md` and writes
-  `review.md`, `/grid` refreshes `docs/sdlc-grid.md`, `/spawn` and
+  `review.md`, `/live-check` runs an owed live check with a fresh agent, `/grid` refreshes `docs/sdlc-grid.md`, `/spawn` and
   `/sessions` run parallel work (below), and `/deliver <id>` merges a reviewed
   intent when the owner asks (`REVIEW-POLICY.md` → "Merging").
 - `/auto <id>` (coordinator only) carries one accepted intent through the
@@ -84,8 +84,8 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   rounds. The owner's `/auto <id>` is a request to record that intent's
   `plan_approved` and nothing else (`intents/README.md` → "Who edits what").
   It stops for the owner's questions, a "Needs decision:" finding, an
-  `escalate` verdict (the owner reads the diff; the next `/auto <id>` goes
-  on), a spec or plan amendment, running out of rounds, the live check, a
+  `escalate` verdict whose report says `diff-read: needed` (the owner reads
+  the diff; the next `/auto <id>` goes on), a spec or plan amendment, running out of rounds, the live check, a
   CRITICAL finding, any red it cannot trace, a re-check mismatch, a plan that exists unapproved, an open `blocked_by`
   blocker or a broken record (before it spawns), a ship dry-run that
   is blocked, a worktree held by another session, a sixth open session or an
@@ -103,9 +103,13 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   `index.html`, `map-editor.html`, `vite.config.ts` or
   `.claude/settings.json` owes a **live check**, and so does any other
   change whose "Not checked" list holds behaviour only a live run can show.
-  The owner runs the live check; `live_checked: <date>` is recorded, by the
-  owner or by an agent on their request, before the merge (`REVIEW-POLICY.md` → "Live checks"). An agent's own browser
-  run is evidence, never that gate. The only exception, when all of these
+  A fresh `heraklios-live-checker` agent runs the steps (`/live-check <id>`,
+  which `/auto` calls) and records evidence on a private page; the owner
+  approves it. `live_checked: <date>` means "I read the live-check result,
+  did the owner-only steps, and approve it", and is recorded, by the owner or
+  by an agent on their request, before the merge (`REVIEW-POLICY.md` → "Live
+  checks"). The agent's run is the check's evidence; the owner's approval is
+  the gate. The only exception, when all of these
   hold (`REVIEW-POLICY.md` → "When the smoke suite stands in"): the check
   is owed by the path rule alone; a named `npm run e2e` scenario already
   covers the changed behaviour; the change is neither new nor visual; and
@@ -159,7 +163,7 @@ npm run sessions -- --log 30    # the raw event tail
   answer: no run yet or a closed session; `spec drafted` and `live check owed`
   (record the gate with its button first); `blocked by <n>` and `blocked_by record broken` (it spawns only once
   every blocker is merged or the record is fixed); `escalate` (the click also means
-  "I have read the diff"); `ready for /deliver`; a cause you have cleared. A
+  "I have read the report (and the diff, if it asks for one)"); `ready for /deliver`; a cause you have cleared. A
   stop that needs your answer (`spec questions`, `decision needed`, `spec or
   plan amendment needed`, `critical finding`, `plan exists unapproved`, `plan found the spec incomplete`) is
   answered in a coordinator terminal with `/auto <id>` plus the answer; the

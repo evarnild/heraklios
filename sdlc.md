@@ -56,8 +56,9 @@ Run `/review` from the coordinator. It runs `npm run verify`,
 `review.md` with a verdict:
 
 - **rework** — fix, then `/review` again;
-- **attest** or **escalate** — go to the KonMari step (5a), then to your
-  diff read, the live check or the ship (step 6).
+- **attest** or **escalate** — go to the KonMari step (5a), then to the live
+  check or the ship (step 6). You read the report, not the diff, at every
+  tier; only a report whose header says `diff-read: needed` asks for the diff.
 
 **5a. KonMari: tidy the change before the live check** (feature, fix and
 refactor)
@@ -73,7 +74,7 @@ refactor)
   the tidy-up commits. If any of that fails the tidy-up is reverted
   (`outcome: discarded`) and the run goes on.
 - The result is `intents/<id>-<slug>/konmari.md` and a `## KonMari check`
-  section in `review.md`. Your diff read and the live check then cover the
+  section in `review.md`. The live check and your reading of the report then cover the
   tidied code.
 - `konmari: skip` in `metadata.yml` (your words in a comment) skips it for one
   intent. It is not a gate. `npm run deliver -- <id> --dry-run` reports `konmari:
@@ -88,10 +89,16 @@ suite (`npm run e2e`) already covers the changed behaviour,
 the change is neither new nor visual, and `/review` ran the suite and it
 passed, the report may say `not-needed` and name the scenario. You can
 always set it back to `owed`. When owed, its `## Live check`
-section gives the steps: run them yourself (`npm run dev` on the
-worktree's port, a test-mode shortcut), then record
-`live_checked: <date>` in `metadata.yml`. If you find a defect, leave the
-date empty and send it back to rework. `check:intent` blocks the merge
+section gives the steps, each tagged `agent`, `agent, owner judges` or
+`owner only`. `/live-check <id>` (which `/auto` runs) has a fresh
+`heraklios-live-checker` agent do them, re-checks two itself and publishes a
+private page of screenshots and recordings, with a `result:` line in
+`review.md`. You read the page, do the owner-only steps, and approve; then
+`live_checked: <date>` goes in `metadata.yml` (it means "I read the
+live-check result, did the owner-only steps, and approve it"). If the
+evidence for a judged step is not enough, say so and that step becomes yours
+to run in the game. If you find a defect, leave the date empty and send it
+back to rework. `check:intent` blocks the merge
 until the date is there.
 
 Commit `review.md` and the `live_checked:` date to the branch before the
@@ -103,8 +110,10 @@ uncommitted files.
 - **Automated tier** (only intents or docs touched): merge.
 - **Attested tier** (most of `src/`, scripts, tests): read the report, then merge.
 - **Reviewed tier** (save format, undo, rule tables, map, research docs, lint
-  guardrails, agents, skills, `.claude/settings.json`): read the report
-  **and** the diff, then merge.
+  guardrails, agents, skills, `.claude/settings.json`): read the report,
+  including `## Read before approving` (the risky hunks, quoted, each with a
+  second reading), then merge. No diff read, unless the header says
+  `diff-read: needed`.
 
 Merging is: `git merge --no-ff` on `main` → `npm run verify` on `main` → set
 `merged:` and `status: done` in `metadata.yml` → push → `npm run spawn -- <id> --remove` if you
@@ -112,7 +121,7 @@ used a worktree. You can ask Claude to do the merge, the push or the
 removal — each only when you ask for it, for that change, in the current
 conversation. `/deliver <id>` does all of it in order and stops at the first
 step that fails (`/deliver <id> --dry-run`, or "can §N ship?", only reports);
-say in the same message that you ran the live check if you did. Run it from
+say in the same message that you approve the live-check result (or ran the check yourself) if you do. Run it from
 the main checkout, on `main`. It first checks that nothing but the review, the
 metadata and, for the KonMari step, `konmari.md` and the commits it lists
 changed after the reviewed commit, that `check:intent` passes,
@@ -138,11 +147,13 @@ to 5 without a prompt between them, and ends at step 6's door:
   rounds after a failed live check.
 - **It tidies before the stop.** An `attest` or `escalate` verdict first runs
   the KonMari step (5a) for intents whose `plan_approved` is after §61's
-  merge, so you read, and live-check, the tidied code.
-- **It stops** for your questions, a decision, an `escalate` verdict (you
-  read the diff; your next `/auto <id>` goes on to the live check or the
-  ship, with no new round), a spec or plan amendment, running out of rounds,
-  a live check owed, a CRITICAL finding, a red it cannot trace, a mismatch
+  merge, so the live check and your reading cover the tidied code.
+- **It stops** for your questions, a decision, an `escalate` verdict only
+  when the report says `diff-read: needed` (you read the diff; your next
+  `/auto <id>` goes on to the live check or the ship, with no new round), a
+  spec or plan amendment, running out of rounds,
+  a live check owed (the live checker has already run; the stop gives its
+  page link and `result:`), a CRITICAL finding, a red it cannot trace, a mismatch
   in the re-check, a plan that exists unapproved, a blocked ship dry-run, an
   agent error, a worktree held by another session, or a
   sixth open session. Each stop writes `auto_round` and
@@ -152,8 +163,8 @@ to 5 without a prompt between them, and ends at step 6's door:
 - **It ends at "ready: `/deliver <id>`"**, after `npm run deliver -- <id>
   --dry-run` shows nothing in the way, and never ships. Closing the session
   pauses it; `/auto <id>` in a new one resumes from the recorded round.
-- Reviews of auto runs say `run: auto`, and every third attested one is
-  sampled (every fifth manual one).
+- Reviews of auto runs say `run: auto`, and every third approved one is
+  sampled (every fifth manual one), attested and reviewed alike.
 
 ## What each type requires
 
@@ -176,8 +187,9 @@ rule goes through every gate and ends at the Reviewed tier.
 - `/grid` refreshes `docs/sdlc-grid.md`; run it every few weeks.
 - A bug you hit while playing becomes a new **fix** intent — triaging it is
   one of your gates too.
-- Every fifth attested manual change, and every third attested auto-run
-  change, gets a full diff read after merge (`sampled: yes` in its
-  `review.md`).
+- Every fifth approved manual change, and every third approved auto-run
+  change (attested and reviewed together), gets a full diff read by you
+  after merge (`sampled: yes` in its `review.md`; you report what you found
+  and the coordinator records `sample-result:`).
 
 To start: `/intent` plus what you want changed.
