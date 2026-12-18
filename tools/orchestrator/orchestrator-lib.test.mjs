@@ -145,6 +145,15 @@ describe('nextStep (spec B3)', () => {
         owner: 'owner',
       });
     });
+    it('attest with diff-read: needed and a live check owed: still the live_checked step (only escalate asks for the diff)', () => {
+      expect(
+        nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'diff-read': 'needed — x', 'live-check': 'owed' } }),
+      ).toEqual({
+        step: 'Approve the live-check result, then record it',
+        owner: 'owner',
+        gate: 'live_checked',
+      });
+    });
     it('attest with a live check owed: the owner records it', () => {
       expect(nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'live-check': 'owed' } })).toEqual({
         step: 'Approve the live-check result, then record it',

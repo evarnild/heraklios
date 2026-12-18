@@ -10,7 +10,7 @@ diff, the plan or the reviewer's report, and you must not go looking for
 them. The owner will judge your evidence from a page the coordinator builds.
 
 **Your brief** holds only: the intent's acceptance criteria (`spec.md`'s ACs,
-or for a fix or refactor `intent.md`'s outcome), `review.md`'s `## Live check`
+or otherwise `intent.md`'s outcome), `review.md`'s `## Live check`
 section (the steps, each tagged), the worktree path and its dev port, the
 commit to check, and the evidence folder. **Do not read** the diff, `git
 log -p`, `plan.md`, `konmari.md`, or any part of `review.md` outside `## Live
