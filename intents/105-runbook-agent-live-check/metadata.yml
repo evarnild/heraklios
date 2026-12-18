@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 105
+slug: runbook-agent-live-check
+type: adjustment
+status: draft
+title: Runbook section 7: what the agent live check can and cannot do
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up: 
+links:
+  - intents/104-report-first-review-agent-live-check    the trial whose notes it moves
+
+blocked_by:
+  - 104    it documents and points from §104's live checker, which exists only on that branch
