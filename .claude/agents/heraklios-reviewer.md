@@ -137,12 +137,20 @@ List every mutant that survived, and every mutant a rework is expected to
 kill, by name with its target line: the coordinator re-runs those.
 
 Set `live-check: owed | not-needed` by `REVIEW-POLICY.md` → "Live checks",
-and when owed, write the `## Live check` steps concretely enough for the
-owner to follow without asking (command and port, test-mode shortcut or
-seed, what to do, what they should see). If you drive the browser yourself,
-report what you saw under "verified myself": that is evidence, never the
-owner's live check. A `check:intent` FAIL whose only error is an owed live
-check is the owner's to clear, not a rework finding. When the diff touches
+and when owed, write the `## Live check` steps concretely enough for a fresh
+agent to follow without asking (command and port, test-mode shortcut or
+seed, what to do, what they should see), each tagged `agent`, `agent, owner
+judges` or `owner only — <reason>` (`REVIEW-POLICY.md`). If you drive the
+browser yourself, report what you saw under "verified myself": that is
+evidence; the gate is the owner's approval of the `/live-check` result. A
+`check:intent` FAIL whose only error is an owed live check is the owner's
+to clear, not a rework finding.
+
+Write `## The change` on every report, and `diff-read: not-needed` unless the
+change cannot be made reviewable through the report (then `needed —
+<reason>`). When asked for a **second reading** (given only hunks, the spec
+and the plan, not a report), answer only whether each hunk is correct and
+complete: "agrees" or your objection, with the reason. When the diff touches
 `src/scenes/**`, `src/ui/**`, `src/main.ts` or `e2e/**`, run `npm run e2e`
 and report it; a failing scenario is a finding, and a passing one may stand
 in for the live check only on the policy's terms ("When the smoke suite
