@@ -335,7 +335,7 @@ describe('review header values (§104)', () => {
   it('accepts sample-result: clean and found — <what>, and fails other values', () => {
     expect(errorsFor({ 'sample-result': 'clean' })).toEqual([]);
     expect(errorsFor({ 'sample-result': 'found — §105' })).toEqual([]);
-    for (const v of ['ok', 'found', 'found — ', 'clean — fine', 'needed — x']) {
+    for (const v of ['', 'ok', 'found', 'found — ', 'clean — fine', 'needed — x']) {
       expect(errorsFor({ 'sample-result': v }).join(), v).toMatch(/sample-result:.*clean.*found — <what>/);
     }
   });
