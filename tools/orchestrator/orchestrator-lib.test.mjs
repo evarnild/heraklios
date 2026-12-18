@@ -113,15 +113,23 @@ describe('nextStep (spec B3)', () => {
         owner: 'agent',
       });
     });
-    it('escalate: the owner decides', () => {
-      expect(nextStep({ metadata, files, reviewHeader: { verdict: 'escalate' } })).toEqual({
+    it("escalate without diff-read: needed (§104 B7): the owner reads the report's Read before approving", () => {
+      for (const header of [{ verdict: 'escalate' }, { verdict: 'escalate', 'diff-read': 'not-needed' }]) {
+        expect(nextStep({ metadata, files, reviewHeader: header })).toEqual({
+          step: "Read the report's Read before approving",
+          owner: 'owner',
+        });
+      }
+    });
+    it('escalate with diff-read: needed: the owner decides, as before', () => {
+      expect(nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — five hunks' } })).toEqual({
         step: 'Decide the escalated findings',
         owner: 'owner',
       });
     });
     it('attest with a live check owed: the owner records it', () => {
       expect(nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'live-check': 'owed' } })).toEqual({
-        step: 'Run the live check, then record it',
+        step: 'Approve the live-check result, then record it',
         owner: 'owner',
         gate: 'live_checked',
       });
@@ -301,10 +309,10 @@ describe('autoLaunch: what an Auto click can resume (F13)', () => {
       expect(r.confirmText).toContain('It starts a run'); // blank text is no stop, not a cause to clear
     }
   });
-  it('an escalate stop: the click also means "I have read the diff"', () => {
+  it('an escalate stop: the click also means "I have read the report (and the diff, if it asks for one)"', () => {
     const r = autoLaunch('escalate, owner reads the diff', '52');
     expect(r.allowed).toBe(true);
-    expect(r.confirmText).toContain('I have read the diff');
+    expect(r.confirmText).toContain('I have read the report (and the diff, if it asks for one)');
   });
   it('spec drafted and live check owed: tells the owner to record the gate first', () => {
     const spec = autoLaunch('spec drafted, waiting for spec_accepted', '52');
@@ -313,6 +321,7 @@ describe('autoLaunch: what an Auto click can resume (F13)', () => {
     const live = autoLaunch('live check owed', '52');
     expect(live.allowed).toBe(true);
     expect(live.confirmText).toContain('live_checked');
+    expect(live.confirmText).toContain('once you have approved the live-check result');
   });
   it('ready for /deliver re-runs the dry-run and never ships', () => {
     const r = autoLaunch('ready for /deliver', '52');
