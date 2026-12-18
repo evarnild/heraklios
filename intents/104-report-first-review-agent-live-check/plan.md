@@ -343,3 +343,74 @@ and `tools/orchestrator/server.test.mjs:477`.
 Divergences: none from the plan. Small additions: `sampledReads` helper in
 `scan-lib.mjs` (tested) for the "Sampled reads" line; README.md's one Auto
 confirm sentence updated; `/auto` step 11's sampling sentence says "approved".
+
+### 2026-12-18 — Round 1 rework
+
+Commits: ab0f0ea (orchestrator: an escalate is treated like attest), 5e04080
+(sample-result `''` test), 5799b3e (second reading, Playwright import,
+live-check mismatch, wording), plus this entry. Verify: 128 files, 2028 passed
+and 2 skipped; lint 17 warnings, cap unchanged. `it(` count changes against
+`main`: intent-check-lib 58 to 63, scan-lib 28 to 34, orchestrator-lib 51 to
+55 (this rework added 4 there: three `escalate` step cases split out of the
+old one, minus one, plus the `live check mismatch` launch test). The earlier
+"was 2018" figure was unverifiable and is dropped.
+
+Findings and their resolutions:
+
+- MEDIUM 1 (second reading): `/auto` step 5.4 has the coordinator launch the
+  fresh `heraklios-reviewer` (only the B4 hunks, spec, plan) when it writes
+  `review.md`, and record answers before commit; 5.5 says "you ran it at 5.4";
+  `/review` step 4 says the coordinator launches it (in a manual run too),
+  since the reviewer agent cannot launch agents.
+- MEDIUM 2: reading restriction added to `.claude/agents/heraklios-reviewer.md`
+  and `.codex/agents/heraklios-reviewer.toml`.
+- MEDIUM 3: both live-checker files now load Playwright by the worktree's
+  absolute path. The package that resolves in this repo is `playwright`
+  (`node_modules/playwright`, with `@playwright/test` beside it). Scratch probe
+  outside the repo (`.../scratchpad/pw-probe.mjs`, run from the scratchpad with
+  the worktree path as an argument): `createRequire('<wt>/package.json')('playwright')`
+  gives `typeof chromium` = `object` (a BrowserType; there is no `function`);
+  `import(pathToFileURL('<wt>/node_modules/playwright/index.mjs').href)` gives
+  `object` too; `chromium.launch()` works (version 156.0.8078.4).
+- MEDIUM 4: `intents/_templates/metadata.yml` live_checked comment updated.
+- MEDIUM 5 (owner decision, round 1: "like attest"): `reviewStep` treats an
+  `escalate` without `diff-read: needed` exactly like `attest` (the
+  `live_checked` gate step when owed and unrecorded, else ship); only
+  `diff-read: needed` gets "Read the diff (the report asks for it)". This
+  differs from plan subtask 6's prescribed text; plan.md above this section is
+  untouched. Tests: escalate with owed gives the gate step, escalate with no
+  live check gives ship, escalate with the gate recorded gives ship, escalate
+  with `needed` gives the read-the-diff step. CLAUDE.md, `intents/README.md`,
+  `sdlc.md` and README.md describe the escalate click only in terms that still
+  hold, so need no change.
+- MEDIUM 6 (owner decision, round 1: "separate reason"): `/live-check` stops
+  with `live check mismatch`; `/auto`'s resume table has a new row (re-run
+  `/live-check`, step 7, same round, no new round); the `re-check mismatch`
+  row stays for the review re-check. `autoLaunch('live check mismatch')` is
+  allowed with the generic "redo the step that stopped" tail (new test).
+  CLAUDE.md and `sdlc.md` stop-reason lists and the policy name it.
+- LOW REVIEW-POLICY.md "approved its live-check result" and "A live check does
+  not change the verdict": done.
+- LOW mutant I10: `''` added to the failing sample-result values. Proof:
+  backup by copy of `scripts/intent-check-lib.mjs`, line 298
+  `sample !== undefined && ` changed to `sample && `, `npx vitest run scripts/`:
+  `1 failed | 524 passed (525)`, failing test "accepts sample-result: clean and
+  found — <what>, and fails other values"; restored by copy, 525 passed.
+- LOW `/live-check` step 2: the coordinator's re-run uses the agent's script
+  and a temporary `HERAKLIOS_SAVES_DIR` under the evidence folder.
+- Worth a look: (a) sampling shift accepted and stated in the policy's
+  sampling paragraph; (b) `/live-check` evidence path is now
+  `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout;
+  (c) brief says "spec acceptance criteria, or otherwise `intent.md`'s outcome"
+  in `/live-check` and in the policy's B13 paragraph; (d) mutant X1 (the
+  "Sampled reads" print in `scripts/sdlc-scan.mjs`) left alone: untested CLI
+  glue, like the other prints; `sampledReads` is tested.
+- Wider old-wording grep (REVIEW-POLICY.md, intents/README.md,
+  `intents/_templates/`, CLAUDE.md, sdlc.md, README.md, AGENTS.md, `.claude/`,
+  `.codex/`, `tools/orchestrator/`, `docs/*.md`) for the eleven phrases: three
+  hits, all the `diff-read: needed` case or its stop-reason text:
+  `orchestrator-lib.test.mjs:140` (the needed test name), `:331` and
+  `server.test.mjs:477` (`escalate, owner reads the diff`).
+
+Divergences: the two owner decisions above; AC11 (the real `/live-check` run)
+is still the coordinator's.
