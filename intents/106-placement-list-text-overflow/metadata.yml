@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 106
+slug: placement-list-text-overflow
+type: fix
+status: draft
+title: Placement list: hyphenated unit names cover their count, the French hint overflows
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up: 100
+links:
+  - intents/100-placement-choose-unit-type    the list it fixes
+  - intents/104-report-first-review-agent-live-check    whose trial live check found it
+
+blocked_by:
