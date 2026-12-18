@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 107
+slug: orchestrator-live-check-after-diff-read
+type: fix
+status: draft
+title: Orchestrator: no live-check button when the report asks for a diff read
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up: 104
+links:
+  - intents/104-report-first-review-agent-live-check    added diff-read and this step
+
+blocked_by:
+  - 104    the code it fixes is on §104's branch
