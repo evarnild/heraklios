@@ -414,3 +414,20 @@ Findings and their resolutions:
 
 Divergences: the two owner decisions above; AC11 (the real `/live-check` run)
 is still the coordinator's.
+
+### Round 2 rework (2026-12-18) — 4997975
+
+- LOW "Needs rework:" mutant R1 (drop `verdict === 'escalate' && ` at
+  `orchestrator-lib.mjs:108`) survived. Added a test next to the escalate
+  cases in `orchestrator-lib.test.mjs`: an `attest` header with
+  `diff-read: needed — x` and `live-check: owed`, live_checked unrecorded,
+  gives the `live_checked` step. Proof: file backed up by copy, mutant
+  applied, `npx vitest run tools/orchestrator/` gave 1 failed | 128 passed
+  (the new test failed), restored by copy, `git diff` on the file empty.
+- Worth a look: `.claude/agents/heraklios-live-checker.md` and
+  `.codex/agents/heraklios-live-checker.toml` now say "or otherwise
+  `intent.md`'s outcome", matching `/live-check` and REVIEW-POLICY.md.
+- Third LOW (a gate on the `diff-read: needed` step) left alone: owner decision.
+- `npm run verify` green: 128 files, 2029 passed | 2 skipped; lint 17
+  warnings, cap unchanged. `check:intent` FAILs only on the owed, unrecorded
+  live check (the owner's gate). Divergences: none.
