@@ -123,6 +123,30 @@ type-check: FAIL (intent 104, feature)
 - The Codex sandbox behaviour described under Not checked.
 - Earlier rounds' mutation results apart from R1: the rework changed no line they target.
 
+## KonMari check
+
+`konmari.md`: `outcome: kept`, base `f47412f`. Tidied: `9efe311` ("or for otherwise" → "or otherwise" in `.codex/agents/heraklios-live-checker.toml`, round 3's first LOW) and `fa2598f` (the duplicated `/^needed\b/.test(...['diff-read'] ?? '')` in `scripts/scan-lib.mjs` and `tools/orchestrator/orchestrator-lib.mjs` folded into one exported `diffReadNeeded` beside `parseReviewHeader` in `scripts/intent-check-lib.mjs`). Record: `04f72a0`.
+
+**Coordinator, re-run** (in the worktree at `04f72a0`, one heavy command at a time):
+- **`npm run verify`:** lint 0 errors and 17 warnings; vitest 2029 passed, 2 skipped. The same counts as round 3: the test count did not fall and the warnings did not rise.
+- **`npm run check:intent`:** `type-check: FAIL`, whose only error is the owed live check; 19 files, 929 lines.
+- **`npm run e2e`:** not called for; no `src/scenes/**`, `src/ui/**`, `src/main.ts` or `e2e/**` changed.
+- **Killed mutants re-applied to the moved code**, full `npx vitest run` each, backup and restore by copy:
+  - R1 (`orchestrator-lib.mjs:108`, drop `verdict === 'escalate' && `): killed (1 failed).
+  - R2 (`:108`, drop `&& diffReadNeeded(reviewHeader)`): killed (3 failed).
+  - R3 (`diffReadNeeded`, `/^needed\b/` → `/needed\b/`): killed (3 failed).
+  - S5 (`diffReadNeeded` returns true for any value): killed (3 failed).
+  - S4 (`scan-lib.mjs:161`, `not-needed` read as null): killed (1 failed).
+  - `git status --short` empty afterwards.
+- **Size budget:** none of the three scripts is in `scripts/size-baseline.json`; `intent-check-lib.mjs` is 409 lines.
+
+**Reviewer's read of the KonMari commits only** (`git diff f47412f..HEAD`): pass on all six questions.
+- Reach: both duplicated expressions and the `.toml` line were added by this intent's own diff, and the helper lives in the module both callers already imported.
+- Behaviour: identical for any header object. The new `header?.[…]` only differs on a null header, which neither caller can pass: `parseReviewHeader` always returns an object, and `reviewStep` returns early without a verdict.
+- No test file changed, no dependency or `eslint-disable` added.
+- Architecture: the orchestrator's import from `scripts/intent-check-lib.mjs` already existed (one name added); principle 6 improves.
+- `konmari.md`'s outcome and `## Tidied` list match the commits.
+
 # Round 2 (history)
 
 - verdict: rework
