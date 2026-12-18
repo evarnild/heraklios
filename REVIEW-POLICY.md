@@ -21,16 +21,26 @@ order — **nothing lowers a tier automatically**; only editing this file does.
 
 You may escalate by hand at any time without a reason.
 
+**The owner reads the report, not the diff, at every tier (§104).** The tiers
+decide how much the agents do, not whether you read code at merge. A Reviewed
+change gets more from the agents instead of a read from you: the report
+quotes every risky hunk under `## Read before approving`, and a second,
+fresh reader checks each one. The paths that ask for Reviewed (save format,
+undo, rule tables, this file, the skills) are the ones where a mistake costs
+most, so they get that extra care, not a lighter one. The one exception is a
+report whose header says `diff-read: needed — <reason>`: see "What `escalate`
+means" at the end of "The report".
+
 | Tier | What happens | What you do | Paths / changes |
 | --- | --- | --- | --- |
 | **Automated** | `npm run verify` + `npm run check:intent` green → merge | nothing beyond merging | `intents/**` artefacts only; `docs/**` except `docs/research/**`; `README.md` wording that changes no documented rule |
 | **Attested** | `/review` runs every pass and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/ui/**`, `src/scenes/**`, `src/map-editor/**`, `src/engine/**` not listed below, tests-only changes, `scripts/**`, build config |
-| **Reviewed** | same report, plus you read the diff | full read, then merge | save format (`src/engine/saveGame.ts`, `src/ui/saveStorage.ts`); undo (`src/engine/history.ts`); rule tables (`src/data/combatTable.ts`, `navalRamming.ts`, `navalBoarding.ts`, `units.ts`, `terrain.ts`); `src/data/map.ts`; `docs/research/**`; this file; lint guardrails — an `eslint.config.js` change that loosens a rule, a `package.json` `lint` script change that raises or removes `--max-warnings`, a new `eslint-disable` comment in `src/`; `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` (its hooks run on every session) |
+| **Reviewed** | same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | save format (`src/engine/saveGame.ts`, `src/ui/saveStorage.ts`); undo (`src/engine/history.ts`); rule tables (`src/data/combatTable.ts`, `navalRamming.ts`, `navalBoarding.ts`, `units.ts`, `terrain.ts`); `src/data/map.ts`; `docs/research/**`; this file; lint guardrails — an `eslint.config.js` change that loosens a rule, a `package.json` `lint` script change that raises or removes `--max-warnings`, a new `eslint-disable` comment in `src/`; `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` (its hooks run on every session) |
 
-**Approving means:** "I read what the checker did, I accept its scope —
-including the Not-checked list — and I take responsibility for this change."
-If in doubt, read the code; nothing stops you. The AI missing something is
-not a defence.
+**Approving means:** "I read the report and the hunks it quotes, I accept its
+scope — including the Not-checked list — and I take responsibility for this
+change." If in doubt, read the code; nothing stops you. The AI missing
+something is not a defence.
 
 ### Prerequisites — why Attested is available here at all
 
@@ -49,16 +59,25 @@ show that it runs, so moving them to Reviewed would not close the gap.
 
 ### Against rubber-stamping
 
-- **Sampling.** Every fifth attested manual change, and every third attested
+- **Sampling.** Every fifth approved manual change, and every third approved
   auto-run change (a review whose header says `run: auto`; the two kinds are
   counted separately, and a review with no `run:` line counts as manual),
-  gets a full diff read after merge (1 in 5 — volume here is low, so
+  gets a full diff read by you after merge. "Approved" counts attested and
+  reviewed changes together (`attest` and `escalate` verdicts, §104 B8); a
+  change whose header says `diff-read: needed` already had its read and is
+  not counted (1 in 5 — volume here is low, so
   1 in 20 would never fire; 1 in 3 for auto, which has no owner prompt
   between its steps). `npm run sdlc:scan -- --sample-due <auto|manual>
   --exclude <id>` says whether the change under review is the one. Mark it
   `sampled: yes` in its `review.md`. Anything you find that the checker
   missed is a defect in the checker: add a pass or a rule here, or move the
   path to Reviewed.
+- **A sampled read records what it found (§104 B9).** When you report a
+  sampled read, the coordinator writes a header line `sample-result: clean`
+  or `sample-result: found — <what>` in that intent's `review.md` on `main`
+  (committed as `§<id>: sampled read recorded`; `npm run sdlc:scan` lists
+  them). A defect found opens a fix intent with `follows_up: <id>`, as
+  before. A sampled read is not a gate.
 - **Quality per tier.** `npm run sdlc:scan` (and so `/grid`) counts, per
   tier and per run kind (`auto` | `manual`), follow-up fixes — fix intents whose `follows_up:` names the
   intent whose change caused the defect, which `/intent` sets when the cause
@@ -69,9 +88,10 @@ show that it runs, so moving them to Reviewed would not close the gap.
 
 ## Live checks
 
-Some behaviour only shows when the thing runs. A **live check** is you
-running it — the game in the browser, a hook in a real session — and
-recording that you did, before the merge.
+Some behaviour only shows when the thing runs. A **live check** is a run of
+the game in the browser, a hook in a real session, a command: done by a fresh
+`heraklios-live-checker` agent, which records evidence, and **approved by
+you** before the merge (§104).
 
 - **When one is owed.** `/review` sets `live-check: owed` when any of:
   1. the diff touches `src/scenes/**`, `src/ui/**`, `src/map-editor/**`,
@@ -88,25 +108,84 @@ recording that you did, before the merge.
   is owed by rule 1 alone; the changed behaviour is already covered by a
   named scenario; the change is neither new behaviour nor visual; and
   `/review` ran `npm run e2e` itself and it passed. Then `/review` sets
-  `live-check: not-needed`, naming the scenario and the run. Anything else
-  stays `owed`. You can always set it back to `owed`; at the Attested tier
-  that is part of reading the report.
+  `live-check: not-needed`, naming the scenario and the run, and no live
+  check runs at all. Anything else stays `owed`. You can always set it back
+  to `owed`; at the Attested tier that is part of reading the report.
 - **`/review` runs the suite** whenever the diff touches `src/scenes/**`,
   `src/ui/**`, `src/main.ts` or `e2e/**`, and reports the result under
   "Verified myself". A failing scenario is a finding.
 - **What the report says.** When owed, `## Live check` lists concrete
   steps: the command (`npm run dev`, or the worktree's port), the test-mode
   shortcut or seed to start from, what to do, what you should see. When not
-  needed, one line saying why.
-- **Who records it.** You, after doing the steps, or an agent on your
-  request once you say you ran them (`intents/README.md` → "Who edits
-  what"): `live_checked: <date>` in `metadata.yml`, like the other gates. If it finds a defect, leave the date
-  empty and send the change back to rework (or open a fix intent if the
-  defect is out of scope).
-- **An agent's browser run is evidence, not the gate.** The reviewer or
-  implementer may drive the browser and list what it saw under "Verified
-  myself". That never fills `live_checked:`: the point is a check by someone
-  other than the model that wrote and reviewed the code.
+  needed, one line saying why. Each step carries one tag:
+  - `agent`: the agent does it and the evidence settles it (a text, a state,
+    a refusal, a file, an exit code);
+  - `agent, owner judges`: the agent does it and records it; you judge the
+    evidence (how it looks or moves: "acceptably sharp", "as smooth as",
+    "enough map visible");
+  - `owner only`, with its reason (next bullet).
+- **What only you can do.** A step is `owner only` when it needs: an
+  interactive Claude Code session, its permission prompts or its hooks as
+  they fire in that session; your own settings or machine state outside the
+  repo and its worktrees (`~/.claude/settings.json`, other installed
+  programs); launching a real Claude session (the orchestrator's
+  Implementer, Review or Auto, any `/api/sessions` call), in any checkout; a
+  judgement you, having seen the evidence, say the evidence cannot settle; or
+  anything outside the agent's safety rules (below). Everything else is the
+  agent's, including the orchestrator page and its gate buttons in a
+  disposable clone whose push URL is disabled.
+- **Who runs it.** `/live-check <id>` (coordinator only; `/auto` calls it)
+  launches a fresh `heraklios-live-checker`. Its brief holds only: the
+  intent's `spec.md` acceptance criteria (for a fix or refactor, `intent.md`'s
+  outcome), `review.md`'s `## Live check` section, the worktree path and its
+  dev port, the commit to check and the evidence folder. It is told not to
+  read the diff, `plan.md`, `konmari.md` or the rest of `review.md`, and it
+  never edits the worktree's tracked files. It starts the dev server itself
+  and drives the page with a scratch Playwright script outside the repo; for
+  a step that is a command, it runs the command. It runs after the KonMari
+  step, so it checks the tidied code, and alone: heavy steps are staggered.
+- **What it records.** Per step: the tag, what it did, what it saw, `pass`,
+  `fail` or `not done (owner only)`, and the evidence: at least one
+  screenshot per `agent` step that shows something on screen, and a
+  recording for every step about motion or timing. The files live in
+  `../heraklios-wt/live-checks/<id>-r<round>/`, outside the repo and never
+  committed, with a short `result.md`.
+- **Its safety rules.** Those of `/auto` step 10, plus: it never touches a
+  real `saves/` folder; never pushes from any checkout, and sets a clone's
+  push URL to `DISABLED` before anything else; never launches a Claude
+  session; never edits `~/.claude/` or any settings outside the clone; never
+  records a gate; stops only the processes it started.
+- **The coordinator publishes the result.** It re-runs at least one `fail`
+  step and one `pass` step itself, to check the agent's account (a mismatch
+  is the `re-check mismatch` stop). It then publishes a **private** page: the
+  intent, the commit checked, one block per step (tag, who did it, what was
+  done, what was seen, result, screenshots and recordings), and the
+  owner-only steps with their instructions. It writes the summary into
+  `review.md`'s `## Live check` (a `result:` line, one line per step with its
+  tag and result, the page link) and commits it on the branch, on top of the
+  reviewed commit.
+- **A failed step is a finding.** A step the agent marks `fail` and the
+  coordinator's re-run confirms becomes a finding of the round: "Needs
+  rework:" when an AC or the step's "you should see" says what is right,
+  else "Needs decision:". A step the agent could not do for a reason outside
+  "What only you can do" (the page would not load, a click could not be
+  placed) is reported as `not done` with the reason and becomes an `owner
+  only` step; it is not a defect.
+- **Independence.** The old rule wanted a check by someone other than the
+  model that wrote and reviewed the code. A fresh agent that sees only the
+  spec and the steps is not someone else in the sense of a different mind,
+  and this policy does not claim it is. It does not share the author's or the
+  reviewer's reading of the diff, and you judge its evidence.
+- **Who records it.** You approve the result, then `live_checked: <date>` goes
+  in `metadata.yml`, like the other gates: written by you or the
+  orchestrator's button (a bare date), or by an agent on your words in the
+  conversation (`by-agent`, with the page link). **`live_checked:` means: "I
+  read the live-check result, did the owner-only steps, and approve it."** An
+  agent's run is the check's evidence; your approval is the gate. If the
+  evidence for an `agent, owner judges` step is not enough, say so and that
+  step becomes `owner only`, to run in the game. If you find a defect, leave
+  the date empty and send the change back to rework (or open a fix intent if
+  the defect is out of scope).
 - **Enforced.** `npm run check:intent` fails while the current review says
   `owed` and `live_checked:` holds no date. The verdict is unaffected:
   `attest`, `escalate` and `rework` mean what they did.
@@ -236,6 +315,18 @@ round: <n>
 sampled: no
 run: auto | manual
 live-check: owed | not-needed
+diff-read: not-needed | needed — <reason>
+sample-result: clean | found — <what>   (added after merge, by the coordinator)
+
+## The change
+- `<file or group>` — what it does now that it did not before, in plain
+  words, and the spec B/AC (or plan step) it serves.
+
+## Read before approving
+<!-- required on the Reviewed tier, optional on Attested -->
+- `<file>:<lines>` — the hunk as it is (quoted, not tidied), then one or two
+  sentences: what it does and why it is right (the test, rule or policy text
+  that shows it). Second reading: agrees | <its objection>.
 
 ## Passes
 | # | Pass | Result |
@@ -257,8 +348,11 @@ live-check: owed | not-needed
 
 ## Live check
 - owed: <rule 1, 2 or 3 from "Live checks", and which Not-checked item>
-- steps: <command and port> → <test-mode shortcut or seed> → <what to do>
-- you should see: <the observable result>
+- steps (each tagged `agent` | `agent, owner judges` | `owner only — <reason>`):
+  1. [agent] <command and port> → <test-mode shortcut or seed> → <what to do>
+     — you should see: <the observable result>
+- once `/live-check` has run, add: `result: pass | fail | pass pending owner`,
+  one line per step (tag, result), and the link to the private page.
 <!-- or, when not needed: "not needed — <why>" -->
 
 ## Verified myself vs. taken on trust
@@ -267,6 +361,20 @@ live-check: owed | not-needed
 
 `run:` says how the change was driven: `auto` when `/auto` called the
 review, otherwise `manual`.
+
+`## The change` is on every report (spec B3). `## Read before approving` is
+required on the Reviewed tier (B4): it quotes, inline, every hunk that
+touches a Reviewed path (for the generated `src/data/map.ts`, a summary of
+which hexes changed instead) and the hunk that fixed each HIGH or CRITICAL
+finding of the run, each as the diff has it, with one or two sentences on
+what it does and why it is right, and the answer of the second reading (B5,
+a fresh `heraklios-reviewer` that has not seen the first report: "second
+reading: agrees" or its objection, which is a finding of the round).
+`diff-read: needed — <reason>` is for the rare change the reviewer cannot
+make reviewable through the report: the risk is spread over more hunks than
+can usefully be quoted (more than about ten), or the change is a redesign
+whose correctness is the whole shape. It is never set to hand an open
+finding to you: an open finding is a finding.
 
 A finding that needs rework says which kind (spec §50 B7). **"Needs rework:"**
 is mechanical: the spec, the plan or a test determines the fix. **"Needs
@@ -281,5 +389,9 @@ again (`round` increments and the file is updated in place: the current
 round's header and report go at the top, earlier rounds move below a
 `# Round N (history)` heading with their header fields turned into list
 items, so the scan reads only the current verdict; each round's findings
-stay listed with their resolution). `escalate` routes to
-the Reviewed tier.
+stay listed with their resolution).
+
+**What `escalate` means.** `escalate` means "Reviewed tier, no
+finding needs rework: read `## Read before approving`"; with `diff-read:
+needed` it also means "read the diff", and `/auto` stops for that read.
+Otherwise there is no diff read at merge.
