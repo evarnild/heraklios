@@ -99,6 +99,32 @@ type-check: FAIL (intent 104, feature)
   - nothing left listening on port 5200;
   - no push: the §104 branch is on no remote.
 
+
+### Result of the trial run (plan subtask 8, AC11), 2026-12-18
+
+- result: pass pending owner
+- page: https://claude.ai/artifact/9Q4hL57dxdFZrpBEKy9iNt (private to the owner) · evidence folder `../heraklios-wt/live-checks/100-r1/` (`result.md`, 45 screenshots, 10 recordings, the scripts and logs)
+- checked: §100 at its merge commit `8187021`, in the throwaway worktree `../heraklios-wt/live-trial-100`, port 5200
+- steps:
+  - 1 `agent, owner judges` — recorded; "Infantry-archers" runs over its ×5
+  - 2 `agent` — pass
+  - 3 `agent, owner judges` — recorded (camera recording)
+  - 4 `agent` — pass
+  - 5 `agent` — pass (coordinator re-run: same readings)
+  - 6 `agent` — pass (coordinator re-run: same readings)
+  - 7 `agent` — pass
+  - 8 `agent` — pass
+  - 9 `agent, owner judges` — recorded; band clear of the list
+  - 10 `agent, owner judges` — recorded; "Fantassins-Archers" covers its ×5, and the French hint runs past the panel's edge
+- owner-only steps: none.
+- **Found in §100, already merged, by the agent run and not by its owner live check:** the two text overlaps above (steps 1 and 10). Outside §100's scope: a hex click registers on pointer down, so starting a map drag on a highlighted hex places a unit; the info line covers about 6 band hexes at the west and east landings.
+
+**What the trial showed about the live checker** (the content plan subtask 8 meant for `docs/runbook.md` §7; kept here, because a commit to `docs/runbook.md` after the reviewed commit would block `/deliver`, and the three `/auto` rounds are used):
+- **Could do:** every `agent` step, by real canvas clicks and keys, with exact readings from the dev hook (`placement()`, `cameraScroll()`, `hexToCanvas()`, `buttonToCanvas()`). Reaching Placement needs no test-mode shortcut. Playwright loaded by the worktree's absolute path worked. Per-step recordings came from `recordVideo` per browser context.
+- **Could not, or only with effort:** zoom on Placement (`cameraZoom()` throws there; measured from hex spacing); HUD text that is not a button (info line, heading, hint) only by screenshot; a land-band hex under the list's heading is geometrically out of reach, so the probe used sea-bay hexes; steps that need a given edge need a reload loop (the edge is random per game).
+- **Process:** the `heraklios-live-checker` agent type cannot be launched by name before §104 merges (agent types load from the main checkout), so the trial used a general-purpose agent told to follow that file; the dev server on Windows needs `taskkill /PID <listener> /T /F`. The trial bent `/live-check`'s preconditions: its worktree is not in `npm run sessions`, and its commit is §100's merge, not a reviewed commit.
+- **Time:** about 11 minutes for the agent run; the coordinator's re-run of two steps about 1 minute.
+
 ## Verified myself vs. taken on trust
 
 **Coordinator, re-run:**
