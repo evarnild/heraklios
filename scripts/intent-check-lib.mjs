@@ -318,6 +318,14 @@ export function parseReviewHeader(text) {
   return out;
 }
 
+/**
+ * §104 B7, B8: does a review header's `diff-read:` ask the owner to read the
+ * diff? Any value starting with the word `needed` does.
+ */
+export function diffReadNeeded(header) {
+  return /^needed\b/.test(header?.['diff-read'] ?? '');
+}
+
 /** Compares what arrived against what the declared type should look like. */
 function checkShape(type, diff, routes, notes) {
   const code = diff.filter((d) => !isIntentArtefact(d.path));

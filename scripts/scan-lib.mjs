@@ -1,7 +1,7 @@
 // Pure logic behind the metadata checks of `npm run sdlc:scan` (§31). Kept
 // free of git/fs calls so it can be unit-tested; see scan-lib.test.mjs. The
 // git lookup is injected as `isCommit`.
-import { GATE_FIELDS, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
+import { diffReadNeeded, GATE_FIELDS, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
 
 // Anything else never reaches git: a value starting with `-` would be read as an option.
 const HASH_RE = /^[0-9a-f]{7,40}$/;
@@ -158,7 +158,7 @@ export function parseReviewFields(text) {
   const header = parseReviewHeader(text);
   const run = header.run;
   // §104: `diff-read:` and `sample-result:` come from the header only, like `run`.
-  const diffRead = /^needed\b/.test(header['diff-read'] ?? '') ? 'needed' : header['diff-read'] === 'not-needed' ? 'not-needed' : null;
+  const diffRead = diffReadNeeded(header) ? 'needed' : header['diff-read'] === 'not-needed' ? 'not-needed' : null;
   const sample = header['sample-result'] ?? '';
   const sampleResult = sample === 'clean' ? 'clean' : /^found\b/.test(sample) ? 'found' : null;
   return {

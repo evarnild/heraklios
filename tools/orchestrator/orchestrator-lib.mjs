@@ -4,7 +4,7 @@
 // processes: server.mjs does those through injected seams, and this file is
 // unit-tested (orchestrator-lib.test.mjs). The rules themselves stay in
 // intents/README.md, REVIEW-POLICY.md and the skills; this only reads them.
-import { GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
+import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
 import { setKeys } from '../../scripts/deliver-lib.mjs';
 
@@ -105,7 +105,7 @@ function reviewStep(metadata, reviewHeader) {
   if (verdict === 'rework') return agent('Rework the findings, then /review again');
   // §104 B7, owner decision (round 1): an escalate whose `diff-read:` is not `needed` is treated like an attest;
   // only `diff-read: needed` asks the owner for the diff.
-  if (verdict === 'escalate' && /^needed\b/.test(reviewHeader['diff-read'] ?? '')) {
+  if (verdict === 'escalate' && diffReadNeeded(reviewHeader)) {
     return owner('Read the diff (the report asks for it)');
   }
   if (reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked')) {
