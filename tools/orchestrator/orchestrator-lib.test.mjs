@@ -113,17 +113,35 @@ describe('nextStep (spec B3)', () => {
         owner: 'agent',
       });
     });
-    it("escalate without diff-read: needed (§104 B7): the owner reads the report's Read before approving", () => {
-      for (const header of [{ verdict: 'escalate' }, { verdict: 'escalate', 'diff-read': 'not-needed' }]) {
+    it('escalate without diff-read: needed is treated like attest (§104 B7, owner decision, round 1): a live check owed gives the live_checked step', () => {
+      for (const header of [
+        { verdict: 'escalate', 'live-check': 'owed' },
+        { verdict: 'escalate', 'diff-read': 'not-needed', 'live-check': 'owed' },
+      ]) {
         expect(nextStep({ metadata, files, reviewHeader: header })).toEqual({
-          step: "Read the report's Read before approving",
+          step: 'Approve the live-check result, then record it',
           owner: 'owner',
+          gate: 'live_checked',
         });
       }
     });
-    it('escalate with diff-read: needed: the owner decides, as before', () => {
-      expect(nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — five hunks' } })).toEqual({
-        step: 'Decide the escalated findings',
+    it('escalate without diff-read: needed and no live check owed: ship', () => {
+      for (const header of [{ verdict: 'escalate' }, { verdict: 'escalate', 'diff-read': 'not-needed', 'live-check': 'not-needed' }]) {
+        expect(nextStep({ metadata, files, reviewHeader: header })).toEqual({ step: 'Ship (dry-run first)', owner: 'owner' });
+      }
+    });
+    it('escalate with a live check owed and already recorded: ship', () => {
+      const done = meta({ status: 'in-review', intent_accepted: D, spec_accepted: D, plan_approved: D, live_checked: D });
+      expect(nextStep({ metadata: done, files, reviewHeader: { verdict: 'escalate', 'live-check': 'owed' } })).toEqual({
+        step: 'Ship (dry-run first)',
+        owner: 'owner',
+      });
+    });
+    it('escalate with diff-read: needed: the owner reads the diff first, even with a live check owed', () => {
+      expect(
+        nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — five hunks', 'live-check': 'owed' } }),
+      ).toEqual({
+        step: 'Read the diff (the report asks for it)',
         owner: 'owner',
       });
     });
@@ -313,6 +331,12 @@ describe('autoLaunch: what an Auto click can resume (F13)', () => {
     const r = autoLaunch('escalate, owner reads the diff', '52');
     expect(r.allowed).toBe(true);
     expect(r.confirmText).toContain('I have read the report (and the diff, if it asks for one)');
+  });
+  it('a live check mismatch stop (§104 B17): allowed, and the run redoes the step that stopped', () => {
+    const r = autoLaunch('live check mismatch', '52');
+    expect(r.allowed).toBe(true);
+    expect(r.confirmText).toContain('The run stopped at "live check mismatch"');
+    expect(r.confirmText).toContain('the run redoes the step that stopped');
   });
   it('spec drafted and live check owed: tells the owner to record the gate first', () => {
     const spec = autoLaunch('spec drafted, waiting for spec_accepted', '52');

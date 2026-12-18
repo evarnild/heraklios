@@ -103,11 +103,10 @@ function reviewStep(metadata, reviewHeader) {
   const verdict = reviewHeader?.verdict;
   if (!verdict) return agent('Run /review');
   if (verdict === 'rework') return agent('Rework the findings, then /review again');
-  if (verdict === 'escalate') {
-    // §104 B7: an escalate is the Reviewed tier, read from the report; only `diff-read: needed` asks for the diff.
-    return /^needed\b/.test(reviewHeader['diff-read'] ?? '')
-      ? owner('Decide the escalated findings')
-      : owner("Read the report's Read before approving");
+  // §104 B7, owner decision (round 1): an escalate whose `diff-read:` is not `needed` is treated like an attest;
+  // only `diff-read: needed` asks the owner for the diff.
+  if (verdict === 'escalate' && /^needed\b/.test(reviewHeader['diff-read'] ?? '')) {
+    return owner('Read the diff (the report asks for it)');
   }
   if (reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked')) {
     return owner('Approve the live-check result, then record it', 'live_checked');
