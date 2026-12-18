@@ -1,0 +1,109 @@
+---
+name: live-check
+description: Run the owed live check of a heraklios intent with a fresh heraklios-live-checker agent, re-check two of its steps, publish a private evidence page and write the result into review.md's ## Live check. Coordinator only. Invoke as /live-check <id>; /auto calls it.
+metadata:
+  owner: evarnild
+  version: 0.1.0
+  scope: repository
+  status: experimental
+  review-tier: reviewed
+---
+
+# /live-check — the agent runs the owed live check, the owner approves it
+
+You are the **coordinator** (the main checkout). The policy is
+`REVIEW-POLICY.md` → "Live checks"; read it first, every time. The design is
+`intents/104-report-first-review-agent-live-check/spec.md` (B10 to B21).
+`live_checked:` is **not** yours to record: it is the owner's approval of the
+page this skill publishes (policy → "Who records it"), and you write it only
+on their words, as `/deliver` and `intents/README.md` say.
+
+## 0. Preconditions (stop and say which failed)
+
+- You are the coordinator; the argument is an intent id.
+- The intent's **current** `review.md` (on its branch) says `live-check:
+  owed`, and it has run after the KonMari step (`konmari.md` exists, or the
+  run recorded that the step was skipped), so the code checked is the tidied
+  code. `not-needed` means there is nothing to run: say so and stop.
+- The worktree exists and is clean (`npm run sessions`); its commit is the
+  reviewed commit or, after KonMari, a commit whose only later changes are
+  `review.md`, `metadata.yml` and `konmari.md` or the tidy-up commits.
+- Nothing heavy is running (an e2e or mutation run in any worktree): this
+  skill runs alone (`CLAUDE.md`: heavy steps are staggered).
+- Chromium is installed (`npx playwright install chromium`, once per
+  machine); if not, say so, do not install it silently on the owner's behalf
+  beyond that one documented command.
+
+## 1. Brief and launch
+
+Evidence folder: `C:/Users/eric/src/heraklios-wt/live-checks/<id>-r<round>/`
+(create it; it is outside every repo and never committed). Launch one
+`heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
+with a brief holding only:
+
+- the intent's `spec.md` acceptance criteria (for a fix or refactor,
+  `intent.md`'s outcome), pasted;
+- `review.md`'s `## Live check` section, pasted (steps with their tags);
+- the worktree path, its dev port (`CLAUDE.local.md`), the commit to check;
+- the evidence folder;
+- the safety rules of `/auto` step 10, plus those of the agent's own file
+  (never touch a real `saves/`, never push, set a clone's push URL to
+  `DISABLED` first, never launch a Claude session, never edit `~/.claude/`,
+  never record a gate);
+- the reading restriction: not the diff, not `plan.md`, not `konmari.md`, not
+  the rest of `review.md`.
+
+Do not paste the findings, the verdict or anything else from the review.
+
+## 2. Check its account
+
+Read `result.md` and the evidence. Then **re-run, yourself, at least one
+`fail` step and one `pass` step** (all of them when there are only a few).
+A step's re-run that disagrees with the agent's account is a **re-check
+mismatch**: stop (`/auto` reason `re-check mismatch`), name the step, and do
+not publish. With no `fail` step, re-run two `pass` steps.
+
+## 3. A failed step is a finding (B18)
+
+A step the agent marked `fail` and your re-run confirms becomes a finding of
+the round: "Needs rework:" when an AC or the step's "you should see" says
+what is right, else "Needs decision:". Add it to `review.md` under
+`## Findings` (severity by the policy) and set the verdict `rework`. Under
+`/auto` it then goes to rework and a new round against the cap, or a stop,
+like any review finding. A step the agent could not do for a reason outside
+the policy's "What only you can do" is `not done`, with its reason: make it
+an `owner only` step in the summary; it is not a defect.
+
+## 4. Publish the private page
+
+Publish a **private** page through the artifacts server's `publish_files`
+(`claude-artifacts`): HTML with the intent and title, the commit checked,
+one block per step (tag, who did it, what was done, what was seen, result,
+the screenshots inline, the recordings as files), and the owner-only steps
+with their instructions, so the owner can run them. Keep it to the steps and
+the game's screenshots: no prompt text, no personal data. If that server is
+unavailable, write the page as a local HTML file in the evidence folder and
+link it; publish nowhere else. Never change who can see the page.
+
+## 5. Write `## Live check` and commit
+
+In `review.md`'s `## Live check` (keep the steps), add:
+
+- `result: pass`, `fail`, or `pass pending owner` (the agent's steps pass
+  and an owner-only step or an `agent, owner judges` step is open);
+- one line per step: its tag and its result;
+- the page link.
+
+Commit only `review.md` on the branch, on top of the reviewed commit
+(`REVIEW-POLICY.md` → "Merging", rule 1): `§<id>: live check result`. Do not
+touch `metadata.yml`.
+
+## 6. Tell the owner
+
+One block: the `result:` line, the page link, the owner-only steps (and the
+`agent, owner judges` steps whose evidence they must judge), and "approve it
+or tell me what is wrong". If the evidence for a judged step is not enough,
+the owner says so and that step becomes `owner only`. Do not record
+`live_checked:` until the owner approves in the conversation (`by-agent`,
+with their words and the page link), or they click the orchestrator's gate
+button (a bare date).
