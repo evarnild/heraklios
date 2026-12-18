@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-18 by-agent    # owner: "/auto 104 — 1: like attest, 2: separate reason"
-auto_round: 1
-auto_stopped: decision needed
+auto_round: 2
+auto_stopped:
 follows_up:
 links:
   - intents/28-live-checks-and-merge-rule    the live-check rule this changes
