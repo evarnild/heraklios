@@ -12,7 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampleDueCommand } from './scan-lib.mjs';
+import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -162,7 +162,9 @@ if (asJson) {
   for (const [file, o] of Object.entries(r.intents.artefactOrigins)) {
     console.log(`${file}: ${o.skill} by /${file === 'spec.md' ? 'spec' : 'build-plan'} · ${o.hand} hand (old stamp) · ${o.unstamped} unstamped`);
   }
-  for (const rv of r.intents.reviews) console.log(`  review §${rv.id}: verdict ${rv.verdict}, tier ${rv.tier}, round ${rv.round}, sampled ${rv.sampled}, run ${rv.run ?? 'manual'}`);
+  for (const rv of r.intents.reviews) console.log(`  review §${rv.id}: verdict ${rv.verdict}, tier ${rv.tier}, round ${rv.round}, sampled ${rv.sampled}, run ${rv.run ?? 'manual'}, diff-read ${rv.diffRead ?? 'n/a'}, sample-result ${rv.sampleResult ?? 'none'}`);
+  const sr = sampledReads(r.intents.reviews);
+  console.log(`Sampled reads: ${sr.sampled} sampled · ${sr.clean} clean · ${sr.found} found`);
   console.log('\n## Gates recorded (owner / agent)');
   for (const [field, n] of Object.entries(r.gateShares)) console.log(`${field}: ${n.owner} owner · ${n.agent} agent`);
   console.log('\n## Outcome (first-parent commits on main, plan-only commits excluded)');
