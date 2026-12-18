@@ -305,6 +305,47 @@ describe('parseReviewHeader', () => {
   });
 });
 
+describe('review header values (§104)', () => {
+  const feature = (review) =>
+    base({
+      branch: 'feat/27-drift-log',
+      metadata: meta({ type: 'feature', spec_accepted: '2026-10-07' }),
+      intentFiles: ['intent.md', 'spec.md', 'plan.md', 'metadata.yml', 'review.md'],
+      review,
+    });
+  const errorsFor = (review) => checkChange(feature(review)).errors;
+
+  it('passes diff-read: not-needed and both dash forms of needed', () => {
+    expect(errorsFor({ 'diff-read': 'not-needed' })).toEqual([]);
+    expect(errorsFor({ 'diff-read': 'needed — five hunks across save and undo' })).toEqual([]);
+    expect(errorsFor({ 'diff-read': 'needed - five hunks' })).toEqual([]);
+  });
+
+  it('fails diff-read: needed without a reason, and other values', () => {
+    for (const v of ['needed', 'needed —', 'needed — ', 'needed:why', 'neededx — y', 'yes', 'not-needed — x', '']) {
+      expect(errorsFor({ 'diff-read': v }).join(), v).toMatch(/review\.md: diff-read:.*not-needed.*needed — <reason>/);
+    }
+  });
+
+  it('passes a report with no diff-read or sample-result line (old reports)', () => {
+    expect(errorsFor({ verdict: 'attest' })).toEqual([]);
+    expect(errorsFor(null)).toEqual([]);
+  });
+
+  it('accepts sample-result: clean and found — <what>, and fails other values', () => {
+    expect(errorsFor({ 'sample-result': 'clean' })).toEqual([]);
+    expect(errorsFor({ 'sample-result': 'found — §105' })).toEqual([]);
+    for (const v of ['ok', 'found', 'found — ', 'clean — fine', 'needed — x']) {
+      expect(errorsFor({ 'sample-result': v }).join(), v).toMatch(/sample-result:.*clean.*found — <what>/);
+    }
+  });
+
+  it('does not accept the two lists swapped', () => {
+    expect(errorsFor({ 'diff-read': 'clean' })).toHaveLength(1);
+    expect(errorsFor({ 'sample-result': 'not-needed' })).toHaveLength(1);
+  });
+});
+
 describe('live checks', () => {
   const featureMeta = (over = {}) =>
     meta({ type: 'feature', spec_accepted: '2026-10-07', ...over });
