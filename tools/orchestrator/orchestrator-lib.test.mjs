@@ -137,13 +137,25 @@ describe('nextStep (spec B3)', () => {
         owner: 'owner',
       });
     });
-    it('escalate with diff-read: needed: the owner reads the diff first, even with a live check owed', () => {
+    it('escalate with diff-read: needed and a live check owed: read the diff first, with the live_checked gate (§107)', () => {
       expect(
         nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — five hunks', 'live-check': 'owed' } }),
       ).toEqual({
-        step: 'Read the diff (the report asks for it)',
+        step: 'Read the diff (the report asks for it), then approve the live-check result and record it',
         owner: 'owner',
+        gate: 'live_checked',
       });
+    });
+    it('escalate with diff-read: needed, live check owed and recorded: ship (§107)', () => {
+      const done = meta({ status: 'in-review', intent_accepted: D, spec_accepted: D, plan_approved: D, live_checked: D });
+      expect(
+        nextStep({ metadata: done, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — x', 'live-check': 'owed' } }),
+      ).toEqual({ step: 'Ship (dry-run first)', owner: 'owner' });
+    });
+    it('escalate with diff-read: needed and no live check owed: the gateless diff read (§107)', () => {
+      expect(
+        nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — x', 'live-check': 'not-needed' } }),
+      ).toEqual({ step: 'Read the diff (the report asks for it)', owner: 'owner' });
     });
     it('attest with diff-read: needed and a live check owed: still the live_checked step (only escalate asks for the diff)', () => {
       expect(
