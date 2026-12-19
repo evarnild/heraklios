@@ -7,7 +7,7 @@ title: Orchestrator: no live-check button when the report asks for a diff read
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "/deliver 104 accept 105 106 107"
 spec_accepted:
-plan_approved:
+plan_approved: 2026-12-19 by-agent    # auto: owner "/auto 107" (auto_authorized 2026-12-19)
 live_checked:
 merged:
 konmari:
