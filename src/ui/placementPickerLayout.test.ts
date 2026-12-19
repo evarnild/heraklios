@@ -156,7 +156,7 @@ describe('the list text fits (§106)', () => {
     expect(pickerHintLines('aaaa bbbb cccc dddd eeeee')).toEqual(['aaaa bbbb cccc dddd', 'eeeee']);
   });
   it('every name line ends clear of the count, computed independently', () => {
-    // No name today is between 80.6 and 84.6 px wide, so the gap needs its own pin.
+    // At 11 px a line is a multiple of 6.6 px, so none can fall between 80.6 and 84.6: the gap is guarded by this pin alone.
     expect(PICKER_NAME_W).toBeCloseTo(80.6);
     const countLeft = pickerRowRect(1100, 0).width - COUNT_INSET - textWidth('×99', 13);
     for (const lang of ['en', 'fr'] as const) {
