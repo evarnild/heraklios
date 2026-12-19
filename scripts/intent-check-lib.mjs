@@ -3,6 +3,7 @@
 // intent-check-lib.test.mjs. The rules it encodes are written down for
 // humans in intents/README.md — change both together.
 import { parseBlockers } from './blockers-lib.mjs';
+import { isKnownPerson, parseNamedStamp } from './maintainers-lib.mjs';
 
 /** Branch prefix → intent type. */
 export const PREFIX_TO_TYPE = {
@@ -92,18 +93,42 @@ export const GATE_FIELDS = ['intent_accepted', 'spec_accepted', 'plan_approved',
 const GATE_RE = /^(\d{4}-\d{2}-\d{2})( by-agent)?$/;
 
 /**
- * Reads one gate value. Empty (absent, `[]`) is not recorded; a bare date was
- * written by the owner; `<date> by-agent` was written by an agent on the
- * owner's request (intents/README.md → "Who edits what"); anything else
- * (TBD, yes, ~, a date plus another token) is malformed, never "not recorded".
+ * Reads one gate value. Empty (absent, `[]`) is not recorded. Four forms are
+ * recorded (§110 B4, B5): `YYYY-MM-DD` (the original owner), `YYYY-MM-DD
+ * by-agent`, `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (the person wrote it) and
+ * `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` (an agent, on that person's
+ * words). With `people` (the parsed maintainers list) a named person missing
+ * from it is malformed. Anything else (TBD, yes, ~, seconds, no `Z`, `by-agent`
+ * plus a time and no person) is malformed, never "not recorded".
  *
- * @returns {{state:'empty'}|{state:'recorded',date:string,by:'owner'|'agent'}|{state:'malformed',value:unknown}}
+ * @returns {{state:'empty'}|{state:'recorded',date:string,by:'owner'|'agent',time?:string,who?:string}|{state:'malformed',value:unknown,reason?:string}}
  */
-export function parseGate(value) {
+export function parseGate(value, people = null) {
   if (value === undefined || (Array.isArray(value) && value.length === 0)) return { state: 'empty' };
   const m = typeof value === 'string' ? GATE_RE.exec(value) : null;
-  if (!m) return { state: 'malformed', value };
-  return { state: 'recorded', date: m[1], by: m[2] ? 'agent' : 'owner' };
+  if (m) return { state: 'recorded', date: m[1], by: m[2] ? 'agent' : 'owner' };
+  const named = parseNamedStamp(value);
+  if (!named) return { state: 'malformed', value };
+  if (people && !isKnownPerson(people, named.who)) {
+    return { state: 'malformed', value, reason: `${named.who} is not in maintainers.yml` };
+  }
+  return { state: 'recorded', date: named.date, time: named.stamp.slice(11, 16), by: named.by, who: named.who };
+}
+
+/** `holder:` is empty or a `<handle>@<computer>` in the list (when a list is given). */
+export function holderProblem(value, people = null) {
+  if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+  if (typeof value !== 'string' || !/^[a-z0-9-]+@[a-z0-9-]+$/.test(value)) return 'must be empty or <handle>@<computer>';
+  if (people && !isKnownPerson(people, value)) return `${value} is not in maintainers.yml`;
+  return null;
+}
+
+/** `delivered:` is empty or the self-written stamp of the person who asked for the delivery. */
+export function deliveredProblem(value, people = null) {
+  if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+  const g = parseGate(value, people);
+  if (g.state !== 'recorded' || !g.who || g.by !== 'owner') return 'must be empty or YYYY-MM-DDTHH:MMZ <handle>@<computer>';
+  return null;
 }
 
 /**
@@ -123,14 +148,14 @@ const ROUND_RE = /^[1-9]\d*$/;
 /**
  * @returns {{authorized: ReturnType<typeof parseGate>, round: number|null, stopped: string|null}}
  */
-export function parseAuto(metadata) {
+export function parseAuto(metadata, people = null) {
   const m = metadata ?? {};
   const rawRound = m.auto_round;
   const hasRound = typeof rawRound === 'string' && rawRound !== '';
   const roundOk = hasRound && ROUND_RE.test(rawRound);
   const stopped = typeof m.auto_stopped === 'string' && m.auto_stopped !== '' ? m.auto_stopped : null;
   return {
-    authorized: parseGate(m.auto_authorized),
+    authorized: parseGate(m.auto_authorized, people),
     round: roundOk ? Number(rawRound) : null,
     stopped,
   };
@@ -166,7 +191,7 @@ const isIntentArtefact = (p) => p.startsWith('intents/');
  *   errors block the change; routes say the declared type does not fit what
  *   arrived (the change should take the fuller path); notes are informational.
  */
-export function checkChange({ branch, metadata, intentDir, intentFiles, diff, review = null, blockers = [] }) {
+export function checkChange({ branch, metadata, intentDir, intentFiles, diff, review = null, blockers = [], maintainers = null }) {
   const errors = [];
   const routes = [];
   const notes = [];
@@ -199,23 +224,21 @@ export function checkChange({ branch, metadata, intentDir, intentFiles, diff, re
   }
   const touchesSource = diff.some((d) => isSource(d.path));
   for (const gate of rules.gates) {
-    if (parseGate(metadata[gate]).state === 'recorded') continue;
+    if (parseGate(metadata[gate], maintainers).state === 'recorded') continue;
     // A gate not passed yet is fine while only artefacts change; it is a gate
     // violation once code arrives. A malformed one is reported below either way.
-    if (parseGate(metadata[gate]).state === 'malformed') continue;
-    const msg = `Gate "${gate}" is not recorded (as YYYY-MM-DD) in ${intentDir}/metadata.yml.`;
+    if (parseGate(metadata[gate], maintainers).state === 'malformed') continue;
+    const msg = `Gate "${gate}" is not recorded (as YYYY-MM-DDTHH:MMZ <handle>@<computer>, or an old YYYY-MM-DD form) in ${intentDir}/metadata.yml.`;
     if (touchesSource) errors.push(`${msg} Code changed before the gate was passed.`);
     else notes.push(msg);
   }
   for (const gate of GATE_FIELDS) {
-    if (parseGate(metadata[gate]).state === 'malformed') {
-      errors.push(
-        `${intentDir}/metadata.yml: ${gate} must be empty, a YYYY-MM-DD date (you recorded it), or a date plus "by-agent" (an agent recorded it on your request); got ${JSON.stringify(metadata[gate])}.`,
-      );
-    }
+    const g = parseGate(metadata[gate], maintainers);
+    if (g.state === 'malformed') errors.push(`${intentDir}/metadata.yml: ${gate} ${GATE_FORMS}; got ${JSON.stringify(metadata[gate])}${g.reason ? ` (${g.reason})` : ''}.`);
   }
 
-  checkAuto(metadata, intentDir, errors);
+  checkAuto(metadata, intentDir, errors, maintainers);
+  checkNamedFields(metadata, intentDir, errors, maintainers);
   checkBlockers({ metadata, intentDir, id, blockers }, errors, notes);
   checkKonmari(metadata, intentDir, errors);
   checkLiveCheck({ review, metadata, intentDir }, errors);
@@ -240,13 +263,22 @@ function checkBlockers({ metadata, intentDir, id, blockers }, errors, notes) {
   }
 }
 
+const GATE_FORMS =
+  'must be empty, YYYY-MM-DDTHH:MMZ <handle>@<computer> (the person wrote it), YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer> (an agent, on their words), or an old YYYY-MM-DD / YYYY-MM-DD by-agent';
+
+/** §110: `holder:` and `delivered:` are named fields; a malformed one fails. */
+function checkNamedFields(metadata, intentDir, errors, maintainers) {
+  const h = holderProblem(metadata.holder, maintainers);
+  if (h) errors.push(`${intentDir}/metadata.yml: holder ${h}; got ${JSON.stringify(metadata.holder)}.`);
+  const d = deliveredProblem(metadata.delivered, maintainers);
+  if (d) errors.push(`${intentDir}/metadata.yml: delivered ${d}; got ${JSON.stringify(metadata.delivered)}.`);
+}
+
 /** Spec §50 AC1: a malformed auto field is an error; a gate's own grammar is untouched. */
-function checkAuto(metadata, intentDir, errors) {
-  const auto = parseAuto(metadata);
+function checkAuto(metadata, intentDir, errors, maintainers = null) {
+  const auto = parseAuto(metadata, maintainers);
   if (auto.authorized.state === 'malformed') {
-    errors.push(
-      `${intentDir}/metadata.yml: auto_authorized must be empty, a YYYY-MM-DD date, or a date plus "by-agent"; got ${JSON.stringify(metadata.auto_authorized)}.`,
-    );
+    errors.push(`${intentDir}/metadata.yml: auto_authorized ${GATE_FORMS}; got ${JSON.stringify(metadata.auto_authorized)}.`);
   }
   const raw = metadata.auto_round;
   const present = raw !== undefined && !(Array.isArray(raw) && raw.length === 0);

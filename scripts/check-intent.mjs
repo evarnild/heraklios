@@ -14,6 +14,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { blockerState, parseBlockers } from './blockers-lib.mjs';
+import { readMaintainersText } from './maintainers-io.mjs';
+import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { budgetVerdict, checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
 
@@ -158,7 +160,13 @@ const blockers = parsed
   ? parseBlockers(metadata, parsed.id).items.map((b) => ({ ...b, state: blockerState(b.id, mainMetaOf, onSomeBranch) }))
   : [];
 
-const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers });
+// The list a B4 stamp is checked against: main's and the checked tree's, united,
+// so a handle added on main is valid on an older branch and this branch's own
+// list counts before it merges. A missing file is an empty list.
+const treeList = fromBranch ? tryGit('show', `${branch}:maintainers.yml`) ?? '' : readMaintainersText(process.cwd());
+const maintainers = unionPeople(parseMaintainers(tryGit('show', 'main:maintainers.yml') ?? '').people, parseMaintainers(treeList).people);
+
+const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers, maintainers });
 if (intentDir && result.type) {
   const budget = checkSizeBudget(result.type);
   result.errors.push(...budget.errors);

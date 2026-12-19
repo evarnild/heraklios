@@ -1,7 +1,7 @@
 // Pure logic behind the metadata checks of `npm run sdlc:scan` (§31). Kept
 // free of git/fs calls so it can be unit-tested; see scan-lib.test.mjs. The
 // git lookup is injected as `isCommit`.
-import { diffReadNeeded, GATE_FIELDS, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
+import { deliveredProblem, diffReadNeeded, GATE_FIELDS, holderProblem, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
 
 // Anything else never reaches git: a value starting with `-` would be read as an option.
 const HASH_RE = /^[0-9a-f]{7,40}$/;
@@ -14,7 +14,7 @@ const HASH_RE = /^[0-9a-f]{7,40}$/;
  * @param {(hash:string) => boolean} isCommit
  * @returns {{id:unknown, field:string, value:unknown, why:string}[]}
  */
-export function metadataProblems(intents, isCommit) {
+export function metadataProblems(intents, isCommit, people = null) {
   const problems = [];
   for (const i of intents) {
     if (i.merged) {
@@ -22,10 +22,14 @@ export function metadataProblems(intents, isCommit) {
       else if (!isCommit(i.merged)) problems.push({ id: i.id, field: 'merged', value: i.merged, why: 'does not resolve to a commit' });
     }
     for (const field of GATE_FIELDS) {
-      if (parseGate(i.gates[field]).state === 'malformed') {
-        problems.push({ id: i.id, field, value: i.gates[field], why: 'not empty, a date, or a date plus "by-agent"' });
+      if (parseGate(i.gates[field], people).state === 'malformed') {
+        problems.push({ id: i.id, field, value: i.gates[field], why: 'not empty, a date (plus "by-agent"), or a UTC stamp naming a listed <handle>@<computer>' });
       }
     }
+    const h = holderProblem(i.holder, people);
+    if (h) problems.push({ id: i.id, field: 'holder', value: i.holder, why: h });
+    const d = deliveredProblem(i.delivered, people);
+    if (d) problems.push({ id: i.id, field: 'delivered', value: i.delivered, why: d });
   }
   return problems;
 }
