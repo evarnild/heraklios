@@ -97,7 +97,9 @@ export function konmariCommits(konmariText) {
 /**
  * Whether the post-review commit `commit` ({hash, files}) is accepted
  * (REVIEW-POLICY.md → "Merging" rule 1; §61 F1 option b). Accepted when
- *  - it touches only the intent's review.md, metadata.yml, konmari.md or files under its live-check/ folder (the
+ *  - it touches only the intent's review.md, metadata.yml or konmari.md, or files
+ *    under its own live-check/ folder (the fallback page, §109; the committed evidence
+ *    copy, §110 B14) (the
  *    record is committed on its own, so a discard revert never deletes it), or
  *  - its hash is listed in konmari.md (a tidy-up commit or its revert) and it
  *    touches nothing else inside the intent's folder than konmari.md: a
@@ -184,17 +186,53 @@ export function setKeys(text, values) {
   return out.join('');
 }
 
-/** `merged:` and `status: done` (spec B5.5). */
-export function markMerged(text, hash, date) {
-  return setKeys(text, {
-    merged: `${hash}    # ${date}, merged by Claude on the owner's explicit request in chat`,
-    status: 'done',
-  });
+/**
+ * Sets `key: value` after the line of key `after`, keeping every other line
+ * and each line's ending. Replaces the key's line when it already exists (an
+ * old file has no such line, an empty one has `key:`). Throws if `after` is absent.
+ */
+export function insertAfterKey(text, after, key, value) {
+  const lines = splitLines(text);
+  const isKey = (line, k) => new RegExp(`^${k}:`).test(line);
+  const at = lines.findIndex((l) => isKey(l, key));
+  if (at >= 0) {
+    lines[at] = `${key}: ${value}${endingOf(lines[at])}`;
+    return lines.join('');
+  }
+  const i = lines.findIndex((l) => isKey(l, after));
+  if (i < 0) throw new Error(`metadata.yml has no ${after} line`);
+  const eol = endingOf(lines[i]);
+  if (eol) lines.splice(i + 1, 0, `${key}: ${value}${eol}`);
+  else lines.splice(i, 1, `${lines[i]}\n`, `${key}: ${value}`); // the anchor was the last line, with no ending
+  return lines.join('');
 }
 
-/** `live_checked:` on the owner's word (spec B5.1); `words` is quoted, so any " in it becomes '. */
-export function markLiveChecked(text, date, words) {
-  return setKeys(text, { live_checked: `${date} by-agent    # owner: "${words.replace(/"/g, "'")}"` });
+/** `merged:`, `delivered:` (the stamp of the person who asked) and `status: done` (§110 B6). */
+export function markMerged(text, hash, stamp, who) {
+  const merged = setKeys(text, { merged: `${hash}    # merged on ${who}'s explicit request`, status: 'done' });
+  return insertAfterKey(merged, 'merged', 'delivered', `${stamp} ${who}`);
+}
+
+/** `live_checked:` on a person's word (B6); `words` is quoted, so any " in it becomes '. */
+export function markLiveChecked(text, stamp, who, words) {
+  return setKeys(text, { live_checked: `${stamp} by-agent ${who}    # ${who}: "${words.replace(/"/g, "'")}"` });
+}
+
+/** The arguments of `npm run deliver` (§46; moved here so deliver.mjs does not grow). */
+export function parseShipArgs(argv) {
+  const out = { id: null, liveChecked: null, dryRun: false, cleanup: false, trailers: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--live-checked') {
+      out.liveChecked = (argv[++i] ?? '').trim();
+      if (!out.liveChecked) throw new Error('--live-checked needs the maintainer words (quoted), not an empty string');
+    } else if (a === '--trailer') out.trailers.push(argv[++i] ?? '');
+    else if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--cleanup') out.cleanup = true;
+    else if (/^\d+$/.test(a) && out.id === null) out.id = a;
+    else throw new Error(`unexpected argument "${a}"`);
+  }
+  return out;
 }
 
 /** Whether metadata (parsed) already carries the bookkeeping: `status: done` and a merge hash. */

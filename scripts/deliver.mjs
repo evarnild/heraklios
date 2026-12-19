@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// `npm run deliver -- <id> [--live-checked "<owner's words>"] [--dry-run] [--cleanup] [--trailer "<line>"]...`
+// `npm run deliver -- <id> [--live-checked "<maintainer's words>"] [--dry-run] [--cleanup] [--trailer "<line>"]...`
 //
 // Ships a reviewed intent the way REVIEW-POLICY.md → "Merging" says: record the
-// live check (only on the owner's word), check the merge preconditions from
+// live check (only on the maintainer's word), check the merge preconditions from
 // git, merge --no-ff with the message from a file, `npm run verify` on main,
 // the bookkeeping commit, push, then remove the worktree and delete the
 // branch and the intent's live-check evidence folders (deliver-evidence.mjs,
@@ -22,6 +22,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders, removeEvidence } from './deliver-evidence.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
+import { whoami } from './maintainers-io.mjs';
+import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
 import {
@@ -32,6 +34,7 @@ import {
   markLiveChecked,
   markMerged,
   mergeMessage,
+  parseShipArgs,
   planSteps,
   routeReasonStated,
 } from './deliver-lib.mjs';
@@ -40,27 +43,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const CHECK_INTENT = join(here, 'check-intent.mjs');
 const SPAWN = join(here, 'spawn-intent.mjs');
 
+// Who is delivering (§110): resolved once, in checkStart, from this clone's git config.
+let me = null;
+
 class Stop extends Error {
   constructor(step, message) {
     super(message);
     this.step = step;
   }
-}
-
-function parseShipArgs(argv) {
-  const out = { id: null, liveChecked: null, dryRun: false, cleanup: false, trailers: [] };
-  for (let i = 0; i < argv.length; i++) {
-    const a = argv[i];
-    if (a === '--live-checked') {
-      out.liveChecked = (argv[++i] ?? '').trim();
-      if (!out.liveChecked) throw new Error('--live-checked needs the owner words (quoted), not an empty string');
-    } else if (a === '--trailer') out.trailers.push(argv[++i] ?? '');
-    else if (a === '--dry-run') out.dryRun = true;
-    else if (a === '--cleanup') out.cleanup = true;
-    else if (/^\d+$/.test(a) && out.id === null) out.id = a;
-    else throw new Error(`unexpected argument "${a}"`);
-  }
-  return out;
 }
 
 const gitOk = (cwd, ...args) => {
@@ -70,10 +60,6 @@ const gitOk = (cwd, ...args) => {
   } catch {
     return false;
   }
-};
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 const errText = (e) => (e.stderr?.toString().trim() || e.stdout?.toString().trim() || e.message).trim();
 
@@ -134,6 +120,9 @@ function checkStart(root, loc, dryRun) {
   }
   const current = git(root, 'rev-parse', '--abbrev-ref', 'HEAD');
   if (current !== 'main') throw new Stop('start', `the main checkout is on "${current}", not main.`);
+  const who = whoami(root);
+  if (!who.ok) throw new Stop('start', who.error);
+  me = who.who;
   checkMetadataClean(root, loc);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // --dry-run does not fetch (it changes nothing, remote-tracking refs included): origin/main is as last fetched.
@@ -224,9 +213,9 @@ function recordLiveCheck(root, loc, wt, opts, trailers) {
   if (git(wt.path, 'status', '--porcelain', '--', `${loc.dir}/metadata.yml`)) {
     throw new Stop('live-check', `${loc.dir}/metadata.yml has uncommitted changes in ${wt.path}.`);
   }
-  writeFileSync(file, markLiveChecked(readFileSync(file, 'utf8'), today(), opts.liveChecked));
-  const hash = commitPaths(wt.path, [`${loc.dir}/metadata.yml`], commitMessage(`§${loc.metadata.id}: live check recorded (on the owner's word)`, trailers));
-  return `recorded live_checked: ${today()} by-agent on ${loc.branch} (${hash})`;
+  writeFileSync(file, markLiveChecked(readFileSync(file, 'utf8'), stampNow(), me, opts.liveChecked));
+  const hash = commitPaths(wt.path, [`${loc.dir}/metadata.yml`], commitMessage(`§${loc.metadata.id}: live check recorded (on ${me}'s word)`, trailers));
+  return `recorded live_checked: by-agent ${me} on ${loc.branch} (${hash})`;
 }
 
 function mergeBranch(root, loc, trailers) {
@@ -263,7 +252,7 @@ function findMergeCommit(root, branch) {
 function bookkeepMetadata(root, loc, hash) {
   const file = join(root, loc.dir, 'metadata.yml');
   const before = readFileSync(file, 'utf8');
-  return { rel: `${loc.dir}/metadata.yml`, file, before, after: markMerged(before, hash, today()) };
+  return { rel: `${loc.dir}/metadata.yml`, file, before, after: markMerged(before, hash, stampNow(), me) };
 }
 
 /**
@@ -282,7 +271,7 @@ function bookkeeping(root, loc, trailers) {
   }
   try {
     for (const x of edits) writeFileSync(x.file, x.after);
-    const message = commitMessage(`§${id}: merged (${hash}); status done`, trailers);
+    const message = commitMessage(`§${id}: merged (${hash}); status done; delivered by ${me}`, trailers);
     const commit = commitPaths(root, edits.map((x) => x.rel), message);
     return `merged: ${hash}, status done (${commit})`;
   } catch (e) {
@@ -437,7 +426,7 @@ function main() {
     process.exit(1);
   }
   if (!opts.id) {
-    console.error('usage: npm run deliver -- <id> [--live-checked "<owner\'s words>"] [--dry-run] [--cleanup] [--trailer "<line>"]...');
+    console.error('usage: npm run deliver -- <id> [--live-checked "<maintainer\'s words>"] [--dry-run] [--cleanup] [--trailer "<line>"]...');
     process.exit(1);
   }
   const root = mainCheckout(process.cwd());
