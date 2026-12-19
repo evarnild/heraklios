@@ -255,3 +255,39 @@ fine lines than in the first entry; the sheet shows it.
 
 Checks: verify green (2079 passed, 2 skipped, 17 warnings), check:intent PASS,
 e2e 87 passed. Status stays in-review.
+
+### 2026-12-19: rework round 1 (review findings 1-5, optional M18)
+
+Commits: c47f8a0 (code, docs, regenerated `sheet.png`, new `crops.jpg`) and the
+commit of this entry.
+
+- Finding 1: the sheet's overlap tile now compares against `halfMask(r.aligned.mean)`;
+  `sheet.png` regenerated; `trace.mjs --check` byte-identical afterwards (scores unchanged).
+- Finding 2 (AC9): `tools/counter-trace/measure.test.mjs` (whole cell; missing right
+  line; grid 4 px off, left and right false). `report.crops` is now built from the
+  computed `failed` list. New `docs/counter-trace/crops.jpg` (228 KB, JPEG at half
+  scale): the four blocks side by side with every cell's lines drawn from the grid,
+  red for a failed cell (none today). `--check` covers it too.
+- Finding 3: `eslint.config.js` `§` re-saved as C2 A7; every touched text file decodes
+  as strict UTF-8.
+- Finding 4: `BOARD_COUNTER_WIDTH` exported from `src/ui/hexRender.ts` beside
+  `HEX_SIZE`, used by `standardUnits.ts` and `vectorCounters.ts`.
+- Finding 5 (owner: "108 finding 5 a"): the README licence block and
+  `tools/counter-trace/README.md` list `silhouettes.ts`, `sheet.png` and `crops.jpg` as
+  derived from the copyrighted counter artwork, not MIT.
+- Optional: `vectorCounters.test.ts` (recording context) kills M18; README "Pions:" now
+  matches the French label.
+
+Correction to the earlier Progress wording: the traces are not only "thicker and less
+detailed". Whole features are absent: the archers' and fantassins-archers' bow strings,
+the cavalerie-legere's reins and the four ships' hull outlines (the trireme and
+quinquereme are mostly a dark mass). The 0.90 IoU cannot see them; AC6's likeness is
+for the live check.
+
+Mutants (full `vitest run` each, restored by copy): MC1 (`measure.mjs` `sides[side] =
+a || b` to `true`) killed (2 failures); M18 (`'evenodd'` to `'nonzero'`) killed.
+M17 and M26 still survive (glue; e2e/live check).
+
+Checks: verify green (136 files, 2083 passed, 2 skipped, 17 warnings, cap unchanged);
+`check:intent` reports only the owed live check; `--check` identical; e2e 87 passed.
+No divergence from the plan. Status stays in-review.
