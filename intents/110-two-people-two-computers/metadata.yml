@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 110
+slug: two-people-two-computers
+type: feature
+status: draft
+title: Two people work on the project in parallel, from two computers
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/47-queue-from-metadata    the queue and next-id this extends
+  - intents/52-orchestrator-ui    reads the same state
+  - intents/104-report-first-review-agent-live-check    live-check evidence and approval
+blocked_by:
