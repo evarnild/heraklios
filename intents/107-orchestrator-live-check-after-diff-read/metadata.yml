@@ -2,7 +2,7 @@
 id: 107
 slug: orchestrator-live-check-after-diff-read
 type: fix
-status: accepted
+status: in-review
 title: Orchestrator: no live-check button when the report asks for a diff read
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "/deliver 104 accept 105 106 107"

@@ -83,3 +83,11 @@ Re-read on `main` at `499d689`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-19 — phase 1 (all subtasks)
+
+- Commits: c2b3733 1ffbcec (fix, then failing-first test; the test commit is the earlier one).
+- Shipped: `reviewStep` returns, for escalate + `diff-read: needed` + live check owed and unrecorded, "Read the diff (the report asks for it), then approve the live-check result and record it" with the `live_checked` gate; recorded gives the ship; no live check owed keeps the gateless diff-read step. Test at `orchestrator-lib.test.mjs` changed plus two cases added.
+- Tests: 2031 passed, 2 skipped (128 files); lint 17 warnings (unchanged); check:intent PASS.
+- Mutants checked (all killed): dropping the gate, dropping the recorded test, removing the not-needed branch, live-check ahead of diff read.
+- Divergence: none.
