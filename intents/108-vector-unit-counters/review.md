@@ -386,3 +386,35 @@ Nits:
 **Second reading:** a fresh reviewer, given only the spec, the plan and the hunk. Its answer is recorded under the hunk.
 
 **Taken on trust:** the historical Progress numbers, and `cells.mjs`'s reading of the scan.
+
+## KonMari check
+
+base: e241fb1. The tidy-ups are 80f26a9, 6d3fa23, a102367, 5227525 and 3247038, and the record is f17cf77. Outcome: **kept**.
+
+**Coordinator, re-run** (one heavy command at a time):
+- `npm run verify`: 136 files, 2083 passed, 2 skipped; lint 0 errors and 17 warnings. These match the review's counts, so the test count did not fall and the warning count did not rise.
+- `npm run check:intent`: FAIL only on the live check, which is owed and not yet recorded (expected at this stage). 38 files and 3357 lines.
+- `node tools/counter-trace/trace.mjs --check`: "files on disk match a fresh run".
+- `npm run e2e`: **87 passed (1.8 m)**, run on a quiet machine. The earlier full run was made while another review's mutants loaded the machine: it had 2 failures in save-load scenarios, `end-move-warning.spec.ts:221` and `unit-status-markers.spec.ts:186`. The first rerun of those 2 alone also failed: one with "Could not take the save-scenario lock", and the other with a 30 s timeout. Four more reruns of those two specs passed 15/15, two on §108 and two on `main`, with similar timings (28–31 s on §108, 31 s–1.0 m on `main`). The failure was load, not the tidy-up.
+- Killed mutants re-applied to the files the tidy-up changed, each restored by copy. All were still killed:
+  - K12: `counterTextureKey` ignores the style; 2 tests failed.
+  - K13: `exists` ignored; 1 failed.
+  - K14: no fallback to the other style when scanned; 1 failed.
+  - K22: IoU union uses `&&`; 1 failed.
+  - MT1: the score uses the traced field; `--check` reports a diff in `silhouettes.ts` and `report.json`.
+  - MF1: the sheet target is back on `r.sil.field`; `--check` reports a diff in `sheet.png`.
+  - MOV1: the overlay's green is black; `--check` reports a diff in `crops.jpg`.
+- `scripts/size-baseline.json`: no touched file is in the baseline, and no ceiling changed.
+- `git status --short` was clean at the end.
+
+**Reviewer's read** (a fresh `heraklios-reviewer`, given only `git log e241fb1..HEAD`): **keep**.
+- Reach: every changed line is the intent's own, apart from `addLanguageSwitch`, which the intent's `addCounterStyleSwitch` duplicated line for line.
+- Behaviour unchanged:
+  - `toCounterUnits` with `pad = 0` is exact in IEEE arithmetic;
+  - the `addSwitch` positions, styles, labels, setters and restart are identical;
+  - `vectorCounterSpec(...)?.key` equals `vectorTextureKey`;
+  - `origin` is the same formula;
+  - nothing imports the removed re-exports.
+- No test, dependency or `eslint-disable` was touched.
+- Principles 5 to 12 are respected (principle 6 is improved).
+- `konmari.md` is in the required format, in its own commit.
