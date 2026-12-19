@@ -15,6 +15,7 @@ const MEMBERS = [
   'cameraScroll',
   'cameraZoom',
   'centerOn',
+  'counterStyle',
   'displayListSorted',
   'driftArrow',
   'endMoveWarning',

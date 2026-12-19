@@ -1,4 +1,6 @@
 import { BASE_WIDTH } from './canvasSize';
+import { counterStyle } from './counterStylePreference';
+import { vectorCounterSpec, vectorTextureKey } from './counterArt/counterLayout';
 import { markerTextureKey } from './hexRender';
 
 // §79: the army builder's row geometry, in canvas pixels, an 1100-wide block
@@ -73,7 +75,16 @@ export function counterDisplaySize(srcWidth: number, srcHeight: number): { width
   return { width: (srcWidth * ARMY_COUNTER_HEIGHT) / srcHeight, height: ARMY_COUNTER_HEIGHT };
 }
 
-/** The builder shows the print counter the Standard board view draws, in the building player's colour. */
-export function counterTextureKey(playerIndex: number, typeId: string): string {
-  return markerTextureKey(playerIndex, typeId);
+/**
+ * The texture key of a counter in the chosen style (§108): the Vector counter
+ * drawn in code, or the scanned PNG. With `exists` (the standard board view's
+ * check on the scene's textures) a missing one falls back to the other style
+ * before the caller falls back to a text chip. The builder and Placement's list
+ * read it as it is: Menu built and loaded both kinds before any of them starts.
+ */
+export function counterTextureKey(playerIndex: number, typeId: string, exists?: (key: string) => boolean): string {
+  const vector = vectorCounterSpec(playerIndex, typeId) === null ? null : vectorTextureKey(playerIndex, typeId);
+  const marker = markerTextureKey(playerIndex, typeId);
+  const chosen = counterStyle() === 'vector' && vector !== null ? [vector, marker] : [marker, ...(vector === null ? [] : [vector])];
+  return (exists === undefined ? undefined : chosen.find(exists)) ?? chosen[0]!;
 }

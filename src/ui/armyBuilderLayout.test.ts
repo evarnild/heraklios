@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { UNIT_TYPES } from '../data/units';
 import {
   armyBottomY,
@@ -8,6 +8,8 @@ import {
   counterDisplaySize,
   counterTextureKey,
 } from './armyBuilderLayout';
+import { vectorTextureKey } from './counterArt/counterLayout';
+import { resetCounterStyleForTests, setCounterStyle } from './counterStylePreference';
 import { en } from './i18n/en';
 import { fr } from './i18n/fr';
 import { markerTextureKey } from './hexRender';
@@ -72,11 +74,39 @@ describe('bottom controls', () => {
 });
 
 describe('counter', () => {
-  it('uses the marker key of the building player for every unit type', () => {
+  afterEach(() => resetCounterStyleForTests());
+
+  it('uses the marker key of the building player for every unit type in the Scanned style', () => {
+    setCounterStyle('scanned');
     for (let p = 0; p < 4; p++) {
       for (const u of UNIT_TYPES) expect(counterTextureKey(p, u.id)).toBe(markerTextureKey(p, u.id));
     }
     expect(counterTextureKey(1, 'archers')).toContain('-red-');
+  });
+
+  it('uses the Vector key of the building player for every unit type in the Vector style', () => {
+    setCounterStyle('vector');
+    for (let p = 0; p < 4; p++) {
+      for (const u of UNIT_TYPES) expect(counterTextureKey(p, u.id)).toBe(vectorTextureKey(p, u.id));
+    }
+    expect(counterTextureKey(1, 'archers')).toBe('counter-vector-red-archers');
+  });
+
+  it('falls back to the other style, then keeps the chosen key, when a texture is missing', () => {
+    setCounterStyle('vector');
+    const marker = markerTextureKey(0, 'archers');
+    const vector = vectorTextureKey(0, 'archers');
+    expect(counterTextureKey(0, 'archers', (k) => k === marker)).toBe(marker);
+    expect(counterTextureKey(0, 'archers', (k) => k === vector || k === marker)).toBe(vector);
+    expect(counterTextureKey(0, 'archers', () => false)).toBe(vector);
+    setCounterStyle('scanned');
+    expect(counterTextureKey(0, 'archers', (k) => k === vector)).toBe(vector);
+    expect(counterTextureKey(0, 'archers', () => false)).toBe(marker);
+  });
+
+  it('has no Vector key for an unknown type: the marker key, which the caller turns into a chip', () => {
+    setCounterStyle('vector');
+    expect(counterTextureKey(0, 'no-such-unit')).toBe(markerTextureKey(0, 'no-such-unit'));
   });
 
   it('scales to 60 px tall keeping the aspect', () => {
