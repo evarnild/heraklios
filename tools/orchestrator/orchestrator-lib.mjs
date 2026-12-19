@@ -105,12 +105,15 @@ function reviewStep(metadata, reviewHeader) {
   if (verdict === 'rework') return agent('Rework the findings, then /review again');
   // §104 B7, owner decision (round 1): an escalate whose `diff-read:` is not `needed` is treated like an attest;
   // only `diff-read: needed` asks the owner for the diff.
-  if (verdict === 'escalate' && diffReadNeeded(reviewHeader)) {
-    return owner('Read the diff (the report asks for it)');
+  // §107: when a live check is also owed and not recorded, the diff read is folded into the live_checked step
+  // (a diff read leaves no record, so a gateless step would never move on).
+  const liveOwed = reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked');
+  const readDiff = verdict === 'escalate' && diffReadNeeded(reviewHeader);
+  if (readDiff && liveOwed) {
+    return owner('Read the diff (the report asks for it), then approve the live-check result and record it', 'live_checked');
   }
-  if (reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked')) {
-    return owner('Approve the live-check result, then record it', 'live_checked');
-  }
+  if (readDiff && reviewHeader['live-check'] !== 'owed') return owner('Read the diff (the report asks for it)');
+  if (liveOwed) return owner('Approve the live-check result, then record it', 'live_checked');
   return owner('Ship (dry-run first)');
 }
 
