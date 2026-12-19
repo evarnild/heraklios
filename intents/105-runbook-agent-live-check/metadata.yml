@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 106 /auto 107 /auto 105"
 auto_round: 2
-auto_stopped:
+auto_stopped: ready for /deliver
 follows_up: 
 links:
   - intents/104-report-first-review-agent-live-check    the trial whose notes it moves
