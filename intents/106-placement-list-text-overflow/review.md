@@ -92,6 +92,17 @@ The only error is the owed live check, the owner's to clear.
 - **Coordinator, re-run:** `npm run verify`: 128 files, 2042 passed, 2 skipped; lint 0 errors, 17 warnings. `npm run check:intent`: FAIL only on the owed live check, 3 files, 165 lines. `npm run e2e`: 82 passed. Mutants (full suite each, restored by copy): **M03** killed (2 failed), **M05** killed (1), **M06** killed (1), **M11** killed (1), **M15** killed (1), **M16** killed (1). `git status --short` clean. All match the reviewer and the implementer.
 - **Taken on trust:** round 1's Chromium Courier measurements and Phaser default-font finding; that 66f00c4 failed before the fix (on the import).
 
+## KonMari check
+
+Tidy-up commits (base 15256dc): 18b3940 (comment wording: "×99", why the 80.6 pin guards the gap), a9e5bb4 (`PICKER_ROW_W`, one row width for the row rectangle and the name room); record cd2fd1a (`outcome: kept`).
+
+- **Coordinator, re-run:** `npm run verify` exit 0: 128 files, 2042 passed, 2 skipped (unchanged); lint 0 errors, 17 warnings (unchanged).
+- **Coordinator, re-run:** `npm run check:intent`: FAIL only on the owed live check; 3 files, 169 lines (165 before: the comment lines and the new constant).
+- **Coordinator, re-run:** killed mutants re-applied to the moved lines, full suite each, restored by copy: M03 (2 failed), M05, M06, M11, M15, M16, M04b (1 each), M01 `PICKER_HEADER_H` 44 (2), and new K1 `PICKER_ROW_W = PICKER_W - 4` (2): all killed. `git status --short` clean.
+- **Coordinator, re-run:** `npm run e2e`: first run 81 passed, 1 failed (the failing scenario's name was not captured by my filter); immediate re-run 82 passed. Judged a flake: the tidy-up changes two comments and replaces `PICKER_W - 8` with a constant of the same value (confirmed by the reviewer's read below), and round 2's e2e passed 82 on the code before it. Recorded here, not hidden.
+- Size baseline: `placementPickerLayout.ts` is not budgeted; no ceiling changed.
+- **Reviewer's read of the KonMari commits only:** pass. Within reach (the second `PICKER_W - 8` is the line the intent's expression duplicated); no test assertion or case changed (one comment); no dependency, no `eslint-disable`; principles 5 to 12 respected; no behaviour change (`PICKER_ROW_W` = 152 at both uses, declared before both); the record in its own commit, `outcome: kept` alone on its line, both commits under `## Tidied`.
+
 # Round 1 (history)
 
 verdict: rework
