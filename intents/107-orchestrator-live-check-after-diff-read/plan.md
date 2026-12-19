@@ -134,3 +134,11 @@ this line is the implementer's to edit. -->
 - Tests: 2031 passed, 2 skipped (128 files); lint 17 warnings (unchanged); check:intent PASS.
 - Mutants checked (all killed): dropping the gate, dropping the recorded test, removing the not-needed branch, live-check ahead of diff read.
 - Divergence: none.
+
+### 2026-12-19 — phase 2 (amendment 107c, subtasks 4 to 6)
+
+- Commits: red tests first, then the green commit (see `git log`).
+- Shipped: `liveCheckResult` in `scripts/intent-check-lib.mjs`; `reviewStep` and `gateAllowed` take `liveResult` (no result: gateless diff read "...; the live check runs next" for an escalate asking it, else the agent's "Run the live check (/live-check)"; `pass` / `pass pending owner`: the gated step; `fail`: the agent's rework step; recorded: ship); wired in `state.mjs` and `actions.mjs`. Round 1 finding 2 covered (escalate + `diff-read: needed`, no `live-check:` line: gateless diff read).
+- Mutants killed: history cut dropped, bullet prefix not accepted, `fail` accepted by `gateAllowed`, no-result returning the gated step, M7. One equivalent mutant (`liveResult !== null` in place of the pass test) survives since `fail` is refused just before.
+- Existing nextStep/gateAllowed/server tests were given a `liveResult` / a `## Live check` result, as the amendment changes their behaviour.
+- Divergence: none.

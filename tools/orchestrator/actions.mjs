@@ -2,7 +2,7 @@
 // B9): spawn/remove, the gate click and ship. Split from server.mjs so each
 // stays small. Everything runs through the injected runner and file system.
 import { join } from 'node:path';
-import { GATE_FIELDS, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
+import { GATE_FIELDS, liveCheckResult, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
 import { gateAllowed, gateWrite } from './orchestrator-lib.mjs';
 import { findIntent, loadState, scriptCall } from './state.mjs';
 
@@ -84,6 +84,7 @@ export function createActions({ deps, sessions, today, json, refuse, output, par
       specExists: await fs.exists(join(base, dir, 'spec.md')),
       planExists: await fs.exists(join(base, dir, 'plan.md')),
       reviewHeader: review === null ? null : parseReviewHeader(review),
+      liveResult: review === null ? null : liveCheckResult(review),
     });
     if (!verdict.ok) return refuse(409, verdict.reason);
     await fs.writeFile(join(base, rel), gateWrite(original, gate, today()));

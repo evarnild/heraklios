@@ -55,11 +55,19 @@ export function foreignOrigin({ host, origin }) {
 
 // --- Gate buttons (spec B8) ------------------------------------------------
 
+// §107: the live_checked gate is offered only once the current round holds a live-check result to approve.
+function liveCheckGate(reviewHeader, liveResult) {
+  const no = (reason) => ({ ok: false, reason });
+  if (reviewHeader?.['live-check'] !== 'owed') return no('the current review does not say live-check: owed');
+  if (liveResult === 'fail') return no('the live-check result is fail');
+  return liveResult === 'pass' || liveResult === 'pass pending owner' ? { ok: true } : no('no live-check result yet');
+}
+
 /**
  * Whether a gate button may be pressed. Returns `{ ok, reason }`. A gate
  * already recorded, or malformed, is never overwritten here.
  */
-export function gateAllowed(gate, { metadata, specExists, planExists, reviewHeader }) {
+export function gateAllowed(gate, { metadata, specExists, planExists, reviewHeader, liveResult }) {
   const no = (reason) => ({ ok: false, reason });
   if (!GATE_FIELDS.includes(gate)) return no(`${gate} is not a gate`);
   if (!metadata) return no('no metadata.yml');
@@ -68,7 +76,7 @@ export function gateAllowed(gate, { metadata, specExists, planExists, reviewHead
   const rules = TYPE_RULES[metadata.type];
   if (!rules) return no(`unknown type "${metadata.type}"`);
   if (gate === 'live_checked') {
-    return reviewHeader?.['live-check'] === 'owed' ? { ok: true } : no('the current review does not say live-check: owed');
+    return liveCheckGate(reviewHeader, liveResult);
   }
   if (!rules.gates.includes(gate)) return no(`a ${metadata.type} has no ${gate}`);
   if (gate === 'intent_accepted') {
@@ -99,21 +107,24 @@ export function gateWrite(text, gate, date) {
 const owner = (step, gate) => (gate ? { step, owner: 'owner', gate } : { step, owner: 'owner' });
 const agent = (step) => ({ step, owner: 'agent' });
 
-function reviewStep(metadata, reviewHeader) {
+function reviewStep(metadata, reviewHeader, liveResult) {
   const verdict = reviewHeader?.verdict;
   if (!verdict) return agent('Run /review');
   if (verdict === 'rework') return agent('Rework the findings, then /review again');
   // §104 B7, owner decision (round 1): an escalate whose `diff-read:` is not `needed` is treated like an attest;
   // only `diff-read: needed` asks the owner for the diff.
-  // §107: when a live check is also owed and not recorded, the diff read is folded into the live_checked step
-  // (a diff read leaves no record, so a gateless step would never move on).
-  const liveOwed = reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked');
+  // §107 (amendment 107c): the live_checked gate is offered only once the current round holds a live-check
+  // result to approve; a diff read asked by an escalate is folded into the same step.
   const readDiff = verdict === 'escalate' && diffReadNeeded(reviewHeader);
-  if (readDiff && liveOwed) {
-    return owner('Read the diff (the report asks for it), then approve the live-check result and record it', 'live_checked');
+  const diff = 'Read the diff (the report asks for it)';
+  if (reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked')) {
+    if (liveResult === 'fail') return agent('Rework the live-check finding, then /review again');
+    if (liveResult === 'pass' || liveResult === 'pass pending owner') {
+      return owner(readDiff ? `${diff}, then approve the live-check result and record it` : 'Approve the live-check result, then record it', 'live_checked');
+    }
+    return readDiff ? owner(`${diff}; the live check runs next`) : agent('Run the live check (/live-check)');
   }
-  if (readDiff && reviewHeader['live-check'] !== 'owed') return owner('Read the diff (the report asks for it)');
-  if (liveOwed) return owner('Approve the live-check result, then record it', 'live_checked');
+  if (readDiff && reviewHeader['live-check'] !== 'owed') return owner(diff);
   return owner('Ship (dry-run first)');
 }
 
@@ -134,13 +145,13 @@ function gateStep(metadata, files) {
  * intent and who does it. `files` is `{ spec, plan }` (do they exist);
  * `worktree` is `{ exists, session }` with the sessions-view state text.
  */
-export function nextStep({ metadata, reviewHeader, worktree, files = {} }) {
+export function nextStep({ metadata, reviewHeader, liveResult, worktree, files = {} }) {
   if (!metadata) return { step: 'No metadata.yml', owner: 'none' };
   if (TERMINAL.has(metadata.status)) return { step: `Nothing: ${metadata.status}`, owner: 'none' };
   if (worktree?.session === 'needs you') return owner('Answer the waiting session');
   const gated = gateStep(metadata, files);
   if (gated) return gated;
-  if (metadata.status === 'in-review') return reviewStep(metadata, reviewHeader);
+  if (metadata.status === 'in-review') return reviewStep(metadata, reviewHeader, liveResult);
   if (!worktree?.exists) return owner('Spawn the worktree');
   return agent('Implementer builds, then sets status: in-review');
 }
