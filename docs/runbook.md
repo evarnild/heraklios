@@ -345,7 +345,8 @@ import on the chain, type-only or not, trips it.
 ## 7. The agent live check (§104)
 
 What the trial run of `heraklios-live-checker` (on §100, 2026-12-18) showed, for
-the next live checker. Source: §104's `review.md`, `## Live check`.
+the next live checker. Source: §104's `review.md`, `## Live check`, and the run's evidence folder
+`../heraklios-wt/live-checks/100-r1/` (`result.md`, `lib.mjs`), which is not committed.
 
 **Could do.** Every `agent` step, by real canvas clicks and keys, with exact
 readings from the dev hook (`window.__heraklios`: `placement()`, `cameraScroll()`,
