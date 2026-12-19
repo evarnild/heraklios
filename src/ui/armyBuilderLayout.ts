@@ -1,6 +1,6 @@
 import { BASE_WIDTH } from './canvasSize';
 import { counterStyle } from './counterStylePreference';
-import { vectorCounterSpec, vectorTextureKey } from './counterArt/counterLayout';
+import { vectorCounterSpec } from './counterArt/counterLayout';
 import { markerTextureKey } from './hexRender';
 
 // §79: the army builder's row geometry, in canvas pixels, an 1100-wide block
@@ -83,7 +83,7 @@ export function counterDisplaySize(srcWidth: number, srcHeight: number): { width
  * read it as it is: Menu built and loaded both kinds before any of them starts.
  */
 export function counterTextureKey(playerIndex: number, typeId: string, exists?: (key: string) => boolean): string {
-  const vector = vectorCounterSpec(playerIndex, typeId) === null ? null : vectorTextureKey(playerIndex, typeId);
+  const vector = vectorCounterSpec(playerIndex, typeId)?.key ?? null;
   const marker = markerTextureKey(playerIndex, typeId);
   const chosen = counterStyle() === 'vector' && vector !== null ? [vector, marker] : [marker, ...(vector === null ? [] : [vector])];
   return (exists === undefined ? undefined : chosen.find(exists)) ?? chosen[0]!;
