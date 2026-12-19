@@ -9,6 +9,7 @@ import {
   parseGate,
   parseMetadata,
   parseReviewHeader,
+  liveCheckResult,
 } from './intent-check-lib.mjs';
 
 const meta = (over = {}) => ({
@@ -546,5 +547,25 @@ describe('konmari key (§61 AC8)', () => {
 
   it.each(['maybe', 'Skip', 'no', 'true', '2026-11-06'])('rejects %j', (value) => {
     expect(withKonmari(value).errors.join('\n')).toMatch(/konmari must be empty or "skip"/);
+  });
+});
+
+describe('liveCheckResult (§107)', () => {
+  const doc = (live, history = '') =>
+    ['verdict: attest', 'live-check: owed', '', '## Findings', '- x', '', '## Live check', ...live, '', '## Next', 'result: fail', history].join('\n');
+  it('reads result: with or without the bullet', () => {
+    expect(liveCheckResult(doc(['- owed: rule 1', 'result: pass']))).toBe('pass');
+    expect(liveCheckResult(doc(['- result: pass pending owner']))).toBe('pass pending owner');
+    expect(liveCheckResult(doc(['result: fail']))).toBe('fail');
+  });
+  it('is null with no section, no result line or an unknown value', () => {
+    expect(liveCheckResult('verdict: attest\n## Findings\nresult: pass\n')).toBeNull();
+    expect(liveCheckResult(doc(['- owed: rule 1']))).toBeNull();
+    expect(liveCheckResult(doc(['result: maybe']))).toBeNull();
+  });
+  it('reads only the current round', () => {
+    const history = '# Round 1 (history)\n## Live check\n- result: pass\n';
+    expect(liveCheckResult(doc(['- owed: x'], history))).toBeNull();
+    expect(liveCheckResult(doc(['result: fail'], history))).toBe('fail');
   });
 });

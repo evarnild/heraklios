@@ -118,7 +118,7 @@ describe('nextStep (spec B3)', () => {
         { verdict: 'escalate', 'live-check': 'owed' },
         { verdict: 'escalate', 'diff-read': 'not-needed', 'live-check': 'owed' },
       ]) {
-        expect(nextStep({ metadata, files, reviewHeader: header })).toEqual({
+        expect(nextStep({ metadata, files, reviewHeader: header, liveResult: 'pass' })).toEqual({
           step: 'Approve the live-check result, then record it',
           owner: 'owner',
           gate: 'live_checked',
@@ -139,7 +139,7 @@ describe('nextStep (spec B3)', () => {
     });
     it('escalate with diff-read: needed and a live check owed: read the diff first, with the live_checked gate (§107)', () => {
       expect(
-        nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — five hunks', 'live-check': 'owed' } }),
+        nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — five hunks', 'live-check': 'owed' }, liveResult: 'pass pending owner' }),
       ).toEqual({
         step: 'Read the diff (the report asks for it), then approve the live-check result and record it',
         owner: 'owner',
@@ -159,15 +159,47 @@ describe('nextStep (spec B3)', () => {
     });
     it('attest with diff-read: needed and a live check owed: still the live_checked step (only escalate asks for the diff)', () => {
       expect(
-        nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'diff-read': 'needed — x', 'live-check': 'owed' } }),
+        nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'diff-read': 'needed — x', 'live-check': 'owed' }, liveResult: 'pass' }),
       ).toEqual({
         step: 'Approve the live-check result, then record it',
         owner: 'owner',
         gate: 'live_checked',
       });
     });
+    it('escalate with diff-read: needed and no live-check line: the gateless diff read (§107 round 1)', () => {
+      expect(nextStep({ metadata, files, reviewHeader: { verdict: 'escalate', 'diff-read': 'needed — x' } })).toEqual({
+        step: 'Read the diff (the report asks for it)',
+        owner: 'owner',
+      });
+    });
+    it('live check owed, no result yet (§107 amendment): no gate', () => {
+      const h = { verdict: 'escalate', 'diff-read': 'needed — x', 'live-check': 'owed' };
+      expect(nextStep({ metadata, files, reviewHeader: h, liveResult: null })).toEqual({
+        step: 'Read the diff (the report asks for it); the live check runs next',
+        owner: 'owner',
+      });
+      for (const header of [{ verdict: 'attest', 'live-check': 'owed' }, { verdict: 'escalate', 'live-check': 'owed' }]) {
+        expect(nextStep({ metadata, files, reviewHeader: header })).toEqual({ step: 'Run the live check (/live-check)', owner: 'agent' });
+      }
+    });
+    it('live check owed, result fail (§107 amendment): the agent reworks', () => {
+      for (const header of [
+        { verdict: 'attest', 'live-check': 'owed' },
+        { verdict: 'escalate', 'diff-read': 'needed — x', 'live-check': 'owed' },
+      ]) {
+        expect(nextStep({ metadata, files, reviewHeader: header, liveResult: 'fail' })).toEqual({
+          step: 'Rework the live-check finding, then /review again',
+          owner: 'agent',
+        });
+      }
+    });
+    it('live check owed and recorded, whatever the result: ship', () => {
+      const done = { ...metadata, live_checked: D };
+      const h = { verdict: 'escalate', 'diff-read': 'needed — x', 'live-check': 'owed' };
+      expect(nextStep({ metadata: done, files, reviewHeader: h, liveResult: null })).toEqual({ step: 'Ship (dry-run first)', owner: 'owner' });
+    });
     it('attest with a live check owed: the owner records it', () => {
-      expect(nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'live-check': 'owed' } })).toEqual({
+      expect(nextStep({ metadata, files, reviewHeader: { verdict: 'attest', 'live-check': 'owed' }, liveResult: 'pass' })).toEqual({
         step: 'Approve the live-check result, then record it',
         owner: 'owner',
         gate: 'live_checked',
@@ -218,9 +250,16 @@ describe('gateAllowed (spec B8)', () => {
     expect(gateAllowed('spec_accepted', ctx({ metadata })).ok).toBe(false);
   });
   it('live_checked: only when the current review says owed', () => {
-    expect(gateAllowed('live_checked', ctx({ reviewHeader: { 'live-check': 'owed' } })).ok).toBe(true);
-    expect(gateAllowed('live_checked', ctx({ reviewHeader: { 'live-check': 'not-needed' } })).ok).toBe(false);
+    const owed = { 'live-check': 'owed' };
+    expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: 'pass' })).ok).toBe(true);
+    expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: 'pass pending owner' })).ok).toBe(true);
+    expect(gateAllowed('live_checked', ctx({ reviewHeader: { 'live-check': 'not-needed' }, liveResult: 'pass' })).ok).toBe(false);
     expect(gateAllowed('live_checked', ctx({ reviewHeader: undefined })).ok).toBe(false);
+    expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: null }))).toEqual({ ok: false, reason: 'no live-check result yet' });
+    expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: 'fail' }))).toEqual({
+      ok: false,
+      reason: 'the live-check result is fail',
+    });
   });
   it('refuses a gate already recorded or malformed, a terminal intent, and what is not a gate', () => {
     expect(gateAllowed('intent_accepted', withMeta({ status: 'draft' })).ok).toBe(false);

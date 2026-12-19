@@ -306,7 +306,7 @@ describe('gate buttons (spec B8)', () => {
     expect(fs.writes).toEqual([]);
   });
   it('records live_checked only when the review says owed', async () => {
-    const files = { [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Passes\n' };
+    const files = { [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n- result: pass\n' };
     const { fs, handle } = setup({ files });
     expect((await handle(post('/api/gate/52/live_checked'))).status).toBe(200);
     expect(fs.writes[0][1]).toContain('live_checked: 2026-10-24\n');
