@@ -9,7 +9,8 @@ The owner's answers to the spec's question round (2026-12-19): **drawn in code**
 values as **text from `units.ts`**; the PNG counters **kept as a choice**;
 silhouettes **traced closely** from the scan. Second round (same day): ships keep
 the print's layout (**"a"**), and the tracing approach (ideas 1 to 4) is part of
-the spec.
+the spec. Third round: the traces use the yellow block only (owner: "for T2,
+you can use yellow only for the traces, the rest is ok").
 
 ## Sources that apply
 
@@ -95,15 +96,15 @@ data and the game never runs it.
 
 - **T1 — Many copies, averaged.** The script finds the counter grid on the
   scan (the printed cell lines, by projection profiles), so each counter's exact
-  edges come from the sheet itself (this is also what fixes "slightly off"). It
-  crops every copy of a type in all four colours (10 to 40 copies for the common
-  types, 4 for the quinquereme), inverts the white-ink blocks (blue, green),
-  aligns the copies to each other and averages them into one cleaner, upsampled
-  image per type.
-- **T2 — Yellow first.** Where a single colour is used (sampling the ink and
-  checking contrast), the yellow block is the reference, then red: black ink on a
-  light ground has the best contrast. Each player's background colour is sampled
-  from that player's own block (I4).
+  edges come from the sheet itself (this is also what fixes "slightly off"). For
+  the silhouettes it crops every copy of a type in the **yellow** block (10 for
+  the common types, down to 1 for the quinquereme), aligns the copies to each
+  other and averages them into one cleaner, upsampled image per type. The grid
+  is found on all four blocks, for the background colours and AC9.
+- **T2 — Yellow only for the traces.** The silhouettes are traced from the
+  yellow block alone (black ink on yellow, the best contrast). Each player's
+  background colour, and the ink colour (black or white), is still sampled from
+  that player's own block (I4).
 - **T3 — Auto-trace, then tidy.** The averaged image is thresholded, outlined
   and fitted with smooth curves (potrace's method; a JS-only tracing package is
   allowed as a dev-only tool dependency, or the method written in the script).
