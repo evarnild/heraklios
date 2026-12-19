@@ -1081,8 +1081,8 @@ intent with its gates and the next step (what waits on you first) and every
 worktree with its session state, and wraps the existing scripts: Spawn and
 Remove run `npm run spawn`, Ship shows `npm run deliver -- <id> --dry-run` and
 only then, after a confirm dialog, runs the real ship. A gate button writes
-today's date as a bare date (you did it, not an agent) and commits it under
-your git identity, only when the gate's preconditions hold (recording
+the current UTC time and this clone's `<handle>@<computer>` (you did it, not
+an agent) and commits it under your git identity, only when the gate's preconditions hold (recording
 `intent_accepted` on a draft also sets `status: accepted`, in the same commit).
 A row shows `running` or `needs you` while the page holds a live session for
 that intent, whatever the hook log says. It can also launch
@@ -1114,6 +1114,18 @@ hover, and the queue's problems (a cycle, a broken record) show in a line above
 the lists. Spawn stays enabled: the script refuses and the page shows its
 message. Auto resumes a `blocked by <n>` or `blocked_by record broken` stop; the
 run spawns only once every blocker is merged or the record is fixed.
+
+Two maintainers, or one on two computers (§110): `maintainers.yml` lists each
+maintainer's handle, the SHA-256 hash of their git email (never the address)
+and their computers; each clone sets `git config heraklios.computer <label>`
+once, and `npm run whoami` prints `<handle>@<computer>`. The gate buttons write
+`YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC), `/auto` and the skills write the
+same with `by-agent`, `npm run deliver` records `delivered:` with the person who
+asked, and `check:intent` accepts these forms and the old `YYYY-MM-DD` ones.
+Each intent has a `holder:` on `main`: Spawn and Auto refuse one another person
+holds (the page's Auto button is disabled with the reason), `npm run hold --
+<id>` takes it over, and a live check's evidence is committed under the
+intent's `live-check/` folder so the other computer can read what it approves.
 
 It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
 every POST (like the save API), runs commands as argument arrays with no

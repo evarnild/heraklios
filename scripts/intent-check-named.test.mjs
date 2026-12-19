@@ -95,3 +95,34 @@ describe('existing metadata still passes (B5)', () => {
     expect(read).toBeGreaterThan(50);
   });
 });
+
+describe('\u00a7110 passes its own check with its gates in the B4 form (AC7)', () => {
+  it("checkChange over a copy of this intent's metadata, every gate and auto_authorized named, has no errors", () => {
+    const real = parseMaintainers(readFileSync('maintainers.yml', 'utf8')).people;
+    expect(real.length).toBeGreaterThan(0);
+    const dir = readdirSync('intents').find((d) => d.startsWith('110-'));
+    const copy = parseMetadata(readFileSync(join('intents', dir, 'metadata.yml'), 'utf8'));
+    const named = {
+      ...copy,
+      intent_accepted: '2026-12-19T10:00Z by-agent eric@new-lenovo',
+      spec_accepted: '2026-12-19T10:05Z eric@old-lenovo',
+      plan_approved: '2026-12-19T10:10Z by-agent eric@new-lenovo',
+      live_checked: '2026-12-19T10:15Z eric@new-lenovo',
+      auto_authorized: '2026-12-19T10:00Z by-agent eric@new-lenovo',
+      holder: 'eric@new-lenovo',
+      delivered: '2026-12-19T11:00Z eric@new-lenovo',
+    };
+    const result = checkChange({
+      branch: 'feat/110-two-people-two-computers',
+      metadata: named,
+      intentDir: `intents/${dir}`,
+      intentFiles: ['intent.md', 'spec.md', 'plan.md', 'metadata.yml'],
+      diff: [{ path: 'scripts/maintainers-lib.mjs', added: 10, deleted: 0 }, { path: 'scripts/maintainers-lib.test.mjs', added: 10, deleted: 0 }],
+      maintainers: real,
+    });
+    expect(result.errors).toEqual([]);
+    expect(result.routes).toEqual([]);
+    // the same copy with a computer the list does not know fails: the check is real
+    expect(checkChange({ ...{ branch: 'feat/110-two-people-two-computers', metadata: { ...named, plan_approved: '2026-12-19T10:10Z eric@nas' }, intentDir: `intents/${dir}`, intentFiles: ['intent.md', 'spec.md', 'plan.md'], diff: [], maintainers: real } }).errors.join()).toMatch(/plan_approved/);
+  });
+});

@@ -20,7 +20,7 @@ is `intents/46-ship-skill/spec.md` (its `plan.md` bookkeeping was removed by
 
 ## The request
 
-`/deliver <id>` is the owner's explicit request, for intent §id only and in this
+`/deliver <id>` is a maintainer's explicit request, for intent §id only and in this
 conversation, to record the live check (below), merge, push, and remove the
 worktree and branch. Run nothing without that request, and never for an id
 the owner didn't name. If no id was given, ask for it; don't guess one from
@@ -38,11 +38,16 @@ another.
    agent's browser run, including the live checker's: that is the evidence,
    not the approval. Without it, a live check that is owed and not
    recorded stops the run, which is the right outcome.
-2. **Attribution.** Pass each attribution line your session was given for
+2. **Who.** The run records who asked: `delivered: <stamp>` on `main` and the
+   bookkeeping commit's subject name the person `npm run whoami` prints, and a
+   `--live-checked` gate carries the same person as `by-agent`. If `whoami`
+   fails, the run stops at `start` and writes nothing; tell the maintainer its
+   message (they set `git config heraklios.computer <label>` once per clone).
+3. **Attribution.** Pass each attribution line your session was given for
    commits as `--trailer "<line>"` (repeat the flag). The script adds none of
    its own.
-3. **Run:** `npm run deliver -- <id> [--live-checked "…"] [--trailer "…"]…`
-4. **`/deliver <id> --dry-run`, or "can §N ship?"** or any question about
+4. **Run:** `npm run deliver -- <id> [--live-checked "…"] [--trailer "…"]…`
+5. **`/deliver <id> --dry-run`, or "can §N ship?"** or any question about
    readiness: run `npm run deliver -- <id> --dry-run` instead. It changes
    nothing (it does not even fetch) and prints every step as done, to do, or
    the first thing that would stop it.

@@ -150,12 +150,14 @@ you** before the merge (§104).
   `fail` or `not done (owner only)`, and the evidence: at least one
   screenshot per `agent` step that shows something on screen, and a
   recording for every step about motion or timing. The files live in
-  `../heraklios-wt/live-checks/<id>-r<round>/`, outside the repo and never
-  committed, with a short `result.md`.
+  `../heraklios-wt/live-checks/<id>-r<round>/`, outside the repo, with a
+  short `result.md`. They are not committed as they are: the coordinator
+  commits a copy (see below), so the other maintainer can read what they
+  approve.
   `npm run deliver` deletes the folder when the intent is delivered; anything
-  worth keeping is copied into the repo first (as `docs/live-check-examples/`).
+  else worth keeping is copied into the repo first (as `docs/live-check-examples/`).
   The coordinator's fallback evidence page (no artifacts server) is not in
-  that folder: it is committed under `intents/<id>-<slug>/live-check/`.
+  that folder either: it is committed under `intents/<id>-<slug>/live-check/`.
 - **Its safety rules.** Those of `/auto` step 10, plus: it never touches a
   real `saves/` folder; never pushes from any checkout, and sets a clone's
   push URL to `DISABLED` before anything else; never launches a Claude
@@ -169,7 +171,14 @@ you** before the merge (§104).
   owner-only steps with their instructions. It writes the summary into
   `review.md`'s `## Live check` (a `result:` line, one line per step with its
   tag and result, the page link) and commits it on the branch, on top of the
-  reviewed commit.
+  reviewed commit. The same commit carries a **committed copy of the
+  evidence** in the intent folder (§110 B13): `live-check/result.md` (the
+  agent's account, local paths replaced by `<worktrees>` and `<home>`) and the
+  fewest screenshots that show each judged step, scaled to at most 1280 px
+  wide, as `live-check/step-<n>-<what>.png`, at most 3 MB in all. `## Live
+  check` links them by relative path beside the private page's link.
+  Recordings stay out. A private claude.ai page cannot be shared between
+  co-owners; the committed copy can.
 - **A failed step is a finding.** A step the agent marks `fail` and the
   coordinator's re-run confirms becomes a finding of the round: "Needs
   rework:" when an AC or the step's "you should see" says what is right,
@@ -182,10 +191,12 @@ you** before the merge (§104).
   spec and the steps is not someone else in the sense of a different mind,
   and this policy does not claim it is. It does not share the author's or the
   reviewer's reading of the diff, and you judge its evidence.
-- **Who records it.** You approve the result, then `live_checked: <date>` goes
-  in `metadata.yml`, like the other gates: written by you or the
-  orchestrator's button (a bare date), or by an agent on your words in the
-  conversation (`by-agent`, with the page link). **`live_checked:` means: "I
+- **Who records it.** A maintainer approves the result, then `live_checked: <stamp>`
+  goes in `metadata.yml`, like the other gates: written by that person or the
+  orchestrator's button (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`), or by an
+  agent on their words in the conversation (`YYYY-MM-DDTHH:MMZ by-agent
+  <handle>@<computer>`, with the page link). Any maintainer may approve it,
+  including one who did not hold the intent; they read the committed copy. **`live_checked:` means: "I
   read the live-check result, did the owner-only steps, and approve it."** An
   agent's run is the check's evidence; your approval is the gate. If the
   evidence for an `agent, owner judges` step is not enough, say so and that
@@ -199,7 +210,7 @@ you** before the merge (§104).
 ## Merging
 
 An agent merges into `main`, pushes, deletes a branch or removes a worktree
-**only when the owner explicitly asks for that action in the current
+**only when a maintainer explicitly asks for that action in the current
 conversation**, never on its own initiative. A request covers the change it
 names and does not carry over to the next one. "Go ahead" in reply to a
 summary that proposed the merge counts; a standing instruction from an
@@ -218,8 +229,8 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    `attest` or `escalate`; its `reviewed-commit` is an ancestor of the
    branch (`git merge-base --is-ancestor`), so a rebase since the review
    means a new round; and every commit after it touches only that
-   intent's `review.md`, `metadata.yml`, `konmari.md` or a file under its
-   `live-check/` folder (`git log
+   intent's `review.md`, `metadata.yml`, `konmari.md` or a file under its own
+   `live-check/` folder (the committed evidence copy, §110 B14) (`git log
    <reviewed-commit>..<branch>` with each commit's files): recording the
    review and the live check happens on top of the reviewed commit, anything
    else is unreviewed. The one exception is the KonMari step (§61): a commit
@@ -234,7 +245,9 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    covers this).
 
 Then it merges with `--no-ff`, runs `npm run verify` on `main`, and does the
-bookkeeping: `merged:` and `status: done` in `metadata.yml`. There is no queue row to move:
+bookkeeping: `merged:`, `delivered: <stamp>` (the person who asked, on the next
+line) and `status: done` in `metadata.yml`; the bookkeeping commit's subject
+names the same person. There is no queue row to move:
 `npm run queue` is generated.
 
 ## Passes

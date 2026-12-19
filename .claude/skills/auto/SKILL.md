@@ -39,9 +39,18 @@ this skill allows, in this conversation.
   entry of `git worktree list`, and `git branch --show-current` is `main`.
 - The owner gave an id. With no id, stop and say so; do not guess one from
   `npm run queue`.
+- `npm run whoami` prints this clone's `<handle>@<computer>`. If it fails, stop
+  with its message (never fall back to a bare date), and `npm run hold -- <id>
+  --check` exits 0 (the intent is yours or free). If another person holds the
+  intent, stop and say who and `npm run hold -- <id>` (a handover is only on the
+  person's explicit request). If a maintainer other than the holder asked and
+  the intent is held, say so and ask for a confirming yes to that message
+  before writing anything (§110 B12).
 - `intents/<id>-*/metadata.yml` exists (on `main`, or on the intent's
   branch in its worktree once spawned: read the worktree's copy then) and
-  `intent_accepted` is recorded, as a bare date or `<date> by-agent`. If
+  `intent_accepted` is recorded, in any of the four forms (`YYYY-MM-DDTHH:MMZ
+  <handle>@<computer>`, the same with `by-agent`, or an old `YYYY-MM-DD` or
+  `YYYY-MM-DD by-agent`). If
   not, stop: a run starts from an accepted intent (`/intent` drafts one).
 - `npm run sessions` shows fewer than five other open intent sessions or
   runs (`CLAUDE.md`, "about five"; B11 said three, now five). If a sixth would open, stop (B11).
@@ -52,9 +61,10 @@ this skill allows, in this conversation.
 ## 1. Start or resume (B1, B13)
 
 1. Read `metadata.yml`: `auto_authorized`, `auto_round`, `auto_stopped`.
-2. Write `auto_authorized: <today> by-agent`, with the owner's words in a
-   comment, the way a gate is recorded:
-   `auto_authorized: 2026-10-24 by-agent    # owner: "/auto 50"`.
+2. Write `auto_authorized: <stamp> by-agent <who>` (the current UTC time to the
+   minute, `YYYY-MM-DDTHH:MMZ`, and `npm run whoami`'s person), with the
+   person's words in a comment, the way a gate is recorded:
+   `auto_authorized: 2026-10-24T09:05Z by-agent eric@desk    # eric@desk: "/auto 50"`.
    This is written on every `/auto <id>`, including a second one that
    resumes a stopped run; the owner's new message is the new request.
 3. Keep `auto_round`: a resumed run continues from the recorded round and
@@ -115,8 +125,8 @@ skip to step 3 (fix, refactor) or step 4 (adjustment, experiment).
 - With the spec drafted and `spec_accepted` not recorded, **stop once**:
   `auto_stopped: spec drafted, waiting for spec_accepted`. Report the
   spec's weak points as `/spec` does.
-- `spec_accepted` is the owner's, recorded as today: their own date, or
-  `<date> by-agent` on their yes **to this stop's message**. The `/auto`
+- `spec_accepted` is the owner's, recorded as today: their own stamp, or
+  `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` on their yes **to this stop's message**. The `/auto`
   authorisation does not cover it. On the yes, record it, then continue by
   yourself to step 3.
 
@@ -137,9 +147,10 @@ experiment.
 2. Otherwise record, in `metadata.yml`, only when step 1 recorded
    `auto_authorized` for this id in this run (and, for a feature,
    `spec_accepted` is recorded):
-   `plan_approved: <today> by-agent    # auto: owner "/auto <id>" (auto_authorized <date>)`.
-   The `by-agent` form is the one `check:intent` accepts; do not invent any
-   other value.
+   `plan_approved: <stamp> by-agent <who>    # auto: <who> "/auto <id>" (auto_authorized <stamp>)`,
+   with `<stamp>` the current UTC `YYYY-MM-DDTHH:MMZ` and `<who>` from
+   `npm run whoami`. These are the forms `check:intent` accepts; do not invent
+   any other value.
 3. Commit the plan and the metadata on `main`: `§<id>: plan drafted (by
    /build-plan)` and `§<id>: plan approved (auto: owner "/auto <id>")`.
 

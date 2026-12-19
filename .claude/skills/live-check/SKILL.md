@@ -38,7 +38,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 ## 1. Brief and launch
 
 Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
-(create it; it is outside every repo and never committed. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then). Launch one
+(create it; it is outside every repo, and its files are not committed as they are: step 5 commits a copy. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then). Launch one
 `heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
 with a brief holding only (it can point the agent to `docs/runbook.md` section 7: what the agent can and cannot do when driving the game):
 
@@ -105,9 +105,21 @@ In `review.md`'s `## Live check` (keep the steps), add:
 - one line per step: its tag and its result;
 - the page link.
 
-Commit only `review.md` and, when step 4 wrote the fallback page, the files
-under `intents/<id>-<slug>/live-check/`, in one commit on the branch, on top of
-the reviewed commit (`REVIEW-POLICY.md` → "Merging", rule 1):
+Also commit a **copy of the evidence** in the intent folder, so a maintainer on
+another computer can read what they approve (§110 B13):
+
+- `live-check/result.md`: the agent's `result.md` with local paths replaced,
+  `C:/Users/<name>/...` by `<home>` and the worktrees folder by `<worktrees>`;
+- the fewest screenshots that show each judged step, scaled to at most 1280 px
+  wide, as `live-check/step-<n>-<what>.png`, at most 3 MB in all (drop the
+  rest; keep only game or orchestrator pages, nothing private on screen);
+- no recordings.
+
+Link them from `## Live check` by relative path (`live-check/result.md`,
+`live-check/step-1-board.png`) beside the page's link. Commit `review.md`, these
+`live-check/` files and, when step 4 wrote the fallback page, that page, in one
+commit on the branch, on top of the reviewed commit
+(`REVIEW-POLICY.md` → "Merging", rules 1 and the live-check files):
 `§<id>: live check result`. Do not touch `metadata.yml`.
 
 ## 6. Tell the owner
@@ -117,5 +129,7 @@ One block: the `result:` line, the page link, the owner-only steps (and the
 or tell me what is wrong". If the evidence for a judged step is not enough,
 the owner says so and that step becomes `owner only`. Do not record
 `live_checked:` until the owner approves in the conversation (`by-agent`,
-with their words and the page link), or they click the orchestrator's gate
-button (a bare date).
+as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`, with their words and the
+page link; the person is `npm run whoami`'s, never taken from a message), or
+they click the orchestrator's gate button (`YYYY-MM-DDTHH:MMZ
+<handle>@<computer>`). Any maintainer may approve it, reading the committed copy.

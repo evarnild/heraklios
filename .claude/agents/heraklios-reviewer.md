@@ -142,7 +142,7 @@ agent to follow without asking (command and port, test-mode shortcut or
 seed, what to do, what they should see), each tagged `agent`, `agent, owner
 judges` or `owner only — <reason>` (`REVIEW-POLICY.md`). If you drive the
 browser yourself, report what you saw under "verified myself": that is
-evidence; the gate is the owner's approval of the `/live-check` result. A
+evidence; the gate is a maintainer's approval of the `/live-check` result. A
 `check:intent` FAIL whose only error is an owed live check is the owner's
 to clear, not a rework finding.
 

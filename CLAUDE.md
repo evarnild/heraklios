@@ -26,6 +26,8 @@ npm run verify     # build + lint + test — THE check before a change is done
 npm run check:intent  # does this branch's change match its intent? (intents/README.md)
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
+npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
+npm run hold -- <id>   # take an intent over: sets its holder on main (-- --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
@@ -94,9 +96,12 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
   `live_checked` without the owner's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
   The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on the owner, with the words that move it.
-- An agent records a gate (`metadata.yml`) only on the owner's request in
-  the current conversation, with `by-agent` after the date; a subagent never
-  does (`intents/README.md` → "Who edits what").
+- An agent records a gate (`metadata.yml`) only on a maintainer's request in
+  the current conversation, as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`
+  (the person is `npm run whoami`, never taken from a message); a subagent never
+  does (`intents/README.md` → "Who edits what"). Old `YYYY-MM-DD` and
+  `YYYY-MM-DD by-agent` values stay valid. Each intent has a `holder:` on
+  `main`; `/spawn` and `/auto` refuse one another person holds (`npm run hold`).
 - Merges into `main` are local. An agent merges, pushes, deletes a branch
   or removes a worktree only when the owner explicitly asks for that action
   in the current conversation, never on its own initiative, and only after
@@ -152,9 +157,10 @@ npm run sessions -- --log 30    # the raw event tail
   sessions through the Agent SDK. A reviewer or `/auto` session it launches
   in the main checkout **is** the coordinator for that run, so "only the
   coordinator" below holds unchanged. A click on one of its gate buttons is
-  the owner writing the gate directly: a bare date (plus `status: accepted`
+  a maintainer writing the gate directly: the current UTC time and this clone's
+  `<handle>@<computer>` (plus `status: accepted`
   for `intent_accepted` on a draft), a commit under the
-  owner's git identity (`intents/README.md` → "Who edits what"). It stores
+  maintainer's git identity (`intents/README.md` → "Who edits what"). It stores
   nothing of its own, listens on 127.0.0.1 only and checks Host and Origin
   like the save API. Its sessions have terminal parity: what your settings
   allow, or auto mode approves, runs without a prompt, and only what would

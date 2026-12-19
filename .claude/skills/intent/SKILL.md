@@ -78,7 +78,9 @@ If the user says "just draft it", fill gaps with your best reading.
    intent whose change introduced the defect when you can tell (check
    `git log -S` / `git blame` on the faulty line). That key, not `links:`, is
    how the scan counts follow-ups per review tier, so only set it for a real
-   cause. **Leave every gate empty.**
+   cause. **Leave every gate empty.** Set `holder:` to this clone's
+   `<handle>@<computer>` (`npm run whoami`; if it fails, leave it empty and say
+   so): it is written on `main` with the drafting commit, never by a branch.
 4. There is no queue row to add: `npm run queue` is generated from the
    `metadata.yml` you just wrote, and lists the intent under Queued once it is committed.
 5. If the material came from a GitHub issue, offer to post the sharpened
@@ -95,6 +97,7 @@ Check the draft for:
 - Adjustment: blast radius really is small.
 - Assumptions are listed, not buried.
 
-Report the folder path and the type and why. Next step: accept by setting
-`intent_accepted: <date>` in metadata.yml, or say yes.
+Report the folder path and the type and why. Next step: a maintainer accepts by setting
+`intent_accepted: <stamp>` in metadata.yml (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`),
+or says yes.
 Next skill: `/spec <id>` for a feature, `/build-plan <id>` for a fix or refactor.
