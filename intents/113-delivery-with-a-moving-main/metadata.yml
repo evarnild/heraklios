@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 113
+slug: delivery-with-a-moving-main
+type: feature
+status: draft
+title: Delivery copes with main moving on the other computer, and the shared counts stay right
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/46-ship-skill    the deliver script this changes
+  - intents/110-two-people-two-computers    part of the same set
+blocked_by:
+  - 110    the bookkeeping records who delivered, named the way §110 decides

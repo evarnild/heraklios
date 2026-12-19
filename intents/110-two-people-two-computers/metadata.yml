@@ -3,7 +3,7 @@ id: 110
 slug: two-people-two-computers
 type: feature
 status: draft
-title: Two people work on the project in parallel, from two computers
+title: Two co-owners: each person, gate and delivery is named, and each intent has a holder
 review_tier:
 intent_accepted:
 spec_accepted:
@@ -16,7 +16,8 @@ auto_round:
 auto_stopped:
 follows_up:
 links:
-  - intents/47-queue-from-metadata    the queue and next-id this extends
-  - intents/52-orchestrator-ui    reads the same state
+  - intents/111-intent-ids-claimed-on-main    part of the same set
+  - intents/112-pushed-intent-branches    part of the same set
+  - intents/113-delivery-with-a-moving-main    part of the same set
   - intents/104-report-first-review-agent-live-check    live-check evidence and approval
 blocked_by:

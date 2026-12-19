@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 111
+slug: intent-ids-claimed-on-main
+type: feature
+status: draft
+title: Drafting an intent claims its id on main, so two computers never draft the same id
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/47-queue-from-metadata    next-id lives in its queue script
+  - intents/110-two-people-two-computers    part of the same set
+blocked_by:
+  - 110    the claim records the holder, named the way §110 decides
