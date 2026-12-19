@@ -287,29 +287,7 @@ export class MenuScene extends Phaser.Scene {
    * is chosen. Clicking the other language restarts the Menu, which redraws
    * every text from the new table; other scenes read it when they start. */
   private addLanguageSwitch(): void {
-    const { width } = this.scale;
-    const current = language();
-    LANGUAGES.forEach((lang: Language, i) => {
-      const chosen = lang === current;
-      const btn = this.add
-        .text(width - 20 - (LANGUAGES.length - 1 - i) * 100, 24, messages().languageNames[lang], {
-          fontSize: '14px',
-          color: chosen ? '#ffffff' : '#a89878',
-          backgroundColor: chosen ? '#6a5a3a' : '#2a2418',
-          padding: { x: 10, y: 6 },
-          fixedWidth: 92,
-          align: 'center',
-        })
-        .setOrigin(1, 0.5);
-      if (chosen) return;
-      btn.setInteractive({ useHandCursor: true });
-      btn.on('pointerdown', () => {
-        setLanguage(lang);
-        this.scene.restart();
-      });
-      btn.on('pointerover', () => btn.setStyle({ backgroundColor: '#4a3f2a' }));
-      btn.on('pointerout', () => btn.setStyle({ backgroundColor: '#2a2418' }));
-    });
+    this.addSwitch(LANGUAGES, language(), 24, (lang: Language) => messages().languageNames[lang], setLanguage);
   }
 
   /** The Counters: Vector | Scanned switch (§108 B2), under the language switch and
@@ -317,15 +295,21 @@ export class MenuScene extends Phaser.Scene {
    * restarts the Menu. The screens with counters read the style when they start. */
   private addCounterStyleSwitch(): void {
     const { width } = this.scale;
-    const current = counterStyle();
     const y = 60;
     this.add
       .text(width - 20 - (COUNTER_STYLES.length - 1) * 100 - 92 - 8, y, `${messages().menu.counters}:`, { fontSize: '14px', color: '#a89878' })
       .setOrigin(1, 0.5);
-    COUNTER_STYLES.forEach((style: CounterStyle, i) => {
-      const chosen = style === current;
+    this.addSwitch(COUNTER_STYLES, counterStyle(), y, (style: CounterStyle) => messages().menu.counterStyleNames[style], setCounterStyle);
+  }
+
+  /** A row of buttons at the top right, one per option, at height `y`: the
+   * `current` one is marked, a click on another `choose`s it and restarts the Menu. */
+  private addSwitch<T>(options: readonly T[], current: T, y: number, label: (option: T) => string, choose: (option: T) => void): void {
+    const { width } = this.scale;
+    options.forEach((option, i) => {
+      const chosen = option === current;
       const btn = this.add
-        .text(width - 20 - (COUNTER_STYLES.length - 1 - i) * 100, y, messages().menu.counterStyleNames[style], {
+        .text(width - 20 - (options.length - 1 - i) * 100, y, label(option), {
           fontSize: '14px',
           color: chosen ? '#ffffff' : '#a89878',
           backgroundColor: chosen ? '#6a5a3a' : '#2a2418',
@@ -337,7 +321,7 @@ export class MenuScene extends Phaser.Scene {
       if (chosen) return;
       btn.setInteractive({ useHandCursor: true });
       btn.on('pointerdown', () => {
-        setCounterStyle(style);
+        choose(option);
         this.scene.restart();
       });
       btn.on('pointerover', () => btn.setStyle({ backgroundColor: '#4a3f2a' }));
