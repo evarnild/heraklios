@@ -54,7 +54,50 @@ Re-read on `main` at `499d689`.
    `live_checked` gate; if it is recorded, fall through to the ship; otherwise
    (no live check owed) keep the gateless diff-read step. Update the §104 B7
    comment. Commit (green).
-3. Set `status: in-review`, append `## Progress`.
+3. Set `status: in-review`, append `## Amendment (owner decision, round 1: "107c")
+
+Round 1's finding 1: under `/auto` the run stops for the diff read *before* the
+live check runs, so a gated step at that stop would let the owner record
+`live_checked` with no result to approve. The owner chose option (c): **the
+`live_checked` gate is offered only once the current round's `## Live check`
+holds a `result:` line.** This replaces subtask 2's rule and adds subtasks 4 to 6.
+
+- **Reading the result.** A pure helper `liveCheckResult(reviewText)` next to
+  `parseReviewHeader` in `scripts/intent-check-lib.mjs`: in the current round only
+  (the text before the first `# Round <n> (history)` heading), the `## Live check`
+  section (up to the next `## ` heading), the first line `result: <value>`, with or
+  without a leading `- `; returns `pass`, `fail`, `pass pending owner` or `null`.
+- **The next step** (`reviewStep`, given the result): with a live check owed and
+  `live_checked` not recorded:
+  - no result yet: with `diff-read: needed` on an escalate, the gateless "Read the
+    diff (the report asks for it); the live check runs next"; otherwise the agent's
+    "Run the live check (/live-check)";
+  - result `pass` or `pass pending owner`: the gated step, "Read the diff (the
+    report asks for it), then approve the live-check result and record it" when the
+    diff read is asked, else "Approve the live-check result, then record it";
+  - result `fail`: the agent's "Rework the live-check finding, then /review again".
+  `live_checked` recorded: the ship. No live check owed: as subtask 2.
+- **The server agrees** (`gateAllowed`, `live_checked`): allowed only when the
+  review says `owed` and the result is `pass` or `pass pending owner`; otherwise
+  refused with a reason ("no live-check result yet" / "the live-check result is
+  fail").
+- **Wiring:** `tools/orchestrator/state.mjs` and `tools/orchestrator/actions.mjs`
+  pass `liveCheckResult(review)` beside `parseReviewHeader(review)`.
+
+4. Failing-first tests: `liveCheckResult` cases (no section, no result line, a
+   bullet `- result: pass pending owner`, a result only in a `# Round 1 (history)`
+   block → `null`, `fail`); `nextStep` and `gateAllowed` cases for each branch above;
+   and round 1's finding 2 (escalate + `diff-read: needed` with no `live-check:`
+   line → the gateless diff read). Commit (red).
+5. Implement the helper, the step rules and the server check; wire state and
+   actions. Commit (green).
+6. Append `## Progress`.
+
+Mutants that must be killed, besides M7: the history cut dropped (a result in a
+history block counts); `fail` accepted by `gateAllowed`; the no-result branch
+returning the gated step; the bullet prefix not accepted.
+
+## Progress`.
 
 ## Tests
 
