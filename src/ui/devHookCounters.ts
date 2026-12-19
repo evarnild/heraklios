@@ -14,8 +14,13 @@ export interface CounterReading {
   visible: boolean;
 }
 
-/** The chosen counter style, and every counter image the active scenes show (§108, dev hook). Read-only. */
-export function counterStyleReading(game: Phaser.Game): { style: CounterStyle; counters: CounterReading[] } {
+/** The dev hook's `counterStyle()` (§108): the chosen style and every counter image the active scenes show (texture, style, display size). Read-only. */
+export interface CounterStyleHook {
+  counterStyle(): { style: CounterStyle; counters: CounterReading[] };
+}
+
+/** What `counterStyle()` returns. */
+export function counterStyleReading(game: Phaser.Game): ReturnType<CounterStyleHook['counterStyle']> {
   const counters: CounterReading[] = [];
   for (const scene of game.scene.getScenes(true)) {
     for (const obj of scene.children.list) {

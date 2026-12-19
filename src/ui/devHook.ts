@@ -22,9 +22,7 @@ import { GHOST_SHIP_ID, type UnitMark } from './boardView';
 import { landscapeBuilds } from './landscape/paintLandscape';
 import { animationSpeed, type AnimationSpeed } from './animationSpeed';
 import type { CameraScan } from './cameraStrays';
-import { counterStyleReading } from './devHookCounters';
-import type { CounterReading } from './devHookCounters';
-import type { CounterStyle } from './counterStylePreference';
+import { counterStyleReading, type CounterStyleHook } from './devHookCounters';
 import type { PlacementPickerSnapshot } from './placementPicker';
 
 type Hex = { q: number; r: number };
@@ -57,7 +55,7 @@ export interface BoardObjects {
   ghosts: number;
 }
 
-export interface DevHook {
+export interface DevHook extends CounterStyleHook {
   scenes(): string[];
   state(): unknown;
   testScenario(): string | null;
@@ -124,8 +122,6 @@ export interface DevHook {
   boardView(): 'standard' | 'drawn';
   /** The remembered animation speed (§66). */
   animationSpeed(): AnimationSpeed;
-  /** The chosen counter style (§108) and every counter image the active scenes show: texture, style, display size. */
-  counterStyle(): { style: CounterStyle; counters: CounterReading[] };
   /** A unit's figure on the canvas, where it is drawn right now (mid-slide included; §66), or null. */
   unitCanvas(unitId: string): Point | null;
   /** The main camera's scroll (§64: a view toggle must not move it). */

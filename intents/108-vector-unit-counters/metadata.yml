@@ -2,7 +2,7 @@
 id: 108
 slug: vector-unit-counters
 type: feature
-status: accepted
+status: in-review
 title: The original unit counters, redrawn as vector graphics
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 108 /auto 108"
