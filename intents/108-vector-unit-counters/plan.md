@@ -1,0 +1,165 @@
+<!-- generated-by: heraklios/build-plan@0.2.0 -->
+# §108 plan — The original unit counters, redrawn as vector graphics
+
+Intent: [intent.md](intent.md) · Spec: [spec.md](spec.md)
+
+Approved before any code exists. If the plan turns out wrong mid-execution,
+stop, fix the plan, and re-approve — don't push through.
+
+## Goal
+
+Add a Vector counter style, drawn in code from traced silhouette data and the
+`units.ts` values, beside today's Scanned PNGs, chosen on the Menu (spec B1–B9).
+The silhouettes come from a repeatable tracing tool over the scan's yellow block,
+whose measured overlap with the averaged scan is at least 0.90 per type (T1–T4,
+AC8, AC9). Every screen that shows a counter keeps its layout and takes the
+chosen style through one texture-key function.
+
+## Risks
+
+- **Tracing quality.** A 75 px counter averaged over up to 10 yellow copies may not
+  reach 0.90 overlap for the detailed types (heavy cavalry's scales, ships'
+  oars, the quinquereme with a single copy). The tool reports per type; a type
+  below 0.90 after tuning is a stop for the owner (a decision on the target or
+  the method), never a lowered threshold in code.
+- **Tests that prove nothing.** The score test must read the committed scores
+  the tool wrote, and the tool must be re-runnable by the reviewer with the same
+  numbers (deterministic: no randomness, fixed parameters).
+- **Blurry at zoom.** The textures are generated at a resolution for
+  `MAX_ZOOM` × device pixel ratio 2, so the camera only ever downsamples them.
+- **The font.** The print's digits are a bold squarish sans; the game has no
+  font asset. A system stack is used (below); the live check judges it.
+- **Overlap with §106,** which edits `src/ui/placementPicker.ts` (the counter's
+  line at :81 is untouched by §106, but the file is). Whichever merges second
+  rebases; `deliver` refuses a stale branch only if it conflicts.
+- **Stale line citations, the lint cap (17), the size budget** (no file here is
+  near 500 lines; the generated silhouette module is data and goes in its own
+  file).
+- **e2e memory:** the coordinator staggers e2e and mutation runs with other
+  worktrees.
+
+## Verified against the codebase
+
+Re-read on `main` at `8c26dc6`.
+
+- `src/ui/hexRender.ts:4` — `HEX_SIZE = 22`.
+- `src/ui/hexRender.ts:85-99` — `PLAYER_COLOR_NAMES = ['yellow','red','blue','green']`; `markerTextureKey(playerIndex, typeId)` → `marker-<color>-<type>`; `markerAssetPath(color, typeId)` → `/markers/<color>/<type>.png`.
+- `src/scenes/MenuScene.ts:19-28` — `preload` loads every marker PNG for every player and type.
+- `src/scenes/MenuScene.ts:281-308` — `addLanguageSwitch`: the English | Français buttons at `(width - 20 - …, 24)`, restart on click.
+- `src/ui/standardUnits.ts:30-38` — the Standard view's counter: `markerTextureKey(unit.owner, unit.typeId)`, an image scaled to `HEX_SIZE * 1.6` wide (aspect kept), a text chip when the texture is missing.
+- `src/ui/armyBuilderLayout.ts:19` `ARMY_COUNTER_HEIGHT = 60`; `:72-79` `counterDisplaySize` (fixed height, aspect kept) and `counterTextureKey(playerIndex, typeId)` → `markerTextureKey`.
+- `src/scenes/ArmyBuilderScene.ts:146-148` — the builder's row image via `counterTextureKey`, sized by `counterDisplaySize`.
+- `src/ui/placementPicker.ts:4,81` — Placement's list imports `counterTextureKey` and draws the row counter with it (scaled to fit 22 high, 30 wide).
+- `src/ui/rememberedChoice.ts` — `rememberedChoice(key, resolve)`; `src/ui/boardViewPreference.ts` — the pattern for a remembered display choice.
+- `src/ui/cameraFraming.ts:5-6` — `MIN_ZOOM = 0.4`, `MAX_ZOOM = 2.5`.
+- `src/data/units.ts:3-16, 19-203` — `UnitType` (`domain`, `attack`, `rangedAttack`, `range`, `defense`, `movement`); 14 types.
+- `src/ui/devHook.ts:121, 348` — the hook's `boardView()`; members are listed in `e2e/dev-hook-members.spec.ts`.
+- `package.json:31-42` — dev dependencies include `@playwright/test` (the `playwright` package is in `node_modules`).
+- `tools/map-extract/` — the precedent for a one-off tool whose output is committed.
+- The scan: `docs/Jeux & stratégie 06 - Heraklios - Encart.jpg`, 5006×3331; the yellow block at about x 20–800, y 140–930 (10 columns × 10 rows of counters, about 75 px each), then red, blue, green below; the type of each cell read on 2026-12-19 (spec B5).
+
+## Where this goes
+
+- **Modules touched:** `src/ui/armyBuilderLayout.ts` (`counterTextureKey` follows the style), `src/ui/standardUnits.ts` (uses `counterTextureKey`), `src/scenes/MenuScene.ts` (the switch; builds the textures in `create`), `src/ui/i18n/en.ts`, `fr.ts` (three labels), `src/ui/devHook.ts` (+`counterStyle()`), `e2e/dev-hook-members.spec.ts`, `README.md`.
+- **New modules:**
+  - `tools/counter-trace/` — the tracing tool (`trace.mjs`, run with node; `page.js`, the canvas work run in Chromium through Playwright; `cells.mjs`, the yellow block's type-per-cell table; `README.md`). Finds the grid, averages the yellow copies, traces, measures overlap, samples colours, writes the outputs below.
+  - `src/ui/counterArt/silhouettes.ts` — generated: one SVG path string per type (in a 100×100 counter box), the sampled background and ink colours per player, and the overlap score per type. Header says "generated by tools/counter-trace; do not edit".
+  - `src/ui/counterArt/counterLayout.ts` — pure: the counter's box and proportions, the border, the value strings and their anchor positions per domain (spec B5, B6).
+  - `src/ui/counterArt/vectorCounters.ts` — Phaser glue: draws each counter into a canvas texture (`Path2D` from the path strings, `evenodd` fill; `fillText` for the values) and registers it as `counter-vector-<color>-<type>`.
+  - `src/ui/counterStylePreference.ts` — `'vector' | 'scanned'`, `heraklios.counterStyle`, via `rememberedChoice`.
+  - `docs/counter-trace/` — the tool's committed report (`report.json`: grid, crops, scores) and `sheet.png` (scan average | Vector | overlay, per type).
+- **Why there:** art and its layout are presentation (`src/ui/`), pure where testable (layout, values, preference) and Phaser glue where not, per `docs/architecture.md`'s engine/presentation split; the tool sits beside `tools/map-extract/`, outside the build.
+- **Budget lines:** none expected; `silhouettes.ts` is generated data and may exceed 500 lines only if the paths are long — if so, the plan's budget line is `budget: src/ui/counterArt/silhouettes.ts +<n>: generated path data` (to be added by amendment, not silently).
+
+## Subtasks
+
+1. **The tracing tool** (`tools/counter-trace/`), T1–T4. Load the scan in a
+   Chromium page (as a local file beside an HTML page, which canvas can read).
+   Find the four blocks and their 10×10 grids by projection profiles of the dark
+   cell lines; crop each cell to its inner border (AC9: border on four sides, no
+   neighbour strip, checked per crop). For each type, align its yellow copies by
+   cross-correlation, average at 4× upsampling, threshold the ink, trace to
+   smooth closed paths (a JS-only tracer as a **dev** dependency — `imagetracerjs`
+   or the potrace method written in the tool — the implementer picks one and says
+   why), normalise to the 100×100 box, and measure IoU by drawing the path back
+   onto the averaged image's grid. Sample each block's background and ink colour
+   (median of flat areas). Write `src/ui/counterArt/silhouettes.ts`,
+   `docs/counter-trace/report.json` and `sheet.png`. Deterministic. Commit.
+2. **Pure layout and values** (`counterLayout.ts`), with tests: AC1 (value
+   strings per domain from `units.ts`: land `attack`, `(rangedAttack) range`,
+   `defense`, `movement`; ships `attack`, `range`, `defense`, `movement`; a stat
+   change changes the strings), AC2 (one size for every type and colour, centred,
+   border inside), AC3 (a silhouette for each of 14 types, colours for 4 players),
+   AC8 (every committed score ≥ 0.90, no type missing). Commit.
+3. **Drawing** (`vectorCounters.ts`): one canvas texture per player and type at
+   `counter display width × MAX_ZOOM × 2` px (about 180 px), the border and
+   background, the silhouette in the player's ink, the values in a bold sans
+   stack (`"Arial Black", "Arial", sans-serif`, weight 900), positions from
+   `counterLayout`. Built once in `MenuScene.create` (textures are game-wide;
+   skip if they exist). Commit.
+4. **The choice** (`counterStylePreference.ts`) and the Menu switch "Counters:
+   Vector | Scanned" under the language switch, same style and restart; three
+   i18n labels in `en.ts` and `fr.ts`. Tests: AC4 (default vector; `'scanned'`
+   only for exactly that; remembered; storage failure tolerated). Commit.
+5. **Wiring:** `counterTextureKey(playerIndex, typeId)` returns the vector or the
+   marker key by the style (falling back to the marker key, then the text chip,
+   if a texture is missing); `standardUnits.ts` uses it in place of
+   `markerTextureKey`. Dev hook `counterStyle()`, added to the members list. e2e
+   `e2e/counter-style.spec.ts`: with each style, the Board (a test-mode shortcut),
+   the army builder and Placement show each unit with a texture of that style and
+   the same display width as before (AC5). Commit.
+6. README: a short "Counters" paragraph beside "The Standard view and the Drawn
+   view" (the two styles, the switch, how the Vector art was made, the tool).
+   Set `status: in-review`, append `## Progress`.
+
+## Tests
+
+- **AC1** `counterLayout.test.ts`: every type's strings in its domain's layout;
+  mutants: dropping the ship branch (a trireme would show `(2)`), swapping
+  defence and movement, reading `range` for `rangedAttack` — each fails a case.
+- **AC2**: same box for all 56; centred; border inside — mutant: a per-type size.
+- **AC3**: 14 silhouettes, 4 colour pairs; unknown type → marker/chip fallback.
+- **AC8**: scores ≥ 0.90 from the generated module; mutant: lowering a committed
+  score below 0.90 fails; deleting a type fails.
+- **AC4** `counterStylePreference.test.ts`: default, exact match, remembered,
+  storage throws.
+- **AC5** e2e `counter-style.spec.ts` (both styles, three screens).
+- **AC9** checked by the tool (it refuses to write outputs if a crop is not whole)
+  and shown on the sheet.
+- The tool's own pure helpers (grid from profiles, IoU) get unit tests under
+  `tools/counter-trace/*.test.mjs` if vitest's config picks them up; otherwise
+  the plan's validation re-runs the tool.
+
+## Validation
+
+- `npm run verify` green; lint ≤ 17 warnings, cap unchanged.
+- `npm run check:intent` PASS (FAIL only on the owed live check until it is recorded).
+- `npm run e2e` (paths under `src/ui/`, `src/scenes/`, `e2e/`).
+- `node tools/counter-trace/trace.mjs` re-run by the reviewer: same scores, same
+  generated file (byte-identical).
+- **Live check** (owed by path): AC6 — the sheet, per type, scan average beside
+  the Vector counter at 1× and at `MAX_ZOOM` (`agent, owner judges`); the Board at
+  zoom 0.4 and 2.5 in both styles, the army builder and Placement's list in both
+  styles (`agent, owner judges`); AC7 — the Menu switch changes the style, the
+  choice survives a reload, the Drawn view unchanged (`agent`).
+
+## Assumptions I made
+
+- Textures generated once from code (canvas + `Path2D`) satisfy "drawn in code"
+  and B7: the art is code and data, rasterised at a resolution the camera only
+  downsamples. Live Phaser `Graphics` per unit would cost far more objects on a
+  full board for no visible gain.
+- Silhouette paths are stored as SVG path strings (what a tracer emits and
+  `Path2D` reads), in a 100×100 box.
+- The Vector counter's box follows the print's proportions measured by the tool;
+  the three sites already scale by aspect, so no layout moves (B8).
+- The font is a system bold sans stack; no font file is added. If the live check
+  finds it too far from the print, a font asset is a later change.
+- Only the yellow block is traced (owner); the other blocks give colours and the
+  AC9 crop check.
+
+## Progress
+
+<!-- The implementer appends here, one entry per phase: date, commits, what
+shipped, test counts, anything that diverged from the plan. Nothing above
+this line is the implementer's to edit. -->
