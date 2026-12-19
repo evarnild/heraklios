@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 108 /auto 108"
 auto_round:
-auto_stopped:
+auto_stopped: spec drafted, waiting for spec_accepted
 follows_up:
 links:
   - intents/79-army-builder-counters    the army builder shows the counters
