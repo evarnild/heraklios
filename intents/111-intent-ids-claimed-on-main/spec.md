@@ -89,9 +89,11 @@ claim push.
 **The race**
 
 - **B9 — Rejected push → renumber.** When the push is rejected as
-  non-fast-forward, or the fetch in step 1 shows `origin/main` (or a remote
-  intent branch) already holds an `intents/<id>-*` folder that is not this one,
-  `claim` renumbers the unclaimed draft to the new `nextId` (B2 sources, after a
+  non-fast-forward, `claim` fetches again and goes on as below only if
+  `origin/main` (or a remote intent branch) now holds an `intents/<id>-*`
+  folder that is not this one; otherwise it pushes again with the same id
+  (amended 2026-12-19, owner: "111b"). When the fetch in step 1, or that
+  fetch, shows such a folder, `claim` renumbers the unclaimed draft to the new `nextId` (B2 sources, after a
   fresh fetch) and pushes again. Renumbering changes exactly: the folder name
   (`<new>-<slug>`), `id:` in `metadata.yml`, the `§<old>` in `intent.md`'s title
   line and any other `§<old>` inside that folder's two files, and the claim

@@ -12,6 +12,8 @@ approved at `2c7c4e5`).
 
 ## Spec gaps
 
+**Settled 2026-12-19, owner: "111b".** B9 takes option (b) below; `spec.md` B9 is amended to say so. The plan's default already was (b), so no subtask changes.
+
 One. It is a single behaviour choice. Every subtask can be built either way,
 and only one branch of `claimLoop` (subtask 4) depends on it. `/build-plan`
 step 3 does not decide it here.
