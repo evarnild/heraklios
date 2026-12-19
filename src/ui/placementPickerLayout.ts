@@ -18,11 +18,74 @@ export const PICKER_ROW_H = 34;
 export const PICKER_TOP = 40;
 /** The gap between the list's right edge and the canvas edge. */
 export const PICKER_MARGIN = PAN_PADDING - HEX_SIZE - PICKER_W;
-/** The heading line plus the key-hint line above the first row. */
-export const PICKER_HEADER_H = 44;
+/** The heading line plus up to two key-hint lines above the first row (§106: the French hint wraps). */
+export const PICKER_HEADER_H = 56;
 const PICKER_PAD = 8;
 /** Left inset of the heading and hint text inside the panel. */
 export const PICKER_PAD_X = 8;
+
+/**
+ * Phaser draws these texts in its default font, Courier, a monospace font
+ * whose advance is 0.6 em. If a list text ever sets another `fontFamily`, this
+ * estimate stops holding.
+ */
+export const COURIER_ADVANCE = 0.6;
+/** Estimated width in px of `text` at `fontPx` in the default font. */
+export function textWidth(text: string, fontPx: number): number {
+  return text.length * COURIER_ADVANCE * fontPx;
+}
+
+/** x of the name text from the row's left edge. */
+export const PICKER_NAME_X = 38;
+/** Right inset of the count from the row's right edge. */
+const COUNT_INSET = 6;
+/** Room for a name: the row minus its x, the count's inset, the widest count ("x99", 13 px) and a 4 px gap. */
+export const PICKER_NAME_W = PICKER_W - 8 - PICKER_NAME_X - COUNT_INSET - textWidth('×99', 13) - 4;
+
+/**
+ * Breaks `text` into lines at most `width` wide (estimated): after a space
+ * (dropped) or after a hyphen (kept on the first line); inside a word only when
+ * that word alone is too wide.
+ */
+export function wrapToWidth(text: string, fontPx: number, width: number): string[] {
+  const fits = (s: string): boolean => textWidth(s, fontPx) <= width;
+  const chunks = text.match(/[^ -]*-|[^ -]+ ?|[^ -]* /g) ?? [text];
+  const lines: string[] = [];
+  let line = '';
+  const flush = (): void => {
+    if (line !== '') lines.push(line);
+    line = '';
+  };
+  for (const raw of chunks) {
+    const chunk = raw.endsWith(' ') ? raw.slice(0, -1) : raw;
+    const spaced = raw.endsWith(' ');
+    if (fits(line + chunk)) {
+      line += chunk + (spaced ? ' ' : '');
+      continue;
+    }
+    flush();
+    let rest = chunk;
+    while (!fits(rest) && rest.length > 1) {
+      let n = rest.length - 1;
+      while (n > 1 && !fits(rest.slice(0, n))) n--;
+      lines.push(rest.slice(0, n));
+      rest = rest.slice(n);
+    }
+    line = rest + (spaced ? ' ' : '');
+  }
+  flush();
+  return lines.map((l) => l.trimEnd());
+}
+
+/** A unit name's lines beside its count (11 px). */
+export function pickerNameLines(name: string): string[] {
+  return wrapToWidth(name, 11, PICKER_NAME_W);
+}
+
+/** The key hint's lines inside the panel (10 px). */
+export function pickerHintLines(hint: string): string[] {
+  return wrapToWidth(hint, 10, PICKER_W - 2 * PICKER_PAD_X);
+}
 
 /** The list's panel for `rowCount` rows, docked on the right. */
 export function pickerRect(canvasWidth: number, rowCount: number): Rect {
