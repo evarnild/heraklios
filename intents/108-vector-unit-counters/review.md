@@ -1,6 +1,211 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §108 review: the original unit counters, redrawn as vector graphics
 
+verdict: escalate
+tier: reviewed
+reviewed-commit: a5f38a8f206bb7cc84cb46423e90f2cb40c6514c
+round: 2
+sampled: yes
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Reviewed.** The path table alone gives Attested. The `eslint.config.js` block turns `no-console` off for one file, and that loosens a rule, so the tier is Reviewed.
+- **Verdict: `escalate`.** No finding needs rework. All of this round's findings are LOW and marked "worth a look". On the Reviewed tier the owner reads `## Read before approving`.
+- **`diff-read: not-needed`**, so the run goes on to KonMari and then the live check.
+- **`sampled: yes`.** `npm run sdlc:scan -- --sample-due auto --exclude 108` printed "nth approved auto change = 42, every 3, sampled: yes". A full read after the merge is due.
+
+## The change
+
+The branch is 41 files against `main`. It is 14 commits ahead and 52 behind, and `git merge-tree` shows a clean merge. The round-1 rework is `c47f8a0` (code and docs) and `23bb08b` (Progress). Round 1's "The change" below still describes it. The rework added:
+
+- `tools/counter-trace/trace.mjs`:
+  - the sheet's overlap tile now uses `halfMask(r.aligned.mean)`;
+  - `report.crops` is built from the computed `failed` list.
+- `tools/counter-trace/outputs.mjs`: `cropsOverlay`, which draws the four blocks at half scale with each cell's grid lines, green or red.
+- `tools/counter-trace/browser.mjs`: a `jpeg()` encoder.
+- `tools/counter-trace/measure.test.mjs`: three `checkCell` cases.
+- `docs/counter-trace/crops.jpg` (228 KB, new) and a regenerated `sheet.png`.
+- `src/ui/hexRender.ts`: `BOARD_COUNTER_WIDTH`, defined once and used by `standardUnits.ts` and `vectorCounters.ts`.
+- `src/ui/counterArt/vectorCounters.test.ts`: a recording fake context, which proves the `'evenodd'` fill.
+- `eslint.config.js`: the `§` re-saved as UTF-8.
+- `README.md`: the licence block lists `silhouettes.ts`, `sheet.png` and `crops.jpg` as derived and not MIT (owner: "108 finding 5 a"), and the French text now reads "Pions:".
+
+## Resolutions
+
+| R1 finding | Fix | Holds? |
+| --- | --- | --- |
+| 1. The sheet compared against the wrong field | `trace.mjs:187` now uses `halfMask(r.aligned.mean)`; `sheet.png` regenerated | **Holds.** MF1 (put back) is killed by `--check`. |
+| 2. AC9 was partial and its check unproven | `measure.test.mjs`; `crops` computed; `crops.jpg` | **Holds as worded.** MC1 is killed. MC2 and MC3 survive vitest but are killed by `--check` (finding A). The crops construction cannot run (finding B). |
+| 3. Invalid UTF-8 | Re-saved as C2 A7 | **Holds.** All 39 changed text files decode strictly. |
+| 4. The width was defined twice | `hexRender.ts:6`, imported in both places | **Holds.** MBW survives vitest and is killed by the e2e (finding C). |
+| 5. Licence (owner chose "a") | The README licence block and the tool README | **Holds.** Option (a) is done, and `crops.jpg` is included. |
+| 6. Lost detail understated | The Progress correction names the bow strings, the reins and the hulls | **Holds.** The likeness stays the owner's call in live-check step 1. |
+| 7. M17, M18, M26 | M18 is now killed by `vectorCounters.test.ts` | **M18 holds.** M17 and M26 are left to the e2e and the live check. |
+| 8. `sheet.png` size | Not addressed | Open, worth a look. |
+| Nit "Pions :" | The README now reads "Pions:" | Holds. |
+| Nit: module map | Not changed | Open nit. |
+
+## Read before approving
+
+- `eslint.config.js:164-170`:
+  ```
+  +  {
+  +    // The counter-tracing CLI reports on stdout/stderr like a script (§108).
+  +    files: ['tools/counter-trace/trace.mjs'],
+  +    rules: {
+  +      'no-console': 'off',
+  +    },
+  +  },
+  ```
+  - **What it does:** it turns `no-console` off for the tool's CLI entry only, copying the `orchestrator.mjs` block above it.
+  - **Why it is safe:**
+    - `trace.mjs` is the only file in `tools/counter-trace/` that calls `console`;
+    - lint stays at 17 and the cap is unchanged;
+    - nothing under `src/` imports `trace.mjs`;
+    - the `§` is UTF-8 now.
+  - **Second reading: agrees.**
+    - It is justified and narrow: one file, and none of the library modules calls `console`.
+    - It matches `plan.md:231` and the orchestrator precedent.
+    - Every file in `tools/counter-trace/` and `eslint.config.js` decodes as strict UTF-8.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: AC9 "shown" is done by `crops.jpg` |
+| 2 | Type check | FAIL, and the only error is the owed live check, which the owner clears |
+| 3 | Rulebook fidelity | pass, unchanged |
+| 4 | Tests prove the rule | findings (3, LOW): 14 mutants, 10 killed; MC2 and MC3 are killed by `--check`, MCR is equivalent, MBW is killed by the e2e |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | findings (1, LOW): finding B |
+| 8 | Guardrails and hygiene | pass |
+| 9 | Footguns | pass |
+| 10 | Architecture | pass: round-1 finding 4 resolved; `cropsOverlay` is pure |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: FAIL (intent 108, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/108-vector-unit-counters/review.md → ## Live check, then set live_checked: <date> in intents/108-vector-unit-counters/metadata.yml.
+  note:  38 file(s), 3365 line(s) changed outside intents/.
+```
+
+The only error is the owed live check. It is cleared by the owner's `live_checked`.
+
+## Findings
+
+- **A. LOW, worth a look. `measure.test.mjs`.**
+  - The `a || b` in `checkCell` is not pinned by the unit tests: MC2 (`= a`) and MC3 (`= b`) pass vitest.
+  - `--check` on the real scan kills both (22 and 51 cells not whole), but only on a machine that has the gitignored scan.
+  - A synthetic weak line on a colour change, where only (b) holds, would pin it.
+- **B. LOW, worth a look. `trace.mjs:93-97` vs `:135` and `outputs.mjs:141`.**
+  - `main()` exits before `finish()` when any cell fails. So `failed` is always `[]` there: MCR is equivalent, and the red cell can never appear in a committed file.
+  - Either write `crops.jpg` before refusing, or drop "red when not" from both READMEs.
+- **C. LOW, worth a look. `hexRender.ts:6`.**
+  - `BOARD_COUNTER_WIDTH` is not pinned by vitest: MBW passes.
+  - The e2e `counter-style.spec.ts` kills it (4 failed; coordinator, below).
+- **Nits:**
+  - `README.md:16-17`, "the sheets built from them": `crops.jpg` is built from the scan, not from the silhouettes.
+  - The green grid lines are hard to see on the green block.
+  - Still open: the module map, and the size of `sheet.png`.
+
+**Mutants this round** (reviewer):
+- **Killed:**
+  - MC1 by vitest;
+  - MC2 and MC3 by `--check`;
+  - M18 by vitest;
+  - MOV1, MOV2, MOV3, MF1 and MJQ by `--check`.
+- **Survived:**
+  - MC2 and MC3 on vitest;
+  - MCR, which is equivalent;
+  - MBW on vitest;
+  - M17 and M26, carried over.
+
+## Not checked
+
+- `npm run e2e` by the reviewer. The coordinator ran it below.
+- Everything only a browser shows: the likeness (AC6), sharpness (B7), the font fallback, the overlays (B8), the Drawn view (B3), and the Menu switch (AC7). All of it goes to the live check.
+- Whether `crops.jpg`, a lossy JPEG, is byte-stable across Chromium builds.
+- `cropsOverlay`'s red branch with a real failure (finding B).
+- `sampleBlockColors` and `cells.mjs`'s type table.
+
+## Live check
+
+**Owed:** rule 1 (`src/ui/**`, `src/scenes/**`) and rule 3 (visual). The smoke suite cannot stand in, because the behaviour is new and visual.
+
+**Setup:**
+- Run the dev server in the worktree on port 5208, and stop it when done.
+- Use a scratch Playwright script outside the repo, with `deviceScaleFactor: 2`.
+- Choose the style by setting `localStorage['heraklios.counterStyle']` in `addInitScript`, or with the Menu switch.
+- Read `window.__heraklios.counterStyle()` for each image's key, style and display size.
+- Never use a real `saves/`.
+
+**Steps:**
+1. **[agent, owner judges] The trace sheets and the AC6 side-by-side.**
+   - Record `sheet.png` and `crops.jpg`. The crops should show all four blocks with a grid line on every cell and no red cell.
+   - Screenshot all 56 Vector counters at zoom 1 and 2.5, each beside `public/markers/<color>/<type>.png`.
+   - Each counter should be square-on with a whole border and the same size, with the print's colours and digits. Ships read `20 2` or `25 2`.
+   - Call out the bow strings, the reins, the four ships' hulls, and the blue block's white ink.
+2. **[agent, owner judges] The Board in Test mode, at zoom 0.4 and 2.5, in both styles.**
+   - Edges should be sharp, with no shimmer.
+   - Width should be about 35.2 px at zoom 1.
+   - Each counter should sit in the same place in both styles.
+3. **[agent] Overlays over a Vector counter:** the facing mark, the status marks, the selection ring and highlight, and the tooltip are all on top.
+4. **[agent, owner judges] The Army builder, in both styles:** a 60 px counter per row in the player's colour, with everything else at the same position.
+5. **[agent, owner judges] Placement:**
+   - list counters fit in 22×30;
+   - a staged unit (a ship included, with its facing mark) is about 35.2 px wide in the chosen style.
+6. **[agent] The Menu switch and reload:**
+   - "Counters: Vector | Scanned", with Vector the default;
+   - Scanned persists after a reload, and Test mode then shows `marker-…` textures;
+   - in French it reads "Pions:" and "Vectoriel | Numérisé".
+7. **[agent] The Drawn view is unchanged in both styles** (pixel diff 0).
+
+## Verified myself vs. taken on trust
+
+**Reviewer, read-only:**
+- HEAD is `a5f38a8`.
+- `npm run verify` exited 0: 136 files, 2083 passed, 2 skipped; lint 17.
+- `check:intent` gave its only error, the owed live check.
+- `trace.mjs --check` exited 0 with "files on disk match a fresh run"; the 14 scores match.
+- `report.json` has crops 400/400.
+- The strict UTF-8 decode was clean.
+- The licence block was checked, and `sheet.png` and `crops.jpg` were viewed.
+- 14 mutants, each backed up and restored by copy, with `git status` clean.
+- The branch merges cleanly with `main`.
+
+**Coordinator, re-run:**
+- `npm run verify`: 136 files, 2083 passed, 2 skipped; lint 0 errors, 17 warnings.
+- `npm run check:intent`: FAIL, with only the owed live check (38 files, 3365 lines).
+- `node tools/counter-trace/trace.mjs --check`: "files on disk match a fresh run".
+- `npm run e2e`:
+  - The first two full runs each had 1 failure out of 87 (4.1 and 3.7 min), both times `e2e/score-panel.spec.ts:282`, "an in-place load of a save with fewer players …" (46 s). Other heavy jobs (§110 mutants, §109 rework) were running at the time.
+  - That spec alone passed 7/7 on §108 (18.5 s) and on `main` (17.9 s).
+  - A full run on a quiet machine gave **87 passed (1.7 min)**.
+  - Judged a load flake, not a regression; §108 does not touch the score panel or saves.
+- Mutants, each on the full suite and restored by copy:
+  - **MC1** killed (2 failed);
+  - **MC2** survived vitest and was killed by `--check` ("crops not whole");
+  - **MC3** survived vitest and was killed by `--check`;
+  - **M18** killed (1 failed);
+  - **MCR** survived vitest and `--check`, so it is equivalent;
+  - **MBW** survived vitest and was killed by `npm run e2e -- e2e/counter-style.spec.ts` (4 failed, "difference 2.2").
+  - All match the reviewer, and settle MBW.
+- **An incident, recorded:** the first mutant script crashed on a console encoding error with MC1 still applied. I restored `measure.mjs` from its backup copy, checked `git status --short` was clean, and fixed the script to restore in a `finally`. The re-run ended clean.
+- `git status --short` was clean at the end.
+
+**Second reading:** a fresh reviewer, given only the spec, the plan and the hunk. Its answer is under the hunk.
+
+**Taken on trust:** the Progress figures from before round 1, and `cells.mjs`'s reading of the scan.
+
+# Round 1 (history)
+
+
 verdict: rework
 tier: reviewed
 reviewed-commit: d0baa8587a2d8576fcf4080158e0d6ee316671f8
