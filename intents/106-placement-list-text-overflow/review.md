@@ -1,6 +1,99 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §106 review: Placement list: hyphenated unit names cover their count, the French hint overflows
 
+verdict: attest
+tier: attested
+reviewed-commit: c5f9b98e0b6c5009daeb919a56bfd51f3eb3fa72
+round: 2
+sampled: no
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Attested, by the path table** (`src/ui/**`); `review_tier:` empty; no HIGH or CRITICAL finding.
+- **Verdict: `attest`.** Round 1's rework findings (1, 2, 4) are resolved; every round-1 survivor re-run is killed by the full suite; no new finding needs rework.
+- `sampled: no`: `npm run sdlc:scan -- --sample-due auto --exclude 106`: "nth approved auto change = 40, every 3, sampled: no".
+
+## The change
+
+- `src/ui/placementPickerLayout.ts`: a pure text-fit layer: `COURIER_ADVANCE = 0.6`, `textWidth`; `PICKER_NAME_X = 38`; `COUNT_INSET = 6`, exported; `PICKER_NAME_W` = 80.6 px (row less the name's x, the count inset, "×99" at 13 px, a 4 px gap); `wrapToWidth` (after a space, after a hyphen kept on the first line, inside a word only when it alone is too wide); `pickerNameLines`, `pickerHintLines`; `PICKER_HEADER_H` 44 → 56. Intent outcomes 1 and 2; plan subtask 2.
+- `src/ui/placementPicker.ts`: draws the computed name and hint lines (no Phaser `wordWrap`); the count at `r.width - COUNT_INSET`. Subtask 3.
+- `src/ui/placementPickerLayout.test.ts`: fit tests over every name and the hint in `en` and `fr`; the header test; the Courier pin at 10 and 11 px; `wrapToWidth` and `pickerHintLines` edge cases; an independent count-edge check of every name line plus a `PICKER_NAME_W` pin at 80.6; the 1100 rectangle (height 540). Outcome 3; subtask 1.
+- `plan.md` (Progress only, with the correction of the plan's mutant claims), `metadata.yml`.
+
+## Resolutions (round 1)
+
+1. **Name clear of its count (M05, M06): resolved.** `COUNT_INSET` exported and used at `placementPicker.ts:91`; the independent count-edge test kills M05 even without the pin ("Heavy infantry: expected 134.4 to be less than or equal to 122.6"); M06 is killed by the pin only, which is acceptable: at 11 px a line's width is a multiple of 6.6 px, so none can fall between 80.6 and 84.6 — M06 is equivalent for every string, and the pin is the only possible guard.
+2. **`textWidth`'s `fontPx` (M03): resolved**: the pin at 11 px; M03 fails 2 tests.
+3. **The 0.6 pin is a change detector: accepted**; the real font is the live check's.
+4. **M11, M15, M16: resolved**: each killed.
+5. **`PICKER_NAME_X` 38 → 30 (M04b): resolved as a side effect**: the `PICKER_NAME_W` pin kills it.
+6. **The plan's mutant claims: resolved** in Progress, below the marker.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: the rework touches only what round 1 asked for |
+| 2 | Type check | pass (the only error is the owed live check) |
+| 3 | Rulebook fidelity | not run: presentation only |
+| 4 | Tests prove the behaviour | pass: all 9 mutants run this round killed; M06 by the pin only (acceptable, above) |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | findings (1, LOW) |
+| 7 | Documentation | pass: README §Placement needs no change |
+| 8 | Guardrails and hygiene | pass: lint 0 errors, 17 warnings, cap 17; no dependency |
+| 9 | Footguns | pass |
+| 10 | Architecture | pass: round 1's duplication removed |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: FAIL (intent 106, fix)
+  error: A live check is owed and not recorded. Do the steps in intents/106-placement-list-text-overflow/review.md → ## Live check, then set live_checked: <date> in intents/106-placement-list-text-overflow/metadata.yml.
+  note:  3 file(s), 165 line(s) changed outside intents/.
+```
+
+The only error is the owed live check, the owner's to clear.
+
+## Findings
+
+### LOW
+
+1. **Worth a look: `placementPickerLayout.test.ts:159`: the comment says "No name today is between 80.6 and 84.6 px wide"; at 11 px no string can be.** Suggested: "at 11 px a line is a multiple of 6.6 px, so none can fall between 80.6 and 84.6: the gap is guarded by this pin alone". Same in Progress. Nit: `placementPickerLayout.ts:42` writes "x99" where the code uses "×99".
+
+**Mutants this round** (reviewer, full `vitest run` each, restored by copy): M03 killed (2); M05 killed (1, pin; and 1 by the independent loop with the pin removed); M06 killed (1, pin; survives with the pin removed: equivalent); M11, M15, M16 killed (1 each); M19 `COUNT_INSET` 6 → 2 killed; M20 gap 4 → 3 killed; M04b `PICKER_NAME_X` 30 killed. No surviving mutant. M17 and M18 (the picker drawing raw text) are left to the live check.
+
+## Not checked
+
+- The rendered result (two-line names, the hint inside the panel, the first row below it, both languages and views): the live check.
+- M17, M18 (wiring) and the `COUNT_INSET` use at `placementPicker.ts:91` (equivalent to the literal 6): untestable by unit tests; the live check.
+- Fonts outside Chromium on this machine; Phaser's own `Text.width`.
+- Whether a two-line 11 px name looks centred in its 32 px row.
+- The branch is behind `main` (§105's intent and doc files only; no overlap).
+
+## Live check
+
+- owed: rule 1 (`src/ui/placementPicker.ts`, `src/ui/placementPickerLayout.ts`). The smoke suite cannot stand in: the change is visual and no scenario checks the picker's text. The rework changes nothing a player sees; the steps are round 1's.
+- setup: the worktree's dev server on 5206 with an empty `HERAKLIOS_SAVES_DIR`, 1100×750. No test-mode shortcut reaches Placement: Menu → new game, 2 players → Army builder; each seat buys at least Infantry-archers, Heavy infantry, Light chariots, Heavy chariots, Light cavalry and Quinqueremes (10 or more of one type if the budget allows, for a two-digit count); `e2e/helpers.ts`'s `buildShipHeavyArmies` shows the clicks. Then Done for each seat → Placement.
+- steps:
+  1. `agent, owner judges` — English, Standard view, Placement, seat 1: zoom on the list. Every name readable and clear of its count and of the counter image; "Infantry-" / "archers" on two lines; "Heavy infantry" and the chariots on two lines.
+  2. `agent, owner judges` — same screen: the hint "N / Shift+N: switch type" on one line inside the panel's border, the first row below it, about 12 px free under the hint.
+  3. `agent, owner judges` — the Drawn view (lower-left toggle): steps 1 and 2 again, same result.
+  4. `agent, owner judges` — Français (Menu switch), setup again; both views: "Fantassins-" / "Archers", "Fantassins Lourds" and "Cavalerie Légère" on two lines, clear of their counts; the hint on two lines ("N / Maj+N : changer de" / "type") inside the panel, above the first row.
+  5. `agent` — a row click makes it current (`window.__heraklios.placement().current`) and places nothing; N / Shift+N move to the next / previous type; a hex click places a unit of the current type and its row's count drops by one.
+  6. `agent, owner judges` — at 1100×750 the list still clears Abandon, Done placing, the info line and the left column (whole-canvas screenshot).
+
+## Verified myself vs. taken on trust
+
+- **Reviewer, in the worktree (HEAD c5f9b98):** `npm run verify` exit 0 (lint 0 errors, 17 warnings; 128 files, 2042 passed, 2 skipped); `check:intent` exit 1, only the owed live check (3 files, 165 lines); `npm run e2e` exit 0, 82 passed; 11 mutant runs (above); `git diff 10a09f6 HEAD`: the rework touches only the four files, `plan.md` below the marker; nothing pushed; restored by copy, `git status --short` clean.
+- **Coordinator, re-run:** `npm run verify`: 128 files, 2042 passed, 2 skipped; lint 0 errors, 17 warnings. `npm run check:intent`: FAIL only on the owed live check, 3 files, 165 lines. `npm run e2e`: 82 passed. Mutants (full suite each, restored by copy): **M03** killed (2 failed), **M05** killed (1), **M06** killed (1), **M11** killed (1), **M15** killed (1), **M16** killed (1). `git status --short` clean. All match the reviewer and the implementer.
+- **Taken on trust:** round 1's Chromium Courier measurements and Phaser default-font finding; that 66f00c4 failed before the fix (on the import).
+
+# Round 1 (history)
+
 verdict: rework
 tier: attested
 reviewed-commit: 10a09f6a26bb04e787268f8da0da61506779620f
