@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 108
+slug: vector-unit-counters
+type: feature
+status: draft
+title: The original unit counters, redrawn as vector graphics
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/79-army-builder-counters    the army builder shows the counters
+  - intents/100-placement-choose-unit-type    Placement's list shows them
+  - intents/78-drawn-map-with-counters    draft: the drawn map with the counters
+blocked_by:
