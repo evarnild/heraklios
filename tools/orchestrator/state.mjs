@@ -6,6 +6,7 @@
 import { join } from 'node:path';
 import { liveCheckResult, parseAuto, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
 import { branchFor } from '../../scripts/session-lib.mjs';
+import { holderVerdict } from '../../scripts/holder-lib.mjs';
 import { autoLaunch, blockedRow, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
 
 const TERMINAL = new Set(['done', 'abandoned', 'deferred']);
@@ -80,6 +81,7 @@ export async function loadState(deps) {
     runJson(runner, scriptCall(root, 'sessions.mjs', ['--json']), 'npm run sessions'),
     runJson(runner, scriptCall(root, 'inbox.mjs', ['--json']), 'npm run inbox'),
   ]);
+  const me = await deps.whoami();
   const byId = new Map(worktrees.filter((w) => w.id).map((w) => [String(w.id), w]));
   // `problems` (spec B12) is a list of text lines, not a group of rows: it goes on the state (B13).
   const { problems = [], ...groups } = queue;
@@ -96,10 +98,12 @@ export async function loadState(deps) {
         : await readOpenIntent(deps, intent, location, wt?.branch ?? branchFor(intent));
       const next = nextStep({ ...read, worktree });
       const autoStopped = parseAuto(read.metadata).stopped;
-      return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, autoLaunch: autoLaunch(autoStopped, intent.id), blocked: blockedRow(intent) };
+      // §110 B10: another holder (or an unknown clone) disables Auto; the launch route checks the same text.
+      const holding = me.ok ? holderVerdict({ id: intent.id, holder: intent.holder, me: me.who }).message : me.error;
+      return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, holding, autoLaunch: autoLaunch(autoStopped, intent.id, holding), blocked: blockedRow(intent) };
     }),
   );
-  return { root, intents: waitingOnOwner(intents), worktrees, problems, inbox };
+  return { root, me: me.ok ? { who: me.who } : { error: me.error }, intents: waitingOnOwner(intents), worktrees, problems, inbox };
 }
 
 /** Finds one intent in a loaded state, or null. */

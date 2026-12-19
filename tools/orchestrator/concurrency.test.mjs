@@ -47,7 +47,7 @@ function setup({ sessions, hold, queueDelays = [] } = {}) {
     exists: async (p) => files.has(norm(p)),
     writeFile: async (p) => void writes.push(norm(p)),
   };
-  const handle = createHandler({ runner, fs, sessions, root: ROOT, port: PORT, publicDir: 'C:/pub', today: () => '2026-10-24' });
+  const handle = createHandler({ runner, fs, sessions, root: ROOT, port: PORT, publicDir: 'C:/pub', now: () => new Date('2026-10-24T09:05:41Z'), whoami: () => ({ ok: true, who: 'eric@desk' }) });
   return { calls, writes, handle };
 }
 

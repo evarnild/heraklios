@@ -38,7 +38,7 @@ export function sessionRoutes({ deps, sessions, running, exclusive, parseBody, r
     if (!intent) return refuse(404, `No intent ${id}`);
     // An Auto click cannot carry the owner's answer, so a stop that needs one is refused here too (F13).
     if (role === 'auto') {
-      const gate = autoLaunch(intent.autoStopped, id);
+      const gate = autoLaunch(intent.autoStopped, id, intent.holding ?? null);
       if (!gate.allowed) return refuse(409, gate.reason);
     }
     const worktreePath = intent.worktree.path ?? undefined;
