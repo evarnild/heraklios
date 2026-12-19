@@ -1,6 +1,165 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §109 review: Delivering an intent deletes its live-check evidence folders
 
+verdict: escalate
+tier: reviewed
+reviewed-commit: bfebc74
+round: 3
+sampled: yes
+run: auto
+live-check: not-needed
+diff-read: not-needed
+
+- **Tier: Reviewed.** The path table sets it, because the change touches `REVIEW-POLICY.md`, `.claude/skills/live-check/SKILL.md` and `.claude/skills/deliver/SKILL.md`. Nothing lowers it.
+- **ROUTE reason (owner decision, unchanged):** `check:intent` reports ROUTE: 8 files and 168 lines outside `intents/` (152 added, 16 deleted), against the adjustment limit of 5 files and 60 lines. The owner chose "Keep, record reason", so §109 stays an adjustment. The lines over the limit come from:
+  - the 4a sandbox cases;
+  - the evidence I/O split into `scripts/deliver-evidence.mjs`, which keeps `deliver.mjs` at 479 lines;
+  - the 3a `live-check/` acceptance in `commitAccepted`;
+  - the deliver skill note.
+
+  Round 3 adds 11 lines: the wrap in step 1, the text of step 5 and the hardening of case 52.
+- **Verdict: `escalate`.** No finding needs rework or a decision. The three round-2 findings are resolved, and every production-code mutant was killed. On the Reviewed tier, the owner reads `## Read before approving`. `diff-read: not-needed`.
+- **`sampled: yes`**, from `npm run sdlc:scan -- --sample-due auto --exclude 109` ("nth approved auto change = 42, every 3"), so a full read is due after the merge.
+- **No KonMari step:** §109 is an adjustment.
+
+## The change
+
+- **`scripts/deliver-lib.mjs`**
+  - `liveCheckFolders(id, names)` returns `[]` for an id that is not all digits, otherwise the names matching `^<id>-r\d+$`.
+  - `commitAccepted` also accepts a commit made after the review whose files are all the intent's `review.md`, `metadata.yml` or `konmari.md`, or files under `<intentDir>/live-check/` (3a).
+- **`scripts/deliver-evidence.mjs`** (new, 34 lines)
+  - `evidenceFolders` lists the directories under `<parent of the repo>/heraklios-wt/live-checks`.
+  - `removeEvidence` deletes each folder recursively. A folder it cannot delete becomes a "delete … by hand" left item, and the run goes on.
+- **`scripts/deliver.mjs`**
+  - `cleanup` reports the deletion and joins the left item.
+  - The dry run reports "would delete live-check evidence …".
+  - The header comment is updated.
+- **Tests**
+  - `deliver-lib.test.mjs`: lookalike names in the listing, and a case for `live-check/` files and their lookalikes.
+  - `deliver.test.mjs`, sandbox case 51: only `51-r1` is deleted; the dry run deletes nothing.
+  - `deliver.test.mjs`, sandbox case 52: a held folder becomes a left item and the run exits 0. Off Windows, the case asserts the folder is still there; as root, it skips.
+- **`REVIEW-POLICY.md` and the live-check skill (steps 0, 1, 4 and 5)**
+  - Delivery deletes the evidence folder.
+  - The fallback page is committed under `intents/<id>-<slug>/live-check/`, together with `review.md`.
+  - Merging rule 1 accepts those files.
+- **The deliver skill:** the left item.
+
+## Resolutions
+
+| # | Round-2 finding | Fix | Holds? |
+| --- | --- | --- | --- |
+| 1 | MEDIUM: step 5 said "Commit only `review.md`" | dc90e08: step 5 also commits the `live-check/` files, in one commit | Yes. It agrees with step 4, rule 1 and `deliver-lib.mjs:111`. P1 is killed. |
+| 2 | LOW: case 52 off Windows | a416e6b: asserts the folder off Windows, and skips as root | Yes, by reading. The non-Windows branch can't run here. T2 shows the assertion is live. |
+| 3 | LOW: the count in Progress | dc90e08: now 2058 | Yes. |
+
+## Read before approving
+
+- **`REVIEW-POLICY.md:155-158`** ("What it records"): deliver deletes the folder. Anything worth keeping is copied to `docs/live-check-examples/` first. The fallback page is committed under `intents/<id>-<slug>/live-check/`.
+  - **Second reading: agrees.** "Outside the repo and never committed" is about the folder only, so the new sentence does not contradict it.
+- **`REVIEW-POLICY.md:221-222`** (Merging rule 1): it also accepts a file under the intent's own `live-check/` folder.
+  - **Second reading: agrees.** This matches `deliver-lib.mjs:100` and `:111`. The KonMari exception is unchanged.
+- **`.claude/skills/live-check/SKILL.md:29-31`** (step 0): the later commits may include files under the intent's `live-check/` folder.
+  - **Second reading: agrees.** This is the same set as rule 1 and `commitAccepted`.
+- **`.claude/skills/live-check/SKILL.md:49-51`** (step 1, wrapped): delivery deletes the folder, and the fallback page is the exception.
+  - **Second reading: agrees.** This agrees with step 4 and the policy.
+- **`.claude/skills/live-check/SKILL.md:90-94`** (step 4): the fallback page goes in the repo under `intents/<id>-<slug>/live-check/`, at most 1280 px wide and about 3 MB, never in `../heraklios-wt/live-checks/`.
+  - **Second reading: agrees,** with one LOW nit. "Commit it on the intent's branch" could read as a commit separate from step 5's single commit. That would still pass rule 1. It could say "it is committed with `review.md` in step 5". This is recorded as a nit, not a finding.
+- **`.claude/skills/live-check/SKILL.md:105-108`** (step 5, new): commit `review.md` and, when step 4 wrote the fallback page, its `live-check/` files in one commit on the branch.
+  - **Second reading: agrees.** This is exactly what rule 1 and `commitAccepted` accept.
+- **`.claude/skills/deliver/SKILL.md:67-69`:** the same step deletes the `<id>-r*` evidence folders. One it cannot delete shows as "delete … by hand".
+  - **Second reading: agrees.** This matches `deliver-evidence.mjs:32`.
+- **Second reading, consistency:** steps 0, 1, 4 and 5 and rule 1 agree with each other. It also noted, and needs no action since the owner chose 3a: a fallback page committed to the repo is visible to anyone who can see the repo (public here). Step 4 already excludes prompt text and personal data.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: the intent's scope plus 3a and 4a |
+| 2 | Type check | ROUTE, 8 files / 168 lines, with the owner's reason above |
+| 3 | Rulebook fidelity | not run: no game rule |
+| 4 | Tests prove the rule | pass: every production-code mutant killed. T1 (the skip guard) cannot be killed by any test. |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | pass, with one LOW nit (second reading, step 4 wording) |
+| 8 | Guardrails and hygiene | pass: lint 0 errors and 17 warnings, the cap unchanged, no dependency, UTF-8 |
+| 9 | Repository footguns | not run |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: ROUTE (intent 109, adjustment)
+  route: Declared adjustment, but 8 files / 168 lines changed (limit 5 / 60). Route to fix or feature.
+  note:  8 file(s), 168 line(s) changed outside intents/.
+```
+
+The reason is stated in the header, from the owner's decision "Keep, record reason".
+
+## Findings
+
+None needing rework or a decision.
+
+Mutants, each run on the full suite and restored by copy:
+
+| Mutant | Target | Result |
+| --- | --- | --- |
+| T1 | `deliver.test.mjs:257`, the skip guard flipped to `=== 'win32' \|\|` | survived: 0 failed, 3 skipped instead of 2. No test can kill it, since a skipped test cannot fail. Not a finding. |
+| T2 | `deliver.test.mjs:275`, `.toBe(false)` | killed (case 52) |
+| D4 | `deliver.mjs`, `ev.left` dropped from the join | killed (case 52) |
+| D8 | `deliver-evidence.mjs`, the catch returns `false` | killed (case 52) |
+| D9 | `deliver-evidence.mjs`, `gone = names` | killed (case 52) |
+| P1 | `deliver-lib.mjs:111`, the prefix widened to `${intentDir}/` | killed (the `live-check/` acceptance case) |
+
+Nits (no action required):
+- the step 4 wording above;
+- the frontmatter `version:` of the live-check and deliver skills was not bumped.
+
+## Not checked
+
+- The non-Windows branch of case 52 (this machine runs Windows).
+- Why the Windows branch keeps `result.md` (seen on Node 24.11.0).
+- A real `npm run deliver` against the real `../heraklios-wt/live-checks/`.
+- An end-to-end deliver run with a later commit that adds `live-check/` files. Only `checkPreconditions` is tested.
+- The merged result with `main`: `git merge-tree` is clean, but the merge was not run.
+- The overlap with §110 (`commitAccepted`, rule 1, the skill steps, `deliver.mjs`): whichever merges second resolves the conflicts.
+- `npm run e2e`: not needed. No path calls for it.
+
+## Live check
+
+Not needed: no rule-1 or rule-2 path. Sandbox cases 51 and 52 exercise the runtime behaviour.
+
+## Verified myself vs. taken on trust
+
+**Reviewer:**
+- HEAD bfebc74; the branch is not pushed.
+- `npm run verify`: 128 files, 2058 passed, 2 skipped, lint 17.
+- `check:intent`: ROUTE, 8 files / 168 lines, matching `git diff --numstat`.
+- The diff since 7ad72c1 and the scripts, policy and skills diff from `main`.
+- 5 mutants: T1, T2, D4, D8 and P1. Its D8 (`gone = names`) is the coordinator's D9.
+- UTF-8 is clean; `merge-tree` is clean; `git status --short` was clean.
+
+**Coordinator, re-run:**
+- `npm run verify`: 128 files, 2058 passed, 2 skipped; lint 0 errors and 17 warnings.
+- `npm run check:intent`: ROUTE, 8 files / 168 lines.
+- Mutants, each on the full `npx vitest run`, restored by copy in a `finally`:
+  - T1 survived (2057 passed, 3 skipped);
+  - T2, D4, D8 (the catch returns `false`), D9 (`gone = names`) and P1 were killed, 1 failed each.
+- This matches the reviewer, allowing for the different D8 and D9 names.
+- `git status --short` was clean.
+- `npm run sdlc:scan -- --sample-due auto --exclude 109`: sampled: yes.
+
+**Second reading:** a fresh reviewer, given only the intent and the hunks. Its answers are recorded under each hunk above.
+
+**Taken on trust:**
+- that §110 B14's prefix is the one the owner meant with 3a;
+- round 2's results for the mutants not re-run this round (M3, M4a, M4b, P2, D1–D3, D5–D7), which the coordinator re-ran and saw killed in round 2.
+
+# Round 2 (history)
+
+
 verdict: rework
 tier: reviewed
 reviewed-commit: 7ad72c1
