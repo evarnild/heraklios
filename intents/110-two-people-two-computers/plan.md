@@ -8,6 +8,12 @@ stop, fix the plan, and re-approve — don't push through.
 
 Re-read on `main` at `69c04b1`.
 
+
+## Owner's answers (2026-12-19)
+
+- **AC7 gap: option (a)**, "keep 110's gates in the old form". The spec's AC7 is amended to say so; the test runs the branch's `checkChange` over a copy of the metadata with B4 gates.
+- **Maintainers:** handle `eric`; computers `old-lenovo` and `new-lenovo`; both commit with the same git email, so `maintainers.yml` holds one `sha256:` hash (computed by the coordinator and given in the implementer's brief; the address itself appears nowhere).
+
 ## Spec gaps
 
 One. It concerns how one acceptance criterion is checked. The design is not

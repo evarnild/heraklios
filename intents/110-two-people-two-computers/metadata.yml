@@ -7,13 +7,13 @@ title: Two co-owners: each person, gate and delivery is named, and each intent h
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 spec_accepted: 2026-12-19 by-agent    # owner: "spec accepted /auto 111 /auto 112 /auto 113"
-plan_approved:
+plan_approved: 2026-12-19 by-agent    # auto: owner "/auto 110" (auto_authorized 2026-12-19); spec gap answered: "keep 110's gates in the old form"
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 auto_round:
-auto_stopped: plan found the spec incomplete
+auto_stopped:
 follows_up:
 links:
   - intents/111-intent-ids-claimed-on-main    part of the same set

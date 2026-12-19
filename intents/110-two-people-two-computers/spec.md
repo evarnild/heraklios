@@ -141,8 +141,9 @@ for them. Every record also gets the **time in UTC** next to the date (owner).
 - **AC6 (B13, B14)** — the live-check skill's text and `deliver`'s accepted-files
   test: `live-check/` files after the reviewed commit are accepted; any other file
   is still refused.
-- **AC7 (B8)** — `npm run check:intent` on this branch passes with its own gates in
-  the B4 form, and a grep check (a test over the docs) finds no remaining
+- **AC7 (B8)** — `npm run check:intent` on this branch passes (its own gates stay in
+  the old form: owner, 2026-12-19, "keep 110's gates in the old form"; a test runs the
+  branch's `checkChange` over a copy of its metadata with B4 gates and it passes), and a grep check (a test over the docs) finds no remaining
   instruction to write a bare `<date> by-agent` for a new gate.
 
 ## Non-functional
