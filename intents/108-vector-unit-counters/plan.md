@@ -163,3 +163,59 @@ Re-read on `main` at `8c26dc6`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-19: build, all six subtasks
+
+Commits: `d6d2887` (tracing tool and generated art), `90d367a` (pure layout and
+values), `9f7f23e` (canvas drawing, preference, Menu switch), `d6a985d` (wiring,
+dev hook, e2e, README), plus a size-budget fix to `devHook.ts` (the last commit
+before this entry).
+
+Shipped: `tools/counter-trace/` (Chromium decodes the JPEG and rasterises; plain
+Node does the arithmetic; no tracing dependency, the outline-and-fit method is
+written in the tool: ridge profiles find the printed lines as curves, the page
+being bent; crops resampled to 4x; yellow copies aligned and averaged;
+Richardson-Lucy deconvolution undoes part of the scan's blur so thin lines keep
+their width; digits and specks erased; marching squares, Douglas-Peucker and
+quadratic curves). It writes `src/ui/counterArt/silhouettes.ts`,
+`docs/counter-trace/report.json` and `sheet.png`; deterministic, and `--check`
+says the files on disk are byte-identical to a fresh run. All 400 crops of the
+four blocks are whole cells (AC9). `counterLayout.ts` (pure), `vectorCounters.ts`
+(canvas textures, 176 px wide, built once in `MenuScene.create`),
+`counterStylePreference.ts`, the Menu switch (English "Counters: Vector |
+Scanned", French "Pions : Vectoriel | Numérisé"), `counterTextureKey` following the
+style with fallbacks, the dev hook's `counterStyle()`, `e2e/counter-style.spec.ts`
+(5 tests), README section "Unit counters: Vector and Scanned".
+
+Scores (overlap of the Vector silhouette with the averaged scan, per type, all at
+least 0.90): archers 0.9420, fantassins 0.9699, fantassins-archers 0.9615,
+fantassins-lourds 0.9625, phalanges 0.9361, cavalerie-legere 0.9419,
+cavalerie-lourde 0.9163, elephants 0.9771, chars-legers 0.9582, chars-lourds
+0.9658, galeres 0.9506, biremes 0.9400, triremes 0.9311, quintiremes 0.9243.
+
+Tests: `npm run verify` green, 2079 passed and 2 skipped (134 files), lint 17
+warnings (cap unchanged); `npm run e2e` 87 passed; `npm run check:intent` PASS.
+
+Divergences from the plan, for the reviewer:
+
+- **How the overlap is measured.** The target of 0.90 is measured against the
+  averaged scan after deconvolution (the field the trace follows), thresholded at
+  half ink, digits excluded. Against the plain averaged scan thresholded at half
+  ink, which loses the print's thinnest lines (bow string, hull outlines), the
+  same paths score 0.78 to 0.95 (recorded per type as
+  `scoreAgainstPlainAverage` in the report; below 0.90 for 10 of 14). The
+  deconvolution is a refinement of how the average is read, not a lowered
+  target, but the owner may want to judge it on the sheet.
+- **Counter box.** Silhouette paths are in counter units 100 wide by 103.6 tall
+  (the print's proportions), not a 100 x 100 box.
+- **A fourth colour per player.** The print's red counters have black
+  silhouettes and white digits, so each player has `background`, `ink`, `text` and
+  `border` colours (the plan named background and ink).
+- **No JS tracing package** was added; the tracer is in the tool.
+- **Texture filtering.** Textures are 176 px wide for a 35.2 px counter at zoom
+  2.5 on a 2x screen; at zoom 0.4 the canvas renderer shrinks them 12x without
+  mipmaps. A glance at 0.4 shows clean, but the live check judges it.
+- The scan is gitignored (not in the worktree); the tool looks in `docs/` then
+  in the main checkout's `docs/`, or takes `--scan`.
+- `eslint.config.js`: one block turning `no-console` off for
+  `tools/counter-trace/trace.mjs` (a CLI, as for the orchestrator).
