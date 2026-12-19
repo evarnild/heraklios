@@ -253,7 +253,9 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     expect(existsSync(w.path)).toBe(false);
   });
 
-  it('reports an evidence folder it cannot delete as left for the owner, and does not stop the run (§109)', async () => {
+  it('reports an evidence folder it cannot delete as left for the owner, and does not stop the run (§109)', async (ctx) => {
+    // a read-only parent does not stop root, so the non-Windows way of holding the folder fails for it
+    if (process.platform !== 'win32' && process.getuid?.() === 0) return ctx.skip();
     const w = makeIntent(52);
     const live = join(sandbox, 'heraklios-wt', 'live-checks');
     const stuck = join(live, '52-r1');
@@ -271,7 +273,7 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
       expect(r.stdout).toMatch(/LEFT\s+remove/);
       expect(r.stdout).toMatch(/Left for you: delete .*live-checks\/52-r1 by hand/);
       expect(r.stdout).not.toContain('deleted live-check evidence');
-      expect(existsSync(join(stuck, 'result.md'))).toBe(true);
+      expect(existsSync(process.platform === 'win32' ? join(stuck, 'result.md') : stuck)).toBe(true);
       expect(existsSync(w.path)).toBe(false);
     } finally {
       holder?.kill();
