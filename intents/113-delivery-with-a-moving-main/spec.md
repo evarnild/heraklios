@@ -5,6 +5,8 @@ Accepted intent: [intent.md](intent.md)
 
 Written against `main` at `69c04b1`.
 
+**Decided with the owner (2026-12-19, "all recommended, public work in progress is fine"):** 7. Deliver never rebases an intent branch; a behind branch is merged as reviewed (B4). 8. A review does not survive a rebase; a rebase means a new round (B4, B14). 9. A push that lost the race merges `origin/main`, re-verifies and pushes again, up to 3 tries, never forced (B11).
+
 **Binding from §110 (accepted spec):** the first use is one person on two
 computers; a record names `<handle>@<computer>` with a UTC stamp
 (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`, §110 B4); delivery writes

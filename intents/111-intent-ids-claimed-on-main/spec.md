@@ -5,6 +5,8 @@ Accepted intent: [intent.md](intent.md)
 
 Written against `main` at `69c04b1`.
 
+**Decided with the owner (2026-12-19, "all recommended, public work in progress is fine"):** 1. `/intent` covers the claim push, as a named exception, with `--no-claim` (B7). 2. Unpushed commits touching only `intents/` go along and are listed; anything else refuses (B6). 3. `claim` also pushes §110 hold, first-take and abandon records, on request (B13, B14).
+
 **Binding from §110's accepted spec** ([../110-two-people-two-computers/spec.md](../110-two-people-two-computers/spec.md)):
 the first use is one person on two computers; a record names its person as
 `<handle>@<computer>` with a UTC stamp `YYYY-MM-DDTHH:MMZ` (§110 B2, B4);

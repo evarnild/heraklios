@@ -5,6 +5,8 @@ Accepted intent: [intent.md](intent.md)
 
 Written against `main` at `69c04b1`.
 
+**Decided with the owner (2026-12-19, "all recommended, public work in progress is fine"):** 4. The implementer pushes its own branch after each phase through `npm run push-branch` (B1, B3). 5. `hold` writes `holder:` on the branch and pushes the branch; `main` follows at its next push (B9, B10). 6. The orchestrator disables every button, gate buttons included, for an intent held elsewhere (B16). Public work in progress on the public repository is accepted (owner: "public work in progress is fine").
+
 **Bound by §110's accepted spec** ([../110-two-people-two-computers/spec.md](../110-two-people-two-computers/spec.md)):
 the first use is one person on two computers; a person on a computer is
 `<handle>@<computer>` (`npm run whoami`, §110 B2); records carry a UTC stamp
