@@ -61,15 +61,21 @@ export function silhouetteOf(mean, width, height) {
   return { sharp, ...keepSilhouette(sharp, width, height, { zones: PARAMS.zones, minArea: PARAMS.minArea, level: PARAMS.level }) };
 }
 
-/** The path (counter units: 100 wide) of a silhouette field, and the polygons it was made of. */
-export function tracePath(field, width, height, nominal) {
-  const { pad, scale, inset } = PARAMS;
-  const padded = padEdge(field, width, height, pad);
-  const soft = blur(padded.field, padded.width, padded.height, PARAMS.blurSigma);
-  const map = (p) => ({
+/** A crop pixel `p` (with `pad` pixels of padding before it) in counter units: 100 wide. */
+export function toCounterUnits(p, nominal, pad = 0) {
+  const { scale, inset } = PARAMS;
+  return {
     x: (((p.x - pad + 0.5) / scale + inset) / nominal.w) * 100,
     y: (((p.y - pad + 0.5) / scale + inset) / nominal.w) * 100,
-  });
+  };
+}
+
+/** The path (counter units: 100 wide) of a silhouette field, and the polygons it was made of. */
+export function tracePath(field, width, height, nominal) {
+  const { pad } = PARAMS;
+  const padded = padEdge(field, width, height, pad);
+  const soft = blur(padded.field, padded.width, padded.height, PARAMS.blurSigma);
+  const map = (p) => toCounterUnits(p, nominal, pad);
   const polys = outlines(soft, padded.width, padded.height, PARAMS.level)
     .map((loop) => simplifyLoop(loop, PARAMS.simplify))
     .filter((poly) => poly.length >= 3);

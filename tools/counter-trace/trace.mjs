@@ -18,7 +18,7 @@ import { TYPE_IDS, copiesOf } from './cells.mjs';
 import { findGrid, luminance } from './grid.mjs';
 import { checkCell, lineWidth, printMetrics, sampleBlockColors } from './measure.mjs';
 import { composeSheet, cropsOverlay, silhouetteModule, typeTiles } from './outputs.mjs';
-import { PARAMS, blockLevels, copiesInk, cropTransform, halfMask, iou, nominalSize, silhouetteOf, tracePath } from './pipeline.mjs';
+import { PARAMS, blockLevels, copiesInk, cropTransform, halfMask, iou, nominalSize, silhouetteOf, toCounterUnits, tracePath } from './pipeline.mjs';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', '..');
 const REGION = { x: 0, y: 100, w: 830, h: 3231 };
@@ -122,8 +122,7 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h, failed
     scores[r.type] = round(iou(masks[i], halfMask(r.aligned.mean), r.sil.digits));
     paths[r.type] = r.d;
   });
-  const toUnits = (p) => ({ x: (((p.x + 0.5) / PARAMS.scale + PARAMS.inset) / nominal.w) * 100, y: (((p.y + 0.5) / PARAMS.scale + PARAMS.inset) / nominal.w) * 100 });
-  const metrics = printMetrics(results.map((r) => r.sil.digitBoxes), toUnits);
+  const metrics = printMetrics(results.map((r) => r.sil.digitBoxes), (p) => toCounterUnits(p, nominal));
   const borderWidth = lineWidth(gray, REGION.w, REGION.h, grid, nominal, levels.paper);
   metrics.borderWidth = round((borderWidth / nominal.w) * 100, 2);
   const aspect = round(nominal.h / nominal.w);
