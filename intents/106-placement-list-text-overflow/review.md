@@ -85,6 +85,15 @@ The only error is the owed live check, the owner's to clear.
   4. `agent, owner judges` — Français (Menu switch), setup again; both views: "Fantassins-" / "Archers", "Fantassins Lourds" and "Cavalerie Légère" on two lines, clear of their counts; the hint on two lines ("N / Maj+N : changer de" / "type") inside the panel, above the first row.
   5. `agent` — a row click makes it current (`window.__heraklios.placement().current`) and places nothing; N / Shift+N move to the next / previous type; a hex click places a unit of the current type and its row's count drops by one.
   6. `agent, owner judges` — at 1100×750 the list still clears Abandon, Done placing, the info line and the left column (whole-canvas screenshot).
+- result: pass pending owner
+  - 1 `agent, owner judges`: recorded (every name clear; "Light cavalry" also wraps, clear of "×10")
+  - 2 `agent, owner judges`: recorded (hint on one line inside the border; about 20 px above the first row in English, not 12)
+  - 3 `agent, owner judges`: recorded (Drawn view identical)
+  - 4 `agent, owner judges`: recorded (French wraps as expected; hint on two lines, about 11 px above the first row); coordinator re-run: same
+  - 5 `agent`: pass; coordinator re-run: pass (row click → current, nothing placed; a hex click placed one, ×10 → ×9)
+  - 6 `agent, owner judges`: recorded (clears Abandon, Done placing, the info line, the left column)
+  - no owner-only step
+- page: https://claude.ai/artifact/EcUq8BotDHTyAmCjHnLgx4 (private; evidence in `../heraklios-wt/live-checks/106-r2/`)
 
 ## Verified myself vs. taken on trust
 
