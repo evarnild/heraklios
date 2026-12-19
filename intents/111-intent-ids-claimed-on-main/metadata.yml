@@ -6,14 +6,14 @@ status: accepted
 title: Drafting an intent claims its id on main, so two computers never draft the same id
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
-spec_accepted:
+spec_accepted: 2026-12-19 by-agent    # owner: "spec accepted 111 112 113"
 plan_approved:
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 111"
 auto_round:
-auto_stopped: spec drafted, waiting for spec_accepted
+auto_stopped:
 follows_up:
 links:
   - intents/47-queue-from-metadata    next-id lives in its queue script
