@@ -563,6 +563,9 @@ describe('liveCheckResult (§107)', () => {
     expect(liveCheckResult(doc(['- owed: rule 1']))).toBeNull();
     expect(liveCheckResult(doc(['result: maybe']))).toBeNull();
   });
+  it('reads a result under a subheading of the section', () => {
+    expect(liveCheckResult(doc(['### Result', '- result: pass pending owner']))).toBe('pass pending owner');
+  });
   it('reads only the current round', () => {
     const history = '# Round 1 (history)\n## Live check\n- result: pass\n';
     expect(liveCheckResult(doc(['- owed: x'], history))).toBeNull();

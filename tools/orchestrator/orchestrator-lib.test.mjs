@@ -255,6 +255,7 @@ describe('gateAllowed (spec B8)', () => {
     expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: 'pass pending owner' })).ok).toBe(true);
     expect(gateAllowed('live_checked', ctx({ reviewHeader: { 'live-check': 'not-needed' }, liveResult: 'pass' })).ok).toBe(false);
     expect(gateAllowed('live_checked', ctx({ reviewHeader: undefined })).ok).toBe(false);
+    expect(gateAllowed('live_checked', ctx({ reviewHeader: {}, liveResult: 'pass' })).ok).toBe(false);
     expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: null }))).toEqual({ ok: false, reason: 'no live-check result yet' });
     expect(gateAllowed('live_checked', ctx({ reviewHeader: owed, liveResult: 'fail' }))).toEqual({
       ok: false,

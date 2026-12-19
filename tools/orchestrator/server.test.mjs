@@ -313,6 +313,24 @@ describe('gate buttons (spec B8)', () => {
     const plain = setup();
     expect((await plain.handle(post('/api/gate/52/live_checked'))).status).toBe(409);
   });
+  it('refuses live_checked when the review owes a live check but holds no result (§107)', async () => {
+    const files = { [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n- owed: rule 1\n' };
+    const { fs, handle } = setup({ files });
+    expect((await handle(post('/api/gate/52/live_checked'))).status).toBe(409);
+    expect(fs.writes).toEqual([]);
+  });
+  it('GET /api/state offers the live_checked gate only with a live-check result (§107)', async () => {
+    const meta = metaText({ status: 'in-review', spec_accepted: '2026-10-24', plan_approved: '2026-10-24' });
+    const review = (live) => `verdict: attest\nlive-check: owed\n\n## Live check\n${live}`;
+    const next = async (live) => {
+      const files = { [`${WT}/intents/52-orch/plan.md`]: 'plan', [`${WT}/intents/52-orch/metadata.yml`]: meta, [`${WT}/intents/52-orch/review.md`]: review(live) };
+      const queue = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], status: 'in-review' }] };
+      const body = payload(await setup({ files, answer: scriptsAnswer(queue) }).handle(get('/api/state')));
+      return body.intents.find((i) => i.id === 52).next;
+    };
+    expect((await next('- result: pass\n')).gate).toBe('live_checked');
+    expect((await next('- owed: rule 1\n')).gate).toBeUndefined();
+  });
   it('refuses a branch with no worktree, and an unknown intent', async () => {
     const { runner, fs, handle } = setup({ answer: scriptsAnswer(QUEUE, []) });
     expect((await handle(post('/api/gate/52/spec_accepted'))).status).toBe(409);
