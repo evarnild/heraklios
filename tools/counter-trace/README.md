@@ -34,19 +34,20 @@ unit tests (`*.test.mjs`, run by `npm test`). No tracing library is used.
    copy that does not correlate 0.9 with its average, or two types that do, stop
    the run: the cell table would be wrong.
 4. **Trace** (`contour.mjs`, `pipeline.mjs`). The average is deconvolved
-   (Richardson-Lucy, sigma 4 crop pixels, 12 rounds, undoing part of the scan's
-   blur so thin lines keep their width); the printed digits (components wholly
+   (Richardson-Lucy, sigma 1.5 crop pixels, 12 rounds, undoing part of the scan's
+   blur); the printed digits (components wholly
    inside the digit zones) and specks are erased; the half-ink outline is found
    by marching squares on the lightly blurred field, simplified
    (Douglas-Peucker) and written as quadratic curves, with sharp corners kept.
    The path is in counter units (100 wide) and runs a little past the counter's
    edge where the print's ink reaches its border (the game clips it).
 5. **Measure.** Each path is rasterised by Chromium and compared with the
-   averaged scan: intersection over union of the inked areas, digits excluded.
-   `score` is against the deconvolved average the trace followed (the figure the
-   repo tests, at least 0.90 per type); `scoreAgainstPlainAverage` is against
-   the plain average thresholded at half ink, which loses the thin lines the
-   print has, so it is lower for the detailed types. Both are in the report.
+   **plain** averaged scan thresholded at half ink: intersection over union of
+   the inked areas, digits excluded (owner decision "108 b"). That is `score` in
+   the report and the figure the repo tests, at least 0.90 per type. The trace
+   itself follows a lightly deblurred copy of the average (Richardson-Lucy, sigma
+   1.5) so its thin lines are found; `scoreAgainstTracedField` is the overlap
+   with that copy, for information.
 6. **Colours** (`measure.mjs`, `sampleBlockColors`). Per block: the background,
    the silhouette ink, the digit colour (the red counters have black silhouettes
    and white digits) and the border line.

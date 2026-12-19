@@ -760,13 +760,11 @@ erases the printed digits and traces each silhouette to a smooth path. Its
 output is committed: `src/ui/counterArt/silhouettes.ts` (the paths, the printed
 colours, the print's digit layout, the scores), `docs/counter-trace/report.json`
 and `docs/counter-trace/sheet.png` (per type: the scan average, the Vector
-silhouette and their overlap). Each silhouette's overlap with the averaged scan
-(intersection over union of the inked areas) is at least 0.90, and a unit test
+silhouette and their overlap). Each silhouette's overlap with the plain averaged scan
+(intersection over union of the inked areas at half ink) is at least 0.90, and a unit test
 fails if a committed score falls below that or a type is missing; the tool
 refuses to write anything unless all 400 crops of the four blocks are whole
-cells. The numbers are in `docs/counter-trace/report.json`, with the weaker
-overlap against the plain, un-deblurred average (which drops the print's
-thinnest lines) next to them.
+cells. The numbers are in `docs/counter-trace/report.json`.
 
 ### Ending the game
 

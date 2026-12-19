@@ -230,3 +230,28 @@ Divergences from the plan, for the reviewer:
   in the main checkout's `docs/`, or takes `--scan`.
 - `eslint.config.js`: one block turning `no-console` off for
   `tools/counter-trace/trace.mjs` (a CLI, as for the orchestrator).
+
+### 2026-12-19: rework after the amendment ("108 b")
+
+Commit: the one before the next entry (see `git log`). `score` in
+`report.json`, `TRACE_SCORES` and the AC8 test are now the overlap with the
+**plain** averaged scan at half ink, digits excluded. The old
+deconvolved-field number is kept as `scoreAgainstTracedField` (information only).
+
+What changed: the trace follows a much lighter deblur (Richardson-Lucy sigma
+1.5 instead of 4), blur 0.4 and simplification 0.3 instead of 0.5 and 0.4. A strong
+deblur found thin lines the plain average does not show; the light one still
+finds them but fits strokes close to the plain average's ink. Deterministic
+(`trace.mjs --check` byte-identical). The AC8 test fails on a lowered or deleted
+score (mutants checked: archers lowered to 0.85, quintiremes deleted).
+
+Scores on the plain average: archers 0.9501, fantassins 0.9715,
+fantassins-archers 0.9644, fantassins-lourds 0.9620, phalanges 0.9268,
+cavalerie-legere 0.9587, cavalerie-lourde 0.9335, elephants 0.9784,
+chars-legers 0.9655, chars-lourds 0.9684, galeres 0.9546, biremes 0.9457,
+triremes 0.9425, quintiremes 0.9277 (all at least 0.90; the old 4-sigma paths
+scored 0.78 to 0.95 on it). The traces are a little thicker and less detailed on
+fine lines than in the first entry; the sheet shows it.
+
+Checks: verify green (2079 passed, 2 skipped, 17 warnings), check:intent PASS,
+e2e 87 passed. Status stays in-review.

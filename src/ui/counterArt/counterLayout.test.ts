@@ -141,7 +141,7 @@ describe('the counter as a whole (B4, B6, AC2, AC3)', () => {
 });
 
 describe('the tracing report (AC8, T4)', () => {
-  it('has a score for each of the 14 types, each at least 0.90', () => {
+  it('has a score for each of the 14 types, each at least 0.90 against the plain averaged scan (owner decision "108 b")', () => {
     expect(Object.keys(TRACE_SCORES).sort()).toEqual(UNIT_TYPES.map((u) => u.id).sort());
     for (const u of UNIT_TYPES) {
       expect(TRACE_SCORES[u.id], u.id).toBeGreaterThanOrEqual(0.9);

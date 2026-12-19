@@ -114,12 +114,12 @@ async function main() {
 async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
   const { gray, grid, nominal, levels } = ctx;
   const scores = {};
-  const plain = {};
+  const sharpScores = {};
   const paths = {};
   results.forEach((r, i) => {
     const target = halfMask(r.sil.field);
-    scores[r.type] = round(iou(masks[i], target, r.sil.digits));
-    plain[r.type] = round(iou(masks[i], halfMask(r.aligned.mean), r.sil.digits));
+    sharpScores[r.type] = round(iou(masks[i], target, r.sil.digits));
+    scores[r.type] = round(iou(masks[i], halfMask(r.aligned.mean), r.sil.digits));
     paths[r.type] = r.d;
   });
   const toUnits = (p) => ({ x: (((p.x + 0.5) / PARAMS.scale + PARAMS.inset) / nominal.w) * 100, y: (((p.y + 0.5) / PARAMS.scale + PARAMS.inset) / nominal.w) * 100 });
@@ -142,7 +142,7 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
         {
           copies: r.copies,
           score: scores[r.type],
-          scoreAgainstPlainAverage: plain[r.type],
+          scoreAgainstTracedField: sharpScores[r.type],
           copyCorrelationMin: round(Math.min(...r.aligned.scores), 3),
           shifts: r.aligned.shifts.map((s) => [s.dx, s.dy]),
         },
@@ -156,7 +156,7 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
     ['docs/counter-trace/report.json', `${JSON.stringify(report, null, 2)}\n`],
     ['docs/counter-trace/sheet.png', png],
   ];
-  for (const t of TYPE_IDS) console.log(`${t.padEnd(20)} copies ${String(copiesOf(t).length).padStart(2)}  score ${scores[t].toFixed(4)}  (plain average ${plain[t].toFixed(4)})`);
+  for (const t of TYPE_IDS) console.log(`${t.padEnd(20)} copies ${String(copiesOf(t).length).padStart(2)}  score ${scores[t].toFixed(4)}  (traced field ${sharpScores[t].toFixed(4)})`);
   const low = TYPE_IDS.filter((t) => scores[t] < TARGET);
   if (low.length > 0) console.error(`BELOW ${TARGET}: ${low.join(', ')}`);
   if (args.check) {

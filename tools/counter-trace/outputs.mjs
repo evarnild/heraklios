@@ -40,7 +40,7 @@ export const COUNTER_COLORS: readonly PrintedColors[] = [
 ${palette}
 ];
 
-/** Overlap (intersection over union) of each silhouette with the averaged scan, 0 to 1. */
+/** Overlap (intersection over union) of each silhouette with the plain averaged scan at half ink, 0 to 1. */
 export const TRACE_SCORES: Readonly<Record<string, number>> = {
 ${rec(scores, false)}
 };

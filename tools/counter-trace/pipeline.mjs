@@ -10,11 +10,11 @@ export const PARAMS = {
   inset: 3, // crop starts this many scan pixels inside the printed cell lines
   pad: 8, // the outline is carried this many crop pixels past the crop's edge
   alignRange: 10, // whole crop pixels (2.5 scan px) the copies may be moved to align
-  deconSigma: 4, // crop pixels: the scan's blur, undone by Richardson-Lucy
+  deconSigma: 1.5, // crop pixels: the scan's blur, undone by Richardson-Lucy
   deconIters: 12,
   level: 0.5, // the ink level the outline follows
-  blurSigma: 0.5,
-  simplify: 0.4, // crop pixels
+  blurSigma: 0.4,
+  simplify: 0.3, // crop pixels
   corner: 70, // degrees
   minArea: 12, // crop pixels: smaller specks are dropped
   // Where the printed digits are, in crop pixels (268 x 280): the top row and
@@ -57,7 +57,7 @@ export function copiesInk(gray, w, h, grid, nominal, levels, type) {
 
 /** Digit and speck components, and the silhouette field; see `keepSilhouette`. */
 export function silhouetteOf(mean, width, height) {
-  const sharp = deconvolve(mean, width, height, PARAMS.deconSigma, PARAMS.deconIters);
+  const sharp = PARAMS.deconSigma > 0 ? deconvolve(mean, width, height, PARAMS.deconSigma, PARAMS.deconIters) : mean;
   return { sharp, ...keepSilhouette(sharp, width, height, { zones: PARAMS.zones, minArea: PARAMS.minArea, level: PARAMS.level }) };
 }
 
