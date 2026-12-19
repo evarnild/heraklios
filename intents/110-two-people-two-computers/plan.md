@@ -495,3 +495,41 @@ Each line names the test that fails if the behaviour is mutated.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-19, implementation (one session, branch `feat/110-two-people-two-computers`)
+
+Commits: b820c79 (maintainers list and `npm run whoami`), 0d809f4 (check:intent
+reads the named stamp), 2529f33 (deliver names who delivered; `live-check/` copies
+accepted), 32c920c (holder and `npm run hold`), fee550f (orchestrator), 41abd18
+(docs, skills, agents), plus this closing commit.
+
+Shipped: all six subtasks as planned. `maintainers.yml` holds `eric` with one email
+hash and `old-lenovo,new-lenovo` (no address anywhere); `heraklios.computer` was NOT
+set on this clone. Tests: 134 files, 2122 passed, 2 skipped (was 130 files, 2070
+before). New test files: `maintainers-lib`, `maintainers-io`, `intent-check-named`
+(incl. the AC7 fixture: `checkChange` over a copy of this metadata with B4 gates has no
+errors, and an unknown computer fails), `holder-lib`, `holder` (spawn, hold and the
+clean merge), `gate-forms-docs`. Lint stays at 17 warnings (cap unchanged).
+Line counts: `deliver.mjs` 460 (471 before, no growth), `intent-check-lib.mjs` 460
+(428), `orchestrator-lib.mjs` 299 (295). Mutants run (all killed): UTC stamp seconds,
+no lowercase on the email hash, person-not-in-list check removed, `live-check/`
+prefix widened, holder check treats any holder as mine, holder inserted after the
+wrong key, `autoLaunch` ignoring `holding`, gate write without whoami, `delivered:`
+inserted after the wrong key, spawn without the holder refusal.
+
+Divergences from the plan:
+- `parseGate` old forms return `{state, date, by}` only (no `time: null`, `who: null`
+  keys), so existing tests stay unchanged; the named forms add `time` and `who`.
+- The plan's "more than 100 metadata.yml files" is 86 in this checkout; the test asserts
+  more than 50.
+- Holder tests are in a new `scripts/holder.test.mjs` (spawn, hold, merge) rather than
+  in `spawn-intent.test.mjs`; the latter only gained a `maintainers.yml` and git config in
+  its throwaway repo.
+- `queue.mjs` puts `holder` (from `main`'s copy) on each entry; `state.mjs` adds `me`
+  to `/api/state` and a `holding` text per row; `session-routes.mjs` passes it to
+  `autoLaunch`.
+- `npm run hold` and `spawn` accept `--trailer` for the commit's attribution lines.
+- Root `README.md` (the orchestrator section) is also updated and is in the docs test's
+  file list.
+- `createActions` kept under the 80-line warning by moving the commit step into a
+  top-level `commitFile` helper.

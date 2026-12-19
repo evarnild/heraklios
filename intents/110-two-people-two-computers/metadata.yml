@@ -2,7 +2,7 @@
 id: 110
 slug: two-people-two-computers
 type: feature
-status: accepted
+status: in-review
 title: Two co-owners: each person, gate and delivery is named, and each intent has a holder
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
