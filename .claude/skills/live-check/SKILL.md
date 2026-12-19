@@ -46,7 +46,9 @@ with a brief holding only (it can point the agent to `docs/runbook.md` section 7
   outcome (a fix, refactor, adjustment or experiment has no spec), pasted;
 - `review.md`'s `## Live check` section, pasted (steps with their tags);
 - the worktree path, its dev port (`CLAUDE.local.md`), the commit to check;
-- the evidence folder (`npm run deliver` deletes it on delivery: copy anything worth keeping into the repo first, as `docs/live-check-examples/`; the fallback page of step 4 is the exception, it lives in the repo);
+- the evidence folder (`npm run deliver` deletes it on delivery: copy
+  anything worth keeping into the repo first, as `docs/live-check-examples/`;
+  the fallback page of step 4 is the exception, it lives in the repo);
 - the safety rules of `/auto` step 10, plus those of the agent's own file
   (never touch a real `saves/`, never push, set a clone's push URL to
   `DISABLED` first, never launch a Claude session, never edit `~/.claude/`,
@@ -100,9 +102,10 @@ In `review.md`'s `## Live check` (keep the steps), add:
 - one line per step: its tag and its result;
 - the page link.
 
-Commit only `review.md` on the branch, on top of the reviewed commit
-(`REVIEW-POLICY.md` → "Merging", rule 1): `§<id>: live check result`. Do not
-touch `metadata.yml`.
+Commit only `review.md` and, when step 4 wrote the fallback page, the files
+under `intents/<id>-<slug>/live-check/`, in one commit on the branch, on top of
+the reviewed commit (`REVIEW-POLICY.md` → "Merging", rule 1):
+`§<id>: live check result`. Do not touch `metadata.yml`.
 
 ## 6. Tell the owner
 

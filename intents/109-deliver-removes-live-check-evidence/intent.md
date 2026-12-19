@@ -67,4 +67,5 @@ cites were copied to `docs/live-check-examples/` and committed.
   - Finding 4 (4a): two sandbox cases in `deliver.test.mjs` (ids 51 and 52, since 11 is taken): only `51-r1` deleted, `5-r1`, `510-r1` and the plain file `51-r2` stay, report and dry-run texts asserted; a held folder (Windows: a process with that cwd; elsewhere: a read-only parent) is "Left for you ... by hand". D1-D6 all killed (D4 needed the second case).
   - Finding 5: non-digit id returns `[]`; `'1.0'` test; M4 killed.
   - Findings 6, 7: the parent is built without the slug; a missing or non-folder `live-checks` gives none; directories only; header comment and `.claude/skills/deliver/SKILL.md` updated. The evidence I/O moved to `scripts/deliver-evidence.mjs` so `deliver.mjs` is 479 lines.
-  - Tests: 128 files, 2057 passed, 2 skipped; lint 0 errors, 17 warnings, cap unchanged.
+  - Tests: 128 files, 2058 passed, 2 skipped; lint 0 errors, 17 warnings, cap unchanged.
+- 2026-12-19, rework round 2: live-check skill step 5 commits `review.md` and the `live-check/` files together, step 1's long line wrapped; the round-1 count corrected to 2058 passed; case 52 asserts the folder (not the file) off Windows and skips as root.
