@@ -5,6 +5,7 @@ import {
   isBookkept,
   konmariCommits,
   konmariLine,
+  liveCheckFolders,
   markLiveChecked,
   markMerged,
   mergeMessage,
@@ -297,5 +298,14 @@ describe('konmariLine (§61 AC9)', () => {
     expect(line({ type: 'refactor', konmariText: record('kept') })).toBe('konmari: kept');
     expect(line({ type: 'adjustment' })).toBeNull();
     expect(line({ type: 'experiment', konmariText: record('kept') })).toBeNull();
+  });
+});
+
+describe('liveCheckFolders', () => {
+  it('picks only the folders the id owns', () => {
+    const names = ['100-r1', '100-r2', '10-r1', '1000-r1', '100-notes', '100-r', '100-rx', '100'];
+    expect(liveCheckFolders(100, names)).toEqual(['100-r1', '100-r2']);
+    expect(liveCheckFolders('10', names)).toEqual(['10-r1']);
+    expect(liveCheckFolders(7, names)).toEqual([]);
   });
 });
