@@ -115,3 +115,10 @@ Re-read on `main` at `499d689`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-19 — implementation (subtasks 1-4)
+
+- Commits: failing-first test, the layout and picker fix, then a test pinning the Courier advance and this entry.
+- Shipped: `placementPickerLayout.ts` gained `COURIER_ADVANCE`, `textWidth`, `PICKER_NAME_X`, `PICKER_NAME_W`, `wrapToWidth`, `pickerNameLines`, `pickerHintLines`; `PICKER_HEADER_H` 44 to 56 (pinned 1100 rectangle height 540). `placementPicker.ts` draws those lines (no Phaser `wordWrap`).
+- Tests: full suite 2038 passed, 2 skipped before the last test; 16 in `placementPickerLayout.test.ts` after. Lint 17 warnings (cap unchanged). e2e and live check not run by me.
+- Divergence: the plan's mutant `COURIER_ADVANCE` 0.6 to 0.5 was NOT killed by the fit tests (they use the same estimate, so they stay self-consistent); I added a test pinning the constant and `textWidth`, which kills it. The other mutants (no hyphen break, header back to 44) were killed.

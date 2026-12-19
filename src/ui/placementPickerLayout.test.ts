@@ -14,6 +14,7 @@ import {
   pickerRect,
   pickerRowRect,
   placementHudRects,
+  COURIER_ADVANCE,
   textWidth,
   wrapToWidth,
 } from './placementPickerLayout';
@@ -122,6 +123,12 @@ describe('the list text fits (§106)', () => {
     const hintLines = pickerHintLines(messagesFor('fr').placement.pickerHint).length;
     expect(PICKER_HEADER_H).toBeGreaterThanOrEqual(6 + 13 + 5 + hintLines * 12);
     expect(pickerRowRect(1100, 0).top).toBeGreaterThanOrEqual(pickerRect(1100, TYPES).top + PICKER_HEADER_H);
+  });
+
+  // The estimate is only as good as this constant: Courier's advance is 0.6 em; a smaller one would pass every fit test above.
+  it('estimates Courier at 0.6 em per character', () => {
+    expect(COURIER_ADVANCE).toBe(0.6);
+    expect(textWidth('abcde', 10)).toBe(30);
   });
 
   it('wrapToWidth: one line when it fits', () => {
