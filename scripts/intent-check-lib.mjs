@@ -319,6 +319,25 @@ export function parseReviewHeader(text) {
 }
 
 /**
+ * §107: the current round's live-check result: the first `result: <value>` line
+ * (with or without a leading `- `) in the `## Live check` section, before the
+ * first `# Round <n> (history)` heading. Returns `pass`, `fail`,
+ * `pass pending owner` or null.
+ */
+export function liveCheckResult(text) {
+  const current = text.split(/^# Round \d+ \(history\)/m)[0];
+  let inSection = false;
+  for (const raw of current.split(/\r?\n/)) {
+    if (/^## /.test(raw)) inSection = /^## Live check\s*$/.test(raw);
+    else if (inSection) {
+      const m = /^(?:- )?result:\s*(pass pending owner|pass|fail)\s*$/.exec(raw);
+      if (m) return m[1];
+    }
+  }
+  return null;
+}
+
+/**
  * §104 B7, B8: does a review header's `diff-read:` ask the owner to read the
  * diff? Any value starting with the word `needed` does.
  */

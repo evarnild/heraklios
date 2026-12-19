@@ -4,7 +4,7 @@
 // be derived. Nothing is cached or written: git and metadata.yml stay the
 // owners of the data (spec B12).
 import { join } from 'node:path';
-import { parseAuto, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
+import { liveCheckResult, parseAuto, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
 import { branchFor } from '../../scripts/session-lib.mjs';
 import { autoLaunch, blockedRow, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
 
@@ -59,6 +59,7 @@ async function readOpenIntent({ runner, fs, root }, intent, source, branch) {
   return {
     metadata: parseMetadata(text),
     reviewHeader: review === null ? null : parseReviewHeader(review),
+    liveResult: review === null ? null : liveCheckResult(review),
     files: {
       spec: await fs.exists(join(source.base, dir, 'spec.md')),
       plan: await fs.exists(join(source.base, dir, 'plan.md')),

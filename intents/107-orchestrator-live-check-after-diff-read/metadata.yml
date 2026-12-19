@@ -2,7 +2,7 @@
 id: 107
 slug: orchestrator-live-check-after-diff-read
 type: fix
-status: accepted
+status: in-review
 title: Orchestrator: no live-check button when the report asks for a diff read
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "/deliver 104 accept 105 106 107"
@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 106 /auto 107 /auto 105"
-auto_round:
-auto_stopped:
+auto_round: 3
+auto_stopped: ready for /deliver
 follows_up: 104
 links:
   - intents/104-report-first-review-agent-live-check    added diff-read and this step
