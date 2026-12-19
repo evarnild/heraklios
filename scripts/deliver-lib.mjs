@@ -97,7 +97,7 @@ export function konmariCommits(konmariText) {
 /**
  * Whether the post-review commit `commit` ({hash, files}) is accepted
  * (REVIEW-POLICY.md → "Merging" rule 1; §61 F1 option b). Accepted when
- *  - it touches only the intent's review.md, metadata.yml or konmari.md (the
+ *  - it touches only the intent's review.md, metadata.yml, konmari.md or files under its live-check/ folder (the
  *    record is committed on its own, so a discard revert never deletes it), or
  *  - its hash is listed in konmari.md (a tidy-up commit or its revert) and it
  *    touches nothing else inside the intent's folder than konmari.md: a
@@ -108,7 +108,7 @@ export function konmariCommits(konmariText) {
 function commitAccepted(commit, listed, intentDir) {
   if (commit.merge) return false;
   const own = new Set([`${intentDir}/review.md`, `${intentDir}/metadata.yml`, `${intentDir}/konmari.md`]);
-  if (commit.files.every((f) => own.has(f))) return true;
+  if (commit.files.every((f) => own.has(f) || f.startsWith(`${intentDir}/live-check/`))) return true;
   const hash = commit.hash.toLowerCase();
   if (!listed.some((h) => hash.startsWith(h))) return false;
   return commit.files.every((f) => !f.startsWith(`${intentDir}/`) || f === `${intentDir}/konmari.md`);

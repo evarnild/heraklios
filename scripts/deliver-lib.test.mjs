@@ -53,6 +53,15 @@ describe('checkPreconditions', () => {
     expect(other.failed).toBe('unreviewed-changes');
   });
 
+  it('accepts files under the intent\'s live-check/ folder after the review (§109), and no lookalike', () => {
+    const run = (...files) => checkPreconditions({ ...good, commits: [{ hash: 'bbbbbbb3', files }] });
+    expect(run(`${dir}/live-check/page.html`, `${dir}/live-check/shot.png`, `${dir}/review.md`).ok).toBe(true);
+    expect(run(`${dir}/live-checkX/a`).failed).toBe('unreviewed-changes');
+    expect(run('intents/8-other/live-check/a').failed).toBe('unreviewed-changes');
+    expect(run(`${dir}/plan.md`).failed).toBe('unreviewed-changes');
+    expect(run(`src/live-check/a`).failed).toBe('unreviewed-changes');
+  });
+
   describe('KonMari commits after the review (§61 F1)', () => {
     const tidy = { hash: 'c0ffee01234567', files: ['src/engine/a.ts', 'src/engine/a.test.ts'] };
     const revert = { hash: 'dec0de98765432', files: ['src/engine/a.ts'] };
