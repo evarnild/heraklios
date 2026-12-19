@@ -2,16 +2,16 @@
 id: 108
 slug: vector-unit-counters
 type: feature
-status: draft
+status: accepted
 title: The original unit counters, redrawn as vector graphics
 review_tier:
-intent_accepted:
+intent_accepted: 2026-12-19 by-agent    # owner: "accept 108 /auto 108"
 spec_accepted:
 plan_approved:
 live_checked:
 merged:
 konmari:
-auto_authorized:
+auto_authorized: 2026-12-19 by-agent    # owner: "accept 108 /auto 108"
 auto_round:
 auto_stopped:
 follows_up:
