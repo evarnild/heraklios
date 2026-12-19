@@ -158,6 +158,17 @@ Re-read on `main` at `8c26dc6`.
 - Only the yellow block is traced (owner); the other blocks give colours and the
   AC9 crop check.
 
+## Amendment (owner decision, 2026-12-19: "108 b")
+
+The 0.90 overlap (T4, AC8) is measured against the **plain** average of the
+yellow copies (aligned, averaged, upsampled, thresholded at half ink), not
+against a deconvolved or otherwise sharpened field. Sharpening may still be used
+to *guide* the trace, but the score the test checks is `scoreAgainstPlainAverage`
+(today 10 of 14 types are below 0.90 on it). The trace must be improved until
+every type reaches 0.90 on the plain average; the target is not lowered and the
+measure is not changed again. If a type cannot reach it after real effort, stop
+and report that type with its best score and what limits it.
+
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what
