@@ -166,6 +166,20 @@ The only error is the owed live check. It is cleared by the owner's `live_checke
    - in French it reads "Pions:" and "Vectoriel | Numérisé".
 7. **[agent] The Drawn view is unchanged in both styles** (pixel diff 0).
 
+**Result (round 2, commit a2e9e00, after KonMari):**
+
+result: pass pending owner
+
+- 1 [agent, owner judges]: owner judges. The measured part passes: 400/400 crops whole, 56 counters of one size, ship values as printed, near-white ink on the blue counters. To judge: there are no bow strings on archers and foot archers; light cavalry has only a stub of reins; on triremes and quinqueremes the hull shows only as fragments.
+- 2 [agent, owner judges]: owner judges. The measured part passes: every counter is 35.2 px wide in both styles, the keys follow the style, the positions are identical (0 px), and the diff covers only the counters. To judge: sharpness and shimmer, from the screenshots and the two videos.
+- 3 [agent]: pass. All overlays are on top. Minor: the status dot covers the top-left digit, in both styles.
+- 4 [agent, owner judges]: owner judges. The measured part passes: 60 px counters in the seat's colour, and nothing else moved.
+- 5 [agent, owner judges]: owner judges. The measured part passes: list counters fit in 22×30, and the placed units are 35.2 px wide. Noted: a staged ship shows no counter until its facing is confirmed, in both styles. §108 does not change `PlacementScene.ts`, so this is earlier behaviour.
+- 6 [agent]: pass. **Coordinator re-run**: the same readings (default Vector; Scanned survives a reload; Test mode shows `marker-…`; the French labels).
+- 7 [agent]: pass. **Coordinator re-run**: 0 pixels differ.
+- **Coordinator re-run, step 4:** the same sizes and keys as the agent's.
+- Evidence page (private): https://claude.ai/artifact/QYeMc7x2BD787uasVf9EvR. The evidence folder is `../heraklios-wt/live-checks/108-r2/`.
+
 ## Verified myself vs. taken on trust
 
 **Reviewer, read-only:**
