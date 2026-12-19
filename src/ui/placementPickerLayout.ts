@@ -38,7 +38,7 @@ export function textWidth(text: string, fontPx: number): number {
 /** x of the name text from the row's left edge. */
 export const PICKER_NAME_X = 38;
 /** Right inset of the count from the row's right edge. */
-const COUNT_INSET = 6;
+export const COUNT_INSET = 6;
 /** Room for a name: the row minus its x, the count's inset, the widest count ("x99", 13 px) and a 4 px gap. */
 export const PICKER_NAME_W = PICKER_W - 8 - PICKER_NAME_X - COUNT_INSET - textWidth('×99', 13) - 4;
 

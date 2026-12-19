@@ -4,7 +4,7 @@ import { cyclePlacementType, type RemainingType } from '../engine/placementOrder
 import { counterTextureKey } from './armyBuilderLayout';
 import { messages } from './i18n';
 import { unitName } from './i18n/names';
-import { PICKER_NAME_X, PICKER_PAD_X, pickerHintLines, pickerNameLines, pickerRect, pickerRowRect } from './placementPickerLayout';
+import { COUNT_INSET, PICKER_NAME_X, PICKER_PAD_X, pickerHintLines, pickerNameLines, pickerRect, pickerRowRect } from './placementPickerLayout';
 import { bindCycleKeys } from './shortcutKeys';
 import type { Rect } from './rulesPanelLayout';
 
@@ -88,7 +88,7 @@ export class PlacementPicker {
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);
     const count = this.scene.add
-      .text(r.left + r.width - 6, r.top + r.height / 2, '', { fontSize: '13px', color: '#ffe08a' })
+      .text(r.left + r.width - COUNT_INSET, r.top + r.height / 2, '', { fontSize: '13px', color: '#ffe08a' })
       .setOrigin(1, 0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);

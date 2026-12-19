@@ -122,3 +122,9 @@ this line is the implementer's to edit. -->
 - Shipped: `placementPickerLayout.ts` gained `COURIER_ADVANCE`, `textWidth`, `PICKER_NAME_X`, `PICKER_NAME_W`, `wrapToWidth`, `pickerNameLines`, `pickerHintLines`; `PICKER_HEADER_H` 44 to 56 (pinned 1100 rectangle height 540). `placementPicker.ts` draws those lines (no Phaser `wordWrap`).
 - Tests: full suite 2038 passed, 2 skipped before the last test; 16 in `placementPickerLayout.test.ts` after. Lint 17 warnings (cap unchanged). e2e and live check not run by me.
 - Divergence: the plan's mutant `COURIER_ADVANCE` 0.6 to 0.5 was NOT killed by the fit tests (they use the same estimate, so they stay self-consistent); I added a test pinning the constant and `textWidth`, which kills it. The other mutants (no hyphen break, header back to 44) were killed.
+
+### 2026-12-19 — round 1 rework
+
+- Shipped: `COUNT_INSET` exported and used by the picker; a test computing the count's left edge independently and a pin of `PICKER_NAME_W` (80.6); `textWidth` pinned at a second size; the `wrapToWidth`/`pickerHintLines` cases for empty first line, the carried space and the padded hint width.
+- Mutants killed (layout test file, plus a full-suite run for M03 and M05): M03 `* 10`, M05 no count width, M06 no 4 px gap (only by the `PICKER_NAME_W` pin: no name today is between 80.6 and 84.6 px), M11, M15, M16.
+- Correction to the plan's Tests: the "hyphen on the second line" mutant is killed only by the hyphen unit case, not by the "joined back" assertion; and dropping the hyphen break fails 1 test, not 3.

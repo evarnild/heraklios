@@ -14,7 +14,9 @@ import {
   pickerRect,
   pickerRowRect,
   placementHudRects,
+  COUNT_INSET,
   COURIER_ADVANCE,
+  PICKER_NAME_X,
   textWidth,
   wrapToWidth,
 } from './placementPickerLayout';
@@ -129,6 +131,7 @@ describe('the list text fits (§106)', () => {
   it('estimates Courier at 0.6 em per character', () => {
     expect(COURIER_ADVANCE).toBe(0.6);
     expect(textWidth('abcde', 10)).toBe(30);
+    expect(textWidth('abcde', 11)).toBeCloseTo(33);
   });
 
   it('wrapToWidth: one line when it fits', () => {
@@ -143,6 +146,25 @@ describe('the list text fits (§106)', () => {
   it('wrapToWidth: splits a single over-long word inside it, never too wide', () => {
     const lines = wrapToWidth('abcdefghijkl', 10, 6 * 5);
     expect(lines.join('')).toBe('abcdefghijkl');
+    expect(lines[0]).not.toBe('');
     for (const l of lines) expect(textWidth(l, 10)).toBeLessThanOrEqual(30);
+  });
+  it('wrapToWidth: keeps the space after a carried word', () => {
+    expect(wrapToWidth('aa bb cc dd', 10, 30)).toEqual(['aa bb', 'cc dd']);
+  });
+  it('pickerHintLines: wraps a 25-character hint at the padded width', () => {
+    expect(pickerHintLines('aaaa bbbb cccc dddd eeeee')).toEqual(['aaaa bbbb cccc dddd', 'eeeee']);
+  });
+  it('every name line ends clear of the count, computed independently', () => {
+    // No name today is between 80.6 and 84.6 px wide, so the gap needs its own pin.
+    expect(PICKER_NAME_W).toBeCloseTo(80.6);
+    const countLeft = pickerRowRect(1100, 0).width - COUNT_INSET - textWidth('×99', 13);
+    for (const lang of ['en', 'fr'] as const) {
+      for (const name of Object.values(messagesFor(lang).units)) {
+        for (const line of pickerNameLines(name)) {
+          expect(PICKER_NAME_X + textWidth(line, 11) + 4, line).toBeLessThanOrEqual(countLeft);
+        }
+      }
+    }
   });
 });
