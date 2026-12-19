@@ -58,9 +58,9 @@ export function composeSheet(tiles, cols, tw, th, gap = 4) {
   const width = cols * (tw + gap) + gap;
   const height = rows * (th + gap) + gap;
   const data = new Uint8Array(width * height * 4).fill(255);
+  const origin = (i) => ({ x: gap + (i % cols) * (tw + gap), y: gap + Math.floor(i / cols) * (th + gap) });
   tiles.forEach((tile, i) => {
-    const ox = gap + (i % cols) * (tw + gap);
-    const oy = gap + Math.floor(i / cols) * (th + gap);
+    const { x: ox, y: oy } = origin(i);
     for (let y = 0; y < th; y++) {
       for (let x = 0; x < tw; x++) {
         const [r, g, b] = tile(x, y);
@@ -71,7 +71,7 @@ export function composeSheet(tiles, cols, tw, th, gap = 4) {
       }
     }
   });
-  return { width, height, data, origin: (i) => ({ x: gap + (i % cols) * (tw + gap), y: gap + Math.floor(i / cols) * (th + gap) }) };
+  return { width, height, data, origin };
 }
 
 /** The three tiles of one type for the sheet: scan average, Vector silhouette, overlay. */
