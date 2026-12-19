@@ -142,3 +142,10 @@ this line is the implementer's to edit. -->
 - Mutants killed: history cut dropped, bullet prefix not accepted, `fail` accepted by `gateAllowed`, no-result returning the gated step, M7. One equivalent mutant (`liveResult !== null` in place of the pass test) survives since `fail` is refused just before.
 - Existing nextStep/gateAllowed/server tests were given a `liveResult` / a `## Live check` result, as the amendment changes their behaviour.
 - Divergence: none.
+
+### 2026-12-19 — round 2 (tests only)
+
+- Commits: the tests commit after `66f0e0d` (see `git log`); no code change.
+- Shipped: `server.test.mjs` (live_checked refused with no result and nothing written; `GET /api/state` offers the gate only with a `- result: pass`), `intent-check-lib.test.mjs` (a result under a `###` subheading), `orchestrator-lib.test.mjs` (`gateAllowed` with an empty header and `liveResult: 'pass'` is refused).
+- Mutants, each against the full `npx vitest run`, each killed (1 failed): S1, S2, A1, L5, O1.
+- Divergence: none.
