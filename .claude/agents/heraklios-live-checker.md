@@ -47,6 +47,7 @@ createRequire('<worktree>/package.json')('playwright');` (or `await
 import(pathToFileURL('<worktree>/node_modules/playwright/index.mjs').href)`). Use the same means as `e2e/`: the Menu test-mode shortcuts
 (`src/ui/testMode.ts`), real canvas clicks, and `window.__heraklios` (the
 dev-only hook, `src/ui/devHook.ts`) for reading state and for where to click.
+What the trial showed this can and cannot do: `docs/runbook.md` section 7.
 Set the viewport the step needs (the default is 1100x750). For a step that is
 a command, run the command and keep its output and exit code.
 

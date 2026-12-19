@@ -39,7 +39,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
 (create it; it is outside every repo and never committed). Launch one
 `heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
-with a brief holding only:
+with a brief holding only (it can point the agent to `docs/runbook.md` section 7: what the agent can and cannot do when driving the game):
 
 - the intent's `spec.md` acceptance criteria, or otherwise `intent.md`'s
   outcome (a fix, refactor, adjustment or experiment has no spec), pasted;

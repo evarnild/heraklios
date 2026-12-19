@@ -41,6 +41,8 @@ Use: the Menu test-mode shortcuts
 (src/ui/devHook.ts) for state. For a step that is a command, run it and keep
 its output and exit code.
 
+What the trial showed this can and cannot do: docs/runbook.md section 7.
+
 Record for each step: the tag, what you did, what you saw, pass | fail | not
 done (owner only), and the evidence: at least one screenshot per agent step
 that shows something on screen, and a recording (Playwright video) for every

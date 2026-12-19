@@ -341,3 +341,43 @@ config that way in a child process and fails on a missed extension, and also
 loads it with the bundle loader to catch the `configLoader` warning that
 type-only imports (which Node erases) would otherwise hide. A new extensionless
 import on the chain, type-only or not, trips it.
+
+## 7. The agent live check (§104)
+
+What the trial run of `heraklios-live-checker` (on §100, 2026-12-18) showed, for
+the next live checker. Source: §104's `review.md`, `## Live check`, and the run's evidence folder
+`../heraklios-wt/live-checks/100-r1/` (`result.md`, `lib.mjs`), which is not committed.
+
+**Could do.** Every `agent` step, by real canvas clicks and keys, with exact
+readings from the dev hook (`window.__heraklios`: `placement()`, `cameraScroll()`,
+`hexToCanvas()`, `buttonToCanvas()`).
+- Reaching Placement needs no test-mode shortcut: click the Menu and army
+  builder buttons at the positions `buttonToCanvas()` gives. Wait for
+  `armyBuilder().counts` to be zero before choosing seat 1.
+- Playwright loads by the worktree's absolute path:
+  `createRequire('<worktree>/package.json')('playwright')`.
+- `recordVideo` is set per browser context, so a per-step recording needs a
+  new context per step.
+
+**Could not, or only with effort.**
+- Zoom on Placement: `cameraZoom()` throws there, so the trial measured it from
+  hex spacing.
+- HUD text that is not a button (info line, heading, hint) is readable only by
+  screenshot.
+- A land-band hex under the list's heading is geometrically out of reach; the
+  probe used sea-bay hexes.
+- A step that needs a given edge needs a reload loop: the edge is random per game.
+
+**Process.**
+- Stop the dev server on Windows with `taskkill /PID <listener> /T /F`, on the
+  PID of the listener you started.
+- The dev server's saves go to an empty `HERAKLIOS_SAVES_DIR`, never a real
+  `saves/` folder.
+- The trial bent `/live-check`'s preconditions: its worktree was not in
+  `npm run sessions`, and its commit was §100's merge, not a reviewed commit.
+- Before §104 merged, the `heraklios-live-checker` agent type could not be
+  launched by name (agent types load from the main checkout), so the trial used
+  a general-purpose agent told to follow that file.
+
+**Time.** About 11 minutes for the agent run; a coordinator re-run of two steps
+about 1 minute.
