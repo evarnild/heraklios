@@ -3,6 +3,141 @@
 
 verdict: rework
 tier: reviewed
+reviewed-commit: 7ad72c1
+round: 2
+sampled: yes
+run: auto
+live-check: not-needed
+diff-read: not-needed
+
+- **Tier: Reviewed.** The path table puts it there, because the change touches `REVIEW-POLICY.md` and `.claude/skills/live-check/SKILL.md`. Nothing lowers it.
+- **ROUTE reason (owner decision):** `check:intent` reports ROUTE: 8 files and 157 lines changed outside `intents/`, against the adjustment limit of 5 and 60. The owner chose "Keep, record reason", so §109 stays an adjustment. The extra lines come from:
+  - the sandbox test the owner chose (finding 4a);
+  - the evidence I/O, split into `scripts/deliver-evidence.mjs` to keep `deliver.mjs` under 500 lines;
+  - the `commitAccepted` rule that accepts the intent's `live-check/` files after the review (3a);
+  - the `/deliver` skill note (finding 7).
+- **Scope:** still the intent's, plus the two decisions. The one behaviour beyond the original outcome, accepting `live-check/` files after the review, was chosen with 3a and uses §110 B14's prefix.
+- **Verdict: `rework`.** Two findings need rework (1 and 3), both in documentation. There is no code defect and no surviving mutant.
+- **`sampled: yes`**, from `npm run sdlc:scan -- --sample-due auto --exclude 109`. It applies once a round attests or escalates.
+
+## The change
+
+- **`scripts/deliver-lib.mjs`**
+  - `liveCheckFolders(id, names)` returns `[]` for an id that is not all digits, and otherwise matches `^<id>-r\d+$`. This covers the outcome and findings 1 and 5.
+  - `commitAccepted` also accepts a commit after the review when every file it touches is the intent's `review.md`, `metadata.yml` or `konmari.md`, or sits under `<intentDir>/live-check/` (3a).
+- **`scripts/deliver-evidence.mjs`** (new, 34 lines)
+  - `evidenceFolders` lists `<parent of the repo>/heraklios-wt/live-checks` without the slug, directories only. A missing or non-folder `live-checks/` gives none.
+  - `removeEvidence` deletes each folder with `rmSync`, recursively. A folder it cannot delete becomes a "delete … by hand" left item. This covers findings 6 and 7.
+- **`scripts/deliver.mjs`** (479 lines)
+  - `cleanup` calls `removeEvidence`, reports what it deleted and joins the left item.
+  - `dryRun` reports what it would delete.
+  - The header comment is updated.
+- **`scripts/deliver-lib.test.mjs`:** the listing now includes `100-r1x`, `100-r2-old` and `'1.0'`, and there is a new case for `live-check/` files and their lookalikes.
+- **`scripts/deliver.test.mjs`** has two sandbox cases (4a).
+  - Case 51: only `51-r1` is deleted. `5-r1`, `510-r1` and a plain file `51-r2` stay. The dry-run text is checked, and the dry run deletes nothing.
+  - Case 52: a held folder becomes "Left for you … by hand", and the run exits 0.
+- **`REVIEW-POLICY.md`, the live-check skill (steps 0, 1 and 4) and the deliver skill:** deliver deletes the folder; the fallback page is committed under `intents/<id>-<slug>/live-check/`; rule 1 accepts those files.
+
+## Resolutions
+
+| # | Round-1 finding | Fix | Holds? |
+| --- | --- | --- | --- |
+| 1 | M3 survived | `100-r1x` and `100-r2-old` added to the listing | Yes. M3 is killed. |
+| 2 | 0xA7 byte | Written as UTF-8 in `deliver-evidence.mjs` | Yes. All 8 files decode strictly. |
+| 3 | The fallback page would be deleted (3a) | Skill steps 0, 1 and 4; the policy; `commitAccepted` | Partly. Step 5 still says "commit only `review.md`" (finding 1). The code holds: P1 and P2 are killed. |
+| 4 | Untested glue (4a) | Sandbox cases 51 and 52 | Yes on Windows: D1–D9 are killed. The non-Windows branch of case 52 never ran (finding 2). |
+| 5 | `'1.0'` was mapped to 10 | A digit guard and a `'1.0'` test | Yes. M4a and M4b are killed. |
+| 6 | The parent depended on the slug | It is now built with a fixed dummy slug | Yes. D6 is killed. |
+| 7 | Header, skill, ENOTDIR, plain files | Updated; `try` around the listing; `isDirectory()` filter | Yes. D7 is killed. |
+
+## Read before approving
+
+- **`REVIEW-POLICY.md:155-158`**: deliver deletes the folder, and the fallback page is committed under `intents/<id>-<slug>/live-check/`. **Second reading: agrees.** It separates the fallback page from the deleted folder, so "outside the repo and never committed" still holds.
+- **`REVIEW-POLICY.md:221-222`**: Merging rule 1 also accepts a file under the intent's own `live-check/` folder. **Second reading: agrees.** It matches `deliver-lib.mjs:111` exactly, and is scoped to the intent (tests at `deliver-lib.test.mjs:56-62`).
+- **`.claude/skills/live-check/SKILL.md`**, steps 0 (30-31), 1 (49) and 4 (87-92): the precondition, the brief and the fallback page in the repo, with screenshots at most 1280 px wide and about 3 MB. **Second reading: objection.** Each step is right on its own, but step 5 (line 103) still says "Commit only `review.md`", which contradicts step 4. This is the same as finding 1, and it is mechanical. Nits: line 49 is one unwrapped line, and the brief doesn't need the fallback note.
+- **`.claude/skills/deliver/SKILL.md:67-69`**: the deletion and the "delete … by hand" left item. **Second reading: agrees.** It matches `deliver-evidence.mjs:32` and `deliver.test.mjs:272`.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: the intent's scope plus 3a and 4a |
+| 2 | Type check | ROUTE, with the owner's reason stated above |
+| 3 | Rulebook fidelity | not run |
+| 4 | Tests prove the rule | pass: 14 mutants, all killed |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | findings (1): finding 3 |
+| 7 | Documentation | findings (1): finding 1 |
+| 8 | Guardrails and hygiene | pass, with one LOW (finding 2). Lint shows 17 warnings with the cap unchanged; `deliver.mjs` is at 479 lines. |
+| 9 | Repository footguns | not run |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: ROUTE (intent 109, adjustment)
+  route: Declared adjustment, but 8 files / 157 lines changed (limit 5 / 60). Route to fix or feature.
+  note:  8 file(s), 157 line(s) changed outside intents/.
+```
+
+The reason is stated in the header, from the owner's decision "Keep, record reason".
+
+## Findings
+
+1. **MEDIUM. `.claude/skills/live-check/SKILL.md:104-106`.** Step 5 still says "Commit only `review.md` on the branch", while step 4 now commits the fallback page on the branch. A coordinator who follows step 5 would leave the page uncommitted. **Needs rework:** step 5 commits `review.md` and, when step 4 wrote the fallback page, the files under `intents/<id>-<slug>/live-check/`, in the same `§<id>: live check result` commit.
+2. **LOW. `scripts/deliver.test.mjs:258-276`, the non-Windows branch of case 52.** `chmodSync(live, 0o555)` leaves `52-r1` itself writable, so on POSIX `result.md` may still be removed, and root ignores the mode. Worth a look: on non-Windows, assert `existsSync(stuck)`, and skip the test for root.
+3. **LOW. The last Progress bullet in `intent.md`** says 2057 passed; the count is 2058. **Needs rework:** update it.
+
+## Not checked
+
+- The non-Windows branch of the stuck-folder test.
+- Why the Windows branch keeps `result.md` (seen on Node 24.11.0).
+- A real `npm run deliver` against the real `live-checks/`.
+- An end-to-end deliver run whose commit after the review adds `live-check/` files. Only `checkPreconditions` is tested.
+- The overlap with §110: the same areas conflict textually, and `deliver.mjs` could approach 500 lines after both. Not measured.
+- `npm run e2e`: not needed.
+
+## Live check
+
+Not needed. No rule-1 or rule-2 path is touched, and the sandbox cases exercise the runtime behaviour.
+
+## Verified myself vs. taken on trust
+
+**Reviewer:**
+- HEAD is 7ad72c1, and the branch is not pushed.
+- `npm run verify`: exit 0, 128 files, 2058 passed, 2 skipped, lint 17.
+- `check:intent`: ROUTE.
+- 14 mutants, each on the full suite and restored by copy.
+- A memory-pressure stop interrupted D6, leaving `scripts/deliver-evidence.mjs` mutated. It was restored from the pre-mutation copy and checked clean, then D6–D9 were re-run.
+- Strict UTF-8 check on all 8 files.
+- `git status --short` was clean at the end.
+
+**Coordinator, re-run:**
+- `npm run verify`: 128 files, 2058 passed, 2 skipped; lint 0 errors, 17 warnings.
+- `npm run check:intent`: ROUTE, 8 files, 157 lines.
+- Mutants, each on the full `npx vitest run`, restored by copy, with a `finally` restore. All were killed:
+
+  | Mutants | Result |
+  | --- | --- |
+  | M3, M4a, M4b, P1, P2 | 1 failed each |
+  | D1, D2, D6 | 2 failed each |
+  | D3, D4, D5, D7, D8, D9 | 1 failed each |
+
+- This matches the reviewer.
+- `git status --short` was clean.
+
+**Second reading:** a fresh reviewer, given only the intent and the hunk list. Its answers are recorded under each hunk.
+
+**Taken on trust:** that §110 B14's text is the prefix the owner meant.
+
+# Round 1 (history)
+
+
+verdict: rework
+tier: reviewed
 reviewed-commit: 3e3292e
 round: 1
 sampled: yes
