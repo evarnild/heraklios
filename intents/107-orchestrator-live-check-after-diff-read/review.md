@@ -81,6 +81,16 @@ Not needed: only `scripts/` and `tools/orchestrator/`, no rule-1 or rule-2 path;
 - **Coordinator, re-run:** `npm run verify`: 128 files, 2041 passed, 2 skipped; lint 0 errors, 17 warnings. `npm run check:intent`: PASS, 7 files, 169 lines. Mutants (full suite each, restored by copy): **S1** killed (1 failed), **S2** killed (1), **A1** killed (1), **L5** killed (1), **O1** killed (1). `git status --short` clean. All match the reviewer and the implementer. No e2e: no `src/**` or `e2e/**` path changed.
 - **Taken on trust:** nothing from the implementer; every number matched.
 
+## KonMari check
+
+Tidy-up commit (base f694335): 57c5565 (`livePassed`, one pass test for the gate and the next step); record 6ac14c1 (`outcome: kept`).
+
+- **Coordinator, re-run:** `npm run verify` exit 0: 128 files, 2041 passed, 2 skipped (unchanged); lint 0 errors, 17 warnings (unchanged).
+- **Coordinator, re-run:** `npm run check:intent`: PASS; 7 files, 172 lines (169 before: the helper).
+- **Coordinator, re-run:** killed mutants on the moved lines, full suite each, restored by copy: O7 re-applied to `livePassed` (`!== null`) killed (1 failed); O1 killed (1); new K1 `livePassed` without `pass pending owner` killed (2). `git status --short` clean. No e2e: no `src/**` or `e2e/**` path.
+- Size baseline: `orchestrator-lib.mjs` is not budgeted; no ceiling changed.
+- **Reviewer's read of the KonMari commits only:** pass. Within reach (the intent added the same test twice); no test file touched; no dependency, no `eslint-disable`; principles 5 to 12 respected (6 better served); no behaviour change (`livePassed` is the old expression, called with each function's own `liveResult`, after the `fail` check as before); the record in its own commit, `outcome: kept` alone on its line, the commit under `## Tidied`.
+
 # Round 2 (history)
 
 verdict: rework
