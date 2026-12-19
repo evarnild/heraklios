@@ -232,3 +232,9 @@ export function konmariLine({ type, metadata, konmariText }) {
   const m = /^outcome:\s*(kept|discarded|nothing to tidy)\s*$/m.exec(konmariText ?? '');
   return `konmari: ${m ? m[1] : 'not run'}`;
 }
+
+/** The live-check evidence folders (`<id>-r<round>`) an intent owns, from a listing of live-checks/ (§109). */
+export function liveCheckFolders(id, names) {
+  const own = new RegExp(`^${String(id).replace(/\D/g, '')}-r\\d+$`);
+  return names.filter((n) => own.test(n));
+}

@@ -45,7 +45,7 @@ with a brief holding only (it can point the agent to `docs/runbook.md` section 7
   outcome (a fix, refactor, adjustment or experiment has no spec), pasted;
 - `review.md`'s `## Live check` section, pasted (steps with their tags);
 - the worktree path, its dev port (`CLAUDE.local.md`), the commit to check;
-- the evidence folder;
+- the evidence folder (`npm run deliver` deletes it on delivery: copy anything worth keeping into the repo first, as `docs/live-check-examples/`);
 - the safety rules of `/auto` step 10, plus those of the agent's own file
   (never touch a real `saves/`, never push, set a clone's push URL to
   `DISABLED` first, never launch a Claude session, never edit `~/.claude/`,
