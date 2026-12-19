@@ -54,7 +54,31 @@ Re-read on `main` at `499d689`.
    `live_checked` gate; if it is recorded, fall through to the ship; otherwise
    (no live check owed) keep the gateless diff-read step. Update the §104 B7
    comment. Commit (green).
-3. Set `status: in-review`, append `## Amendment (owner decision, round 1: "107c")
+3. Set `status: in-review`, append `## Progress`.
+
+## Tests
+
+- Failing first: subtask 1's changed case.
+- Mutants that must be killed: dropping the gate (the gate assertion); testing
+  `live-check` before `diffReadNeeded` so the text loses "Read the diff" (the
+  text assertion); dropping the `recorded(metadata, 'live_checked')` test (the
+  recorded case expects the ship); removing the not-needed branch (the gateless
+  case).
+
+## Validation
+
+- `npm run verify` green, lint warnings unchanged.
+- `npm run check:intent` PASS.
+- No e2e (no path under `src/`), no live check owed by path (`tools/` only); the
+  review decides from "Not checked".
+
+## Assumptions I made
+
+- With `diff-read: needed` and no live check owed, the step stays the gateless
+  "Read the diff" as today: the owner then ships from the page (the ship
+  button's own confirm), which is unchanged.
+
+## Amendment (owner decision, round 1: "107c")
 
 Round 1's finding 1: under `/auto` the run stops for the diff read *before* the
 live check runs, so a gated step at that stop would let the owner record
@@ -96,30 +120,6 @@ holds a `result:` line.** This replaces subtask 2's rule and adds subtasks 4 to 
 Mutants that must be killed, besides M7: the history cut dropped (a result in a
 history block counts); `fail` accepted by `gateAllowed`; the no-result branch
 returning the gated step; the bullet prefix not accepted.
-
-## Progress`.
-
-## Tests
-
-- Failing first: subtask 1's changed case.
-- Mutants that must be killed: dropping the gate (the gate assertion); testing
-  `live-check` before `diffReadNeeded` so the text loses "Read the diff" (the
-  text assertion); dropping the `recorded(metadata, 'live_checked')` test (the
-  recorded case expects the ship); removing the not-needed branch (the gateless
-  case).
-
-## Validation
-
-- `npm run verify` green, lint warnings unchanged.
-- `npm run check:intent` PASS.
-- No e2e (no path under `src/`), no live check owed by path (`tools/` only); the
-  review decides from "Not checked".
-
-## Assumptions I made
-
-- With `diff-read: needed` and no live check owed, the step stays the gateless
-  "Read the diff" as today: the owner then ships from the page (the ship
-  button's own confirm), which is unchanged.
 
 ## Progress
 
