@@ -1,8 +1,8 @@
 // The steps of the trace, in order, as plain functions over pixel arrays.
-import { alignAndAverage, inkPlane } from './average.mjs';
+import { inkPlane } from './average.mjs';
 import { blur, deconvolve, keepSilhouette, outlines, padEdge, simplifyLoop, smoothPath } from './contour.mjs';
-import { CELL_TYPES, copiesOf } from './cells.mjs';
-import { bilinear, cellPoint, cropCell } from './grid.mjs';
+import { copiesOf } from './cells.mjs';
+import { cropCell } from './grid.mjs';
 
 /** Fixed parameters. Changing one changes the committed output; nothing is random. */
 export const PARAMS = {
@@ -100,5 +100,3 @@ export function halfMask(field, level = PARAMS.level) {
   for (let i = 0; i < m.length; i++) m[i] = field[i] >= level ? 1 : 0;
   return m;
 }
-
-export { alignAndAverage, bilinear, cellPoint, CELL_TYPES };

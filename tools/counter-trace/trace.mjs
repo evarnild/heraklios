@@ -187,12 +187,7 @@ function buildSheet({ results, masks, colors, w, h }) {
       ...typeTiles({ mean: r.aligned.mean, vector: masks[i], target: halfMask(r.aligned.mean), digits: r.sil.digits, w, colors: colors[0] }),
     );
   });
-  const sheet = composeSheet(
-    tiles.map((tile) => (x, y) => tile(x, y)),
-    6,
-    w,
-    h,
-  );
+  const sheet = composeSheet(tiles, 6, w, h);
   sheet.labels = results.map((r, i) => {
     const o = sheet.origin(i * 3);
     return { x: o.x + 6, y: o.y + h - 8, text: `${r.type} (${r.copies}) scan average | Vector | overlap` };
