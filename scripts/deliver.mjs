@@ -5,7 +5,8 @@
 // live check (only on the owner's word), check the merge preconditions from
 // git, merge --no-ff with the message from a file, `npm run verify` on main,
 // the bookkeeping commit, push, then remove the worktree and delete the
-// branch. It stops at the first step that fails and names it; run again and
+// branch and the intent's live-check evidence folders (deliver-evidence.mjs,
+// ยง109). It stops at the first step that fails and names it; run again and
 // it resumes (every step first checks whether it is already done). The
 // decisions live in deliver-lib.mjs; this file is the git half. Spec: intents/46-ship-skill/spec.md.
 //
@@ -15,10 +16,11 @@
 // Test seam, not an option: HERAKLIOS_SHIP_VERIFY, a command line that runs in
 // place of `npm run verify` (deliver.test.mjs sets it in a throwaway repository).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { evidenceFolders, removeEvidence } from './deliver-evidence.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
@@ -27,7 +29,6 @@ import {
   commitMessage,
   isBookkept,
   konmariLine,
-  liveCheckFolders,
   markLiveChecked,
   markMerged,
   mergeMessage,
@@ -315,27 +316,6 @@ function leftoverFolder(root, id, loc) {
 
 const folderLeft = (path, id) => `${path} is still on disk (something held it open); delete it by hand, then run: npm run deliver -- ${id} --cleanup`;
 
-/** The intent's live-check evidence folders (ง109), beside the worktrees and never inside the repo: [parent, names]. */
-function evidenceFolders(root, id, loc) {
-  const parent = `${dirname(worktreePathFor(root, id, loc.metadata.slug))}/live-checks`;
-  return [parent, liveCheckFolders(id, existsSync(parent) ? readdirSync(parent) : [])];
-}
-
-/** Deletes them one by one; a folder that resists is left for the owner. */
-function removeEvidence(root, id, loc) {
-  const [parent, names] = evidenceFolders(root, id, loc);
-  const stuck = names.filter((n) => {
-    try {
-      return void rmSync(`${parent}/${n}`, { recursive: true, force: false });
-    } catch {
-      return true;
-    }
-  });
-  const gone = names.filter((n) => !stuck.includes(n));
-  const left = stuck.length ? `delete ${stuck.map((n) => `${parent}/${n}`).join(', ')} by hand` : null;
-  return { text: gone.length ? `deleted live-check evidence ${gone.join(', ')}` : null, left };
-}
-
 /** Step 7. Returns report text and what, if anything, is left for the owner. */
 function cleanup(root, id, loc) {
   const parts = [];
@@ -356,7 +336,7 @@ function cleanup(root, id, loc) {
     }
     parts.push(`deleted branch ${loc.branch}`);
   }
-  const ev = removeEvidence(root, id, loc);
+  const ev = removeEvidence(root, id);
   if (ev.text) parts.push(ev.text);
   const text = parts.join('; ') || 'worktree and branch already gone';
   const folder = (wt && existsSync(wt.path) ? wt.path : null) ?? leftoverFolder(root, id, loc);
@@ -382,7 +362,7 @@ function readKonmari(root, loc) {
 
 function dryRun(root, loc, steps) {
   say('note', 'fetch', 'a dry run does not fetch: origin/main is as last fetched');
-  const ev = evidenceFolders(root, loc.metadata.id, loc)[1].join(', ');
+  const ev = evidenceFolders(root, loc.metadata.id)[1].join(', ');
   for (const s of steps) {
     const extra = s.id === 'remove' && ev ? `; would delete live-check evidence ${ev}` : '';
     say(s.status === 'done' || s.status === 'n/a' ? s.status : 'would', s.id, s.label + extra);

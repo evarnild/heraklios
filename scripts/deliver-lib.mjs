@@ -235,6 +235,7 @@ export function konmariLine({ type, metadata, konmariText }) {
 
 /** The live-check evidence folders (`<id>-r<round>`) an intent owns, from a listing of live-checks/ (§109). */
 export function liveCheckFolders(id, names) {
-  const own = new RegExp(`^${String(id).replace(/\D/g, '')}-r\\d+$`);
+  if (!/^\d+$/.test(String(id))) return [];
+  const own = new RegExp(`^${id}-r\\d+$`);
   return names.filter((n) => own.test(n));
 }
