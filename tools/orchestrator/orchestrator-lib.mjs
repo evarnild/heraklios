@@ -55,12 +55,15 @@ export function foreignOrigin({ host, origin }) {
 
 // --- Gate buttons (spec B8) ------------------------------------------------
 
+// §107: a live-check result the owner can approve.
+const livePassed = (liveResult) => liveResult === 'pass' || liveResult === 'pass pending owner';
+
 // §107: the live_checked gate is offered only once the current round holds a live-check result to approve.
 function liveCheckGate(reviewHeader, liveResult) {
   const no = (reason) => ({ ok: false, reason });
   if (reviewHeader?.['live-check'] !== 'owed') return no('the current review does not say live-check: owed');
   if (liveResult === 'fail') return no('the live-check result is fail');
-  return liveResult === 'pass' || liveResult === 'pass pending owner' ? { ok: true } : no('no live-check result yet');
+  return livePassed(liveResult) ? { ok: true } : no('no live-check result yet');
 }
 
 /**
@@ -119,7 +122,7 @@ function reviewStep(metadata, reviewHeader, liveResult) {
   const diff = 'Read the diff (the report asks for it)';
   if (reviewHeader['live-check'] === 'owed' && !recorded(metadata, 'live_checked')) {
     if (liveResult === 'fail') return agent('Rework the live-check finding, then /review again');
-    if (liveResult === 'pass' || liveResult === 'pass pending owner') {
+    if (livePassed(liveResult)) {
       return owner(readDiff ? `${diff}, then approve the live-check result and record it` : 'Approve the live-check result, then record it', 'live_checked');
     }
     return readDiff ? owner(`${diff}; the live check runs next`) : agent('Run the live check (/live-check)');
