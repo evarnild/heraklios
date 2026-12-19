@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 109 /auto 109"
-auto_round: 1
-auto_stopped: decision needed
+auto_round: 2
+auto_stopped:
 follows_up:
 links:
   - intents/104-report-first-review-agent-live-check    introduced the evidence folders
