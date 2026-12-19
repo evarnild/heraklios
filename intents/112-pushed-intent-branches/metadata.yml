@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 112"
 auto_round:
-auto_stopped:
+auto_stopped: spec questions
 follows_up:
 links:
   - intents/52-orchestrator-ui    reads the same state
