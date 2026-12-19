@@ -4,7 +4,7 @@ import { cyclePlacementType, type RemainingType } from '../engine/placementOrder
 import { counterTextureKey } from './armyBuilderLayout';
 import { messages } from './i18n';
 import { unitName } from './i18n/names';
-import { PICKER_PAD_X, pickerRect, pickerRowRect } from './placementPickerLayout';
+import { COUNT_INSET, PICKER_NAME_X, PICKER_PAD_X, pickerHintLines, pickerNameLines, pickerRect, pickerRowRect } from './placementPickerLayout';
 import { bindCycleKeys } from './shortcutKeys';
 import type { Rect } from './rulesPanelLayout';
 
@@ -59,7 +59,7 @@ export class PlacementPicker {
       .setStrokeStyle(1, 0x4a3f2a, 1)
       .setInteractive();
     this.heading = this.text(panel.left + PICKER_PAD_X, panel.top + 6, t.pickerHeading, '13px', '#e8d9b0');
-    this.hint = this.text(panel.left + PICKER_PAD_X, panel.top + 24, t.pickerHint, '10px', '#a89878');
+    this.hint = this.text(panel.left + PICKER_PAD_X, panel.top + 24, pickerHintLines(t.pickerHint).join('\n'), '10px', '#a89878');
     for (let i = 0; i < UNIT_TYPES.length; i++) this.slots.push(this.buildSlot(i, width));
     this.refresh([], null, false);
   }
@@ -83,12 +83,12 @@ export class PlacementPicker {
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);
     const name = this.scene.add
-      .text(r.left + 38, r.top + r.height / 2, '', { fontSize: '11px', color: '#ffffff', wordWrap: { width: 80 } })
+      .text(r.left + PICKER_NAME_X, r.top + r.height / 2, '', { fontSize: '11px', color: '#ffffff' })
       .setOrigin(0, 0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);
     const count = this.scene.add
-      .text(r.left + r.width - 6, r.top + r.height / 2, '', { fontSize: '13px', color: '#ffe08a' })
+      .text(r.left + r.width - COUNT_INSET, r.top + r.height / 2, '', { fontSize: '13px', color: '#ffe08a' })
       .setOrigin(1, 0.5)
       .setScrollFactor(0)
       .setDepth(DEPTH + 1);
@@ -136,7 +136,7 @@ export class PlacementPicker {
       slot.counter.setTexture(counterTextureKey(this.playerIndex, row.typeId));
       const scale = Math.min(COUNTER_H / slot.counter.height, COUNTER_MAX_W / slot.counter.width);
       slot.counter.setDisplaySize(slot.counter.width * scale, slot.counter.height * scale);
-      slot.name.setText(unitName(row.typeId));
+      slot.name.setText(pickerNameLines(unitName(row.typeId)).join('\n'));
       slot.count.setText(messages().placement.pickerLeft(row.left));
     });
   }

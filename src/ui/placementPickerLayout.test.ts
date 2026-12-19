@@ -2,7 +2,24 @@ import { describe, expect, it } from 'vitest';
 import { allHexes, legalDeploymentHexes } from '../engine/deployment';
 import { HEX_SIZE, hexToPixel } from './hexRender';
 import { PAN_PADDING, panBounds } from './panBounds';
-import { PICKER_HEADER_H, PICKER_ROW_H, pickerRect, pickerRowRect, placementHudRects } from './placementPickerLayout';
+import { messagesFor } from './i18n';
+import {
+  PICKER_HEADER_H,
+  PICKER_NAME_W,
+  PICKER_PAD_X,
+  PICKER_ROW_H,
+  PICKER_W,
+  pickerHintLines,
+  pickerNameLines,
+  pickerRect,
+  pickerRowRect,
+  placementHudRects,
+  COUNT_INSET,
+  COURIER_ADVANCE,
+  PICKER_NAME_X,
+  textWidth,
+  wrapToWidth,
+} from './placementPickerLayout';
 import { rectsIntersect } from './rulesPanelLayout';
 
 const TYPES = 14;
@@ -51,8 +68,9 @@ describe('the Placement unit-type list layout (§100)', () => {
     }
   });
 
+  // Height 540: the header is 56 (heading plus two hint lines), 12 more than §100's 44.
   it('pins the 1100 rectangle', () => {
-    expect(pickerRect(1100, TYPES)).toEqual({ left: 922, top: 40, width: 160, height: 528 });
+    expect(pickerRect(1100, TYPES)).toEqual({ left: 922, top: 40, width: 160, height: 540 });
   });
 
   // The measured case: the east seat's first land hex, centred and clamped,
@@ -82,5 +100,71 @@ describe('the Placement unit-type list layout (§100)', () => {
     expect(Math.round(screen.y)).toBe(200);
     const box = { left: screen.x - HEX_SIZE, top: screen.y - HEX_SIZE, width: HEX_SIZE * 2, height: HEX_SIZE * 2 };
     expect(rectsIntersect(box, pickerRect(width, TYPES))).toBe(false);
+  });
+});
+
+describe('the list text fits (§106)', () => {
+  for (const lang of ['en', 'fr'] as const) {
+    const m = messagesFor(lang);
+    it(`${lang}: every unit name fits beside its count, on at most two lines`, () => {
+      for (const [id, name] of Object.entries(m.units)) {
+        const lines = pickerNameLines(name);
+        expect(lines.length, id).toBeLessThanOrEqual(2);
+        for (const line of lines) expect(textWidth(line, 11), `${id}: ${line}`).toBeLessThanOrEqual(PICKER_NAME_W);
+        expect(lines.join('').replace(/ /g, ''), id).toBe(name.replace(/ /g, ''));
+      }
+    });
+    it(`${lang}: the key hint fits the panel's inner width, on at most two lines`, () => {
+      const lines = pickerHintLines(m.placement.pickerHint);
+      expect(lines.length).toBeLessThanOrEqual(2);
+      for (const line of lines) expect(textWidth(line, 10)).toBeLessThanOrEqual(PICKER_W - 2 * PICKER_PAD_X);
+    });
+  }
+
+  it('the header holds the heading and the French hint lines, and the first row starts below', () => {
+    const hintLines = pickerHintLines(messagesFor('fr').placement.pickerHint).length;
+    expect(PICKER_HEADER_H).toBeGreaterThanOrEqual(6 + 13 + 5 + hintLines * 12);
+    expect(pickerRowRect(1100, 0).top).toBeGreaterThanOrEqual(pickerRect(1100, TYPES).top + PICKER_HEADER_H);
+  });
+
+  // The estimate is only as good as this constant: Courier's advance is 0.6 em; a smaller one would pass every fit test above.
+  it('estimates Courier at 0.6 em per character', () => {
+    expect(COURIER_ADVANCE).toBe(0.6);
+    expect(textWidth('abcde', 10)).toBe(30);
+    expect(textWidth('abcde', 11)).toBeCloseTo(33);
+  });
+
+  it('wrapToWidth: one line when it fits', () => {
+    expect(wrapToWidth('Archers', 11, 200)).toEqual(['Archers']);
+  });
+  it('wrapToWidth: breaks at the last space that fits', () => {
+    expect(wrapToWidth('aa bb cc', 10, 6 * 5)).toEqual(['aa bb', 'cc']);
+  });
+  it('wrapToWidth: breaks after a hyphen, keeping it on the first line', () => {
+    expect(wrapToWidth('Infantry-archers', 11, textWidth('Infantry-a', 11))).toEqual(['Infantry-', 'archers']);
+  });
+  it('wrapToWidth: splits a single over-long word inside it, never too wide', () => {
+    const lines = wrapToWidth('abcdefghijkl', 10, 6 * 5);
+    expect(lines.join('')).toBe('abcdefghijkl');
+    expect(lines[0]).not.toBe('');
+    for (const l of lines) expect(textWidth(l, 10)).toBeLessThanOrEqual(30);
+  });
+  it('wrapToWidth: keeps the space after a carried word', () => {
+    expect(wrapToWidth('aa bb cc dd', 10, 30)).toEqual(['aa bb', 'cc dd']);
+  });
+  it('pickerHintLines: wraps a 25-character hint at the padded width', () => {
+    expect(pickerHintLines('aaaa bbbb cccc dddd eeeee')).toEqual(['aaaa bbbb cccc dddd', 'eeeee']);
+  });
+  it('every name line ends clear of the count, computed independently', () => {
+    // At 11 px a line is a multiple of 6.6 px, so none can fall between 80.6 and 84.6: the gap is guarded by this pin alone.
+    expect(PICKER_NAME_W).toBeCloseTo(80.6);
+    const countLeft = pickerRowRect(1100, 0).width - COUNT_INSET - textWidth('×99', 13);
+    for (const lang of ['en', 'fr'] as const) {
+      for (const name of Object.values(messagesFor(lang).units)) {
+        for (const line of pickerNameLines(name)) {
+          expect(PICKER_NAME_X + textWidth(line, 11) + 4, line).toBeLessThanOrEqual(countLeft);
+        }
+      }
+    }
   });
 });
