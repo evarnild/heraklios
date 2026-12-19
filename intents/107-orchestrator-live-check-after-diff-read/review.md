@@ -1,6 +1,88 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §107 review: Orchestrator: no live-check button when the report asks for a diff read
 
+verdict: attest
+tier: attested
+reviewed-commit: 1bcd10e02a8602b6e601d1c537ef0ea9118d80e4
+round: 3
+sampled: no
+run: auto
+live-check: not-needed
+diff-read: not-needed
+
+- **Tier: Attested, by the path table** (`scripts/**`, `tools/orchestrator/**`); `review_tier:` empty; no HIGH or CRITICAL finding.
+- **Verdict: `attest`.** Round 2's three findings are resolved by tests alone; S1, S2, A1, L5 and O1 are killed on the full suite; a re-read of the whole diff against `main` found nothing new.
+- `sampled: no`: `npm run sdlc:scan -- --sample-due auto --exclude 107`: "nth approved auto change = 40, every 3, sampled: no".
+
+## The change
+
+- `scripts/intent-check-lib.mjs:321-338` `liveCheckResult(text)`: the current round only (before the first `# Round <n> (history)`), its `## Live check` section up to the next `## ` (so `###` subheadings stay inside), the first `result: pass|fail|pass pending owner`, with or without `- `; else null. The amendment's "Reading the result".
+- `tools/orchestrator/orchestrator-lib.mjs:58-80` `liveCheckGate`, `gateAllowed`: `live_checked` only with `live-check: owed` and a result of `pass` or `pass pending owner`; otherwise refused ("no live-check result yet", "the live-check result is fail"). "The server agrees".
+- `orchestrator-lib.mjs:110-129` `reviewStep`, `nextStep`: owed and unrecorded: no result → the gateless "Read the diff (the report asks for it); the live check runs next" for an escalate asking the diff read, else the agent's "Run the live check (/live-check)"; pass → the gated step (with the diff-read prefix when asked); fail → the agent's rework step. Recorded → the ship. Not owed with a diff read asked → the gateless diff-read step. Intent outcomes 1 and 2; "The next step".
+- `tools/orchestrator/state.mjs:62`, `actions.mjs:87`: pass `liveCheckResult(review)` in. "Wiring".
+- Tests: `intent-check-lib.test.mjs` (`liveCheckResult`, with a `###` subheading case), `orchestrator-lib.test.mjs` (`nextStep`, `gateAllowed`, an empty header plus `pass` refused), `server.test.mjs:309-333` (POST `live_checked` with no result → 409, nothing written; `GET /api/state` offers the gate with `- result: pass` and not without). Outcome 3; subtasks 4-6.
+- `plan.md` (Amendment, Progress), `metadata.yml`.
+
+## Resolutions (round 2)
+
+1. **Finding 1 (S1, S2, A1): resolved.** Two `server.test.mjs` tests: "refuses live_checked when the review owes a live check but holds no result" (kills A1) and "GET /api/state offers the live_checked gate only with a live-check result" (kills S1, S2).
+2. **Finding 2 (L5): resolved.** "reads a result under a subheading of the section" (`### Result`, then `- result: pass pending owner`).
+3. **Finding 3 (O1): resolved.** `gateAllowed('live_checked', ctx({ reviewHeader: {}, liveResult: 'pass' })).ok === false`.
+
+Rework bdf4cec touches only the three test files; 1084cfd only `plan.md` below the Progress marker; 1bcd10e only `metadata.yml`.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: subtasks 1-6 and the 107c amendment, nothing more |
+| 2 | Type check | pass |
+| 3 | Rulebook fidelity | not run: no game rule |
+| 4 | Tests prove the rule | pass: S1, S2, A1, L5, O1 killed; round 2's equivalent survivors stand (below) |
+| 5 | Boundary and conventions | pass: logic in the tested libs; `public/app.js` unchanged, draws from `next.gate` |
+| 6 | Numbers in prose | pass: Progress's counts reproduced |
+| 7 | Documentation | pass: `CLAUDE.md:163` still accurate (the `/auto` stop comes after `/live-check` writes `result:`) |
+| 8 | Guardrails and hygiene | pass: lint 0 errors, 17 warnings, cap unchanged; no dependency |
+| 9 | Footguns | not applicable |
+| 10 | Architecture | pass: the helper sits beside `parseReviewHeader` and `diffReadNeeded` |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: PASS (intent 107, fix)
+  note:  7 file(s), 169 line(s) changed outside intents/.
+```
+
+## Findings
+
+None needing rework.
+
+Equivalent survivors from round 2 stand: **O3, O4** (`orchestrator-lib.mjs:63`, `!== null` / `!= null`: `fail` is refused at :62 and callers pass null or a helper value; a future `undefined` caller would get through: fragile, not a defect); **O8** (`:122` `!= null`, same); **L7** (`intent-check-lib.mjs:333` without the trailing `\s*$`: worth a look; the anchor fails safe, a result line with a remark hides the gate, and `/live-check` §5 writes a bare value).
+
+Nit: the branch is 18 commits behind `main`; `main` changed only a runbook pointer in `.claude/agents/heraklios-live-checker.md` and `.claude/skills/live-check/SKILL.md`, the `result:` format unchanged: no overlap.
+
+## Not checked
+
+- The page itself (the orchestrator was not started on 5299); `next.gate` is pinned by a server test and `app.js` draws from it.
+- Other `result:` layouts (indented, backticked, bold) return null and hide the gate; §104's real `- result: pass pending owner` parses.
+- Which test fails under each mutant (only that exactly one does, against a green baseline).
+- Round 2's already-killed mutants not re-run (the rework touched no source).
+
+## Live check
+
+Not needed: only `scripts/` and `tools/orchestrator/`, no rule-1 or rule-2 path; the button comes from `gate`, pinned by the lib tests and `GET /api/state`; no "Not checked" item is runtime behaviour only a live run shows.
+
+## Verified myself vs. taken on trust
+
+- **Reviewer, in the worktree (HEAD 1bcd10e, not pushed):** `npm run verify` exit 0 (128 files, 2041 passed, 2 skipped; lint 0 errors, 17 warnings); `check:intent` PASS, 7 files, 169 lines; `git show --stat` of bdf4cec, 1084cfd, 1bcd10e: no source changed; the whole `git diff main...HEAD -- scripts tools` re-read; S1, S2, A1, L5, O1 each 1 failed / 2040 passed (backup by copy, restored, `git status --short` empty); main's changes in `.claude`, `scripts`, `tools` since the merge-base checked.
+- **Coordinator, re-run:** `npm run verify`: 128 files, 2041 passed, 2 skipped; lint 0 errors, 17 warnings. `npm run check:intent`: PASS, 7 files, 169 lines. Mutants (full suite each, restored by copy): **S1** killed (1 failed), **S2** killed (1), **A1** killed (1), **L5** killed (1), **O1** killed (1). `git status --short` clean. All match the reviewer and the implementer. No e2e: no `src/**` or `e2e/**` path changed.
+- **Taken on trust:** nothing from the implementer; every number matched.
+
+# Round 2 (history)
+
 verdict: rework
 tier: attested
 reviewed-commit: 1e7f787d201576c77057f44455c2ff52c764383e
