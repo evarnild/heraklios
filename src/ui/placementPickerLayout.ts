@@ -23,6 +23,8 @@ export const PICKER_HEADER_H = 56;
 const PICKER_PAD = 8;
 /** Left inset of the heading and hint text inside the panel. */
 export const PICKER_PAD_X = 8;
+/** A row's width: the panel less a 4 px inset each side. */
+const PICKER_ROW_W = PICKER_W - 8;
 
 /**
  * Phaser draws these texts in its default font, Courier, a monospace font
@@ -40,7 +42,7 @@ export const PICKER_NAME_X = 38;
 /** Right inset of the count from the row's right edge. */
 export const COUNT_INSET = 6;
 /** Room for a name: the row minus its x, the count's inset, the widest count ("×99", 13 px) and a 4 px gap. */
-export const PICKER_NAME_W = PICKER_W - 8 - PICKER_NAME_X - COUNT_INSET - textWidth('×99', 13) - 4;
+export const PICKER_NAME_W = PICKER_ROW_W - PICKER_NAME_X - COUNT_INSET - textWidth('×99', 13) - 4;
 
 /**
  * Breaks `text` into lines at most `width` wide (estimated): after a space
@@ -103,7 +105,7 @@ export function pickerRowRect(canvasWidth: number, index: number): Rect {
   return {
     left: panel.left + 4,
     top: PICKER_TOP + PICKER_HEADER_H + index * PICKER_ROW_H,
-    width: PICKER_W - 8,
+    width: PICKER_ROW_W,
     height: PICKER_ROW_H - 2,
   };
 }
