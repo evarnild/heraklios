@@ -1,0 +1,618 @@
+{
+  "params": {
+    "scale": 4,
+    "inset": 3,
+    "pad": 8,
+    "alignRange": 10,
+    "deconSigma": 4,
+    "deconIters": 12,
+    "level": 0.5,
+    "blurSigma": 0.5,
+    "simplify": 0.4,
+    "corner": 70,
+    "minArea": 12,
+    "zones": [
+      {
+        "x0": 0,
+        "y0": 0,
+        "x1": 400,
+        "y1": 56
+      },
+      {
+        "x0": 0,
+        "y0": 222,
+        "x1": 112,
+        "y1": 400
+      },
+      {
+        "x0": 200,
+        "y0": 222,
+        "x1": 400,
+        "y1": 400
+      }
+    ]
+  },
+  "scan": {
+    "width": 5006,
+    "height": 3331
+  },
+  "grid": {
+    "verticalLines": [
+      35.89,
+      107.47,
+      180.84,
+      253.86,
+      326.61,
+      400.27,
+      473.56,
+      546.97,
+      619.87,
+      694.04,
+      766.88
+    ],
+    "rowLines": 41,
+    "nominal": {
+      "w": 73.044,
+      "h": 75.7
+    },
+    "aspect": 1.0364
+  },
+  "crops": {
+    "total": 400,
+    "whole": 400,
+    "failed": []
+  },
+  "levels": {
+    "paper": 151.6,
+    "ink": 7.8
+  },
+  "colors": [
+    {
+      "background": "#c2a40c",
+      "ink": "#030101",
+      "text": "#231100",
+      "border": "#5e4a00"
+    },
+    {
+      "background": "#b72208",
+      "ink": "#070001",
+      "text": "#ffb9a7",
+      "border": "#7e0a00"
+    },
+    {
+      "background": "#183267",
+      "ink": "#dce0ec",
+      "text": "#cfdcfd",
+      "border": "#09153f"
+    },
+    {
+      "background": "#3b630d",
+      "ink": "#000001",
+      "text": "#000d00",
+      "border": "#142f00"
+    }
+  ],
+  "metrics": {
+    "marginLeft": 6.33,
+    "marginRight": 7.08,
+    "topCentreY": 12.49,
+    "bottomCentreY": 91.55,
+    "digitHeight": 13.35,
+    "parenCentreX": 49.46,
+    "borderWidth": 3.34
+  },
+  "types": {
+    "archers": {
+      "copies": 10,
+      "score": 0.942,
+      "scoreAgainstPlainAverage": 0.8533,
+      "copyCorrelationMin": 0.974,
+      "shifts": [
+        [
+          2,
+          -2
+        ],
+        [
+          -2,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          2,
+          -3
+        ],
+        [
+          1,
+          -2
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          4
+        ],
+        [
+          -1,
+          3
+        ]
+      ]
+    },
+    "fantassins": {
+      "copies": 10,
+      "score": 0.9699,
+      "scoreAgainstPlainAverage": 0.9455,
+      "copyCorrelationMin": 0.993,
+      "shifts": [
+        [
+          0,
+          2
+        ],
+        [
+          -4,
+          -1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          3,
+          -2
+        ],
+        [
+          -2,
+          -2
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -4,
+          3
+        ],
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "fantassins-archers": {
+      "copies": 8,
+      "score": 0.9615,
+      "scoreAgainstPlainAverage": 0.8959,
+      "copyCorrelationMin": 0.987,
+      "shifts": [
+        [
+          3,
+          -3
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          -2,
+          -2
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          -1,
+          -1
+        ]
+      ]
+    },
+    "fantassins-lourds": {
+      "copies": 8,
+      "score": 0.9625,
+      "scoreAgainstPlainAverage": 0.8913,
+      "copyCorrelationMin": 0.987,
+      "shifts": [
+        [
+          -1,
+          0
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -2,
+          -1
+        ],
+        [
+          -3,
+          1
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -2,
+          0
+        ]
+      ]
+    },
+    "phalanges": {
+      "copies": 5,
+      "score": 0.9361,
+      "scoreAgainstPlainAverage": 0.8317,
+      "copyCorrelationMin": 0.983,
+      "shifts": [
+        [
+          0,
+          0
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -3,
+          1
+        ]
+      ]
+    },
+    "cavalerie-legere": {
+      "copies": 10,
+      "score": 0.9419,
+      "scoreAgainstPlainAverage": 0.8522,
+      "copyCorrelationMin": 0.975,
+      "shifts": [
+        [
+          1,
+          -1
+        ],
+        [
+          4,
+          3
+        ],
+        [
+          3,
+          -1
+        ],
+        [
+          -2,
+          -1
+        ],
+        [
+          -6,
+          0
+        ],
+        [
+          3,
+          -3
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "cavalerie-lourde": {
+      "copies": 8,
+      "score": 0.9163,
+      "scoreAgainstPlainAverage": 0.8172,
+      "copyCorrelationMin": 0.973,
+      "shifts": [
+        [
+          -3,
+          0
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          -1,
+          -4
+        ],
+        [
+          0,
+          0
+        ],
+        [
+          3,
+          -1
+        ],
+        [
+          -4,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          -1,
+          3
+        ]
+      ]
+    },
+    "elephants": {
+      "copies": 10,
+      "score": 0.9771,
+      "scoreAgainstPlainAverage": 0.9489,
+      "copyCorrelationMin": 0.986,
+      "shifts": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          3,
+          -1
+        ],
+        [
+          1,
+          -2
+        ],
+        [
+          1,
+          -3
+        ],
+        [
+          -4,
+          0
+        ],
+        [
+          0,
+          -2
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          -3,
+          4
+        ]
+      ]
+    },
+    "chars-legers": {
+      "copies": 8,
+      "score": 0.9582,
+      "scoreAgainstPlainAverage": 0.9028,
+      "copyCorrelationMin": 0.975,
+      "shifts": [
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          -5
+        ],
+        [
+          -3,
+          0
+        ],
+        [
+          3,
+          -1
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ]
+    },
+    "chars-lourds": {
+      "copies": 8,
+      "score": 0.9658,
+      "scoreAgainstPlainAverage": 0.9182,
+      "copyCorrelationMin": 0.989,
+      "shifts": [
+        [
+          2,
+          -3
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          -2,
+          2
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          0,
+          -2
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ]
+    },
+    "galeres": {
+      "copies": 6,
+      "score": 0.9506,
+      "scoreAgainstPlainAverage": 0.8308,
+      "copyCorrelationMin": 0.991,
+      "shifts": [
+        [
+          5,
+          0
+        ],
+        [
+          -4,
+          2
+        ],
+        [
+          0,
+          -2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          -2,
+          -1
+        ],
+        [
+          0,
+          -1
+        ]
+      ]
+    },
+    "biremes": {
+      "copies": 5,
+      "score": 0.94,
+      "scoreAgainstPlainAverage": 0.8385,
+      "copyCorrelationMin": 0.988,
+      "shifts": [
+        [
+          -1,
+          1
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          1,
+          -2
+        ],
+        [
+          -2,
+          2
+        ]
+      ]
+    },
+    "triremes": {
+      "copies": 3,
+      "score": 0.9311,
+      "scoreAgainstPlainAverage": 0.7784,
+      "copyCorrelationMin": 0.995,
+      "shifts": [
+        [
+          -4,
+          2
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          2,
+          -4
+        ]
+      ]
+    },
+    "quintiremes": {
+      "copies": 1,
+      "score": 0.9243,
+      "scoreAgainstPlainAverage": 0.7813,
+      "copyCorrelationMin": 1,
+      "shifts": [
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  }
+}
