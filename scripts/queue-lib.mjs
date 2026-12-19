@@ -150,6 +150,7 @@ export function queueData(entries, { knownIds = [] } = {}) {
       live_checked: isRecorded(e.metadata.live_checked),
       auto: autoSummary(e.metadata),
       source: e.source,
+      holder: e.holder ?? null,
       merged: e.metadata.status === 'done' ? e.metadata.merged || null : null,
       blocked_by: (info?.items ?? []).map((it) => ({ id: Number(it.id), reason: it.reason })),
       blocked_by_open: info ? [...info.direct, ...info.further].map(Number) : [],

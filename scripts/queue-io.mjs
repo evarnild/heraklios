@@ -54,7 +54,9 @@ export function queueIo(root) {
       const picked = pickSource(mainMeta, found?.metadata ?? null, merged);
       if (!picked) continue;
       if (conflict) picked.source = 'branch conflict';
-      entries.push({ id, ...picked, mainMerged: isMerged(mainMeta), mergeRank: picked.metadata.status === 'done' ? rankOf(picked.metadata.merged) : null });
+      // §110: the holder is what main records, never what a branch says.
+      const holder = typeof mainMeta?.holder === 'string' && mainMeta.holder ? mainMeta.holder : null;
+      entries.push({ id, ...picked, holder, mainMerged: isMerged(mainMeta), mergeRank: picked.metadata.status === 'done' ? rankOf(picked.metadata.merged) : null });
     }
     return entries;
   }

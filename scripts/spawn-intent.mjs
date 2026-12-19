@@ -14,6 +14,9 @@ import { dirname, join, resolve } from 'node:path';
 import { appendEvent, git, mainCheckout, readBlockers, readIntentMetadata, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, parseWorktreeList, pathKey, portFor, sessionBrief, worktreePathFor } from './session-lib.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
+import { holderVerdict } from './holder-lib.mjs';
+import { commitHolder, mainHolder, mainIntent } from './holder-io.mjs';
+import { whoami } from './maintainers-io.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
@@ -95,6 +98,26 @@ function refuseIfBlocked(root, metadata) {
   if (problems.length) fail(`§${id} has a broken blocked_by record: ${problems[0]}`);
 }
 
+/**
+ * §110 B10: refuses (before anything is created) an intent another
+ * <handle>@<computer> holds; an empty holder is taken by this clone with a
+ * commit on main first, so the branch inherits it. An intent main has no
+ * folder for (drafted on a branch only) has no main copy to hold: warned, skipped.
+ */
+function claimHolder(root) {
+  const intent = mainIntent(root, id);
+  if (!intent) return console.warn(`spawn: main has no intents/${id}-*/ folder, so the holder is not recorded. Commit the intent on main first.`);
+  const me = whoami(root);
+  if (!me.ok) fail(me.error);
+  const verdict = holderVerdict({ id, holder: mainHolder(intent), me: me.who });
+  if (verdict.state === 'other') fail(verdict.message);
+  if (verdict.state !== 'free') return;
+  const trailers = args.flatMap((a, i) => (args[i - 1] === '--trailer' ? [a] : []));
+  const done = commitHolder(root, id, intent, me.who, trailers);
+  if (done.ok) console.log(`§${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+  else console.warn(`spawn: the holder was not recorded: ${done.why}.`);
+}
+
 function spawn() {
   const root = mainCheckout(process.cwd());
   const existing = worktreeFor(root, id);
@@ -103,6 +126,7 @@ function spawn() {
   if (!found) fail(`no intents/${id}-*/metadata.yml in ${root} or on any local branch for §${id}. Draft it with /intent first.`);
   const { dir, metadata } = found;
   refuseIfBlocked(root, metadata);
+  claimHolder(root);
   const path = worktreePathFor(root, id, metadata.slug);
   if (existsSync(path)) fail(`${path} already exists. See npm run sessions.`);
   const branch = branchFor({ type: metadata.type, id, slug: metadata.slug });
