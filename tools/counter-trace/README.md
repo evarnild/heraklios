@@ -59,6 +59,12 @@ unit tests (`*.test.mjs`, run by `npm test`). No tracing library is used.
 - `docs/counter-trace/sheet.png` (per type: scan average | Vector | overlap, where
   black is both, red scan only, blue Vector only, pale blue the digits left out)
 
+- `docs/counter-trace/crops.jpg` (the four colour blocks at half scale, each cell's four
+  lines drawn from the grid: green when whole, red when not)
+
+All of these are derivatives of the copyrighted counter artwork in the scan, not
+MIT code: see "License and credits" in the main README.
+
 The run is deterministic (fixed parameters in `pipeline.mjs`, no randomness);
 `--check` re-runs and says whether the files on disk are byte-identical to what
 it would write. The JPEG decode is Chromium's, so a different Chromium build

@@ -12,7 +12,10 @@ The source code is released under the [MIT License](LICENSE).
 
 *Héraklios* itself, including its rules text, tables, map, and unit-counter
 artwork (`docs/research/`, `docs/markers_cells/`, `public/markers/`,
-`src/data/map.ts`), comes from a 1980 magazine insert in *Jeux & Stratégie*
+`src/data/map.ts`), and what is derived from that artwork, the silhouettes traced
+from the scanned counters (`src/ui/counterArt/silhouettes.ts`) and the sheets
+built from them (`docs/counter-trace/sheet.png`, `docs/counter-trace/crops.jpg`),
+comes from a 1980 magazine insert in *Jeux & Stratégie*
 and belongs to its original authors and publisher. That material is **not**
 covered by the MIT license and is included here only as a non-commercial
 fan preservation project. If you are a rights holder and want something
@@ -731,7 +734,7 @@ the figures and bases side by side.
 Every place that shows a unit as a counter (the Standard view's units on the
 Board and in Placement, the army builder's rows, Placement's unit list) can
 draw it in two styles, chosen on the Menu by the **Counters: Vector | Scanned**
-switch under the language switch (**Pions : Vectoriel | Numérisé**). A click on
+switch under the language switch (**Pions: Vectoriel | Numérisé**). A click on
 the other one applies it and restarts the Menu; the screens read the style as
 they start, and no game in progress is affected beyond its look. The choice is
 remembered in the browser (`heraklios.counterStyle`, like the language), is not
@@ -760,7 +763,8 @@ erases the printed digits and traces each silhouette to a smooth path. Its
 output is committed: `src/ui/counterArt/silhouettes.ts` (the paths, the printed
 colours, the print's digit layout, the scores), `docs/counter-trace/report.json`
 and `docs/counter-trace/sheet.png` (per type: the scan average, the Vector
-silhouette and their overlap). Each silhouette's overlap with the plain averaged scan
+silhouette and their overlap) and `docs/counter-trace/crops.jpg` (the four blocks with the
+found cell lines drawn on them, failed cells in red). Each silhouette's overlap with the plain averaged scan
 (intersection over union of the inked areas at half ink) is at least 0.90, and a unit test
 fails if a committed score falls below that or a type is missing; the tool
 refuses to write anything unless all 400 crops of the four blocks are whole

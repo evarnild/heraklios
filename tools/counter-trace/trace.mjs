@@ -17,7 +17,7 @@ import { alignAndAverage, correlation } from './average.mjs';
 import { TYPE_IDS, copiesOf } from './cells.mjs';
 import { findGrid, luminance } from './grid.mjs';
 import { checkCell, lineWidth, printMetrics, sampleBlockColors } from './measure.mjs';
-import { composeSheet, silhouetteModule, typeTiles } from './outputs.mjs';
+import { composeSheet, cropsOverlay, silhouetteModule, typeTiles } from './outputs.mjs';
 import { PARAMS, blockLevels, copiesInk, cropTransform, halfMask, iou, nominalSize, silhouetteOf, tracePath } from './pipeline.mjs';
 
 const root = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', '..');
@@ -105,13 +105,13 @@ async function main() {
     const h = results[0].h;
     const masks = await browser.rasterise(results.map((r) => ({ d: r.d, ...tr })), w, h);
     const colors = [0, 1, 2, 3].map((b) => sampleBlockColors(region.data, REGION.w, grid, nominal, b));
-    await finish({ args, browser, results, masks, colors, ctx, w, h, failed });
+    await finish({ args, browser, results, masks, colors, ctx, w, h, failed, region });
   } finally {
     await browser.close();
   }
 }
 
-async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
+async function finish({ args, browser, results, masks, colors, ctx, w, h, failed, region }) {
   const { gray, grid, nominal, levels } = ctx;
   const scores = {};
   const sharpScores = {};
@@ -132,7 +132,7 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
     params: PARAMS,
     scan: { width: 5006, height: 3331 },
     grid: { verticalLines: grid.xl.map((v) => round(v, 2)), rowLines: grid.ys.length, nominal: { w: round(nominal.w, 3), h: round(nominal.h, 3) }, aspect },
-    crops: { total: 400, whole: 400, failed: [] },
+    crops: { total: 400, whole: 400 - failed.length, failed },
     levels: { paper: round(levels.paper, 1), ink: round(levels.ink, 1) },
     colors,
     metrics,
@@ -151,10 +151,13 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
   };
   const sheet = buildSheet({ results, masks, colors, w, h });
   const png = await browser.png(sheet.width, sheet.height, sheet.data, sheet.labels);
+  const overlay = cropsOverlay({ rgba: region.data, rw: REGION.w, rh: REGION.h, grid, failed });
+  const crops = await browser.jpeg(overlay.width, overlay.height, overlay.data);
   const files = [
     ['src/ui/counterArt/silhouettes.ts', ts],
     ['docs/counter-trace/report.json', `${JSON.stringify(report, null, 2)}\n`],
     ['docs/counter-trace/sheet.png', png],
+    ['docs/counter-trace/crops.jpg', crops],
   ];
   for (const t of TYPE_IDS) console.log(`${t.padEnd(20)} copies ${String(copiesOf(t).length).padStart(2)}  score ${scores[t].toFixed(4)}  (traced field ${sharpScores[t].toFixed(4)})`);
   const low = TYPE_IDS.filter((t) => scores[t] < TARGET);
@@ -164,7 +167,7 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h }) {
     const text = (buf) => (typeof buf === 'string' ? buf : buf.toString('latin1')).replace(/\r\n/g, '\n');
     const same = (f, content) => {
       const disk = fs.readFileSync(path.join(root, f));
-      return f.endsWith('.png') ? Buffer.compare(disk, content) === 0 : text(disk) === text(content);
+      return /\.(png|jpg)$/.test(f) ? Buffer.compare(disk, content) === 0 : text(disk) === text(content);
     };
     const stale = files.filter(([f, content]) => !fs.existsSync(path.join(root, f)) || !same(f, content));
     console.log(stale.length === 0 ? 'files on disk match a fresh run' : `differ: ${stale.map(([f]) => f).join(', ')}`);
@@ -181,7 +184,7 @@ function buildSheet({ results, masks, colors, w, h }) {
   const tiles = [];
   results.forEach((r, i) => {
     tiles.push(
-      ...typeTiles({ mean: r.aligned.mean, vector: masks[i], target: halfMask(r.sil.field), digits: r.sil.digits, w, colors: colors[0] }),
+      ...typeTiles({ mean: r.aligned.mean, vector: masks[i], target: halfMask(r.aligned.mean), digits: r.sil.digits, w, colors: colors[0] }),
     );
   });
   const sheet = composeSheet(

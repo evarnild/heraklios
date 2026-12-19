@@ -61,9 +61,9 @@ async function rasterisePaths(page, paths, w, h) {
 }
 
 /** A PNG (bytes) from RGBA pixels, with text `labels` (`{ x, y, text }`) written over it. */
-async function encodePng(page, width, height, rgba, labels) {
+async function encodePng(page, width, height, rgba, labels, mime = 'image/png') {
   const b64 = await page.evaluate(
-    ([rw, rh, enc, texts]) => {
+    ([rw, rh, enc, texts, type]) => {
       const bin = atob(enc);
       const bytes = new Uint8ClampedArray(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -79,9 +79,9 @@ async function encodePng(page, width, height, rgba, labels) {
         g.fillStyle = '#000';
         g.fillText(t.text, t.x, t.y);
       }
-      return c.toDataURL('image/png').split(',')[1];
+      return c.toDataURL(type, 0.8).split(',')[1];
     },
-    [width, height, bytesToBase64(rgba), labels],
+    [width, height, bytesToBase64(rgba), labels, mime],
   );
   return Buffer.from(b64, 'base64');
 }
@@ -98,6 +98,7 @@ export async function openBrowser(scanPath) {
     region: (x, y, w, h) => readRegion(page, x, y, w, h),
     rasterise: (paths, w, h) => rasterisePaths(page, paths, w, h),
     png: (width, height, rgba, labels = []) => encodePng(page, width, height, rgba, labels),
+    jpeg: (width, height, rgba) => encodePng(page, width, height, rgba, [], 'image/jpeg'),
     async close() {
       await browser.close();
       fs.rmSync(dir, { recursive: true, force: true });

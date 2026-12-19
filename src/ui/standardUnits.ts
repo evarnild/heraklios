@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { UnitDrawing, ViewHost } from './boardView';
 import { drawArrowheadAt } from './hexDraw';
 import { counterTextureKey } from './armyBuilderLayout';
-import { HEX_SIZE, PLAYER_COLORS_HEX, facingAngleRad } from './hexRender';
+import { BOARD_COUNTER_WIDTH, PLAYER_COLORS_HEX, facingAngleRad } from './hexRender';
 import { jointFigure } from './unitLayer';
 import type { LayerFigure } from './unitLayer';
 
@@ -33,7 +33,7 @@ export function makeStandardFigure(host: ViewHost, unit: UnitDrawing): LayerFigu
   let counter: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   if (scene.textures.exists(textureKey)) {
     const img = scene.add.image(center.x, center.y, textureKey).setDepth(10);
-    const targetWidth = HEX_SIZE * 1.6;
+    const targetWidth = BOARD_COUNTER_WIDTH;
     const scale = targetWidth / img.width;
     img.setDisplaySize(img.width * scale, img.height * scale);
     counter = img;

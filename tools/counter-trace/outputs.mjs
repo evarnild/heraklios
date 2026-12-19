@@ -91,3 +91,57 @@ export function typeTiles({ mean, vector, target, digits, w, colors }) {
   };
   return [avg, vec, over];
 }
+
+/**
+ * The crops view (AC9): the four colour blocks side by side at `scale` times the
+ * scan, with every cell's four lines drawn from the grid (green), and the cells
+ * that failed the whole-cell check in red. `rgba` is the scanned region (`rw` wide,
+ * `rh` high); `failed` is the list `checkAllCells` returns. Returns `{ width, height, data }`.
+ */
+export function cropsOverlay({ rgba, rw, rh, grid, failed, scale = 0.5, blocks = 4 }) {
+  const x0 = Math.floor(grid.xs[0][0]) - 6;
+  const x1 = Math.ceil(grid.xs[0][10]) + 6;
+  const tw = Math.ceil((x1 - x0) * scale);
+  const spans = Array.from({ length: blocks }, (_, b) => {
+    const rowsY = grid.ys.slice(b * 10, b * 10 + 11).flat();
+    return { y0: Math.floor(Math.min(...rowsY)) - 6, y1: Math.ceil(Math.max(...rowsY)) + 6 };
+  });
+  const th = Math.ceil(Math.max(...spans.map((s) => s.y1 - s.y0)) * scale);
+  const gap = 4;
+  const width = blocks * (tw + gap) + gap;
+  const height = th + 2 * gap;
+  const data = new Uint8Array(width * height * 4).fill(255);
+  const put = (b, x, y, rgb) => {
+    const px = gap + b * (tw + gap) + Math.round((x - x0) * scale);
+    const py = gap + Math.round((y - spans[b].y0) * scale);
+    if (px < 0 || py < 0 || px >= width || py >= height) return;
+    data.set([...rgb, 255], (py * width + px) * 4);
+  };
+  spans.forEach((span, b) => {
+    for (let y = 0; y < span.y1 - span.y0; y++) {
+      for (let x = 0; x < x1 - x0; x++) {
+        const sx = x0 + x;
+        const sy = span.y0 + y;
+        if (sx < 0 || sy < 0 || sx >= rw || sy >= rh) continue;
+        const o = (sy * rw + sx) * 4;
+        put(b, sx, sy, [rgba[o], rgba[o + 1], rgba[o + 2]]);
+      }
+    }
+  });
+  const line = (b, ax, ay, bx, by, rgb) => {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * scale * 2) + 1;
+    for (let i = 0; i <= n; i++) put(b, ax + ((bx - ax) * i) / n, ay + ((by - ay) * i) / n, rgb);
+  };
+  const bad = new Set(failed.map((f) => `${f.block}:${f.row}:${f.col}`));
+  for (let b = 0; b < blocks; b++) {
+    for (let r = 0; r < 10; r++) {
+      for (let c = 0; c < 10; c++) {
+        const k = b * 10 + r;
+        const P = (i, j) => [grid.xs[k + i][c + j], grid.ys[k + i][c + j]];
+        const rgb = bad.has(`${b}:${r}:${c}`) ? [230, 0, 0] : [0, 170, 60];
+        for (const [a, d] of [[[0, 0], [0, 1]], [[0, 1], [1, 1]], [[1, 1], [1, 0]], [[1, 0], [0, 0]]]) line(b, ...P(...a), ...P(...d), rgb);
+      }
+    }
+  }
+  return { width, height, data };
+}

@@ -162,7 +162,7 @@ export default tseslint.config(
     },
   },
   {
-    // The counter-tracing CLI reports on stdout/stderr like a script (ง108).
+    // The counter-tracing CLI reports on stdout/stderr like a script (ยง108).
     files: ['tools/counter-trace/trace.mjs'],
     rules: {
       'no-console': 'off',

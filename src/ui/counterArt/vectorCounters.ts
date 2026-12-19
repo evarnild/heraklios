@@ -1,11 +1,9 @@
 import type Phaser from 'phaser';
 import { UNIT_TYPES } from '../../data/units';
 import { MAX_ZOOM } from '../cameraFraming';
-import { HEX_SIZE, PLAYER_COLOR_NAMES } from '../hexRender';
+import { BOARD_COUNTER_WIDTH, PLAYER_COLOR_NAMES } from '../hexRender';
 import { COUNTER_FONT_FAMILY, COUNTER_FONT_SIZE, COUNTER_FONT_WEIGHT, counterTexturePixels, vectorCounterSpec, type VectorCounterSpec } from './counterLayout';
 
-/** The widest a counter is shown on the Board (`standardUnits.ts`: `HEX_SIZE * 1.6`). */
-export const BOARD_COUNTER_WIDTH = HEX_SIZE * 1.6;
 /** The device pixel ratio the art must stay sharp at (B7). */
 const SHARP_PIXEL_RATIO = 2;
 
