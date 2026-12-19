@@ -7,7 +7,7 @@ title: Placement list: hyphenated unit names cover their count, the French hint 
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "/deliver 104 accept 105 106 107"
 spec_accepted:
-plan_approved:
+plan_approved: 2026-12-19 by-agent    # auto: owner "/auto 106" (auto_authorized 2026-12-19)
 live_checked:
 merged:
 konmari:
