@@ -1,0 +1,20 @@
+# generated-by: heraklios/intent@0.1.5
+id: 109
+slug: deliver-removes-live-check-evidence
+type: adjustment
+status: draft
+title: Delivering an intent deletes its live-check evidence folders
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/104-report-first-review-agent-live-check    introduced the evidence folders
+blocked_by:

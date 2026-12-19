@@ -1,0 +1,147 @@
+// Live check §106 (round 2): placement list text. Run: node check.mjs [en|fr|all]
+import { createRequire } from 'node:module';
+import { writeFileSync } from 'node:fs';
+const WT = '<worktrees>/106-placement-list-text-overflow';
+const { chromium } = createRequire(`${WT}/package.json`)('playwright');
+const OUT = '<worktrees>/live-checks/106-r2';
+const URL = 'http://127.0.0.1:5206/';
+const log = [];
+const note = (s) => { console.log(s); log.push(s); };
+
+// UNIT_TYPES order (src/data/units.ts): index of the + button per type.
+const ORDER = ['archers', 'fantassins', 'fantassins-archers', 'fantassins-lourds', 'phalanges', 'cavalerie-legere',
+  'cavalerie-lourde', 'elephants', 'chars-legers', 'chars-lourds', 'galeres', 'biremes', 'triremes', 'quintiremes'];
+// 80+80+40+80+50+50+20 = 400; cavalerie-legere 10 gives a two-digit count.
+const ARMY = { 'fantassins-archers': 8, 'fantassins-lourds': 8, 'chars-legers': 8, 'chars-lourds': 8,
+  'cavalerie-legere': 10, quintiremes: 1, archers: 4 };
+
+const frames = (p) => p.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+async function box(p) { return p.locator('canvas').boundingBox(); }
+async function clickAt(p, pt) { const b = await box(p); await p.mouse.click(b.x + pt.x, b.y + pt.y); await frames(p); }
+async function clickButton(p, label, i) {
+  const pt = await p.evaluate(([l, j]) => window.__heraklios.buttonToCanvas(l, j), [label, i]);
+  await clickAt(p, pt);
+}
+
+async function buildArmies(p, lang) {
+  const confirm = lang === 'en' ? 'Confirm army' : 'Valider l’armée';
+  await p.waitForFunction(() => window.__heraklios?.buttonCount('2') === 1);
+  await clickButton(p, '2');
+  for (let seat = 0; seat < 2; seat++) {
+    await p.waitForFunction(() => { try { return window.__heraklios.armyBuilder().total === 0; } catch { return false; } });
+    const plus = await p.evaluate(() => window.__heraklios.buttonCount('+'));
+    if (plus !== ORDER.length) throw new Error(`expected ${ORDER.length} + buttons, got ${plus}`);
+    for (const [id, n] of Object.entries(ARMY)) for (let k = 0; k < n; k++) await clickButton(p, '+', ORDER.indexOf(id));
+    const ab = await p.evaluate(() => window.__heraklios.armyBuilder());
+    note(`[${lang}] seat ${seat + 1} army: total ${ab.total}, ${JSON.stringify(Object.fromEntries(Object.entries(ab.counts).filter(([, v]) => v > 0)))}`);
+    await clickButton(p, confirm);
+    await frames(p);
+  }
+  await p.waitForFunction(() => window.__heraklios.scenes().includes('Placement'));
+  await p.waitForFunction(() => { try { return window.__heraklios.placement().picker.visible; } catch { return false; } });
+  await frames(p);
+}
+
+// The list's panel, from the row centres (row width 152, 4 px inset; pickerRect).
+async function listClip(p) {
+  const snap = await p.evaluate(() => window.__heraklios.placement());
+  const rows = snap.picker.rows;
+  const b = await box(p);
+  const left = rows[0].x - 76 - 4;
+  const top = 40;
+  const height = 56 + rows.length * 34 + 8;
+  return { clip: { x: b.x + left - 6, y: b.y + top - 6, width: 160 + 12, height: height + 12 }, snap };
+}
+
+async function shots(p, prefix) {
+  const { clip, snap } = await listClip(p);
+  await p.screenshot({ path: `${OUT}/${prefix}-list-zoom.png`, clip, scale: 'device' });
+  await p.locator('canvas').screenshot({ path: `${OUT}/${prefix}-canvas.png`, scale: 'css' });
+  note(`${prefix}: rows ${snap.picker.rows.map((r) => `${r.typeId}×${r.left}${r.current ? '*' : ''}`).join(', ')}`);
+  return snap;
+}
+
+async function toggleView(p, label) {
+  await clickButton(p, label);
+  await frames(p);
+}
+
+async function run(lang) {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 1100, height: 750 }, deviceScaleFactor: 3 });
+  const p = await ctx.newPage();
+  const errors = [];
+  p.on('pageerror', (e) => errors.push(String(e)));
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await p.addInitScript(() => { if (!sessionStorage.getItem('lc')) { localStorage.setItem('heraklios.language', 'en'); sessionStorage.setItem('lc', '1'); } });
+  await p.goto(URL);
+  await p.waitForFunction(() => window.__heraklios?.buttonCount('Français') === 1);
+  if (lang === 'fr') {
+    await clickButton(p, 'Français');
+    await p.waitForFunction(() => window.__heraklios.buttonCount('English') === 1 && window.__heraklios.scenes().includes('Menu'));
+    await frames(p);
+    await p.locator('canvas').screenshot({ path: `${OUT}/step-04-menu-fr.png` });
+  }
+  await buildArmies(p, lang);
+  const n = lang === 'en' ? '01-02' : '04';
+  const drawnLbl = lang === 'en' ? '🗺 Drawn view' : '🗺 Vue dessinée';
+  const stdLbl = lang === 'en' ? '🗺 Standard view' : '🗺 Vue standard';
+  note(`[${lang}] board view at start: ${await p.evaluate(() => window.__heraklios.scenes().join(','))}`);
+  await shots(p, `step-${n}-${lang}-standard`);
+  await toggleView(p, drawnLbl);
+  note(`[${lang}] toggle now reads standard? ${await p.evaluate((l) => window.__heraklios.buttonCount(l), stdLbl)}`);
+  await shots(p, `step-${lang === 'en' ? '03' : '04'}-${lang}-drawn`);
+  if (lang === 'en') {
+    await toggleView(p, stdLbl);
+    await step5(p);
+    await p.locator('canvas').screenshot({ path: `${OUT}/step-06-en-canvas-1100x750.png` });
+    const vp = await p.evaluate(() => ({ w: innerWidth, h: innerHeight, cw: document.querySelector('canvas').width, ch: document.querySelector('canvas').height }));
+    note(`step 6 viewport/canvas: ${JSON.stringify(vp)}`);
+  }
+  note(`[${lang}] page errors: ${errors.length ? errors.join(' | ') : 'none'}`);
+  await browser.close();
+}
+
+async function step5(p) {
+  const pl = () => p.evaluate(() => window.__heraklios.placement());
+  const units = () => p.evaluate(() => window.__heraklios.state().units.filter((u) => u.position && u.owner === undefined ? true : true).length);
+  const placedCount = () => p.evaluate(() => {
+    const s = window.__heraklios.state();
+    return s.units.length;
+  });
+  let s = await pl();
+  note(`step5 start: current=${s.current}, placed units=${await placedCount()}`);
+  const target = s.picker.rows[3];
+  await clickAt(p, { x: target.x, y: target.y });
+  s = await pl();
+  note(`step5 row click on ${target.typeId}: current=${s.current}, placed units=${await placedCount()}, counts=${s.picker.rows.map((r) => r.left).join('/')}`);
+  await p.screenshot({ path: `${OUT}/step-05a-row-click.png` });
+  const before = s.current;
+  await p.keyboard.down('n'); await frames(p); await p.keyboard.up('n'); await frames(p);
+  s = await pl();
+  note(`step5 N: ${before} -> ${s.current}`);
+  const afterN = s.current;
+  await p.keyboard.down('Shift'); await frames(p); await p.keyboard.down('N'); await frames(p); await p.keyboard.up('N'); await p.keyboard.up('Shift'); await frames(p);
+  s = await pl();
+  note(`step5 Shift+N: ${afterN} -> ${s.current}`);
+  await p.screenshot({ path: `${OUT}/step-05b-after-keys.png` });
+  const cur = s.current;
+  const leftBefore = s.picker.rows.find((r) => r.typeId === cur).left;
+  const placedBefore = await placedCount();
+  const hex = s.legalHexes[Math.floor(s.legalHexes.length / 2)];
+  await p.evaluate((h) => window.__heraklios.centerOn(h), hex);
+  await frames(p);
+  const pt = await p.evaluate((h) => window.__heraklios.hexToCanvas(h), hex);
+  await clickAt(p, pt);
+  await frames(p);
+  s = await pl();
+  const st = await p.evaluate((h) => window.__heraklios.state().units.filter((u) => u.position && u.position.q === h.q && u.position.r === h.r).map((u) => u.typeId ?? u.type), hex);
+  const leftAfter = s.picker.rows.find((r) => r.typeId === cur)?.left ?? 0;
+  note(`step5 hex click ${hex.q},${hex.r} with current ${cur}: ${cur} left ${leftBefore} -> ${leftAfter}; placed units ${placedBefore} -> ${await placedCount()}; on hex: ${JSON.stringify(st)}; current now ${s.current}`);
+  await p.screenshot({ path: `${OUT}/step-05c-hex-placed.png` });
+}
+
+const which = process.argv[2] ?? 'all';
+if (which === 'en' || which === 'all') await run('en');
+if (which === 'fr' || which === 'all') await run('fr');
+writeFileSync(`${OUT}/check-log-${which}.txt`, log.join('\n') + '\n');

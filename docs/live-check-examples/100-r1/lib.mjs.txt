@@ -1,0 +1,150 @@
+// Shared driver for the §100 live check (scratch; lives in the evidence folder).
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+const { chromium } = createRequire('<worktrees>/live-trial-100/package.json')('playwright');
+
+export const DIR = '<worktrees>/live-checks/100-r1';
+export const URL = 'http://127.0.0.1:5200/';
+
+export const L = {
+  en: { two: '2', def: 'Use default army', confirm: 'Confirm army', done: 'Done placing', abandon: 'Abandon', keep: 'Keep placing', turn: 'Turn', confirmFacing: 'Confirm facing', cancel: 'Cancel', drawn: '🗺 Drawn view' },
+  fr: { two: '2', def: 'Armée par défaut', confirm: 'Valider l’armée', done: 'Terminé', abandon: 'Abandonner', keep: 'Continuer', turn: 'Pivoter', confirmFacing: 'Valider', cancel: 'Annuler' },
+};
+
+export async function open(name, { lang = 'en', video = true } = {}) {
+  const browser = await chromium.launch();
+  const ctxOpts = { viewport: { width: 1100, height: 750 } };
+  if (video) ctxOpts.recordVideo = { dir: path.join(DIR, 'video-tmp'), size: { width: 1100, height: 750 } };
+  const context = await browser.newContext(ctxOpts);
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('/favicon.ico')) errors.push(m.text()); });
+  await page.addInitScript((l) => localStorage.setItem('heraklios.language', l), lang);
+  const log = [];
+  const note = (s) => { log.push(s); console.log(s); };
+  const close = async () => {
+    const v = page.video();
+    await context.close();
+    if (v) await v.saveAs(path.join(DIR, `${name}.webm`)).catch((e) => note('video save failed ' + e.message));
+    await browser.close();
+    fs.writeFileSync(path.join(DIR, `${name}.log.txt`), log.join('\n') + '\n\nerrors: ' + JSON.stringify(errors) + '\n');
+  };
+  return { browser, context, page, errors, note, close };
+}
+
+export const frames = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+export const H = (page, fn, arg) => page.evaluate(fn, arg);
+export const placement = (page) => page.evaluate(() => window.__heraklios.placement());
+export const st = (page) => page.evaluate(() => window.__heraklios.state());
+export const scroll = (page) => page.evaluate(() => window.__heraklios.cameraScroll());
+
+export async function clickCanvas(page, pt) {
+  const box = await page.locator('canvas').boundingBox();
+  await page.mouse.click(box.x + pt.x, box.y + pt.y);
+  await frames(page);
+}
+export async function clickButton(page, label, index) {
+  const pt = await page.evaluate(([l, i]) => window.__heraklios.buttonToCanvas(l, i), [label, index]);
+  await clickCanvas(page, pt);
+}
+export async function chord(page, mods, key) {
+  for (const m of mods) await page.keyboard.down(m);
+  await frames(page);
+  await page.keyboard.down(key);
+  await frames(page);
+  await page.keyboard.up(key);
+  for (const m of [...mods].reverse()) await page.keyboard.up(m);
+  await frames(page);
+}
+export async function shot(page, file) {
+  await frames(page);
+  await page.screenshot({ path: path.join(DIR, file) });
+}
+export async function shotList(page, file) {
+  await frames(page);
+  await page.screenshot({ path: path.join(DIR, file), clip: { x: 900, y: 0, width: 200, height: 750 } });
+}
+
+/** Menu -> 2 players -> default army x2 -> seat 0's Placement. */
+export async function toPlacement(page, lang = 'en') {
+  const t = L[lang];
+  await page.goto(URL);
+  await page.waitForFunction((l) => window.__heraklios?.buttonCount(l) === 1, t.two);
+  await clickButton(page, t.two);
+  await page.waitForFunction((l) => window.__heraklios.buttonCount(l) === 1, t.def);
+  await clickButton(page, t.def);
+  await clickButton(page, t.confirm);
+  await page.waitForFunction(() => window.__heraklios.armyBuilder && (() => { try { return Object.values(window.__heraklios.armyBuilder().counts).every((c) => c === 0); } catch { return false; } })());
+  await clickButton(page, t.def);
+  await clickButton(page, t.confirm);
+  await page.waitForFunction(() => window.__heraklios.scenes().includes('Placement'));
+  await page.waitForFunction(() => window.__heraklios.state() !== null && window.__heraklios.placement().picker.rows.length > 0);
+  await frames(page);
+}
+
+export async function clickRow(page, typeId) {
+  const row = (await placement(page)).picker.rows.find((r) => r.typeId === typeId);
+  if (!row) throw new Error('no row ' + typeId);
+  await clickCanvas(page, { x: row.x, y: row.y });
+}
+
+const key = (h) => `${h.q},${h.r}`;
+export async function freeHex(page) {
+  const taken = new Set((await st(page)).units.map((u) => key(u.position)));
+  return (await placement(page)).legalHexes.find((h) => !taken.has(key(h)));
+}
+export async function clickHex(page, hex) {
+  await page.evaluate((h) => window.__heraklios.centerOn(h), hex);
+  await frames(page);
+  const pt = await page.evaluate((h) => window.__heraklios.hexToCanvas(h), hex);
+  if (!pt) throw new Error('hex off screen ' + key(hex));
+  await clickCanvas(page, pt);
+}
+export async function placeLand(page) {
+  const n = (await st(page)).units.length;
+  await clickHex(page, await freeHex(page));
+  await page.waitForFunction((k) => window.__heraklios.state().units.length === k, n + 1);
+}
+
+/**
+ * Brings a free legal hex of the current type under canvas point `target`
+ * (within `tol` px), by centring the camera on a computed hex. Returns the
+ * hex and its canvas point, or null.
+ */
+const pix = (h) => ({ x: 22 * 1.5 * h.q, y: 22 * Math.sqrt(3) * (h.r + h.q / 2) });
+const clampTo = (v, a, b) => Math.max(a, Math.min(b, v));
+/**
+ * Brings a free legal hex of the current type under a point of `region`
+ * ({x1,x2,y1,y2}, canvas px) by centring the camera on a computed hex.
+ * Returns { hex, pt } where pt (inside region) is within `tol` px of the hex
+ * centre (inside the hex: inner radius 19), or null. Assumes zoom 1.
+ */
+export async function legalHexUnder(page, region, tol = 14) {
+  if (region.x !== undefined) region = { x1: region.x, x2: region.x, y1: region.y, y2: region.y };
+  const taken = new Set((await st(page)).units.map((u) => key(u.position)));
+  const legal = (await placement(page)).legalHexes.filter((h) => !taken.has(key(h)));
+  const cands = [];
+  for (const L of legal) {
+    const pl = pix(L);
+    for (let dq = -40; dq <= 40; dq++) for (let dr = -40; dr <= 40; dr++) {
+      const C = { q: L.q + dq, r: L.r + dr };
+      const pc = pix(C);
+      const P = { x: 550 + pl.x - pc.x, y: 375 + pl.y - pc.y };
+      const Q = { x: clampTo(P.x, region.x1, region.x2), y: clampTo(P.y, region.y1, region.y2) };
+      const err = Math.hypot(P.x - Q.x, P.y - Q.y);
+      if (err <= tol) cands.push({ L, C, err });
+    }
+  }
+  cands.sort((a, b) => a.err - b.err);
+  for (const c of cands.slice(0, 60)) {
+    await page.evaluate((h) => window.__heraklios.centerOn(h), c.C);
+    await frames(page);
+    const p = await page.evaluate((h) => window.__heraklios.hexToCanvas(h), c.L);
+    if (!p) continue;
+    const q = { x: clampTo(p.x, region.x1, region.x2), y: clampTo(p.y, region.y1, region.y2) };
+    if (Math.hypot(p.x - q.x, p.y - q.y) <= tol) return { hex: c.L, centre: p, pt: q };
+  }
+  return null;
+}

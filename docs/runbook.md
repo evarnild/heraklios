@@ -346,7 +346,8 @@ import on the chain, type-only or not, trips it.
 
 What the trial run of `heraklios-live-checker` (on §100, 2026-12-18) showed, for
 the next live checker. Source: §104's `review.md`, `## Live check`, and the run's evidence folder
-`../heraklios-wt/live-checks/100-r1/` (`result.md`, `lib.mjs`), which is not committed.
+`docs/live-check-examples/100-r1/` (`result.md`, `lib.mjs.txt`, kept from the uncommitted
+evidence folder; §106's `check.mjs.txt` is beside it in `106-r2/`).
 
 **Could do.** Every `agent` step, by real canvas clicks and keys, with exact
 readings from the dev hook (`window.__heraklios`: `placement()`, `cameraScroll()`,
