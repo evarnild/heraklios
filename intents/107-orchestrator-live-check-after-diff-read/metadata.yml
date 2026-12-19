@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 106 /auto 107 /auto 105"
 auto_round: 3
-auto_stopped:
+auto_stopped: ready for /deliver
 follows_up: 104
 links:
   - intents/104-report-first-review-agent-live-check    added diff-read and this step
