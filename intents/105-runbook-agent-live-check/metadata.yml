@@ -2,7 +2,7 @@
 id: 105
 slug: runbook-agent-live-check
 type: adjustment
-status: accepted
+status: in-review
 title: Runbook section 7: what the agent live check can and cannot do
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "/deliver 104 accept 105 106 107"

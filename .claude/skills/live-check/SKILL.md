@@ -33,6 +33,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 - Chromium is installed (`npx playwright install chromium`, once per
   machine); if not, say so, do not install it silently on the owner's behalf
   beyond that one documented command.
+- What the agent can and cannot do when driving the game: `docs/runbook.md` section 7.
 
 ## 1. Brief and launch
 
