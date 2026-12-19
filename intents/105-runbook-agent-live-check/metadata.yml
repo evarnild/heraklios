@@ -2,14 +2,14 @@
 id: 105
 slug: runbook-agent-live-check
 type: adjustment
-status: in-review
+status: done
 title: Runbook section 7: what the agent live check can and cannot do
 review_tier:
 intent_accepted: 2026-12-18 by-agent    # owner: "/deliver 104 accept 105 106 107"
 spec_accepted:
 plan_approved:
 live_checked:
-merged:
+merged: f2bc633    # 2026-12-19, merged by Claude on the owner's explicit request in chat
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 106 /auto 107 /auto 105"
 auto_round: 2
