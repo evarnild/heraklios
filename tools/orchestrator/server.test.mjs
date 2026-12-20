@@ -64,15 +64,17 @@ const QUEUE = {
   queued: [{ id: 29, slug: 'grid', title: 'Grid', type: 'feature', status: 'draft', gates: '---', auto: '', source: 'main', merged: null }],
   shipped: [{ id: 51, slug: 'army', title: 'Army', type: 'feature', status: 'done', gates: 'ISP', auto: '', source: 'main', merged: 'ba52638' }],
 };
+const INBOX = [{ id: 52, title: 'Orch', stop: 'spec drafted, waiting for spec_accepted', kind: 'spec-gate', answer: 'spec accepted 52', rank: 3 }];
 const SESSIONS = [
   { id: '52', branch: 'feat/52-orch', path: WT, status: 'accepted', session: { state: 'working', since: null, ageSeconds: null, detail: '' } },
 ];
 
 /** Answers queue/sessions --json like the scripts do; everything else succeeds with no output. */
-const scriptsAnswer = (queue = QUEUE, sessions = SESSIONS) => (file, args) => {
+const scriptsAnswer = (queue = QUEUE, sessions = SESSIONS, inbox = INBOX) => (file, args) => {
   const name = args[0] ?? '';
   if (name.endsWith('queue.mjs')) return { code: 0, stdout: JSON.stringify(queue), stderr: '' };
   if (name.endsWith('sessions.mjs')) return { code: 0, stdout: JSON.stringify(sessions), stderr: '' };
+  if (name.endsWith('inbox.mjs')) return { code: 0, stdout: JSON.stringify(inbox), stderr: '' };
   return { code: 0, stdout: 'ok-out', stderr: '' };
 };
 
@@ -208,8 +210,9 @@ describe('GET /api/state (spec B3)', () => {
   it('runs queue --json and sessions --json and derives each next step, the owner first', async () => {
     const { runner, handle } = setup();
     const res = await handle(get('/api/state'));
-    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json'), script('sessions.mjs', '--json')].sort());
+    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json'), script('sessions.mjs', '--json'), script('inbox.mjs', '--json')].sort());
     const body = payload(res);
+    expect(body.inbox).toEqual(INBOX); // the page shows what inbox.mjs says, not a copy of its own (§115 B9)
     expect(body.intents.map((i) => [i.id, i.next.step, i.next.owner])).toEqual([
       [29, 'Accept the intent', 'owner'],
       [52, 'Accept the spec', 'owner'],

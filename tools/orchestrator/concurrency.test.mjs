@@ -37,6 +37,7 @@ function setup({ sessions, hold, queueDelays = [] } = {}) {
       if (name.endsWith('queue.mjs')) await new Promise((r) => setTimeout(r, queueDelays[queues++] ?? 0));
       if (name.endsWith('queue.mjs')) return { code: 0, stdout: JSON.stringify(QUEUE), stderr: '' };
       if (name.endsWith('sessions.mjs')) return { code: 0, stdout: JSON.stringify(SESSIONS), stderr: '' };
+      if (name.endsWith('inbox.mjs')) return { code: 0, stdout: '[]', stderr: '' };
       if (hold && name.endsWith('deliver.mjs') && args.length === 2 && args[1] === hold.id) await hold.promise;
       return { code: 0, stdout: 'ok', stderr: '' };
     },
