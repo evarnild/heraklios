@@ -87,6 +87,28 @@ None new. The carried LOWs are listed under Resolutions.
 5. **[agent]** Army builder, in both styles. The counters are the same size as on `main` (60 px tall).
 6. **[agent, owner judges]** Drawn view at zoom 1 and 2.5, compared with `main`. The figures and bases are the same size, and the marks are 2 px closer to the centre on each axis (F1, decided (a)).
 
+**Result (2026-12-21, commit 15c13ab):** `result: pass pending owner`. No step failed. Steps 2, 3 and 6 are for the maintainer to judge.
+
+- 1 [agent]: pass. All 10 Board counters are 28.16 × 29.159 px, centred (offset 0,0), 76.5% of the hex's height.
+- 2 [agent, owner judges]: recorded.
+  - A charged light cavalry was seen at zoom 0.4, 1 and 2.5.
+  - The chevron sticks out 0.32 to 0.72 px past the right edge (the step said "at most about 0.5 px"), and about 0.7 px above the top edge.
+  - Vector digits are sharp at 2.5.
+- 3 [agent, owner judges]:
+  - Step 1's part passes: every Scanned counter is 28.16 px wide, its height following its picture.
+  - Step 2's part is recorded: the chevron's overshoot is the same as Vector, and Scanned digits are soft at 2.5, as on `main`.
+- 4 [agent]: pass. A placed unit is 28.16 px wide in both styles, and the list chips are 22 px tall. Vector chips are 0.028 px narrower than on `main`.
+- 5 [agent]: pass. The army builder's counters are 60 px tall, as on `main`. Vector widths are 0.077 px narrower (57.945 against 58.022).
+- 6 [agent, owner judges]: measured parts pass. The figures and bases are pixel-identical to `main` outside the marks, and the marks moved 2 px towards the centre on each axis.
+- For the maintainer: on the smaller counter, the dot hides the top-left digit and the chevron the top-right one. §117 and §119 move both marks.
+
+**Coordinator, re-run:**
+- Steps 1 and 4 were re-run with the agent's script, both servers on temporary saves folders.
+- Step 1's readings are identical.
+- Step 4 differs only in which hex the unit was placed on; its widths and heights are identical.
+
+**Page (private):** https://claude.ai/artifact/3mK2vje2CgTWRYzpraHqSz
+
 ## Verified myself vs. taken on trust
 
 **Reviewer:**
