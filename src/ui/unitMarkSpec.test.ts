@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitActivity } from '../engine/unitStatus';
+import { BOARD_COUNTER_WIDTH, HEX_SIZE } from './hexRender';
 import { MARK, markSpec } from './unitMarkSpec';
 
 const ALL: UnitActivity[] = ['notMoved', 'partlyMoved', 'done', 'canAttack', 'hasAttacked', 'beenAttacked'];
@@ -26,5 +27,12 @@ describe('markSpec (§82 B7)', () => {
     expect(markSpec(undefined, true)).toEqual({ dot: null, charge: true });
     expect(markSpec('done', true).dot).toEqual(markSpec('done', false).dot);
     expect(Math.sign(MARK.charge.x)).toBe(-Math.sign(MARK.activity.x));
+  });
+
+  it('§118: counters are 80% of their old width and the marks stay on them', () => {
+    expect(BOARD_COUNTER_WIDTH).toBeCloseTo(HEX_SIZE * 1.28, 6);
+    expect(MARK.activity).toEqual({ x: -9, y: -9 });
+    expect(MARK.charge).toEqual({ x: 9, y: -9 });
+    expect(MARK.charge.x + MARK.radius).toBeLessThanOrEqual(BOARD_COUNTER_WIDTH / 2);
   });
 });
