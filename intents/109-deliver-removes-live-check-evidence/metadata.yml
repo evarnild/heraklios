@@ -2,7 +2,7 @@
 id: 109
 slug: deliver-removes-live-check-evidence
 type: adjustment
-status: accepted
+status: in-review
 title: Delivering an intent deletes its live-check evidence folders
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 109 /auto 109"
@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 109 /auto 109"
-auto_round:
-auto_stopped:
+auto_round: 3
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/104-report-first-review-agent-live-check    introduced the evidence folders

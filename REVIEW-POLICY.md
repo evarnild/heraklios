@@ -152,6 +152,10 @@ you** before the merge (§104).
   recording for every step about motion or timing. The files live in
   `../heraklios-wt/live-checks/<id>-r<round>/`, outside the repo and never
   committed, with a short `result.md`.
+  `npm run deliver` deletes the folder when the intent is delivered; anything
+  worth keeping is copied into the repo first (as `docs/live-check-examples/`).
+  The coordinator's fallback evidence page (no artifacts server) is not in
+  that folder: it is committed under `intents/<id>-<slug>/live-check/`.
 - **Its safety rules.** Those of `/auto` step 10, plus: it never touches a
   real `saves/` folder; never pushes from any checkout, and sets a clone's
   push URL to `DISABLED` before anything else; never launches a Claude
@@ -214,7 +218,8 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    `attest` or `escalate`; its `reviewed-commit` is an ancestor of the
    branch (`git merge-base --is-ancestor`), so a rebase since the review
    means a new round; and every commit after it touches only that
-   intent's `review.md`, `metadata.yml` or `konmari.md` (`git log
+   intent's `review.md`, `metadata.yml`, `konmari.md` or a file under its
+   `live-check/` folder (`git log
    <reviewed-commit>..<branch>` with each commit's files): recording the
    review and the live check happens on top of the reviewed commit, anything
    else is unreviewed. The one exception is the KonMari step (§61): a commit

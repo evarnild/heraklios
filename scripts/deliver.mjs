@@ -5,7 +5,8 @@
 // live check (only on the owner's word), check the merge preconditions from
 // git, merge --no-ff with the message from a file, `npm run verify` on main,
 // the bookkeeping commit, push, then remove the worktree and delete the
-// branch. It stops at the first step that fails and names it; run again and
+// branch and the intent's live-check evidence folders (deliver-evidence.mjs,
+// §109). It stops at the first step that fails and names it; run again and
 // it resumes (every step first checks whether it is already done). The
 // decisions live in deliver-lib.mjs; this file is the git half. Spec: intents/46-ship-skill/spec.md.
 //
@@ -19,6 +20,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { evidenceFolders, removeEvidence } from './deliver-evidence.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
@@ -334,9 +336,11 @@ function cleanup(root, id, loc) {
     }
     parts.push(`deleted branch ${loc.branch}`);
   }
+  const ev = removeEvidence(root, id);
+  if (ev.text) parts.push(ev.text);
+  const text = parts.join('; ') || 'worktree and branch already gone';
   const folder = (wt && existsSync(wt.path) ? wt.path : null) ?? leftoverFolder(root, id, loc);
-  if (folder) return { text: parts.join('; ') || 'worktree and branch already gone', left: folderLeft(folder, id) };
-  return { text: parts.join('; ') || 'worktree and branch already gone', left: null };
+  return { text, left: [folder ? folderLeft(folder, id) : null, ev.left].filter(Boolean).join('; ') || null };
 }
 
 // ---- the run ------------------------------------------------------------------
@@ -358,7 +362,11 @@ function readKonmari(root, loc) {
 
 function dryRun(root, loc, steps) {
   say('note', 'fetch', 'a dry run does not fetch: origin/main is as last fetched');
-  for (const s of steps) say(s.status === 'done' || s.status === 'n/a' ? s.status : 'would', s.id, s.label);
+  const ev = evidenceFolders(root, loc.metadata.id)[1].join(', ');
+  for (const s of steps) {
+    const extra = s.id === 'remove' && ev ? `; would delete live-check evidence ${ev}` : '';
+    say(s.status === 'done' || s.status === 'n/a' ? s.status : 'would', s.id, s.label + extra);
+  }
   // The KonMari step informs and never blocks (§61 B19).
   const konmari = konmariLine({ type: loc.metadata.type, metadata: loc.metadata, konmariText: readKonmari(root, loc) });
   if (konmari) say('note', 'konmari', konmari.replace(/^konmari: /, ''));

@@ -5,6 +5,7 @@ import {
   isBookkept,
   konmariCommits,
   konmariLine,
+  liveCheckFolders,
   markLiveChecked,
   markMerged,
   mergeMessage,
@@ -50,6 +51,15 @@ describe('checkPreconditions', () => {
     // another intent's metadata.yml is not this intent's
     const other = checkPreconditions({ ...good, commits: [{ hash: 'bbbbbbb2', files: ['intents/8-other/metadata.yml'] }] });
     expect(other.failed).toBe('unreviewed-changes');
+  });
+
+  it('accepts files under the intent\'s live-check/ folder after the review (§109), and no lookalike', () => {
+    const run = (...files) => checkPreconditions({ ...good, commits: [{ hash: 'bbbbbbb3', files }] });
+    expect(run(`${dir}/live-check/page.html`, `${dir}/live-check/shot.png`, `${dir}/review.md`).ok).toBe(true);
+    expect(run(`${dir}/live-checkX/a`).failed).toBe('unreviewed-changes');
+    expect(run('intents/8-other/live-check/a').failed).toBe('unreviewed-changes');
+    expect(run(`${dir}/plan.md`).failed).toBe('unreviewed-changes');
+    expect(run(`src/live-check/a`).failed).toBe('unreviewed-changes');
   });
 
   describe('KonMari commits after the review (§61 F1)', () => {
@@ -297,5 +307,15 @@ describe('konmariLine (§61 AC9)', () => {
     expect(line({ type: 'refactor', konmariText: record('kept') })).toBe('konmari: kept');
     expect(line({ type: 'adjustment' })).toBeNull();
     expect(line({ type: 'experiment', konmariText: record('kept') })).toBeNull();
+  });
+});
+
+describe('liveCheckFolders', () => {
+  it('picks only the folders the id owns', () => {
+    const names = ['100-r1', '100-r2', '10-r1', '1000-r1', '100-notes', '100-r', '100-rx', '100', '110-r1', '100-r1x', '100-r2-old'];
+    expect(liveCheckFolders(100, names)).toEqual(['100-r1', '100-r2']);
+    expect(liveCheckFolders('10', names)).toEqual(['10-r1']);
+    expect(liveCheckFolders(7, names)).toEqual([]);
+    expect(liveCheckFolders('1.0', ['10-r1', '1.0-r1'])).toEqual([]);
   });
 });

@@ -27,7 +27,8 @@ on their words, as `/deliver` and `intents/README.md` say.
   code. `not-needed` means there is nothing to run: say so and stop.
 - The worktree exists and is clean (`npm run sessions`); its commit is the
   reviewed commit or, after KonMari, a commit whose only later changes are
-  `review.md`, `metadata.yml` and `konmari.md` or the tidy-up commits.
+  `review.md`, `metadata.yml`, `konmari.md`, files under the intent's
+  `live-check/` folder, or the tidy-up commits.
 - Nothing heavy is running (an e2e or mutation run in any worktree): this
   skill runs alone (`CLAUDE.md`: heavy steps are staggered).
 - Chromium is installed (`npx playwright install chromium`, once per
@@ -45,7 +46,9 @@ with a brief holding only (it can point the agent to `docs/runbook.md` section 7
   outcome (a fix, refactor, adjustment or experiment has no spec), pasted;
 - `review.md`'s `## Live check` section, pasted (steps with their tags);
 - the worktree path, its dev port (`CLAUDE.local.md`), the commit to check;
-- the evidence folder;
+- the evidence folder (`npm run deliver` deletes it on delivery: copy
+  anything worth keeping into the repo first, as `docs/live-check-examples/`;
+  the fallback page of step 4 is the exception, it lives in the repo);
 - the safety rules of `/auto` step 10, plus those of the agent's own file
   (never touch a real `saves/`, never push, set a clone's push URL to
   `DISABLED` first, never launch a Claude session, never edit `~/.claude/`,
@@ -84,8 +87,11 @@ one block per step (tag, who did it, what was done, what was seen, result,
 the screenshots inline, the recordings as files), and the owner-only steps
 with their instructions, so the owner can run them. Keep it to the steps and
 the game's screenshots: no prompt text, no personal data. If that server is
-unavailable, write the page as a local HTML file in the evidence folder and
-link it; publish nowhere else. Never change who can see the page.
+unavailable, write the page as a local HTML file in the repo, under
+`intents/<id>-<slug>/live-check/`, with the screenshots it shows (reduced, at
+most 1280 px wide and about 3 MB in all); commit it on the intent's branch and
+link it from `review.md`. It never goes in `../heraklios-wt/live-checks/`
+(delivery deletes that); publish nowhere else. Never change who can see the page.
 
 ## 5. Write `## Live check` and commit
 
@@ -96,9 +102,10 @@ In `review.md`'s `## Live check` (keep the steps), add:
 - one line per step: its tag and its result;
 - the page link.
 
-Commit only `review.md` on the branch, on top of the reviewed commit
-(`REVIEW-POLICY.md` → "Merging", rule 1): `§<id>: live check result`. Do not
-touch `metadata.yml`.
+Commit only `review.md` and, when step 4 wrote the fallback page, the files
+under `intents/<id>-<slug>/live-check/`, in one commit on the branch, on top of
+the reviewed commit (`REVIEW-POLICY.md` → "Merging", rule 1):
+`§<id>: live check result`. Do not touch `metadata.yml`.
 
 ## 6. Tell the owner
 

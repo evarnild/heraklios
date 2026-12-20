@@ -1,8 +1,8 @@
 // End-to-end tests for `npm run deliver`, against throwaway git repositories (a
 // main checkout, a bare `origin` and `heraklios-wt/` beside it) in the OS temp
 // dir. Never the real repository: the script merges and pushes.
-import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -227,6 +227,58 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     expect(git(repo, 'status', '--porcelain')).toBe('');
     expect(git(w.path, 'status', '--porcelain')).toBe('');
     expect(existsSync(w.path)).toBe(true);
+  });
+
+  it("deletes the intent's live-check evidence folders and no other, and a dry run only says so (§109)", () => {
+    const w = makeIntent(51);
+    const live = join(sandbox, 'heraklios-wt', 'live-checks');
+    for (const d of ['51-r1', '5-r1', '510-r1']) {
+      mkdirSync(join(live, d), { recursive: true });
+      writeFileSync(join(live, d, 'result.md'), 'evidence\n');
+    }
+    writeFileSync(join(live, '51-r2'), 'a plain file, not a folder\n');
+
+    const dry = ship(['51', '--dry-run']);
+    expect(dry.status, out(dry)).toBe(0);
+    expect(dry.stdout).toContain('would delete live-check evidence 51-r1');
+    expect(existsSync(join(live, '51-r1', 'result.md'))).toBe(true);
+
+    const r = ship(['51']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toContain('deleted live-check evidence 51-r1');
+    expect(existsSync(join(live, '51-r1'))).toBe(false);
+    expect(existsSync(join(live, '5-r1', 'result.md'))).toBe(true);
+    expect(existsSync(join(live, '510-r1', 'result.md'))).toBe(true);
+    expect(existsSync(join(live, '51-r2'))).toBe(true);
+    expect(existsSync(w.path)).toBe(false);
+  });
+
+  it('reports an evidence folder it cannot delete as left for the owner, and does not stop the run (§109)', async (ctx) => {
+    // a read-only parent does not stop root, so the non-Windows way of holding the folder fails for it
+    if (process.platform !== 'win32' && process.getuid?.() === 0) return ctx.skip();
+    const w = makeIntent(52);
+    const live = join(sandbox, 'heraklios-wt', 'live-checks');
+    const stuck = join(live, '52-r1');
+    mkdirSync(stuck, { recursive: true });
+    writeFileSync(join(stuck, 'result.md'), 'evidence\n');
+    // Windows: a process whose working directory is the folder holds it; elsewhere: a read-only parent.
+    let holder = null;
+    if (process.platform === 'win32') {
+      holder = spawn(process.execPath, ['-e', 'console.log("up");setInterval(()=>{},1000)'], { cwd: stuck });
+      await new Promise((ok) => holder.stdout.once('data', ok));
+    } else chmodSync(live, 0o555);
+    try {
+      const r = ship(['52']);
+      expect(r.status, out(r)).toBe(0);
+      expect(r.stdout).toMatch(/LEFT\s+remove/);
+      expect(r.stdout).toMatch(/Left for you: delete .*live-checks\/52-r1 by hand/);
+      expect(r.stdout).not.toContain('deleted live-check evidence');
+      expect(existsSync(process.platform === 'win32' ? join(stuck, 'result.md') : stuck)).toBe(true);
+      expect(existsSync(w.path)).toBe(false);
+    } finally {
+      holder?.kill();
+      if (process.platform !== 'win32') chmodSync(live, 0o755);
+    }
   });
 
   it('reports a worktree it cannot remove, and --cleanup finishes once it can', () => {
