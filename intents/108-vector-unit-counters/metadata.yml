@@ -2,14 +2,14 @@
 id: 108
 slug: vector-unit-counters
 type: feature
-status: in-review
+status: done
 title: The original unit counters, redrawn as vector graphics
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 108 /auto 108"
 spec_accepted: 2026-12-19 by-agent    # owner: "for T2, you can use yellow only for the traces, the rest is ok" (after ships "a" and ideas 1 to 4)
 plan_approved: 2026-12-19 by-agent    # auto: owner "/auto 108" (auto_authorized 2026-12-19)
 live_checked: 2026-12-20 by-agent    # owner: "for the archers and foot archers, we need to see the bow strings. We also need to see the light cavalry reins, the elephant defense is missing is lower side. Most boats are not good. We need to see the numbers of rows of oars on triremes. I would say, let's deliver them as is for now and improve them in a next intent"
-merged:
+merged: c068a11    # 2026-12-20, merged by Claude on the owner's explicit request in chat
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 108 /auto 108"
 auto_round: 2
