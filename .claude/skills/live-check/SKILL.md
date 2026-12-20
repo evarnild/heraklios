@@ -32,7 +32,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 - Nothing heavy is running (an e2e or mutation run in any worktree): this
   skill runs alone (`CLAUDE.md`: heavy steps are staggered).
 - On a branch cut before §110, rebase it first, or write the old gate form
-  (`<date> by-agent`), before recording a stamp-form gate.
+  (`YYYY-MM-DD by-agent`), before recording a stamp-form gate.
 - Chromium is installed (`npx playwright install chromium`, once per
   machine); if not, say so, do not install it silently on the owner's behalf
   beyond that one documented command.

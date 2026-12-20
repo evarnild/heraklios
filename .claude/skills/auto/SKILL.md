@@ -79,7 +79,7 @@ this skill allows, in this conversation.
    left empty under a running intent. A holder that is someone else's was
    already a stop in step 0.
 6. On a branch cut before §110 (its own `check:intent` is the old script),
-   rebase it first, or write the old gate form (`<date> by-agent`): the new
+   rebase it first, or write the old gate form (`YYYY-MM-DD by-agent`): the new
    stamp form fails the old `GATE_RE`.
 
 Where the metadata lives: write only while no implementer is running in the

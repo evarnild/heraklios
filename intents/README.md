@@ -189,7 +189,7 @@ type needs were recorded.
   stay valid forever; no existing `metadata.yml` is rewritten. The token is part
   of the value, not a comment; a free `# comment` after it is ignored. On a
   branch cut before §110, rebase it first, or write the old gate form
-  (`<date> by-agent`): its own `check:intent` does not know the stamp.
+  (`YYYY-MM-DD by-agent`): its own `check:intent` does not know the stamp.
   `check:intent` counts the four forms as recorded and FAILs any other value
   (`yes`, `TBD`, `by-claude`, a time without `Z` or with seconds, `by-agent`
   with a time and no person, a handle or computer not in `maintainers.yml`);
