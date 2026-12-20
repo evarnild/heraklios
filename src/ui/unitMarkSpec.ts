@@ -1,4 +1,8 @@
 import type { UnitActivity } from '../engine/unitStatus';
+import { BOARD_COUNTER_WIDTH } from './hexRender';
+
+/** §118: a mark sits 11 px in from the corner of a 35.2 px counter; scaled with the counter width. */
+const CORNER = Math.round((11 * BOARD_COUNTER_WIDTH) / 35.2 * 2) / 2;
 
 /**
  * §82 B7: what each phase marker looks like, as one pure table the live
@@ -20,8 +24,8 @@ export const MARK = {
   outline: 0x15100a,
   glyphColor: 0xffffff,
   chargeColor: 0xffe04a,
-  activity: { x: -11, y: -11 },
-  charge: { x: 11, y: -11 },
+  activity: { x: -CORNER, y: -CORNER },
+  charge: { x: CORNER, y: -CORNER },
 } as const;
 
 const GREEN = 0x3fcf5a;
