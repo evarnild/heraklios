@@ -96,6 +96,8 @@ export const en = {
 
   menu: {
     source: 'Jeux & Stratégie #6 (1980) — digital hotseat edition',
+    counters: 'Counters',
+    counterStyleNames: { vector: 'Vector', scanned: 'Scanned' },
     numberOfPlayers: 'Number of players',
     combatRule: 'Combat rule',
     multiDefender: 'Group attacks: several units vs. several units',

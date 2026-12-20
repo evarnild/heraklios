@@ -82,6 +82,8 @@ export const fr: Messages = {
 
   menu: {
     source: 'Jeux & Stratégie #6 (1980) — édition numérique à écran partagé',
+    counters: 'Pions',
+    counterStyleNames: { vector: 'Vectoriel', scanned: 'Numérisé' },
     numberOfPlayers: 'Nombre de joueurs',
     combatRule: 'Règle de combat',
     multiDefender: 'Attaques groupées : plusieurs unités contre plusieurs unités',

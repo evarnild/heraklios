@@ -2,6 +2,8 @@ import type { HexCoord } from '../data/map';
 import type { TerrainType } from '../data/terrain';
 
 export const HEX_SIZE = 22;
+/** How wide a unit counter is drawn on the Board (both counter styles). */
+export const BOARD_COUNTER_WIDTH = HEX_SIZE * 1.6;
 
 /** Pixel center for a flat-top hex at axial (q, r). */
 export function hexToPixel(hex: HexCoord): { x: number; y: number } {

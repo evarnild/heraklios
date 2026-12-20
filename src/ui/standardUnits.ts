@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import type { UnitDrawing, ViewHost } from './boardView';
 import { drawArrowheadAt } from './hexDraw';
-import { HEX_SIZE, PLAYER_COLORS_HEX, facingAngleRad, markerTextureKey } from './hexRender';
+import { counterTextureKey } from './armyBuilderLayout';
+import { BOARD_COUNTER_WIDTH, PLAYER_COLORS_HEX, facingAngleRad } from './hexRender';
 import { jointFigure } from './unitLayer';
 import type { LayerFigure } from './unitLayer';
 
@@ -12,7 +13,8 @@ const STATUS_DEPTH = 10.6;
 
 /**
  * Makes the Standard view's figure for one unit: the physical-counter image
- * (public/markers/), or a coloured text chip if the texture is not loaded,
+ * (public/markers/) in the chosen style (§108: the Vector counter drawn in code or
+ * the scanned PNG), or a coloured text chip if the texture is not loaded,
  * named by the unit id so the dev hook can find it. A ship also gets its
  * facing mark: an arrowhead drawn along +x at the counter's centre and
  * rotated to the facing.
@@ -27,11 +29,11 @@ const STATUS_DEPTH = 10.6;
 export function makeStandardFigure(host: ViewHost, unit: UnitDrawing): LayerFigure {
   const scene = host.scene;
   const center = host.toScreen(unit.position);
-  const textureKey = markerTextureKey(unit.owner, unit.typeId);
+  const textureKey = counterTextureKey(unit.owner, unit.typeId, (key) => scene.textures.exists(key));
   let counter: Phaser.GameObjects.Image | Phaser.GameObjects.Text;
   if (scene.textures.exists(textureKey)) {
     const img = scene.add.image(center.x, center.y, textureKey).setDepth(10);
-    const targetWidth = HEX_SIZE * 1.6;
+    const targetWidth = BOARD_COUNTER_WIDTH;
     const scale = targetWidth / img.width;
     img.setDisplaySize(img.width * scale, img.height * scale);
     counter = img;

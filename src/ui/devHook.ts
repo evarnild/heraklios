@@ -22,6 +22,7 @@ import { GHOST_SHIP_ID, type UnitMark } from './boardView';
 import { landscapeBuilds } from './landscape/paintLandscape';
 import { animationSpeed, type AnimationSpeed } from './animationSpeed';
 import type { CameraScan } from './cameraStrays';
+import { counterStyleReading, type CounterStyleHook } from './devHookCounters';
 import type { PlacementPickerSnapshot } from './placementPicker';
 
 type Hex = { q: number; r: number };
@@ -54,7 +55,7 @@ export interface BoardObjects {
   ghosts: number;
 }
 
-export interface DevHook {
+export interface DevHook extends CounterStyleHook {
   scenes(): string[];
   state(): unknown;
   testScenario(): string | null;
@@ -213,7 +214,7 @@ export function installDevHook(game: Phaser.Game): void {
     ...sceneReaders(game),
     ...boardReaders(game),
     ...mapReaders(game),
-    ...viewReaders(),
+    ...viewReaders(game),
   };
   (window as unknown as { __heraklios: DevHook }).__heraklios = hook;
 }
@@ -356,10 +357,11 @@ function mapReaders(game: Phaser.Game): Pick<
 }
 
 /** Page-wide view settings and counters, not tied to one scene. */
-function viewReaders(): Pick<DevHook, 'animationSpeed' | 'landscapeBuilds'> {
+function viewReaders(game: Phaser.Game): Pick<DevHook, 'animationSpeed' | 'landscapeBuilds' | 'counterStyle'> {
   return {
     animationSpeed: () => animationSpeed(),
     landscapeBuilds: () => landscapeBuilds(),
+    counterStyle: () => counterStyleReading(game),
   };
 }
 

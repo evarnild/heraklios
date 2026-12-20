@@ -12,7 +12,10 @@ The source code is released under the [MIT License](LICENSE).
 
 *Héraklios* itself, including its rules text, tables, map, and unit-counter
 artwork (`docs/research/`, `docs/markers_cells/`, `public/markers/`,
-`src/data/map.ts`), comes from a 1980 magazine insert in *Jeux & Stratégie*
+`src/data/map.ts`), and what is derived from that artwork, the silhouettes traced
+from the scanned counters (`src/ui/counterArt/silhouettes.ts`) and the sheets
+built from them (`docs/counter-trace/sheet.png`, `docs/counter-trace/crops.jpg`),
+comes from a 1980 magazine insert in *Jeux & Stratégie*
 and belongs to its original authors and publisher. That material is **not**
 covered by the MIT license and is included here only as a non-commercial
 fan preservation project. If you are a rights holder and want something
@@ -633,7 +636,7 @@ switches to (**Drawn view** / **Standard view**, **Vue dessinée** / **Vue
 standard**).
 
 - **Standard** is the print look and the default: terrain-coloured hexes and
-  the physical counter images.
+  the unit counters (see "Unit counters: Vector and Scanned" below).
 - **Drawn** paints the map as one landscape, all of it derived from the map's
   terrain and river data: a smoothed coastline with shallow water and a pale
   shore on the `coast` hexes; the four named bays as water inlets, each with
@@ -725,6 +728,47 @@ of motion curves (`animationPlan.ts`, `unitAnimator.ts`, `unitMotions.ts`).
 In a dev server only, the Menu has a **Figure gallery (dev)** button next to
 the combat test mode: four players, each with all 14 unit types, to compare
 the figures and bases side by side.
+
+### Unit counters: Vector and Scanned
+
+Every place that shows a unit as a counter (the Standard view's units on the
+Board and in Placement, the army builder's rows, Placement's unit list) can
+draw it in two styles, chosen on the Menu by the **Counters: Vector | Scanned**
+switch under the language switch (**Pions: Vectoriel | Numérisé**). A click on
+the other one applies it and restarts the Menu; the screens read the style as
+they start, and no game in progress is affected beyond its look. The choice is
+remembered in the browser (`heraklios.counterStyle`, like the language), is not
+part of a save, and with nothing remembered, or storage unavailable, the style
+is Vector. The Drawn view's figures are the same in both.
+
+- **Vector** (the default) is drawn in code, at every zoom as sharp as the
+  screen allows: a counter in the player's printed colour with the print's
+  border, the unit's silhouette traced from the scan, and the values as text
+  from `units.ts` in the print's layout: `attack (rangedAttack) range` over
+  `defence movement` for a land unit (`0 (2) 2 / 1 3`), and `attack range`
+  over `defence movement` for a ship, with no parenthesised ranged attack (as
+  on the print, a trireme and a quinquereme show `20 2` and `25 2`, though
+  their ranged attack is 2). Only the lettering of the digits differs from the
+  print (a bold system sans-serif). Every counter has the printed counter's
+  proportions, so none is off-centre or cut, and takes the space the PNG took.
+- **Scanned** is the original PNG crops of the print in `public/markers/`,
+  unchanged.
+
+The Vector counters are not drawn by eye. `tools/counter-trace/` (run by hand
+with `node tools/counter-trace/trace.mjs`, needing the scan, which is not in
+the repository) finds the printed cell lines of the scan's four colour blocks,
+averages the yellow copies of each of the 14 types (10 for the common ones, 1
+for the quinquereme) after aligning them, undoes part of the scan's blur,
+erases the printed digits and traces each silhouette to a smooth path. Its
+output is committed: `src/ui/counterArt/silhouettes.ts` (the paths, the printed
+colours, the print's digit layout, the scores), `docs/counter-trace/report.json`
+and `docs/counter-trace/sheet.png` (per type: the scan average, the Vector
+silhouette and their overlap) and `docs/counter-trace/crops.jpg` (the four blocks with the
+found cell lines drawn on them, failed cells in red). Each silhouette's overlap with the plain averaged scan
+(intersection over union of the inked areas at half ink) is at least 0.90, and a unit test
+fails if a committed score falls below that or a type is missing; the tool
+refuses to write anything unless all 400 crops of the four blocks are whole
+cells. The numbers are in `docs/counter-trace/report.json`.
 
 ### Ending the game
 
@@ -1140,6 +1184,12 @@ does not run any of this.
   interface with two implementations: `standardBoardView.ts` and the Drawn
   view (`drawnBoardView.ts`, with its pure geometry in `landscape/` and its
   pure figure shapes in `figures/`).
+- `src/ui/counterArt/` — the Vector counters (§108): `silhouettes.ts` (generated
+  by `tools/counter-trace/`), `counterLayout.ts` (pure: geometry, value text,
+  colours) and `vectorCounters.ts` (draws them into canvas textures).
+- `tools/counter-trace/` — the one-off tool that traces the Vector counters from
+  the scan (see "Unit counters: Vector and Scanned"); its pure helpers are
+  unit-tested.
 - `tools/map-extract/` — one-off scripts used to derive `map.ts` from the
   scanned board image (not run at build time; the source scan itself isn't
   included since it's copyrighted magazine content).
