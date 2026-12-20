@@ -2,16 +2,16 @@
 id: 114
 slug: vector-counter-art-fixes
 type: feature
-status: draft
+status: accepted
 title: Vector counters - bow strings, reins, elephant, ship hulls and oar rows
 review_tier:
-intent_accepted:
+intent_accepted: 2026-12-20 by-agent    # owner: "accept 114 /auto 114"
 spec_accepted:
 plan_approved:
 live_checked:
 merged:
 konmari:
-auto_authorized:
+auto_authorized: 2026-12-20 by-agent    # owner: "accept 114 /auto 114"
 auto_round:
 auto_stopped:
 follows_up:
