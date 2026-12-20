@@ -89,7 +89,10 @@ with a moving `main`) are left alone.
   live-checker keep "never push" outright: they are not callers in B3), the
   `/spawn`, `/review`, `/live-check` and `/konmari` skills where they push, the
   orchestrator's implementer brief (`roleLaunch`) and spawn's `CLAUDE.local.md`
-  brief (`sessionBrief`), and the `.codex/agents/*.toml` copies of the agent files. A raw
+  brief (`sessionBrief`), the `.codex/agents/*.toml` copies of the agent files, and
+  `REVIEW-POLICY.md` → "Merging" (the rule that an agent pushes only on the
+  owner's request gets the same exception; its live-checker rule stays "never
+  push"; amended, G1 (a), owner: "accept all recommendations from 110 112 and 113", 2026-12-20). A raw
   `git push` stays forbidden to every agent; `npm run deliver` keeps its own
   push of `main`.
 - **B6 — The auto-mode rules are checked.** The push B1 runs never matches the
@@ -264,7 +267,12 @@ with a moving `main`) are left alone.
   the two computers): `/spawn` in clone A; clone B's `npm run queue`, `npm run
   sessions` and orchestrator page show the intent `elsewhere` with A's holder and
   no session detail; B's Spawn and Auto are refused; `npm run hold` in B; A's
-  spawn is then refused and A's next `push-branch` rejected.
+  spawn is then refused and A's next `push-branch` rejected. The steps that push
+  (spawn, `hold`, `push-branch`) are `owner only`: the owner runs them in two
+  disposable clones of a local bare repository in a temp folder, never GitHub;
+  the agent runs the read-only steps (queue, sessions, the page's disabled
+  buttons). The live-checker's "never push" is unchanged (amended, G2 (a),
+  owner: "accept all recommendations from 110 112 and 113", 2026-12-20).
 
 ## Non-functional
 

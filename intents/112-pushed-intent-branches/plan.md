@@ -58,7 +58,7 @@ defaults are written into the subtasks, marked "(gap G1/G2 default)".
     `CLAUDE.md` saying this narrowing wins over it (this inverts today's
     precedence for one rule).
 
-  Default in subtask 8: **(a)**.
+  Default in subtask 8: **(a)**. **Settled: (a)** (owner: "accept all recommendations from 110 112 and 113", 2026-12-20); spec B5 amended.
 - **G2 — AC11's live check against the live-checker's safety rules.** AC11
   needs pushes: "`/spawn` in clone A … `npm run hold` in B; A's spawn is then
   refused and A's next `push-branch` rejected". Spawn pushes (B15), and so do
@@ -81,7 +81,7 @@ defaults are written into the subtasks, marked "(gap G1/G2 default)".
     AC2, AC3, AC5 and AC6, and keep only the page's look (the disabled
     buttons and their reasons) as the live check.
 
-  Default in the Validation section: **(a)**.
+  Default in the Validation section: **(a)**. **Settled: (a)** (owner: "accept all recommendations from 110 112 and 113", 2026-12-20); spec AC11 amended.
 
 ## Goal
 

@@ -54,6 +54,11 @@ pushes a branch, reads a remote intent branch or claims an id.
   the ids read from the `Merge §<id>:` subjects in the range and, when present,
   the §110 `delivered:` stamp. If git refuses (a dirty file would be
   overwritten) it stops at `start`, naming the files and the command to re-run.
+  When `package-lock.json` differs between the old and the new `main` (after B2
+  or B3), deliver stops at `start`, before any merge, with "package-lock.json
+  changed on the other computer: run `npm ci`, then re-run"; on B11 (after the
+  merge) the same line is added to the verify stop. Deliver never runs `npm ci`
+  itself (amended, G1 (a), owner: "accept all recommendations from 110 112 and 113", 2026-12-20).
 - **B3 — Diverged: carry the local commits over, without rewriting anything pushed.**
   When `main` is diverged, deliver brings the unpushed local commits on top of
   `origin/main` the way §111 B6 step 3 does for record commits (one shared helper,

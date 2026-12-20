@@ -7,13 +7,13 @@ title: Intent branches are pushed while in progress, and queue, sessions and the
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 spec_accepted: 2026-12-19 by-agent    # owner: "spec accepted 111 112 113"
-plan_approved:
+plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 112" (auto_authorized 2026-12-19); gaps settled, owner: "accept all recommendations from 110 112 and 113"
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "/auto 112"
 auto_round:
-auto_stopped: plan found the spec incomplete
+auto_stopped: blocked by 110
 follows_up:
 links:
   - intents/52-orchestrator-ui    reads the same state

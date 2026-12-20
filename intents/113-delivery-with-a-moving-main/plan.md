@@ -38,8 +38,9 @@ before `plan_approved`, because `/build-plan` step 3 does not decide it here.
   - (c) deliver runs `npm ci` itself after B2/B3. That is a new side effect
     the spec does not mention, and it can take minutes.
 
-  Subtask 2 leaves a marked hook for (a). Without the owner's answer it is
-  not decided.
+  Subtask 2 leaves a marked hook for (a). **Settled: (a)** (owner: "accept all recommendations from 110 112 and 113", 2026-12-20); spec B2
+  amended. Subtask 2 builds the stop at the hook, with a two-clone test where
+  the other computer's commit changes `package-lock.json`.
 
 ## Goal
 
@@ -201,7 +202,7 @@ Re-read on `main` at `2c7c4e5`.
 - **Modules touched:** `scripts/deliver.mjs` (no net growth), `scripts/deliver-lib.mjs`, `scripts/session-io.mjs`, `scripts/sessions.mjs`, `scripts/session-lib.mjs`, `scripts/scan-lib.mjs`, `scripts/sdlc-scan.mjs`, `scripts/check-intent.mjs`, `tools/orchestrator/state.mjs`, `tools/orchestrator/public/app.js`, the tests beside each, and the docs in subtask 9.
 - **New modules:**
   - `scripts/main-sync-lib.mjs`: pure. It classifies `main` against `origin/main` and plans what to do. It decides which unpushed commits may be carried over, and why not. It reads `§<id>` and `delivered by <who>` from commit subjects. It resolves the shared-count conflict (B6). It parses and sets the `--max-warnings` number. It holds the B17/B18 branch checks and the stop and report texts.
-  - `scripts/main-sync.mjs`: the git half. It fetches, fast-forwards, carries local commits (`carryLocalCommits`, the helper §111 also calls), explains or resolves a merge conflict, measures a ref's budgeted files and checks rules 1 and 2 on it (B7), computes the B8/B9 edits, pushes with retry (B11), and reports staleness (B12).
+  - `scripts/main-sync.mjs`: the git half. It fetches, fast-forwards, carries local commits (`rebaseOntoOrigin`, the helper §111 also calls), explains or resolves a merge conflict, measures a ref's budgeted files and checks rules 1 and 2 on it (B7), computes the B8/B9 edits, pushes with retry (B11), and reports staleness (B12).
 - **Why there:** this is development-kit tooling, layer 4 in `docs/architecture.md`. The logic is in a pure `*-lib.mjs` file with tests, and git sits in a thin `*.mjs` (principle 15), the same split `deliver`/`deliver-lib` uses. The spec names the pair (AC13). `deliver.mjs` cannot grow, and `intent-check-lib.mjs` has no room left (Risks). The moved helpers (`gitOk`, `errText`, `withMessageFile`, `commitPaths`) go to `session-io.mjs`, the existing shared git module, because `deliver.mjs`, `main-sync.mjs` and §111's `claim.mjs` all need them (principle 6, one home). `Stop` goes to `deliver-lib.mjs` because it is pure. The ratchet and `sampled:` edits are text edits on files `deliver` already books, so they go in `deliver-lib.mjs` beside `markMerged` (spec Non-functional). `check-intent.mjs`'s branch measuring moves into `main-sync.mjs`'s `measureRef`, so B7 and `check:intent` measure the same way.
 - **Budget lines:** none.
 
@@ -226,20 +227,21 @@ takes the clone as a parameter. Everything runs in the OS temp dir.
    `main-sync-lib.test.mjs` first:
    - `classifyMain({ahead, behind})` returns `same`, `ahead`, `behind` or
      `diverged`;
-   - `syncPlan({ classification, localCommits, id })` returns `none`, `ff`,
-     `carry`, `resume` or `stop`, with its text;
-   - `carryPlan(commits, allow)` returns the commits that may not be carried,
-     and why;
+   - `deliverSyncPlan({ classification, localCommits, id })` returns `none`, `ff`,
+     `carry`, `resume` or `stop`, with its text (deliver's own decision; it
+     calls §111's `syncPlan`);
+   - §111's `syncPlan(kind, commits, accept)` gives the commits that may not be
+     carried, and why;
    - `deliveriesIn(subjects)` returns `[{id, who|null}]`, read from
      `Merge §<id>:` and `delivered by <who>` subjects.
    Then `main-sync.mjs`:
    - `fetchOrigin(root)`: a failure throws `Stop('start', <git's message>)`;
    - `syncMain(root, {id, dryRun})`, which returns report lines and does B2
      (`git merge --ff-only origin/main`) or B3;
-   - `carryLocalCommits(root, { allow })`, which runs `git rebase origin/main`
+   - `rebaseOntoOrigin`, which runs `git rebase origin/main`
      and, on a conflict, `git rebase --abort` and a stop that names the files
      and the commands.
-   `allow` is a predicate over `{hash, files, merge}`. §113 passes "not a
+   `accept` (§111's name for the filter) is a predicate over `{hash, files, merge}`. §113 passes "not a
    merge". §111 passes "not a merge and only `intents/`". When local merge
    commits belong to this same `<id>` (its `Merge §<id>:` or B11's
    `Merge origin/main into main (§<id> delivery …)`), the plan is `resume`.
@@ -420,9 +422,9 @@ sandbox.
 | B1 | `deliver.test.mjs` → `origin` pointed at a missing path stops at `start` with git's message, and `main` is unchanged | the fetch failure ignored, as today |
 | B2, AC2a | `deliver.test.mjs` → A is behind after B's delivery of §X. A delivers §Y: `main` is fast-forwarded (the report names §X and `eric@new-lenovo`), §Y's branch tip hash is unchanged, and `origin` holds both merges | a rebase of the branch; no fast-forward; `who` not read |
 | B2 | `deliver.test.mjs` → a dirty tracked file that the fast-forward would overwrite stops at `start` naming it, and `main` is unchanged | a forced checkout |
-| B3, AC1, AC3 | `main-sync-lib.test.mjs` → `syncPlan`: a local non-merge commit gives `carry`, a local merge of another id gives `stop` naming `npm run deliver -- <that id>`, and a local merge of this id gives `resume`. `deliver.test.mjs` → a local record commit ends up on top of `origin/main` and the delivery completes. A local merge commit of §Z stops at `start` | carrying a merge commit; stopping on a resume |
+| B3, AC1, AC3 | `main-sync-lib.test.mjs` → `deliverSyncPlan`: a local non-merge commit gives `carry`, a local merge of another id gives `stop` naming `npm run deliver -- <that id>`, and a local merge of this id gives `resume`. `deliver.test.mjs` → a local record commit ends up on top of `origin/main` and the delivery completes. A local merge commit of §Z stops at `start` | carrying a merge commit; stopping on a resume |
 | B3 | `deliver.test.mjs` → a carry that conflicts is aborted: `main` is at its old hash, there is no `.git/rebase-merge`, and the stop names the file | a half-done rebase left behind |
-| B3 (§111) | `main-sync-lib.test.mjs` → `carryPlan` with §111's `intents/`-only predicate refuses a `src/x.ts` commit | the predicate ignored |
+| B3 (§111) | `main-sync-lib.test.mjs` → `syncPlan` with §111's `intents/`-only predicate refuses a `src/x.ts` commit | the predicate ignored |
 | B4 | covered by AC2(a): the tip hash is unchanged, the merge has `--no-ff` with two parents, and the report says `-N behind` | the report or the merge mode changed |
 | B5, AC4 | `deliver.test.mjs` → a conflict on `docs/c.md`: no `MERGE_HEAD`, `main` at its pre-merge hash, and the stop text holds `docs/c.md`, `§X` and `git rebase origin/main` … `/review` | the abort skipped; the commands missing |
 | B6, AC5 | `main-sync-lib.test.mjs` → caps 15 and 16 over a base of 17 give 16, and the "lower" mutant fails. Baseline entries take the higher ceiling. Deleted and unchanged means deleted. Any other `package.json` difference gives null. CRLF is kept. `deliver.test.mjs` → two cap-lowering branches deliver back to back without a stop, and the commit message has the `Resolved the shared counts` line | taking the lower; resolving a real conflict |
@@ -506,13 +508,16 @@ sandbox.
 
 1. **Answer G1 with the owner** ((a), (b) or (c)). Record `plan_approved` only
    after that answer: `/auto` stops here with `plan found the spec incomplete`.
-2. **The shared helper with §111.** `carryLocalCommits(root, { allow })` in
-   `scripts/main-sync.mjs`, with `classifyMain` and `carryPlan(commits, allow)`
+2. **The shared helper with §111.** `rebaseOntoOrigin` in
+   `scripts/main-sync.mjs`, with `classifyMain` and `syncPlan(kind, commits, accept)`
    in `scripts/main-sync-lib.mjs`, and the moved `gitOk`/`errText`/
    `withMessageFile`/`commitPaths` in `scripts/session-io.mjs`, are created by
    **whichever of §111 and §113 is built first**. The second imports them and
    never copies them. Check §111's plan when it appears, and align its names
-   to these (or this plan's to its, whichever is approved first). If they
+   to these (or this plan's to its, whichever is approved first). **Aligned
+   (2026-12-20):** §111's plan was approved first, so this plan uses its names:
+   `classifyMain`, `syncPlan(kind, commits, accept)` in `main-sync-lib.mjs`, and
+   `fetchOrigin`, `unpushedCommits`, `rebaseOntoOrigin` in `main-sync.mjs`. If they
    differ, amend the second plan before spawning it.
 3. **Order: §109, then §110, then §113.** §113 is `blocked_by: 110`. §109 is
    in review and edits `deliver.mjs`'s `dryRun` and `cleanup`. Delivering it
