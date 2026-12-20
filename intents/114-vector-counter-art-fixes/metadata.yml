@@ -7,7 +7,7 @@ title: Vector counters - bow strings, reins, elephant, ship hulls and oar rows
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 114 /auto 114"
 spec_accepted: 2026-12-20 by-agent    # owner: "spec accepted 114"
-plan_approved:
+plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 114" (auto_authorized 2026-12-20)
 live_checked:
 merged:
 konmari:
