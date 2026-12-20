@@ -6,7 +6,7 @@
 // one detail (strokes.mjs; defaults in `PARAMS`); `slant` is an oar's direction in
 // degrees from the x axis (y down) and `tolerance` how far a line may turn from it.
 //
-// Ships. A hull is one closed outline round the ink of the hull and the ridge
+// Ships (`banks` is what the tool checks; oars per bank are reported, §114 decision 2a). A hull is one closed outline round the ink of the hull and the ridge
 // (`form: 'outline'`: stroked at the printed line's width; `'solid'`: filled, for a
 // hull the print draws as solid ink; all four ships are drawn as outlines on the
 // average). Oars and banks were counted on the averaged crop at 6x, then confirmed
@@ -92,7 +92,6 @@ export const DETAILS = {
       close: 2,
       minLength: 8,
       banks: 1,
-      oars: 4,
     },
   ],
   'biremes': [
@@ -121,7 +120,6 @@ export const DETAILS = {
       close: 3,
       minLength: 14,
       banks: 1,
-      oars: 8,
     },
   ],
   'triremes': [
@@ -150,7 +148,6 @@ export const DETAILS = {
       close: 2,
       minLength: 14,
       banks: 3,
-      oars: 8,
     },
   ],
   'quintiremes': [
@@ -177,7 +174,6 @@ export const DETAILS = {
       close: 2,
       minLength: 12,
       banks: 2,
-      oars: 9,
     },
   ],
 };

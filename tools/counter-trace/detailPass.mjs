@@ -101,14 +101,14 @@ export function detailReport({ detail, result }, strokeMask, fillMask, w, h, tol
   return out;
 }
 
-/** What is wrong with a detail's report, as sentences: below `presentMin`, not closed, counts differing from the table. */
+/** What is wrong with a detail's report, as sentences: below its present threshold, not closed, banks differing from the table (oars per bank are reported, not compared: decision 2a). */
 export function detailProblems(type, detail, rep) {
   const bad = [];
-  if (rep.present < PARAMS.presentMin) bad.push(`${type} ${detail.name}: present ${rep.present} < ${PARAMS.presentMin}`);
+  const floor = detail.kind === 'oars' ? PARAMS.presentMinOars : PARAMS.presentMin;
+  if (rep.present < floor) bad.push(`${type} ${detail.name}: present ${rep.present} < ${floor}`);
   if (rep.closed === false) bad.push(`${type} ${detail.name}: not one closed outline`);
   if (detail.kind === 'oars') {
     if (rep.banks !== detail.banks) bad.push(`${type} ${detail.name}: ${rep.banks} banks, details.mjs says ${detail.banks}`);
-    if (rep.oars !== detail.oars) bad.push(`${type} ${detail.name}: ${rep.oars} oars, details.mjs says ${detail.oars}`);
   }
   return bad;
 }

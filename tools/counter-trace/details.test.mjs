@@ -31,12 +31,11 @@ describe('the details table', () => {
     }
   });
 
-  it('gives each ship a hull and oars with expected banks and oars, the trireme three banks', () => {
+  it('gives each ship a hull and oars with expected banks, the trireme three banks', () => {
     for (const t of ['galeres', 'biremes', 'triremes', 'quintiremes']) {
       const list = DETAILS[t];
       expect(list.map((d) => d.kind)).toEqual(['hull', 'oars']);
       expect(list[1].banks).toBeGreaterThan(0);
-      expect(list[1].oars).toBeGreaterThanOrEqual(list[1].banks);
     }
     expect(DETAILS.triremes[1].banks).toBe(3);
   });

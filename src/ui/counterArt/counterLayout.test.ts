@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { UNIT_TYPES, type UnitType } from '../../data/units';
 import { PLAYER_COLOR_NAMES } from '../hexRender';
@@ -180,5 +182,78 @@ describe('the stroke record (§114 B2, B5, T8)', () => {
       expect(createHash('sha256').update(SILHOUETTE_PATHS[id] ?? '').digest('hex'), id).toBe(hash);
       expect(STROKE_PATHS[id], id).toEqual([]);
     }
+  });
+});
+
+/** The fill scores at `7738eea` (§114 AC6, decision 1a): no fill changed, so none moves. */
+const BASELINE_SCORES: Record<string, number> = {
+  archers: 0.9501, fantassins: 0.9715, 'fantassins-archers': 0.9644, 'fantassins-lourds': 0.962, phalanges: 0.9268,
+  'cavalerie-legere': 0.9587, 'cavalerie-lourde': 0.9335, elephants: 0.9784, 'chars-legers': 0.9655, 'chars-lourds': 0.9684,
+  galeres: 0.9546, biremes: 0.9457, triremes: 0.9425, quintiremes: 0.9277,
+};
+const EIGHT = ['archers', 'fantassins-archers', 'cavalerie-legere', 'elephants', 'galeres', 'biremes', 'triremes', 'quintiremes'];
+const SHIPS = ['galeres', 'biremes', 'triremes', 'quintiremes'];
+
+interface ReportDetail { name: string; kind: string; present: number; closed?: boolean; banks?: number; oars?: number }
+interface DetailRow { name: string; kind: string; banks?: number }
+
+describe('the details of the eight types (§114 AC1 to AC4, AC6)', () => {
+  const report = JSON.parse(readFileSync('docs/counter-trace/report.json', 'utf8')) as {
+    params: { presentMin: number; presentMinOars: number; maxStroke: number };
+    types: Record<string, { details?: ReportDetail[] }>;
+  };
+  const table = async (): Promise<Record<string, DetailRow[]>> => {
+    const mod = (await import(pathToFileURL(resolve('tools/counter-trace/details.mjs')).href)) as { DETAILS: Record<string, DetailRow[]> };
+    return mod.DETAILS;
+  };
+
+  it('draws strokes for the eight types and for no other', () => {
+    for (const id of EIGHT) expect(STROKE_PATHS[id]?.length, id).toBeGreaterThan(0);
+  });
+
+  it('keeps every width at 0 (a filled shape) or within the thin-line bound', () => {
+    for (const id of EIGHT) {
+      for (const s of STROKE_PATHS[id] ?? []) {
+        expect(s.width, id).toBeGreaterThanOrEqual(0);
+        expect(s.width, id).toBeLessThanOrEqual(report.params.maxStroke);
+      }
+    }
+  });
+
+  it('has every detail of the table in the report, present at or above its threshold', async () => {
+    const rows = await table();
+    for (const id of EIGHT) {
+      const reported = report.types[id]?.details ?? [];
+      expect(reported.map((d) => d.name), id).toEqual((rows[id] ?? []).map((d) => d.name));
+      for (const d of reported) {
+        const floor = d.kind === 'oars' ? report.params.presentMinOars : report.params.presentMin;
+        expect(d.present, `${id} ${d.name}`).toBeGreaterThanOrEqual(floor);
+      }
+    }
+  });
+
+  it('closes the elephant tusk and each hull as one closed path', () => {
+    for (const id of ['elephants', ...SHIPS]) {
+      const closed = (report.types[id]?.details ?? []).filter((d) => d.kind === 'hull' || d.kind === 'outline');
+      expect(closed.length, id).toBe(1);
+      expect(closed[0]?.closed, id).toBe(true);
+      const outline = STROKE_PATHS[id]?.[0];
+      expect(outline?.path.match(/M/g)?.length, id).toBe(1);
+      expect(outline?.path.endsWith('Z'), id).toBe(true);
+    }
+  });
+
+  it('counts each ship\'s oar banks as the table says, the trireme three; oars are reported, not pinned', async () => {
+    const rows = await table();
+    for (const id of SHIPS) {
+      const oars = (report.types[id]?.details ?? []).find((d) => d.kind === 'oars');
+      expect(oars?.banks, id).toBe(rows[id]?.find((d) => d.kind === 'oars')?.banks);
+      expect(STROKE_PATHS[id]?.length, id).toBe(1 + (oars?.oars ?? -1));
+    }
+    expect((report.types['triremes']?.details ?? []).find((d) => d.kind === 'oars')?.banks).toBe(3);
+  });
+
+  it('leaves the 14 fill scores where they were', () => {
+    for (const [id, score] of Object.entries(BASELINE_SCORES)) expect(TRACE_SCORES[id], id).toBe(score);
   });
 });

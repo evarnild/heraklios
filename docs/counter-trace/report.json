@@ -11,6 +11,14 @@
     "simplify": 0.3,
     "corner": 70,
     "minArea": 12,
+    "ridgeReach": 7,
+    "maxStroke": 5,
+    "ridgeContrast": 0.12,
+    "minStroke": 10,
+    "strokeSimplify": 0.8,
+    "hullClose": 4,
+    "presentMinOars": 0.7,
+    "presentMin": 0.8,
     "zones": [
       {
         "x0": 0,
@@ -106,6 +114,13 @@
       "copies": 10,
       "score": 0.9501,
       "scoreAgainstTracedField": 0.9425,
+      "details": [
+        {
+          "name": "bow string",
+          "kind": "line",
+          "present": 0.978
+        }
+      ],
       "copyCorrelationMin": 0.974,
       "shifts": [
         [
@@ -202,6 +217,13 @@
       "copies": 8,
       "score": 0.9644,
       "scoreAgainstTracedField": 0.9589,
+      "details": [
+        {
+          "name": "bow string",
+          "kind": "line",
+          "present": 0.866
+        }
+      ],
       "copyCorrelationMin": 0.987,
       "shifts": [
         [
@@ -310,6 +332,13 @@
       "copies": 10,
       "score": 0.9587,
       "scoreAgainstTracedField": 0.9459,
+      "details": [
+        {
+          "name": "reins",
+          "kind": "line",
+          "present": 0.962
+        }
+      ],
       "copyCorrelationMin": 0.975,
       "shifts": [
         [
@@ -398,6 +427,14 @@
       "copies": 10,
       "score": 0.9784,
       "scoreAgainstTracedField": 0.9784,
+      "details": [
+        {
+          "name": "tusk",
+          "kind": "outline",
+          "present": 0.945,
+          "closed": true
+        }
+      ],
       "copyCorrelationMin": 0.986,
       "shifts": [
         [
@@ -526,6 +563,21 @@
       "copies": 6,
       "score": 0.9546,
       "scoreAgainstTracedField": 0.9291,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.996,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.764,
+          "banks": 1,
+          "oars": 4
+        }
+      ],
       "copyCorrelationMin": 0.991,
       "shifts": [
         [
@@ -558,6 +610,21 @@
       "copies": 5,
       "score": 0.9457,
       "scoreAgainstTracedField": 0.9287,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.991,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.818,
+          "banks": 1,
+          "oars": 8
+        }
+      ],
       "copyCorrelationMin": 0.988,
       "shifts": [
         [
@@ -586,6 +653,21 @@
       "copies": 3,
       "score": 0.9425,
       "scoreAgainstTracedField": 0.9341,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.894,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.734,
+          "banks": 3,
+          "oars": 8
+        }
+      ],
       "copyCorrelationMin": 0.995,
       "shifts": [
         [
@@ -606,6 +688,21 @@
       "copies": 1,
       "score": 0.9277,
       "scoreAgainstTracedField": 0.9123,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.905,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.784,
+          "banks": 2,
+          "oars": 9
+        }
+      ],
       "copyCorrelationMin": 1,
       "shifts": [
         [

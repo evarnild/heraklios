@@ -24,6 +24,7 @@ export const PARAMS = {
   minStroke: 10, // centrelines shorter than this are noise
   strokeSimplify: 0.8, // Douglas-Peucker tolerance of a centreline
   hullClose: 4, // a hull or tusk outline's gaps of up to 8 crop pixels are closed
+  presentMinOars: 0.7, // the oars' threshold: their hatching is at the limit of the scan (owner decision 2a, §114)
   presentMin: 0.8, // share of the scan's ridge pixels in a detail's region its strokes must cover
   // Where the printed digits are, in crop pixels (268 x 280): the top row and
   // the two bottom corners. A component wholly inside these is a digit.

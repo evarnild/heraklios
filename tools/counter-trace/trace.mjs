@@ -156,8 +156,9 @@ async function finish({ args, browser, results, runs, masks, fills, strokeMasks,
   const paths = {};
   results.forEach((r, i) => {
     const target = halfMask(r.sil.field);
-    sharpScores[r.type] = round(iou(masks[i], target, r.sil.digits));
-    scores[r.type] = round(iou(masks[i], halfMask(r.aligned.mean), r.sil.digits));
+    // The score is the FILL's overlap, as §108 measured it (§114 decision 1a): a thin stroke is fainter than half ink on the average, so it would count against the overlap by construction. Strokes are judged by `present`.
+    sharpScores[r.type] = round(iou(fills[i], target, r.sil.digits));
+    scores[r.type] = round(iou(fills[i], halfMask(r.aligned.mean), r.sil.digits));
     paths[r.type] = r.d;
   });
   const metrics = printMetrics(results.map((r) => r.sil.digitBoxes), (p) => toCounterUnits(p, nominal));

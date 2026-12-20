@@ -770,6 +770,16 @@ fails if a committed score falls below that or a type is missing; the tool
 refuses to write anything unless all 400 crops of the four blocks are whole
 cells. The numbers are in `docs/counter-trace/report.json`.
 
+Thin printed lines that the half-ink trace drops are drawn as strokes over the
+silhouette (§114): the bow strings of the archers and the foot archers, the
+light cavalry's reins, the elephant's tusk outline, and on each of the four
+ships a whole closed hull and its oars as separate strokes, so the banks of
+oars can be counted (a trireme shows three). A second pass of the tool finds
+them in regions named in `tools/counter-trace/details.mjs`; the report says,
+per detail, how much of the scan's line the stroke covers (`present`) and, for
+ships, the banks counted. The overlap score above stays that of the silhouette
+alone.
+
 ### Ending the game
 
 The rulebook lets the table agree on time and turn limits for the whole
