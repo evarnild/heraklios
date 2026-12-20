@@ -115,9 +115,12 @@ export function parseGate(value, people = null) {
   return { state: 'recorded', date: named.date, time: named.stamp.slice(11, 16), by: named.by, who: named.who };
 }
 
+/** A named field left unset: absent, `''` or the empty `[]`. */
+const isUnset = (value) => value === undefined || value === '' || (Array.isArray(value) && value.length === 0);
+
 /** `holder:` is empty or a `<handle>@<computer>` in the list (when a list is given). */
 export function holderProblem(value, people = null) {
-  if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+  if (isUnset(value)) return null;
   if (typeof value !== 'string' || !/^[a-z0-9-]+@[a-z0-9-]+$/.test(value)) return 'must be empty or <handle>@<computer>';
   if (people && !isKnownPerson(people, value)) return `${value} is not in maintainers.yml`;
   return null;
@@ -125,7 +128,7 @@ export function holderProblem(value, people = null) {
 
 /** `delivered:` is empty or the self-written stamp of the person who asked for the delivery. */
 export function deliveredProblem(value, people = null) {
-  if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return null;
+  if (isUnset(value)) return null;
   const g = parseGate(value, people);
   if (g.state !== 'recorded' || !g.who || g.by !== 'owner') return 'must be empty or YYYY-MM-DDTHH:MMZ <handle>@<computer>';
   return null;
