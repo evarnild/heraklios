@@ -3,6 +3,270 @@
 
 verdict: rework
 tier: reviewed
+reviewed-commit: 104cb06
+round: 2
+sampled: no
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Reviewed.** The path table sets it: the diff touches `REVIEW-POLICY.md`, `.claude/skills/**`, `.claude/agents/**` and `.codex/agents/**`.
+- **Verdict: `rework`.** Findings R2-1 to R2-3 and R2-5 are all "Needs rework:", and all are wording that the spec (B8, B12, B13) or `REVIEW-POLICY.md` already decides. There is no HIGH or CRITICAL finding.
+- **Mutants:** every round-1 survivor that the rework claimed to kill is killed, and so is every new behaviour line. One glue mutant survives (R2-4, worth a look).
+- **`check:intent`** fails only on the owed live check, which is the owner's to clear.
+- **`sampled: no`**, from `npm run sdlc:scan -- --sample-due auto --exclude 110` ("nth approved auto change = 44, every 3"). It applies only once a round attests or escalates.
+- **The branch was rebased onto `main`** after §108 and §109, by the coordinator, on the owner's request ("yes rebase 110"). The pre-rebase head is kept as `backup/110-pre-rebase`. The four conflicted files were resolved so that §109's rules and §110's both stand (see "Rebase resolutions").
+
+## The change
+
+- **`maintainers.yml`** (new): `eric`, one `sha256:` email hash, and the computers `old-lenovo,new-lenovo`. It holds no address. (B1)
+- **`scripts/maintainers-lib.mjs`, `maintainers-io.mjs`, `whoami.mjs`, `npm run whoami`:**
+  - a list parser that refuses plain emails and bad labels;
+  - `hashEmail` and `unionPeople`;
+  - `resolvePerson`;
+  - the UTC minute stamp and the B4 grammar. (B1–B4)
+- **`scripts/intent-check-lib.mjs` and `check-intent.mjs`:**
+  - `parseGate` accepts the two B4 forms and the two old forms;
+  - `holderProblem`, `deliveredProblem` and `checkNamedFields`;
+  - checks run against the union of `main`'s list and the checked tree's list. (B4, B5, AC2, AC7)
+- **`scripts/scan-lib.mjs` and `sdlc-scan.mjs`:** "Metadata problems" now covers an unknown person, a bad `holder:` and a bad `delivered:`. (B5)
+- **`scripts/deliver-lib.mjs` and `deliver.mjs`:** (B6, B14)
+  - `insertAfterKey`;
+  - `markMerged` writes `delivered: <stamp> <who>`, and `markLiveChecked` writes `<stamp> by-agent <who>`;
+  - `parseShipArgs` moved into the lib;
+  - whoami is resolved at `start`, and the bookkeeping subject ends `; delivered by <who>`;
+  - `deliver.mjs` is 468 lines.
+- **`scripts/holder-lib.mjs`, `holder-io.mjs`, `hold.mjs`, `npm run hold`, `spawn-intent.mjs` and the metadata template:** (B9–B11)
+  - `holderVerdict` and `setHolder`;
+  - `hold -- <id> [--check]`, where `--check` treats an intent with no folder on `main` as free, with a warning (F7 a);
+  - spawn refuses an intent another person holds, and takes an empty holder after the "path exists" refusal (F9).
+- **`scripts/queue.mjs` and `queue-lib.mjs`:** each row carries the holder `main` records. (B10)
+- **`tools/orchestrator/*`:** (B7, B10)
+  - gate buttons write a self-written B4 stamp, and refuse (409) without a whoami;
+  - `autoLaunch` refuses an intent another person holds;
+  - the page shows "(held by …)".
+- **Docs, skills and agents:** the B4 forms, whoami, the holder, B12, the committed live-check copy (B13) and `delivered:`. Since round 1: the F4 old-form line, `/auto` items 1.5 (H7c) and 1.6 (F4), and `/intent` always committing on `main` (H11).
+- **Tests:**
+  - new files: `maintainers-lib`, `maintainers-io`, `intent-check-named`, `holder-lib`, `holder`, `gate-forms-docs` and `check-intent-union`;
+  - round-1 additions: the queue holder, the scan `bob@desk` cases, `hold` without a computer name, `hold --check` with no folder, and spawn with an existing path.
+
+## Rebase resolutions (checked against `backup/110-pre-rebase`)
+
+- **`scripts/deliver-lib.mjs`:** only the `commitAccepted` comment changed; it now names §109's fallback page and §110 B14. The code line is §109's and is identical to §110's, so no behaviour was lost.
+- **`scripts/deliver-lib.test.mjs`:** §109's `liveCheckFolders` block and §110's `insertAfterKey`, `live-check/` and `parseShipArgs` blocks are all kept, and all pass.
+- **`.claude/skills/live-check/SKILL.md`:**
+  - §109's step-0 precondition and step-4 fallback page stay;
+  - step 5 commits `review.md`, the B13 copy and the fallback page in one commit.
+- **`REVIEW-POLICY.md`:**
+  - "What it records" keeps §109's deletion and fallback-page sentences beside §110's copy sentence;
+  - Merging rule 1 keeps §109's text and adds §110's attribution.
+- **Does the copy survive delivery?** Yes. The B13 copy is made at `/live-check` step 5, before delivery, inside the intent folder. §109's deletion only matches `../heraklios-wt/live-checks/<id>-r<n>`.
+
+## Read before approving
+
+Each hunk below is quoted as the reviewer gave it in full (`git diff main...HEAD`). Here it is summarised, with the second reading's answer.
+
+1. **`REVIEW-POLICY.md:150-160`, "What it records":** the evidence folder is not committed as it is, but a copy is. Deliver deletes the folder. The fallback page lives under `live-check/`. **Second reading: agrees.** §110's and §109's sentences read as one paragraph, and nothing contradicts.
+2. **`REVIEW-POLICY.md:171-181`, the committed copy (B13):** `result.md` with paths replaced; the fewest screenshots, at most 1280 px wide and 3 MB in all; no recordings; "private to the account that published it". **Second reading: agrees.**
+3. **`REVIEW-POLICY.md:191-199`, "Who records it":** the B4 forms, and any maintainer may approve. **Second reading: agrees.** The reviewer notes B12's confirming "yes" is missing here (R2-3).
+4. **`REVIEW-POLICY.md:210-214`, Merging:** "a maintainer explicitly asks". **Second reading: agrees.**
+5. **`REVIEW-POLICY.md:229-233`, rule 1:** a file under the intent's own `live-check/` folder. **Second reading: agrees,** with one LOW: the note names only §110 B14, while the same folder also holds §109's fallback page (folded into R2-5).
+6. **`REVIEW-POLICY.md:245-250`, bookkeeping:** `delivered: <stamp>`, with the subject naming the person (B6). **Second reading: agrees.**
+7. **`.claude/skills/auto/SKILL.md:40-51`, preconditions:** whoami, then `hold --check`; the contradicting sentence is deleted (F1, H7b a). **Second reading: agrees.**
+8. **`.claude/skills/auto/SKILL.md:59-83`, step 1:** item 2 writes the B4 stamp; item 5 takes an empty holder (H7c a); item 6 is the F4 line. **Second reading: agrees,** with one LOW: here `<stamp>` means the time part only, while elsewhere it means time plus person.
+9. **`.claude/skills/auto/SKILL.md:131-161`, the spec and plan gates in B4:** **Second reading: agrees,** with one LOW: the commit subject at line 161 still says "owner" (R2-1).
+10. **`build-plan/SKILL.md:76` and `spec/SKILL.md:73`:** `<stamp>` (F8). **Second reading: agrees.**
+11. **`.claude/skills/deliver/SKILL.md`:** "a maintainer's request"; the new step 2 records who; steps renumbered 1–6. **Second reading: agrees,** with one LOW: lines 26 and 32-33 still say "owner" (R2-1).
+12. **`.claude/skills/intent/SKILL.md:81-85, 102-104`:** the holder comes from whoami, and the draft is always committed on `main` (H11 a). **Second reading: agrees,** with one LOW: the template comment at `intents/_templates/metadata.yml:5` leaves `/intent` out of the holder's writers (R2-5).
+13. **`.claude/skills/live-check/SKILL.md`:** the precondition (F10, F4 line), step 1, step 5 (the copy, the fallback page, one commit) and step 6. **Second reading: objection, MEDIUM.**
+    - The F4 line "rebase it first" is not a real option inside `/live-check`. A rebase since the review means a new round (`REVIEW-POLICY.md` → "Merging", rule 1), so it would discard the review that made the check owed. The fix adds a note to that effect, here and in `/auto` item 6 (R2-5).
+    - The coordinator files this as **Needs rework**, not a decision. Rule 1 already decides it, and the note only states that consequence beside the owner's chosen line. It changes no behaviour.
+    - LOWs:
+      - "rules 1 and the live-check files" is garbled;
+      - the worktrees path must be replaced before the home folder, or it comes out as `<home>/src/heraklios-wt/…`;
+      - the fallback page's screenshots and the copy have separate 3 MB budgets.
+14. **`.claude/skills/spawn/SKILL.md:34-47`:** the holder refusal relays the script's message, and an empty holder is taken on `main` before the branch. **Second reading: agrees,** with one LOW: the older "uncommitted folder is moved into the worktree" sentence would carry a `holder:` onto the branch (worth a look).
+15. **The live-checker agent files (`.md`, `.toml`):** a viewport of at most 1280 px. **Second reading: agrees.**
+16. **The reviewer agent files (`.md`, `.toml`):** "a maintainer's approval". **Second reading: agrees,** with one LOW: "the owner's to clear" remains (R2-1).
+17. **`CLAUDE.md`:** `whoami`, `hold`, the gate bullet in B4, the orchestrator bullet. **Second reading: agrees in part.** The merge bullet ("only when the owner explicitly asks") and the live-check bullet ("the owner approves it … by the owner") still say "owner" (R2-1).
+18. **`intents/README.md`:** the Gates table, "Who edits what" (maintainers, B3, B12, the holder), "The marker" (four forms, B5, the F4 line), the auto fields. **Second reading: agrees,** with one LOW: a gate written in the old form by another maintainer would be credited to the original owner, so the person's `<handle>@<computer>` should go in the `#` comment (worth a look).
+19. **`maintainers.yml`** (new): one item, `eric`, a `sha256:` hash and `old-lenovo,new-lenovo`. **Second reading: agrees.** It holds no email address.
+- **Second reading, overall:** §109's and §110's rules give one consistent account across the policy, `/live-check`, `/deliver` and `commitAccepted`.
+
+## Resolutions
+
+| Round 1 | Resolution | Evidence |
+| --- | --- | --- |
+| F1, the contradicting `/auto` sentence | resolved (H7b a) | deleted |
+| F2, the queue holder source | resolved | M28 killed |
+| F3, the union | resolved | M6, M14, M14b and M58a–c killed |
+| F4, gates on a pre-§110 branch | resolved (a) | the line is in `intents/README.md`, `/auto` and `/live-check`; its wording is qualified in R2-5 |
+| F5, scan unknown person | resolved as prescribed | M26, M27a and M27b killed; the `sdlc-scan.mjs` call survives (R2-4) |
+| F6, `hold` without a computer | resolved | M46 killed |
+| F7, `hold --check` with no folder | resolved (a) | NH1–NH3 killed |
+| F8, leftover `<date>` | resolved for the files listed | one more is in `check:intent`'s own message (R2-2) |
+| F9, spawn ordering | partly | `claimHolder` now runs after the refusal (NS1 and NS2 killed); a failed holder commit still warns and spawns |
+| F10, the live-check precondition | resolved | the text is identical to §109's |
+| F11, wording | partly | renumbering, "private to the account" and the split are done; "owner" remains in several lines (R2-1) |
+| H7c, empty holder on resume | resolved (a) | `/auto` item 1.5 |
+| H11, uncommitted draft | resolved (a) | `/intent` step 3 |
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | findings (1): R2-3 |
+| 2 | Type check | FAIL on the owed live check only |
+| 3 | Rulebook fidelity | not run: no game rule |
+| 4 | Tests prove the rule | findings (1): 17 mutants, 16 killed, 1 survived (R2-4) |
+| 5 | Boundary and conventions | pass: no `src/` touched |
+| 6 | Numbers in prose | pass. The Progress counts (135 files, 2131 tests) predate the rebase; today it is 143 and 2189 |
+| 7 | Documentation | findings (3): R2-1, R2-2, R2-5 |
+| 8 | Guardrails and hygiene | pass: lint 0 errors and 17 warnings, the cap unchanged, no dependency, email-like strings are test fixtures only |
+| 9 | Repository footguns | not run |
+| 10 | Architecture | pass. Nit: `holder-lib` imports `insertAfterKey` from `deliver-lib` |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: FAIL (intent 110, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/110-two-people-two-computers/review.md → ## Live check, then set live_checked: <date> in intents/110-two-people-two-computers/metadata.yml.
+  note:  55 file(s), 1732 line(s) changed outside intents/.
+```
+
+The only error is the owed live check.
+
+## Findings
+
+- **R2-1, LOW. "Owner" wording remains in the gate and delivery lines** (F11, partly done). B8 asks for "a maintainer".
+  - Where:
+    - `.claude/skills/auto/SKILL.md:161`, the plan-approved commit subject, and the resume table;
+    - `.claude/skills/deliver/SKILL.md:26` and `:32-33`;
+    - `.claude/agents/heraklios-reviewer.md:146-147` and `.codex/agents/heraklios-reviewer.toml:42`, "the owner's to clear";
+    - `intents/_templates/metadata.yml:21`, "the date the owner typed";
+    - `CLAUDE.md`, the merge bullet and the live-check bullet (second reading).
+  - **Needs rework:** change "owner" to "maintainer" in those lines. In the template, say "the stamp of the maintainer who typed".
+- **R2-2, LOW. `check:intent`'s own message** (`scripts/intent-check-lib.mjs:307`, and the doc comment at `:294`) still says `live_checked: <date>`.
+  - **Needs rework:** change it to `live_checked: <stamp>`.
+- **R2-3, LOW. B12's confirming "yes" is missing** where `live_checked` is recorded: `/live-check` step 6, `/deliver` step 1 and `REVIEW-POLICY.md` "Who records it".
+  - **Needs rework:** one sentence in each, pointing to `intents/README.md` → "Any maintainer, any gate".
+- **R2-4, LOW, surviving mutant, worth a look.** `scripts/sdlc-scan.mjs:109` without `people` passes all 2189 tests.
+  - The script is glue with no test of its own, and `scan-lib`'s handling is pinned.
+  - A regression would make the scan stop reporting an unknown person, while `check:intent` would still refuse it. That is a reporting gap, not a gate gap.
+  - Option: one throwaway-repo `node scripts/sdlc-scan.mjs --json` test with a `bob@desk` gate.
+- **R2-5, MEDIUM (second reading), with LOWs. The F4 line and the live-check text.**
+  - **Needs rework:**
+    1. In `.claude/skills/live-check/SKILL.md`'s precondition and in `/auto` item 1.6, add after the F4 line: "(a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, write the old form)".
+    2. In `REVIEW-POLICY.md` rule 1's note, name §109's fallback page beside the B14 copy.
+    3. "rules 1 and the live-check files" becomes "rule 1".
+    4. In the B13 copy step, replace the worktrees path with `<worktrees>` before the home folder with `<home>`.
+    5. In `intents/_templates/metadata.yml:5`, list `/intent` among the holder's writers.
+- **LOW nits (no action needed):**
+  - `deliver-lib.mjs:100-103` has two parentheses in a row;
+  - `/live-check` step 6 has the heading "Tell the owner";
+  - B13 doesn't say whether a later round replaces the earlier `live-check/step-*.png` files;
+  - the F9 remainder;
+  - the spawn skill's legacy "moved into the worktree" sentence (second reading);
+  - the old form crediting the wrong person (second reading).
+
+**Mutants** (reviewer and coordinator; each run on the full suite and restored by copy):
+
+| Mutant | Target | Reviewer | Coordinator, re-run |
+| --- | --- | --- | --- |
+| M28 | `queue.mjs:75`, the holder from the branch | killed | killed (1 failed) |
+| M6 | `unionPeople`, first list only | killed | killed (3 failed) |
+| M14 | `unionPeople`, last list only | killed | killed (4 failed) |
+| M14b | the union key ignores computers | killed | not re-run |
+| M58a | `check-intent.mjs`, `main`'s list only | killed | killed (2 failed) |
+| M58b | the tree's list only | killed | killed (2 failed) |
+| M58c | branch mode reads the cwd list | killed | not re-run |
+| M26 | `parseGate` without `people` | killed | killed (1 failed) |
+| M27a | `holderProblem` without `people` | killed | killed (1 failed) |
+| M27b | `deliveredProblem` without `people` | killed | killed (1 failed) |
+| Mscan | `sdlc-scan.mjs:109` without `people` | **survived** | **survived** (2189 passed) |
+| M46 | `hold.mjs`, the whoami check removed | killed | killed (1 failed) |
+| NH1 | the no-folder `--check` block disabled | killed | killed (1 failed) |
+| NH2, NH3 | it exits 1 / gives no warning | killed | not re-run |
+| NS1, NS2 | `claimHolder` before the refusal / after `worktree add` | killed | not re-run |
+
+## Not checked
+
+- `tools/orchestrator/public/app.js` in a real browser: the confirm text, "(held by …)", and Auto disabled. This is why the live check is owed.
+- A real gate click through `npm run orchestrator` with the real runner.
+- `npm run whoami` and `npm run hold` in a real clone with `heraklios.computer` set. It is not set on this machine yet.
+- The B13 copy procedure: it is prose, unexercised until the first live check.
+- `sdlc-scan.mjs` end to end (R2-4).
+- `npm run e2e`: not run, because no `src/`, `e2e/` or other rule-1 path is touched.
+
+## Live check
+
+**Owed** by rule 3: the orchestrator page in a real browser, and a real gate click with the real runner and whoami.
+
+**Setup** (agent, in a disposable clone):
+- Clone to a temp folder, and set `git remote set-url --push origin DISABLED` first.
+- Check out the reviewed commit as the clone's `main`, and run `npm ci`.
+- Set `user.email tester@example.com` and `heraklios.computer desk`.
+- Replace `maintainers.yml` with one line: `tester <hash> desk,laptop`, using the hash from `npm run whoami -- --hash`.
+- Commit two probe intents:
+  - `990-live-a`: a draft with an empty holder;
+  - `991-live-b`: accepted, with `holder: tester@laptop`.
+
+**Steps:**
+1. **[agent] whoami:**
+   - `npm run whoami` prints `tester@desk`, in the clone and in a linked worktree;
+   - with `heraklios.computer` unset, it prints the "no computer name" message and exits 1; restore the setting afterwards.
+2. **[agent, owner judges] A gate click:**
+   - start `npm run orchestrator -- --port 5398`, and on §990 press "Record intent_accepted";
+   - the confirm names the UTC time and `tester@desk`;
+   - after accepting, `git log -1 -p` shows `intent_accepted: <YYYY-MM-DDTHH:MMZ> tester@desk` and `status: accepted` in one commit;
+   - take screenshots.
+3. **[agent] §991 held by someone else:**
+   - the row reads "main (held by tester@laptop)";
+   - Auto is disabled, with a reason naming `tester@laptop` and `npm run hold -- 991` (never click it);
+   - Spawn is refused, and no branch is created.
+4. **[agent] No computer name:**
+   - restart only the orchestrator you started, with `heraklios.computer` unset;
+   - §990's next gate confirm says "(not set up: it will refuse)";
+   - accepting gives the 409, and git is unchanged;
+   - never launch a Claude session, and never press Auto, Implementer or Review.
+
+## Verified myself vs. taken on trust
+
+**Reviewer:**
+- At HEAD 104cb06:
+  - `npm run verify`: 143 files, 2189 passed, 2 skipped, lint 17;
+  - `check:intent`: FAIL on the live check only;
+  - 17 mutants, as in the table above.
+- A diff-of-diffs on the four conflicted files against `backup/110-pre-rebase`.
+- `deliver-evidence.mjs` read for the deletion's reach.
+- `wc -l`: `deliver.mjs` 468, `intent-check-lib.mjs` 460.
+- A grep for email-shaped strings: test fixtures only.
+- `git status --short` was clean at the end.
+
+**Coordinator, re-run:**
+- `npm run verify`: 143 files, 2189 passed, 2 skipped; lint 0 errors and 17 warnings.
+- `npm run check:intent`: FAIL on the owed live check only, 55 files and 1732 lines.
+- Mutants M28, M6, M14, M58a, M58b, M26, M27a, M27b, M46, NH1 and Mscan, each on the full suite, with the results in the table above. They match the reviewer.
+- Partway through, Claude Code stopped the background run for low memory, leaving M27a applied to `scripts/scan-lib.mjs`.
+  - I checked that the diff was exactly that mutant, then restored the file from its pre-mutation copy; the tree was clean.
+  - I then re-ran M27a, M27b, M46, NH1 and Mscan in the foreground.
+- `git status --short` was clean at the end.
+
+**Second reading:** a fresh reviewer, given only the spec, the plan and the hunk list. Its answers are recorded under each hunk above.
+
+**Taken on trust:**
+- the Progress counts from before the rebase;
+- the rebuilt M6/M14/M58/M27 matching round 1's intent;
+- the `maintainers.yml` hash being the owner's (round 1 checked it).
+
+# Round 1 (history)
+
+
+verdict: rework
+tier: reviewed
 reviewed-commit: 96c2b3e5b999976063a3163d2cd3512e6d27f1ba
 round: 1
 sampled: (set by the round that attests or escalates)
