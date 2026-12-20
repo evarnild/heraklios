@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-20 by-agent    # owner: "/auto 115"
 auto_round:
-auto_stopped: spec drafted, waiting for spec_accepted
+auto_stopped:
 follows_up:
 links:
   - intents/50-sdlc-auto-mode
