@@ -178,3 +178,10 @@ this line is the implementer's to edit. -->
 - The regenerated `silhouettes.ts`, `report.json` and `sheet.png` are NOT committed: the plan's AC6 cannot hold (see below), so `--check` on this commit reports them as different on purpose.
 - **Plan problem.** Scored against the plain average thresholded at half ink, a thin line (peak ink under 0.5 on the average) is by construction "Vector only", so every stroke lowers the overlap. Fill+strokes vs `halfMask(mean)`: archers 0.9501 to 0.8968, fantassins-archers 0.9644 to 0.9428, cavalerie-legere 0.9587 to 0.9520, elephants 0.9784 to 0.9693, galeres 0.9546 to 0.8147, biremes 0.9457 to 0.8904, triremes 0.9425 to 0.8559, quintiremes 0.9277 to 0.8585. The 0.90 floor and the 0.01 drop bound cannot both hold. A decision is needed on the score's target for the 8 types.
 - **Oar counts are at the limit of the scan.** Banks are clear (trireme 3, quinquereme 2, galley and bireme 1 by the gap rule); the number of hatch lines per bank is the tool's reading and moves by one or two with the ridge parameters.
+
+### 2026-12-20 — finished with the amendment (decisions 1a, 2a)
+
+- Commits: `b71f27e`, `b2539f7` (earlier), then `§114: fill-only score, banks checked, regenerated outputs, report tests, docs`.
+- Shipped: `score` is the fill alone, so all 14 scores equal their `7738eea` values (pinned in a test). Strokes are judged by `present` (0.8; oars 0.7, `PARAMS.presentMinOars`, decision 2a), hulls and the tusk by `closed`, ships by `banks` against `details.mjs` (trireme 3 pinned). `oars` per bank are reported only (galeres 4, biremes 8, triremes 8, quintiremes 9). Outputs regenerated; `--check` says "files on disk match a fresh run". Tests added in `counterLayout.test.ts`, `strokes.test.mjs`, `details.test.mjs`, `vectorCounters.test.ts`.
+- Counts: verify 138 files, 2141 tests passed (2 skipped), lint 17 warnings. `check:intent` PASS. e2e: 86 passed, 1 timed out (`board-view.spec.ts:95`, Drawn-view ghost) and passed on its own re-run.
+- Divergences: new `outline` kind for the tusk; width is the ink a profile holds; `detailPass.mjs` added; hulls are all `outline` form.
