@@ -6,7 +6,7 @@ status: accepted
 title: A drain coordinator carries every open intent as far as it can, and gathers what needs the owner in one place
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
-spec_accepted:
+spec_accepted: 2026-12-20 by-agent    # owner: "spec accepted 115"
 plan_approved:
 live_checked:
 merged:
