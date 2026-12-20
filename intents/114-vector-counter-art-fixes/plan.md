@@ -106,7 +106,7 @@ Re-read on `main` at `43170af`.
    - `trace.mjs` runs the stroke pass for each type with details. Strokes are rasterised in `browser.mjs` with the fill, at `cropTransform`, `lineWidth = width × k`, round caps.
    - `score` becomes the IoU of the fill and the strokes against `halfMask(aligned.mean)`, so the six types' scores stay identical, because they have no strokes.
    - The report's `types[t].details` lists `{ name, kind, present, closed?, banks?, oars? }`, with `present` as the covered share of the region's ridge pixels on the plain average.
-   - The run exits 1, like the 0.90 floor, if a detail is below `presentMin`, a hull is not closed, or a count differs from `details.mjs`.
+   - The run exits 1, like the 0.90 floor, if a detail is below its `present` threshold (oars: 0.7, decision 2a), a hull is not closed, or a ship's `banks` differs from `details.mjs`. `score` stays the fill-only overlap (decision 1a).
    - The sheet tiles draw the strokes. Labels get a short detail summary (for example `strings ✓`, `banks 3/3`).
    - Run the trace and commit its output.
 6. **Tests on the committed data, and the docs** (AC1 to AC6).
@@ -129,8 +129,8 @@ The mutant to run follows each behavioural line, after the →.
   - The six types' `SILHOUETTE_PATHS` equal a sha256 pinned at `7738eea`: compute the hashes in subtask 1 and pin them in the test. → Any change to `PARAMS.level` or `blurSigma` fails.
   - The report: for each of the 8 types, each `details.mjs` detail is in `report.types[t].details`, with `present ≥ presentMin`. → Deleting the elephant's tusk stroke from the generated file, without re-running, fails, because report and data no longer agree and `present` is recomputed in the test from the committed strokes. If that recomputation needs Chromium, the test instead checks report = data by hash, and the tool's own exit enforces `present`.
   - Each ship has `closed: true`, and its hull entry is one closed path (a single `M`, ending in `Z`). → A hull path with two `M`s fails.
-  - Each ship's `banks` and `oars` equal `details.mjs`, and the trireme's `banks` is 3 (pinned literally). → Changing the trireme's expected banks in `details.mjs` to 2 fails.
-  - The existing AC8 tests stand, and each type's score is at least its `7738eea` score − 0.01 (pin the 14 values). → A stroke drawn off the line, lowering a score, fails.
+  - Each ship's `banks` equal `details.mjs`, and the trireme's `banks` is 3 (pinned literally); `oars` is reported, not compared (decision 2a). → Changing the trireme's expected banks in `details.mjs` to 2 fails.
+  - The existing AC8 tests stand on the fill-only score, and the 14 scores equal their `7738eea` values (pinned), since no fill changes (decision 1a). → Scoring fill and strokes together fails.
 - **`strokes.test.mjs` and `details.test.mjs`:** synthetic fields, as in subtasks 2 to 4.
   - Every region is inside the counter and clear of `PARAMS.zones`. → A region overlapping the top digit row fails.
 - **Coordinator mutants for the review:**
@@ -157,6 +157,13 @@ The mutant to run follows each behavioural line, after the →.
 - **Ridge detection is a small hand-written filter, not a library**, as §108 did for the outline ("No tracing library is used").
 - **`present` is enforced by the tool's exit, and mirrored in the tests by report-equals-data,** if recomputing coverage in vitest would need Chromium.
 - **The live-check sheet is built by the checker at check time**, not committed, as for §108.
+
+## Amendment (2026-12-20)
+
+The owner settled the two points the implementer stopped on: "/auto 114 1a 2a".
+- **1a:** the overlap score stays on the fill only (spec AC6); strokes are judged by `present` and the live check.
+- **2a:** only the number of oar banks is checked (the trireme's 3 pinned); oars per bank are reported and judged at the live check; the oars' `present` threshold is 0.7.
+Subtask 5 and Tests above are amended to match.
 
 ## Progress
 
