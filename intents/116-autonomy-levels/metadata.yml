@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.5
+id: 116
+slug: autonomy-levels
+type: feature
+status: accepted
+title: An autonomy level, chosen when an intent is accepted, lets low-risk intents approve their own live check and deliver themselves
+review_tier:
+intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/104-report-first-review-agent-live-check
+  - intents/50-sdlc-auto-mode
+  - intents/115-drain-coordinator
+blocked_by:
+  - 115    the drain is where automatic delivery runs
+  - 110    gate lines name who recorded them; this adds a third kind of recorder

@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.5
+id: 115
+slug: drain-coordinator
+type: feature
+status: accepted
+title: A drain coordinator carries every open intent as far as it can, and gathers what needs the owner in one place
+review_tier:
+intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/50-sdlc-auto-mode
+  - intents/52-orchestrator-ui
+  - intents/69-auto-round-cap
+  - intents/110-two-people-two-computers
+  - intents/116-autonomy-levels
+blocked_by:
