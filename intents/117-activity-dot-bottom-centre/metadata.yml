@@ -2,7 +2,7 @@
 id: 117
 slug: activity-dot-bottom-centre
 type: adjustment
-status: accepted
+status: in-review
 title: The activity dot sits at the middle of the counter's bottom edge
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 117 /auto 117"
