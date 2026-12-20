@@ -9,12 +9,12 @@ metadata:
   review-tier: reviewed
 ---
 
-# /live-check — the agent runs the owed live check, the owner approves it
+# /live-check — the agent runs the owed live check, the maintainer approves it
 
 You are the **coordinator** (the main checkout). The policy is
 `REVIEW-POLICY.md` → "Live checks"; read it first, every time. The design is
 `intents/104-report-first-review-agent-live-check/spec.md` (B10 to B21).
-`live_checked:` is **not** yours to record: it is the owner's approval of the
+`live_checked:` is **not** yours to record: it is the maintainer's approval of the
 page this skill publishes (policy → "Who records it"), and you write it only
 on their words, as `/deliver` and `intents/README.md` say.
 
@@ -32,7 +32,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 - Nothing heavy is running (an e2e or mutation run in any worktree): this
   skill runs alone (`CLAUDE.md`: heavy steps are staggered).
 - On a branch cut before §110, rebase it first, or write the old gate form
-  (`YYYY-MM-DD by-agent`), before recording a stamp-form gate (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, write the old form).
+  (`YYYY-MM-DD by-agent`), before recording a stamp-form gate (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, writing the old form avoids that).
 - Chromium is installed (`npx playwright install chromium`, once per
   machine); if not, say so, do not install it silently on the owner's behalf
   beyond that one documented command.
@@ -90,7 +90,7 @@ Publish a **private** page through the artifacts server's `publish_files`
 (`claude-artifacts`): HTML with the intent and title, the commit checked,
 one block per step (tag, who did it, what was done, what was seen, result,
 the screenshots inline, the recordings as files), and the owner-only steps
-with their instructions, so the owner can run them. Keep it to the steps and
+with their instructions, so a maintainer can run them. Keep it to the steps and
 the game's screenshots: no prompt text, no personal data. If that server is
 unavailable, write the page as a local HTML file in the repo, under
 `intents/<id>-<slug>/live-check/`, with the screenshots it shows (reduced, at
@@ -129,8 +129,8 @@ commit on the branch, on top of the reviewed commit
 One block: the `result:` line, the page link, the owner-only steps (and the
 `agent, owner judges` steps whose evidence they must judge), and "approve it
 or tell me what is wrong". If the evidence for a judged step is not enough,
-the owner says so and that step becomes `owner only`. Do not record
-`live_checked:` until the owner approves in the conversation (`by-agent`,
+the maintainer says so and that step becomes `owner only`. Do not record
+`live_checked:` until the maintainer approves in the conversation (`by-agent`,
 as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`, with their words and the
 page link; the person is `npm run whoami`'s, never taken from a message), or
 they click the orchestrator's gate button (`YYYY-MM-DDTHH:MMZ

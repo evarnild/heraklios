@@ -1,6 +1,6 @@
 ---
 name: deliver
-description: Merge a reviewed heraklios intent into main, do the bookkeeping, push, and remove its worktree and branch, stopping at the first step that fails. Use only when the owner asks to ship or merge a named intent, or asks whether it can ship. Invoke as /deliver <id>.
+description: Merge a reviewed heraklios intent into main, do the bookkeeping, push, and remove its worktree and branch, stopping at the first step that fails. Use only when a maintainer asks to ship or merge a named intent, or asks whether it can ship. Invoke as /deliver <id>.
 metadata:
   owner: evarnild
   version: 0.1.0
@@ -59,7 +59,7 @@ another.
 
 ## Relay the report
 
-Give the owner the script's report as it is: one line per step (commit
+Give the maintainer the script's report as it is: one line per step (commit
 hashes, the push range, removed paths), or the step it stopped at and why.
 Then:
 
@@ -67,13 +67,13 @@ Then:
   it: no `--force`, no reset, no `branch -D`, no hand-editing to get past a
   check, and don't commit another session's uncommitted intent folder as your
   own. A red `verify` after the merge is reported, not undone; whether to
-  revert is the owner's call.
+  revert is the maintainer's call.
 - **"Left for you":** the worktree folder is held open by a session or an
-  editor. Tell the owner to close it, then run
+  editor. Tell the maintainer to close it, then run
   `npm run deliver -- <id> --cleanup`. Don't stop processes.
   The same step deletes the intent's `../heraklios-wt/live-checks/<id>-r<n>` and
   `<id>-r<n>-coord` evidence folders; one it cannot delete shows as "delete … by hand", for
-  the owner to remove.
+  the maintainer to remove.
 - **Re-running** `/deliver <id>` after fixing what stopped a run resumes where
-  it stopped; only on the owner's request.
+  it stopped; only on the maintainer's request.
 - **Complete:** say so. Updating `heraklios-stable` is a separate request.

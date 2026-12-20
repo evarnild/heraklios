@@ -31,12 +31,12 @@ Rules:
 6. Do NOT push, do NOT merge, do NOT touch `main`, do NOT edit `OVERVIEW.md` or
    `plan-history.md` — those files stay human-owned. The queue is generated
    (`npm run queue`); nobody edits it. Merging is the
-   coordinator's, and only on the owner's explicit request
+   coordinator's, and only on the maintainer's explicit request
    (`REVIEW-POLICY.md` → "Merging"); an implementer never merges. In your intent folder
    you may only append to the `## Progress` section at the end of its
    `plan.md` (one entry per phase: date, commits, what shipped, test counts,
    divergences from the plan) and set `status: in-review` in `metadata.yml`
-   when done. Never record a gate: the owner's request is not in a subagent's conversation. If the plan is wrong, stop and report —
+   when done. Never record a gate: the maintainer's request is not in a subagent's conversation. If the plan is wrong, stop and report —
    don't rewrite it.
 7. If the rulebook (`docs/research/`) is ambiguous, implement the most
    literal reading and record the interpretation in a code comment — see

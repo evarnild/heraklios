@@ -1,6 +1,6 @@
 ---
 name: auto
-description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for the owner's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when the owner types /auto <id> in the coordinator session. Invoke as /auto <id>.
+description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for a maintainer's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when a maintainer types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
   version: 0.3.0
@@ -17,16 +17,16 @@ the existing steps in order: `/spec`, the plan, `/spawn`, the implementer,
 B-numbers below are its behaviours. Read `intents/README.md` → "Who edits
 what" and `REVIEW-POLICY.md` before you start, every time: they change.
 
-## What the owner's message authorises
+## What the maintainer's message authorises
 
-`/auto <id>` is the owner's request, in this conversation and for intent
+`/auto <id>` is the maintainer's request, in this conversation and for intent
 §id only, to record **that intent's `plan_approved`** (spec B1, B3). That is
 the whole authorisation. It is not a standing instruction, it does not carry
-to another id, and it covers none of these, which stay the owner's:
+to another id, and it covers none of these, which stay the maintainer's:
 
 - `intent_accepted` (the run starts from an accepted intent);
 - `spec_accepted` (a feature stops once for it, step 2);
-- `live_checked` (the owner approves the live-check result, step 7);
+- `live_checked` (the maintainer approves the live-check result, step 7);
 - `/deliver` and every merge, push, branch deletion and worktree removal.
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>
@@ -80,7 +80,7 @@ this skill allows, in this conversation.
    already a stop in step 0.
 6. On a branch cut before §110 (its own `check:intent` is the old script),
    rebase it first, or write the old gate form (`YYYY-MM-DD by-agent`): the new
-   stamp form fails the old `GATE_RE` (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, write the old form).
+   stamp form fails the old `GATE_RE` (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, writing the old form avoids that).
 
 Where the metadata lives: write only while no implementer is running in the
 worktree. All of this skill's writes happen at a stop, a start or a round
@@ -126,7 +126,7 @@ A fix or refactor has no spec, and an adjustment or experiment has no plan:
 skip to step 3 (fix, refactor) or step 4 (adjustment, experiment).
 
 - If `spec.md` is missing, draft it as `/spec` does, including its single
-  question round. If it asks the owner questions, **stop** with
+  question round. If it asks the maintainer questions, **stop** with
   `auto_stopped: spec questions` and wait.
 - With the spec drafted and `spec_accepted` not recorded, **stop once**:
   `auto_stopped: spec drafted, waiting for spec_accepted`. Report the
@@ -144,7 +144,7 @@ experiment.
 0. If a `plan.md` already exists and `plan_approved` is not recorded, this
    run did not draft it (it may be hand-edited or from an earlier session):
    **stop** with `auto_stopped: plan exists unapproved, owner decides`
-   and ask the owner to approve it themselves or to say to redraft. Record
+   and ask the maintainer to approve it themselves or to say to redraft. Record
    `plan_approved` only for a `plan.md` this run drafted.
 1. Draft the plan as `/build-plan` does. If `/build-plan` step 3 finds the
    spec (or, for a fix or refactor, the intent) incomplete, **stop** with
@@ -216,7 +216,7 @@ table marks "no new round" does not come through here):
      `attest`, to the live check (step 7) or the ship stop (step 8), and the
      stop report names the tier and points to `## Read before approving`.
      Only with `diff-read: needed` stop, `auto_stopped: escalate, owner reads
-     the diff`; the owner's next `/auto <id>` means "I have read the diff"
+     the diff`; the maintainer's next `/auto <id>` means "I have read the diff"
      and goes on with no new round. On the Reviewed tier you ran the
      second reading at 5.4 (B5); check the report has it under `## Read
      before approving`, and that an objection is a finding, before you go on.
@@ -232,7 +232,7 @@ table marks "no new round" does not come through here):
 
 Before the live check or the ship stop that an `attest` or `escalate` verdict
 leads to, run `.claude/skills/konmari/SKILL.md`'s steps 1 to 6 (read the
-skill; do not work from memory), so that the live check and the owner's
+skill; do not work from memory), so that the live check and the maintainer's
 reading of the report both cover the tidied code.
 
 - **Which runs.** Only an intent whose `plan_approved` date is later than
@@ -290,7 +290,7 @@ spec, the plan or a test determines the fix. "Needs decision:" is the
 choice between behaviours, or a change to what the spec or plan says. Stop
 on any "Needs decision:" finding, with `auto_stopped: decision needed`. Also
 stop when a mechanical fix would edit `spec.md` or `plan.md` above its
-Progress marker: any amendment is the owner's (`auto_stopped: spec or plan
+Progress marker: any amendment is the maintainer's (`auto_stopped: spec or plan
 amendment needed`). If you doubt a finding's kind, treat it as a decision.
 
 **The live check (B8, §104 B23).** On `live-check: owed`, run
@@ -301,11 +301,11 @@ re-check two of them, publish the private page and write the result into
 text is unchanged), and report the page link, the `result:` line and the
 owner-only steps, if any. A `fail` result is not a stop: the skill makes it
 a finding, and it goes to rework first (step 5, against the same cap).
-- Pass: the owner approves the result in the conversation, and `live_checked`
-  is recorded as today, on the owner's request (`deliver` also takes it with
+- Pass: the maintainer approves the result in the conversation, and `live_checked`
+  is recorded as today, on the maintainer's request (`deliver` also takes it with
   `--live-checked`); it means "I read the live-check result, did the
   owner-only steps, and approve it". Then continue to step 8.
-- Defect: the owner describes it and says to rework. Resume the implementer
+- Defect: the maintainer describes it and says to rework. Resume the implementer
   with that description and continue the loop at step 5 (it is the next
   round, against the same cap).
 
@@ -319,7 +319,7 @@ agent (`agent error`); a worktree held by a session you didn't start
 ## 8. The ship stop (B10)
 
 The run ends at a merge-ready branch: the verdict is `attest`, or
-`escalate` (with `diff-read: needed`, after the owner's diff read: `/auto <id>`
+`escalate` (with `diff-read: needed`, after the maintainer's diff read: `/auto <id>`
 after that stop), the live
 check is recorded or `not-needed`, and `npm run deliver -- <id> --dry-run`
 (run from the main checkout) shows nothing in the way. It changes nothing
@@ -334,7 +334,7 @@ blocked` and relay it. Set `auto_stopped: ready for /deliver` and commit it, so
 `npm run sessions` shows the end state.
 
 Never run `/deliver`, `npm run deliver` without `--dry-run`, or any merge, push,
-branch deletion or worktree removal, even if the owner seems to imply it:
+branch deletion or worktree removal, even if the maintainer seems to imply it:
 only a `/deliver <id>` message does.
 
 ## 9. Every stop is visible (B12)
@@ -349,7 +349,7 @@ On each stop, before you report:
    short; the stop report carries the detail.
 2. If your session has a push-notification tool, send one naming the intent
    and the reason. If not, `npm run sessions` is enough.
-3. Report to the owner: the reason, what is open, and exactly what to say or
+3. Report to the maintainer: the reason, what is open, and exactly what to say or
    do next (for example "answer the question, then `/auto <id>`").
 
 `npm run sessions` and `npm run queue` then show `auto · r<n> · <reason>`.

@@ -547,3 +547,8 @@ Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7
 
 - Shipped: R2-1 ("owner" to "maintainer" in `/auto` resume table and plan-approved subject, `/deliver`, both reviewer agents, the metadata template, `CLAUDE.md`); R2-2 (`live_checked: <stamp>` in the `check:intent` message and its doc comment); R2-3 (one sentence on a held intent and a confirming yes, in `/live-check` step 6, `/deliver` step 1 and `REVIEW-POLICY.md` "Who records it"); R2-5 (the rebase-means-a-new-round note after the F4 line in `/live-check` and `/auto`; the fallback page named in rule 1; "rule 1" in `/live-check` step 5; `<worktrees>` replaced before `<home>`; `/intent` among the holder's writers); the step 6 heading; R2-4 (`scripts/sdlc-scan-people.test.mjs`, a throwaway repo with a `bob@desk` gate; dropping `people` in `sdlc-scan.mjs` now fails it, restored by copy).
 - Divergences: none. `metadata.yml` untouched.
+
+### Rework round 3 (by hand, 2026-12-20)
+
+- Shipped: R3-1 ("owner" to "maintainer" in every line the finding lists, plus the borderline `/live-check` 90, `/auto` 352 and `/deliver` 62, 72, 76; step tags, frontmatter `owner:` fields and the `auto_stopped` reason strings unchanged); R3-2 (the maintainer chose (a): "past a review, writing the old form avoids that" in `/auto` and `/live-check`); Mmsg (`check-intent.test.mjs` pins `set live_checked: <stamp> in`; the `<date>` mutant at `intent-check-lib.mjs:307` now fails "reads a committed review.md in branch mode, from another checkout", restored by copy).
+- Divergences: none. `metadata.yml` untouched.

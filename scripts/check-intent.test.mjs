@@ -70,7 +70,7 @@ describe('check:intent and live checks, end to end', { timeout: 60_000 }, () => 
   it('reads a committed review.md in branch mode, from another checkout', () => {
     const r = check(BRANCH);
     expect(r.status, r.stdout + r.stderr).toBe(1);
-    expect(r.stdout).toMatch(/A live check is owed and not recorded.*## Live check/);
+    expect(r.stdout).toMatch(/A live check is owed and not recorded.*## Live check.*set live_checked: <stamp> in/);
   });
 
   it('reads review.md in working-tree mode', () => {

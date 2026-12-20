@@ -80,21 +80,21 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   plan, `/review` runs `REVIEW-POLICY.md` and writes
   `review.md`, `/live-check` runs an owed live check with a fresh agent, `/grid` refreshes `docs/sdlc-grid.md`, `/spawn` and
   `/sessions` run parallel work (below), `/drain` (coordinator only) runs `/auto`'s steps for every intent that can move, and `/deliver <id>` merges a reviewed
-  intent when the owner asks (`REVIEW-POLICY.md` → "Merging").
+  intent when the maintainer asks (`REVIEW-POLICY.md` → "Merging").
 - `/auto <id>` (coordinator only) carries one accepted intent through the
-  steps above: spec (a feature stops once, for the owner's `spec_accepted`),
+  steps above: spec (a feature stops once, for the maintainer's `spec_accepted`),
   plan, spawn, implement, review, and rework, for at most three review
   rounds. The owner's `/auto <id>` is a request to record that intent's
   `plan_approved` and nothing else (`intents/README.md` → "Who edits what").
-  It stops for the owner's questions, a "Needs decision:" finding, an
-  `escalate` verdict whose report says `diff-read: needed` (the owner reads
+  It stops for the maintainer's questions, a "Needs decision:" finding, an
+  `escalate` verdict whose report says `diff-read: needed` (the maintainer reads
   the diff; the next `/auto <id>` goes on), a spec or plan amendment, running out of rounds, the live check, a
   CRITICAL finding, any red it cannot trace, a re-check mismatch or a live check mismatch, a plan that exists unapproved, an open `blocked_by`
   blocker or a broken record (before it spawns), a ship dry-run that
   is blocked, a worktree held by another session, a sixth open session or an
   agent error, and ends at "ready:
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
-  `live_checked` without the owner's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
+  `live_checked` without the maintainer's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
   The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on the owner, with the words that move it.
 - An agent records a gate (`metadata.yml`) only on a maintainer's request in
   the current conversation, as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`
@@ -164,7 +164,7 @@ npm run sessions -- --log 30    # the raw event tail
   nothing of its own, listens on 127.0.0.1 only and checks Host and Origin
   like the save API. Its sessions have terminal parity: what your settings
   allow, or auto mode approves, runs without a prompt, and only what would
-  prompt reaches the page. Its Auto button's click **counts as the owner's
+  prompt reaches the page. Its Auto button's click **counts as the maintainer's
   `/auto <id>` message** (its confirm says so): it authorises
   `plan_approved` and `auto_authorized` for that one intent and nothing wider.
   An Auto click is a bare `/auto <id>`, so it resumes only stops that need no
