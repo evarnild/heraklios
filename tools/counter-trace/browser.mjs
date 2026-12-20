@@ -36,7 +36,11 @@ async function readRegion(page, x, y, w, h) {
   return { width: w, height: h, data: new Uint8Array(Buffer.from(b64, 'base64')) };
 }
 
-/** Rasterises SVG path strings (evenodd) to 0/1 masks of `w` x `h`; each path is `{ d, sx, sy, tx, ty }` (scale and move). */
+/**
+ * Rasterises SVG path strings to 0/1 masks of `w` x `h`; each path is `{ d, sx, sy, tx, ty }`
+ * (scale and move), filled evenodd. With a `width` above 0 (counter units, so scaled
+ * with the path) it is stroked instead, with round caps and joins as the game draws it.
+ */
 async function rasterisePaths(page, paths, w, h) {
   const out = await page.evaluate(
     ([list, rw, rh]) =>
@@ -47,7 +51,15 @@ async function rasterisePaths(page, paths, w, h) {
         const g = c.getContext('2d');
         g.setTransform(p.sx, 0, 0, p.sy, p.tx, p.ty);
         g.fillStyle = '#000';
-        g.fill(new Path2D(p.d), 'evenodd');
+        if (p.width > 0) {
+          g.strokeStyle = '#000';
+          g.lineWidth = p.width;
+          g.lineCap = 'round';
+          g.lineJoin = 'round';
+          g.stroke(new Path2D(p.d));
+        } else {
+          g.fill(new Path2D(p.d), 'evenodd');
+        }
         const px = g.getImageData(0, 0, rw, rh).data;
         const m = new Uint8Array(rw * rh);
         for (let i = 0; i < m.length; i++) m[i] = px[i * 4 + 3] >= 128 ? 1 : 0;

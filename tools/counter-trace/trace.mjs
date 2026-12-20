@@ -17,6 +17,8 @@ import { alignAndAverage, correlation } from './average.mjs';
 import { TYPE_IDS, copiesOf } from './cells.mjs';
 import { findGrid, luminance } from './grid.mjs';
 import { checkCell, lineWidth, printMetrics, sampleBlockColors } from './measure.mjs';
+import { DETAILS } from './details.mjs';
+import { detailProblems, detailReport, runTypeDetails } from './detailPass.mjs';
 import { composeSheet, cropsOverlay, silhouetteModule, typeTiles } from './outputs.mjs';
 import { PARAMS, blockLevels, copiesInk, cropTransform, halfMask, iou, nominalSize, silhouetteOf, toCounterUnits, tracePath } from './pipeline.mjs';
 
@@ -76,6 +78,41 @@ function checkAllCells(gray, grid, nominal) {
   return failed;
 }
 
+/**
+ * Rasterises every type's fill and every stroke (separately, for the details' own coverage).
+ * `masks[i]` is the fill and the strokes together, the Vector the score is measured on;
+ * `fills[i]` the fill alone; `strokeMasks[i][k]` the strokes of detail k.
+ */
+async function rasteriseAll(browser, results, runs, tr, w, h) {
+  const items = [];
+  results.forEach((r, i) => {
+    items.push({ d: r.d, ...tr });
+    for (const u of runs[i]) for (const st of u.result.strokes) items.push({ d: st.path, width: st.width, ...tr });
+  });
+  const flat = await browser.rasterise(items, w, h);
+  const masks = [];
+  const fills = [];
+  const strokeMasks = [];
+  let at = 0;
+  results.forEach((_, i) => {
+    const fill = flat[at++];
+    fills.push(fill);
+    const all = Uint8Array.from(fill);
+    const per = runs[i].map((u) => {
+      const m = new Uint8Array(w * h);
+      for (let k = 0; k < u.result.strokes.length; k++) {
+        const one = flat[at++];
+        for (let j = 0; j < m.length; j++) m[j] |= one[j];
+      }
+      for (let j = 0; j < m.length; j++) all[j] |= m[j];
+      return m;
+    });
+    strokeMasks.push(per);
+    masks.push(all);
+  });
+  return { masks, fills, strokeMasks };
+}
+
 const round = (v, n = 4) => Number(v.toFixed(n));
 
 async function main() {
@@ -103,15 +140,16 @@ async function main() {
     const tr = cropTransform(nominal);
     const w = results[0].w;
     const h = results[0].h;
-    const masks = await browser.rasterise(results.map((r) => ({ d: r.d, ...tr })), w, h);
+    const runs = results.map((r) => runTypeDetails(DETAILS[r.type] ?? [], r, w, h, nominal));
+    const { masks, fills, strokeMasks } = await rasteriseAll(browser, results, runs, tr, w, h);
     const colors = [0, 1, 2, 3].map((b) => sampleBlockColors(region.data, REGION.w, grid, nominal, b));
-    await finish({ args, browser, results, masks, colors, ctx, w, h, failed, region });
+    await finish({ args, browser, results, runs, masks, fills, strokeMasks, colors, ctx, w, h, failed, region });
   } finally {
     await browser.close();
   }
 }
 
-async function finish({ args, browser, results, masks, colors, ctx, w, h, failed, region }) {
+async function finish({ args, browser, results, runs, masks, fills, strokeMasks, colors, ctx, w, h, failed, region }) {
   const { gray, grid, nominal, levels } = ctx;
   const scores = {};
   const sharpScores = {};
@@ -126,7 +164,10 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h, failed
   const borderWidth = lineWidth(gray, REGION.w, REGION.h, grid, nominal, levels.paper);
   metrics.borderWidth = round((borderWidth / nominal.w) * 100, 2);
   const aspect = round(nominal.h / nominal.w);
-  const ts = silhouetteModule({ aspect, paths, colors, scores, metrics });
+  const strokes = Object.fromEntries(results.map((r, i) => [r.type, runs[i].flatMap((u) => u.result.strokes)]));
+  const detailReports = runs.map((list, i) => list.map((u, k) => detailReport(u, strokeMasks[i][k], fills[i], w, h)));
+  const detailProblemList = runs.flatMap((list, i) => list.flatMap((u, k) => detailProblems(results[i].type, u.detail, detailReports[i][k])));
+  const ts = silhouetteModule({ aspect, paths, strokes, colors, scores, metrics });
   const report = {
     params: PARAMS,
     scan: { width: 5006, height: 3331 },
@@ -142,13 +183,14 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h, failed
           copies: r.copies,
           score: scores[r.type],
           scoreAgainstTracedField: sharpScores[r.type],
+          ...(detailReports[results.indexOf(r)].length > 0 ? { details: detailReports[results.indexOf(r)] } : {}),
           copyCorrelationMin: round(Math.min(...r.aligned.scores), 3),
           shifts: r.aligned.shifts.map((s) => [s.dx, s.dy]),
         },
       ]),
     ),
   };
-  const sheet = buildSheet({ results, masks, colors, w, h });
+  const sheet = buildSheet({ results, masks, colors, w, h, detailReports });
   const png = await browser.png(sheet.width, sheet.height, sheet.data, sheet.labels);
   const overlay = cropsOverlay({ rgba: region.data, rw: REGION.w, rh: REGION.h, grid, failed });
   const crops = await browser.jpeg(overlay.width, overlay.height, overlay.data);
@@ -161,6 +203,8 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h, failed
   for (const t of TYPE_IDS) console.log(`${t.padEnd(20)} copies ${String(copiesOf(t).length).padStart(2)}  score ${scores[t].toFixed(4)}  (traced field ${sharpScores[t].toFixed(4)})`);
   const low = TYPE_IDS.filter((t) => scores[t] < TARGET);
   if (low.length > 0) console.error(`BELOW ${TARGET}: ${low.join(', ')}`);
+  for (const p of detailProblemList) console.error(`DETAIL: ${p}`);
+  const failing = low.length > 0 || detailProblemList.length > 0;
   if (args.check) {
     // Git may check text files out with CRLF line ends; the content is what counts.
     const text = (buf) => (typeof buf === 'string' ? buf : buf.toString('latin1')).replace(/\r\n/g, '\n');
@@ -170,16 +214,28 @@ async function finish({ args, browser, results, masks, colors, ctx, w, h, failed
     };
     const stale = files.filter(([f, content]) => !fs.existsSync(path.join(root, f)) || !same(f, content));
     console.log(stale.length === 0 ? 'files on disk match a fresh run' : `differ: ${stale.map(([f]) => f).join(', ')}`);
-    process.exit(stale.length === 0 && low.length === 0 ? 0 : 1);
+    process.exit(stale.length === 0 && !failing ? 0 : 1);
   }
   for (const [f, content] of files) {
     fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
     fs.writeFileSync(path.join(root, f), content);
   }
-  if (low.length > 0) process.exit(1);
+  if (failing) process.exit(1);
 }
 
-function buildSheet({ results, masks, colors, w, h }) {
+/** A short reading of a type's details for the sheet: `bow string 0.97, hull closed, oars 8 / banks 3`. */
+function detailSummary(reports) {
+  return reports
+    .map((d) => {
+      const bits = [`${d.name} ${d.present}`];
+      if (d.closed !== undefined) bits.push(d.closed ? 'closed' : 'OPEN');
+      if (d.banks !== undefined) bits.push(`${d.oars} oars / ${d.banks} banks`);
+      return bits.join(' ');
+    })
+    .join(', ');
+}
+
+function buildSheet({ results, masks, colors, w, h, detailReports }) {
   const tiles = [];
   results.forEach((r, i) => {
     tiles.push(
@@ -190,6 +246,11 @@ function buildSheet({ results, masks, colors, w, h }) {
   sheet.labels = results.map((r, i) => {
     const o = sheet.origin(i * 3);
     return { x: o.x + 6, y: o.y + h - 8, text: `${r.type} (${r.copies}) scan average | Vector | overlap` };
+  });
+  results.forEach((_, i) => {
+    if (detailReports[i].length === 0) return;
+    const o = sheet.origin(i * 3);
+    sheet.labels.push({ x: o.x + 6, y: o.y + h - 28, text: detailSummary(detailReports[i]) });
   });
   return sheet;
 }

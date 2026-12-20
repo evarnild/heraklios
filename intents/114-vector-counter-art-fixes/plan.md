@@ -163,3 +163,11 @@ The mutant to run follows each behavioural line, after the →.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-20 — subtasks 1 to 5 built, STOPPED before the output run is committed
+
+- Commit 1 (`§114: stroke record and renderer, empty`): `STROKE_PATHS`, `StrokePath`, `drawVectorCounter` strokes after the fill, tests (recorder order, width 0 filled, sha256 pin of the six unchanged types). Verify green.
+- Commit 2 (tool code, not yet wired to committed outputs): `strokes.mjs`, `details.mjs`, `detailPass.mjs`, their tests, the wiring in `trace.mjs`/`browser.mjs`. Verify green (138 files, 2135 tests, lint 17).
+- The regenerated `silhouettes.ts`, `report.json` and `sheet.png` are NOT committed: the plan's AC6 cannot hold (see below), so `--check` on this commit reports them as different on purpose.
+- **Plan problem.** Scored against the plain average thresholded at half ink, a thin line (peak ink under 0.5 on the average) is by construction "Vector only", so every stroke lowers the overlap. Fill+strokes vs `halfMask(mean)`: archers 0.9501 to 0.8968, fantassins-archers 0.9644 to 0.9428, cavalerie-legere 0.9587 to 0.9520, elephants 0.9784 to 0.9693, galeres 0.9546 to 0.8147, biremes 0.9457 to 0.8904, triremes 0.9425 to 0.8559, quintiremes 0.9277 to 0.8585. The 0.90 floor and the 0.01 drop bound cannot both hold. A decision is needed on the score's target for the 8 types.
+- **Oar counts are at the limit of the scan.** Banks are clear (trireme 3, quinquereme 2, galley and bireme 1 by the gap rule); the number of hatch lines per bank is the tool's reading and moves by one or two with the ridge parameters.
