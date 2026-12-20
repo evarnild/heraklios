@@ -2,7 +2,7 @@
 id: 115
 slug: drain-coordinator
 type: feature
-status: accepted
+status: in-review
 title: A drain coordinator carries every open intent as far as it can, and gathers what needs the owner in one place
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"

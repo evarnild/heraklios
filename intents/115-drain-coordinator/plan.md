@@ -165,3 +165,21 @@ The mutant to run follows each behavioural line, after the →.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-20: subtasks 1 to 8
+
+Commits: 9e9ed8b (1), 2c459e1 (2), a3b8186 (3), 90fc037 (4), a735dbc (5), b392fbc (6), 744dbbd (7), 8d24ec2 (8).
+
+Shipped: `scripts/stops-lib.mjs` (the stop lists moved out of orchestrator-lib, `stopKind`, `parseAutoColumn`); `scripts/drain-lib.mjs`; `scripts/inbox-lib.mjs`, `inbox-io.mjs`, `inbox.mjs` and `npm run inbox`; the "Waiting on you" section of `npm run sessions`; the orchestrator state's `inbox` and the page panel; the authorisation sentence in `intents/README.md`, `CLAUDE.md`, `sdlc.md` and the skill; `.claude/skills/drain/SKILL.md`; README.
+
+Tests: `npm run verify` green, 140 files, 2179 passed, 2 skipped; lint within its cap (17). New test files: stops-lib, drain-lib, inbox-lib, inbox-io; plus one intent-check-lib test and the server test's inbox assertion.
+
+Divergences from the plan:
+- `collectEntries` is not exported from `queue.mjs` (importing a script runs it). The git half moved to `scripts/queue-io.mjs` (`queueIo(root)`), which queue.mjs, inbox-io.mjs and sessions.mjs share.
+- `npm run sessions -- --json` keeps its array shape (the orchestrator and its tests read it), so it gains no `inbox` field; the inbox is `inbox.mjs --json`.
+- The AC2 comment-form test is in `intent-check-lib.test.mjs` (where `parseMetadata` and `parseAuto` are tested), not `check-intent.test.mjs`.
+- `inboxItems` takes `{ behind, reviewLinks }`, no `covered`: an intent counts as covered when its `auto` column shows `auto_authorized`. `blockers` is an option of `nextLaunches` (from `blockerIds`).
+- `server.test.mjs` and `concurrency.test.mjs` fakes now answer `inbox.mjs`; the state test's expected call list gains it. No assertion of `orchestrator-lib.test.mjs` changed.
+- Answer words: `live check approved <id>, then /deliver <id>`, `read the diff, then /auto <id>` and `say the cause is cleared, then /drain` are mine where the plan listed none or a shorter form.
+- Two full-verify runs failed once each on a git-sandbox `beforeAll` timeout (queue.test, deliver.test) under load from another worktree; both files pass alone and the rerun was green.
+
