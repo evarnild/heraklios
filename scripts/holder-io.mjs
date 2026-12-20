@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseMetadata } from './intent-check-lib.mjs';
-import { setHolder } from './holder-lib.mjs';
+import { heldBy, setHolder } from './holder-lib.mjs';
 import { git } from './session-io.mjs';
 
 /** `{dir, text}` of intent `id`'s metadata.yml as committed on main, or null when main has no folder for it. */
@@ -20,8 +20,7 @@ export function mainIntent(root, id) {
 
 /** The holder recorded on main: a string, or null when empty. */
 export function mainHolder(intent) {
-  const h = parseMetadata(intent.text).holder;
-  return typeof h === 'string' && h !== '' ? h : null;
+  return heldBy(parseMetadata(intent.text).holder);
 }
 
 /**

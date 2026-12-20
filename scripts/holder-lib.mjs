@@ -3,8 +3,8 @@
 // orchestrator use the verdict.
 import { insertAfterKey } from './deliver-lib.mjs';
 
-/** The empty holder parses as `[]` (an empty value); a set one is a string. */
-const heldBy = (holder) => (typeof holder === 'string' && holder !== '' ? holder : null);
+/** The empty holder parses as `[]` (an empty value); a set one is a string. Null when empty. */
+export const heldBy = (holder) => (typeof holder === 'string' && holder !== '' ? holder : null);
 
 /**
  * Whether `me` (this clone's `<handle>@<computer>`) may work on the intent:
