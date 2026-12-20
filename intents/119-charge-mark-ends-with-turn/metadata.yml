@@ -1,0 +1,22 @@
+# generated-by: heraklios/intent@0.1.5
+id: 119
+slug: charge-mark-ends-with-turn
+type: fix
+status: draft
+title: The charge mark ends with the charger's turn, and sits at the middle of the right edge
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/82-unit-status-markers
+  - intents/117-activity-dot-bottom-centre
+  - intents/118-smaller-board-counters
+blocked_by:
