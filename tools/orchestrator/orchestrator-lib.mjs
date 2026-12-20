@@ -7,6 +7,7 @@
 import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
 import { setKeys } from '../../scripts/deliver-lib.mjs';
+import { BLOCKER_STOPS, BY_HAND, NEEDS_ANSWER, startsWithAny } from '../../scripts/stops-lib.mjs';
 
 /** The roles a session can be launched in (spec B5). Anything else is refused. */
 export const ROLES = ['implementer', 'reviewer', 'auto'];
@@ -221,25 +222,6 @@ export function roleLaunch(role, { id, slug, worktreePath, mainPath, brief, bran
 // --- What an Auto click can resume (spec B5, review F13) -------------------
 
 const IN_TERMINAL = 'answered in a coordinator terminal with `/auto <id>` plus the answer';
-/**
- * Stops whose resume needs the owner's *answer*, which an Auto click (it sends
- * only `/auto <id>`, to a headless session) cannot carry. The strings are the
- * ones .claude/skills/auto/SKILL.md writes, matched as prefixes (a stop may add detail).
- */
-const NEEDS_ANSWER = [
-  'spec questions',
-  'decision needed',
-  'spec or plan amendment needed',
-  'critical finding',
-  'plan exists unapproved',
-  'plan found the spec incomplete',
-];
-/** Stops the skill does not resume at all: the intent continues by hand. */
-const BY_HAND = ['out of rounds'];
-/** Stops /auto writes at step 4 for an unmerged prerequisite or a broken blocked_by record (§71 B8, B16). */
-const BLOCKER_STOPS = ['blocked by', 'blocked_by record broken'];
-
-const startsWithAny = (text, list) => list.some((p) => text.startsWith(p));
 
 const AUTO_BASE = (id) =>
   `This click is your /auto ${id}. It authorises the session to record plan_approved (and auto_authorized) for §${id}, only for §${id} and only for this run. It runs Claude Code and may use your quota.`;
