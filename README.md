@@ -200,7 +200,7 @@ as before. In Placement, hovering also shows earlier players' placed units
 
 On the Board, each unit also carries a small mark on its counter (or its
 figure in the Drawn view), always on and the same for human and computer seats.
-In the top-left corner a dot says what the unit has done this phase. In the
+At the middle of the counter's bottom edge, a dot says what the unit has done this phase. In the
 movement phase, for the active player's units: a solid green dot is not moved
 yet (the plain fact: a unit boxed in by an enemy's zone of control keeps it), a
 half-filled amber dot has spent some of its movement (a ship that only turned

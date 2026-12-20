@@ -1,4 +1,5 @@
 import type { UnitActivity } from '../engine/unitStatus';
+import { COUNTER_ASPECT } from './counterArt/silhouettes';
 import { BOARD_COUNTER_WIDTH } from './hexRender';
 
 /** §118: a mark sits 11 px from the centre of a 35.2 px counter (the old width); scaled with the counter width. */
@@ -18,13 +19,13 @@ export interface DotSpec {
   glyph?: DotGlyph;
 }
 
-/** Dot radius (about 8 px across at zoom 1) and where the marks sit on a counter: opposite top corners. */
+/** Dot radius (about 8 px across at zoom 1) and where the marks sit on a counter: the activity dot at the middle of the bottom edge (centred on the border), the charge chevron at the top right. */
 export const MARK = {
   radius: 4,
   outline: 0x15100a,
   glyphColor: 0xffffff,
   chargeColor: 0xffe04a,
-  activity: { x: -CORNER, y: -CORNER },
+  activity: { x: 0, y: (BOARD_COUNTER_WIDTH * COUNTER_ASPECT) / 2 },
   charge: { x: CORNER, y: -CORNER },
 } as const;
 

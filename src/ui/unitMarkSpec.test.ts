@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitActivity } from '../engine/unitStatus';
+import { COUNTER_ASPECT } from './counterArt/silhouettes';
 import { BOARD_COUNTER_WIDTH, HEX_SIZE } from './hexRender';
 import { MARK, markSpec } from './unitMarkSpec';
 
@@ -23,15 +24,17 @@ describe('markSpec (§82 B7)', () => {
     expect(markSpec('canAttack', false).dot!.glyph).toBeDefined();
   });
 
-  it('the charge chevron is independent of the activity and in the opposite corner', () => {
+  it('the activity dot is at the middle of the bottom edge, the charge stays top right', () => {
+    expect(MARK.activity.x).toBe(0);
+    expect(Math.abs(MARK.activity.y - (BOARD_COUNTER_WIDTH * COUNTER_ASPECT) / 2)).toBeLessThan(0.5);
+    expect(MARK.charge.x).toBeGreaterThan(0);
+    expect(MARK.charge.y).toBeLessThan(0);
     expect(markSpec(undefined, true)).toEqual({ dot: null, charge: true });
     expect(markSpec('done', true).dot).toEqual(markSpec('done', false).dot);
-    expect(Math.sign(MARK.charge.x)).toBe(-Math.sign(MARK.activity.x));
   });
 
   it('§118: counters are 80% of their old width and the marks stay on them', () => {
     expect(BOARD_COUNTER_WIDTH).toBeCloseTo(HEX_SIZE * 1.28, 6);
-    expect(MARK.activity).toEqual({ x: -9, y: -9 });
     expect(MARK.charge).toEqual({ x: 9, y: -9 });
     expect(MARK.charge.x + MARK.radius).toBeLessThanOrEqual(BOARD_COUNTER_WIDTH / 2);
   });
