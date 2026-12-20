@@ -87,6 +87,24 @@ type-check: PASS (intent 117, adjustment)
 6. **[agent, owner judges]** "Drawn view": movement and combat at zoom 1 and 2.5. The dot sits just below the figure's round base and stays upright while a ship's figure turns.
 7. **[agent]** Slide a unit, and watch a combat lunge or fade. The dot moves with its counter.
 
+**Result (2026-12-21, commit 46dfa1a):** `result: pass pending owner`. No step failed. Steps 1 to 6 are for the maintainer to judge from the evidence.
+
+- 1 [agent, owner judges]: pass. Green dot, then half amber, then a grey ring, at the bottom centre, clear of the corner digits. The charge chevron was not seen: no charge happened.
+- 2 [agent, owner judges]: pass. Same place at zoom 2.5, with clean edges.
+- 3 [agent, owner judges]: pass. Scanned counters, the same as Vector.
+- 4 [agent, owner judges]: pass. The ships in Combat test mode start facing south. The dot hides the arrowhead's tip, and its wide top shows above the dot.
+- 5 [agent, owner judges]: pass. Sword, tick and cross all at the bottom centre. The dot comes very close to the lower counter's "(0)" but does not cover it.
+- 6 [agent, owner judges]: pass. Drawn view: the dot sits just below the base and stays upright while a galley turns. It touches the rim of a ship's disc directly south.
+- 7 [agent]: pass. Through slides, lunges and a retreat slide, the largest gap between the mark and its counter is 0. A fade was not seen: no unit was destroyed.
+
+**Coordinator, re-run:**
+- Steps 1 and 7 were re-run with the agent's script, `HERAKLIOS_SAVES_DIR` set under the evidence folder.
+- Step 1's readings are identical to the agent's.
+- Step 7 differs only in frame counts and timings, and its largest gap is still 0.
+- The agent's list named two 8x blow-ups for step 5 that are not in the folder. Its step-5 crops are there.
+
+**Page (private):** https://claude.ai/artifact/YAxWonMafDY4RseaSXmaE6
+
 ## Verified myself vs. taken on trust
 
 **Reviewer:**
