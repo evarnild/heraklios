@@ -1,6 +1,114 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §110 review: two co-owners; each person, gate and delivery is named, and each intent has a holder
 
+verdict: escalate
+tier: reviewed
+reviewed-commit: 175a826
+round: 4
+sampled: no
+run: manual
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Reviewed** (the path table: `REVIEW-POLICY.md`, `CLAUDE.md`, `.claude/skills/**`, `.claude/agents/**`, `.codex/agents/**`).
+- **Verdict: `escalate`.** Round 3's findings are resolved and no finding is open. On the Reviewed tier, the maintainer reads this report, including `## Read before approving`, then merges. No diff read is needed.
+- **A by-hand round.** `/auto` stopped at round 3 (`out of rounds`), and the maintainer said to take §110 by hand (owner, 2026-12-20: "R3-2 statement of the trade-off, take 110 by hand"). This round reviews only the two rework commits since ff22885: 4f61859 and 175a826.
+- **`check:intent`** fails only on the owed live check.
+
+## The change
+
+Since ff22885 (round 3's reviewed commit):
+
+- **4f61859, R3-1:** "the owner" becomes "a maintainer" or "the maintainer('s)" in the lines round 3 listed: `/live-check` 12, 17, 90, 129, 130; `/auto` 3, 20, 22, 25, 29, 129, 147, 219, 235, 293, 304-305, 308, 322, 337, 352; `/deliver` 3, 62, 70, 72, 76, 78; `CLAUDE.md` 82, 84, 88-89, 96, 165; both implementer agents (`.md` 34 and 39, `.toml` 9 and 16).
+- **4f61859, R3-2** (the maintainer chose (a)): `/auto:83` and `/live-check:35` now end "; past a review, writing the old form avoids that)".
+- **4f61859, Mmsg:** `scripts/check-intent.test.mjs:73` pins `set live_checked: <stamp> in`.
+- **175a826:** `CLAUDE.md:86` ("The maintainer's `/auto <id>`") and `:182` ("A maintainer merges"), which 4f61859 missed. It also appends a line to plan.md's Progress section.
+
+## Resolutions
+
+| Round 3 | Resolution | Evidence |
+| --- | --- | --- |
+| R3-1 "owner" in the listed lines | resolved: every listed line, including the borderline ones | 4f61859 and 175a826; the reviewer's grep at 4f61859 found only 86 and 182 left, and those are fixed in 175a826 |
+| R3-2 rebase note | resolved as the maintainer chose: (a), a statement of the trade-off | `/auto:83`, `/live-check:35` |
+| Mmsg survives | resolved: killed | coordinator re-run below |
+
+## Read before approving
+
+Round 3's hunks and their second-reading answers still stand. The hunks below are new:
+
+1. **`.claude/skills/auto/SKILL.md:83` and `.claude/skills/live-check/SKILL.md:35`:** "(a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, writing the old form avoids that)". **Second reading: agrees.** Both options stay open, the note states the cost and removes neither, and the two skills say the same.
+2. **`CLAUDE.md:86` and `:182`:** "The maintainer's `/auto <id>` is a request to record that intent's `plan_approved`" and "A maintainer merges (or asks the coordinator to, …)". **Second reading: agrees.** The authorisation is unchanged, and line 182 matches B12 (any maintainer).
+3. **The other "owner" → "maintainer" replacements in 4f61859.** **Second reading: agrees.** No authorisation got wider or narrower. The implementer agent and its Codex twin change the same two sentences the same way.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: B8 is applied to every listed line |
+| 2 | Type check | FAIL, on the owed live check only |
+| 3 | Rulebook fidelity | not run: no game rule |
+| 4 | Tests prove the rule | Mmsg is now killed |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass: 144 files and 2190 tests, unchanged from round 3 |
+| 7 | Documentation | pass |
+| 8 | Guardrails and hygiene | pass: lint 17 with the cap at 17 |
+| 9 | Repository footguns | pass |
+| 10 | Architecture | pass (no code module changed) |
+
+## Type check
+
+```
+> heraklios@0.1.0 check:intent
+> node scripts/check-intent.mjs
+
+type-check: FAIL (intent 110, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/110-two-people-two-computers/review.md → ## Live check, then set live_checked: <stamp> in intents/110-two-people-two-computers/metadata.yml.
+  note:  59 file(s), 1903 line(s) changed outside intents/.
+```
+
+The only error is the owed live check.
+
+## Findings
+
+- **LOW nits (no action needed):**
+  - `/live-check:37` still says "on the owner's behalf", about installing Chromium. That is not a gate or a delivery, so B8 does not cover it, and it was left on purpose.
+  - The Codex implementer twin says "in the current conversation" where the Claude file does not. That gap predates this round.
+  - Round 3's nits stand.
+
+## Not checked
+
+- The orchestrator page in a real browser, a real gate click, `npm run whoami` and `npm run hold` in a real clone: these are why the live check is owed.
+- The B13 copy procedure: it is prose until the first live check.
+- `npm run e2e`: not run, because no rule-1 path is touched.
+- A full verify on 175a826 itself: it changes only two wording lines in `CLAUDE.md` and one Progress line. `npx vitest run scripts/` passed on it (29 files, 606 tests).
+
+## Live check
+
+**Owed** by rule 3. The setup and steps are those of round 3 (below, under `# Round 3 (history)` → `## Live check`), run on 175a826.
+
+## Verified myself vs. taken on trust
+
+**Reviewer** (a fresh `heraklios-reviewer`, given 4f61859 and round 3's finding list):
+- Read `git show 4f61859` in full.
+- `git grep -n -i owner` over the six files: only 86 and 182 were still to fix, plus the allowed uses.
+- The reason strings still match `orchestrator-lib.mjs`'s `NEEDS_ANSWER` prefixes, and their tests are untouched.
+
+**Coordinator, re-run:**
+- `npm run verify` on 4f61859: 144 files, 2190 passed, 2 skipped; lint 17.
+- Mutant Mmsg (`intent-check-lib.mjs:307`, `<stamp>` → `<date>`) on the full suite: **killed** by "check:intent and live checks, end to end > reads a committed review.md in branch mode, from another checkout" (1 failed, 2189 passed). Restored by copy, and `git status --short` was clean.
+- `git grep -n -i owner -- CLAUDE.md` on 175a826: only 67, 73, 114 and 139 remain, all allowed.
+- `npm run check:intent` on 175a826: FAIL on the owed live check only, 59 files and 1903 lines.
+
+**Second reading:** a fresh reviewer, given only the spec, the plan and the hunks. Its answers are under each hunk above.
+
+**Taken on trust:**
+- the implementer's `npx vitest run scripts/` on 175a826;
+- round 3's other mutant kills;
+- the `maintainers.yml` hash being the maintainer's.
+
+# Round 3 (history)
+
+
 verdict: rework
 tier: reviewed
 reviewed-commit: ff22885
