@@ -552,3 +552,4 @@ Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7
 
 - Shipped: R3-1 ("owner" to "maintainer" in every line the finding lists, plus the borderline `/live-check` 90, `/auto` 352 and `/deliver` 62, 72, 76; step tags, frontmatter `owner:` fields and the `auto_stopped` reason strings unchanged); R3-2 (the maintainer chose (a): "past a review, writing the old form avoids that" in `/auto` and `/live-check`); Mmsg (`check-intent.test.mjs` pins `set live_checked: <stamp> in`; the `<date>` mutant at `intent-check-lib.mjs:307` now fails "reads a committed review.md in branch mode, from another checkout", restored by copy).
 - Divergences: none. `metadata.yml` untouched.
+- Follow-up commit: CLAUDE.md lines 86 and 182 were missed above and are fixed here ("The maintainer's `/auto <id>`", "A maintainer merges").

@@ -84,7 +84,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
 - `/auto <id>` (coordinator only) carries one accepted intent through the
   steps above: spec (a feature stops once, for the maintainer's `spec_accepted`),
   plan, spawn, implement, review, and rework, for at most three review
-  rounds. The owner's `/auto <id>` is a request to record that intent's
+  rounds. The maintainer's `/auto <id>` is a request to record that intent's
   `plan_approved` and nothing else (`intents/README.md` → "Who edits what").
   It stops for the maintainer's questions, a "Needs decision:" finding, an
   `escalate` verdict whose report says `diff-read: needed` (the maintainer reads
@@ -181,7 +181,7 @@ npm run sessions -- --log 30    # the raw event tail
   button or POSTs to `/api/sessions`. Its interactive terminal is a later
   intent.
 - **Only the coordinator** runs `/spawn`, `/sessions`, `/review` and
-  `/auto`, and sends "main moved, rebase" notices. The owner merges (or
+  `/auto`, and sends "main moved, rebase" notices. A maintainer merges (or
   asks the coordinator to, per "Merging"), one branch at a time, running
   `npm run verify` on `main` after each merge.
 - **A spawned session** works only on its branch and its intent. Its
