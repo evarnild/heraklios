@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-20 by-agent    # owner: "/auto 114 1a 2a"
 auto_round:
-auto_stopped: spec or plan amendment needed
+auto_stopped:
 follows_up:
 links:
   - intents/108-vector-unit-counters
