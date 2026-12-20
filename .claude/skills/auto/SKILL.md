@@ -80,7 +80,7 @@ this skill allows, in this conversation.
    already a stop in step 0.
 6. On a branch cut before §110 (its own `check:intent` is the old script),
    rebase it first, or write the old gate form (`YYYY-MM-DD by-agent`): the new
-   stamp form fails the old `GATE_RE`.
+   stamp form fails the old `GATE_RE` (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, write the old form).
 
 Where the metadata lives: write only while no implementer is running in the
 worktree. All of this skill's writes happen at a stop, a start or a round
@@ -105,17 +105,17 @@ the build step, then round 1.
 | `auto_stopped` | Resume |
 | --- | --- |
 | blocked by N, blocked_by record broken | once every blocker is cleared (merged on `main`) or the record is fixed, step 4: spawn; **no new round** |
-| spec questions, spec drafted | step 2: the owner's answers or yes, then step 3 |
-| plan found the spec incomplete, plan.md exists unapproved | step 3 again, only after the owner has settled it; never approve a plan this run did not draft |
-| decision needed, spec or plan amendment needed | give the implementer the owner's answer (a new `heraklios-implementer` if it cannot be resumed), wait, then **a new round** `auto_round` + 1 (step 5, item 1) |
+| spec questions, spec drafted | step 2: the maintainer's answers or yes, then step 3 |
+| plan found the spec incomplete, plan.md exists unapproved | step 3 again, only after the maintainer has settled it; never approve a plan this run did not draft |
+| decision needed, spec or plan amendment needed | give the implementer the maintainer's answer (a new `heraklios-implementer` if it cannot be resumed), wait, then **a new round** `auto_round` + 1 (step 5, item 1) |
 | re-check mismatch | redo the re-check (step 6) for round `auto_round` and write that round's `review.md`; **no new round**. If the reviewer's report is not in this conversation (a new session), redo the review as the same round, then the re-check |
 | live check mismatch | re-run `/live-check` (step 7) for the same round; **no new round** |
-| escalate (only with `diff-read: needed`) | the owner's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
-| live check owed | step 7: if the owner approves the live-check result and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
+| escalate (only with `diff-read: needed`) | the maintainer's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
+| live check owed | step 7: if the maintainer approves the live-check result and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
-| critical finding | like a decision: give the implementer the owner's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
-| red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the owner says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
+| critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
+| red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
 gate or a finished step.
@@ -158,7 +158,7 @@ experiment.
    `npm run whoami`. These are the forms `check:intent` accepts; do not invent
    any other value.
 3. Commit the plan and the metadata on `main`: `§<id>: plan drafted (by
-   /build-plan)` and `§<id>: plan approved (auto: owner "/auto <id>")`.
+   /build-plan)` and `§<id>: plan approved (auto: maintainer "/auto <id>")`.
 
 ## 4. Build (B4)
 

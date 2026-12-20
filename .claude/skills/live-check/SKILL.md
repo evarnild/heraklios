@@ -32,7 +32,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 - Nothing heavy is running (an e2e or mutation run in any worktree): this
   skill runs alone (`CLAUDE.md`: heavy steps are staggered).
 - On a branch cut before §110, rebase it first, or write the old gate form
-  (`YYYY-MM-DD by-agent`), before recording a stamp-form gate.
+  (`YYYY-MM-DD by-agent`), before recording a stamp-form gate (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, write the old form).
 - Chromium is installed (`npx playwright install chromium`, once per
   machine); if not, say so, do not install it silently on the owner's behalf
   beyond that one documented command.
@@ -111,7 +111,7 @@ Also commit a **copy of the evidence** in the intent folder, so a maintainer on
 another computer can read what they approve (§110 B13):
 
 - `live-check/result.md`: the agent's `result.md` with local paths replaced,
-  `C:/Users/<name>/...` by `<home>` and the worktrees folder by `<worktrees>`;
+  the worktrees folder by `<worktrees>` first, then `C:/Users/<name>/...` by `<home>`;
 - the fewest screenshots that show each judged step, scaled to at most 1280 px
   wide, as `live-check/step-<n>-<what>.png`, at most 3 MB in all (drop the
   rest; keep only game or orchestrator pages, nothing private on screen);
@@ -121,10 +121,10 @@ Link them from `## Live check` by relative path (`live-check/result.md`,
 `live-check/step-1-board.png`) beside the page's link. Commit `review.md`, these
 `live-check/` files and, when step 4 wrote the fallback page, that page, in one
 commit on the branch, on top of the reviewed commit
-(`REVIEW-POLICY.md` → "Merging", rules 1 and the live-check files):
+(`REVIEW-POLICY.md` → "Merging", rule 1):
 `§<id>: live check result`. Do not touch `metadata.yml`.
 
-## 6. Tell the owner
+## 6. Tell the maintainer
 
 One block: the `result:` line, the page link, the owner-only steps (and the
 `agent, owner judges` steps whose evidence they must judge), and "approve it
@@ -134,4 +134,4 @@ the owner says so and that step becomes `owner only`. Do not record
 as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`, with their words and the
 page link; the person is `npm run whoami`'s, never taken from a message), or
 they click the orchestrator's gate button (`YYYY-MM-DDTHH:MMZ
-<handle>@<computer>`). Any maintainer may approve it, reading the committed copy.
+<handle>@<computer>`). Any maintainer may approve it, reading the committed copy. When another person holds the intent, say so and get a confirming yes before recording (`intents/README.md` → "Any maintainer, any gate").

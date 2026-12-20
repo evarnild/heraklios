@@ -196,7 +196,7 @@ you** before the merge (§104).
   orchestrator's button (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`), or by an
   agent on their words in the conversation (`YYYY-MM-DDTHH:MMZ by-agent
   <handle>@<computer>`, with the page link). Any maintainer may approve it,
-  including one who did not hold the intent; they read the committed copy. **`live_checked:` means: "I
+  including one who did not hold the intent; they read the committed copy. When another person holds the intent, say so and get a confirming yes before recording (`intents/README.md` → "Any maintainer, any gate"). **`live_checked:` means: "I
   read the live-check result, did the owner-only steps, and approve it."** An
   agent's run is the check's evidence; your approval is the gate. If the
   evidence for an `agent, owner judges` step is not enough, say so and that
@@ -230,7 +230,7 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    branch (`git merge-base --is-ancestor`), so a rebase since the review
    means a new round; and every commit after it touches only that
    intent's `review.md`, `metadata.yml`, `konmari.md` or a file under its own
-   `live-check/` folder (the committed evidence copy, §110 B14) (`git log
+   `live-check/` folder (the committed evidence copy, §110 B14, and §109's fallback evidence page, which step 4 of `/live-check` commits there) (`git log
    <reviewed-commit>..<branch>` with each commit's files): recording the
    review and the live check happens on top of the reviewed commit, anything
    else is unreviewed. The one exception is the KonMari step (§61): a commit

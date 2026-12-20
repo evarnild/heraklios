@@ -291,7 +291,7 @@ const LIVE_CHECK_VALUES = ['owed', 'not-needed'];
 
 /**
  * REVIEW-POLICY.md → "Live checks": a review that says `live-check: owed`
- * blocks the merge until the owner records `live_checked: <date>` (or an agent on their request). Unlike
+ * blocks the merge until a maintainer records `live_checked: <stamp>` (or an agent on their request). Unlike
  * the plan gates this does not wait for source code to change: it is a
  * condition on the merge, and a docs-only change can owe one too.
  */
@@ -304,7 +304,7 @@ function checkLiveCheck({ review, metadata, intentDir }, errors) {
     errors.push(`${intentDir}/review.md: live-check: "${state}" is not a value; use live-check: "owed" or "not-needed".`);
   } else if (state === 'owed' && !recorded) {
     errors.push(
-      `A live check is owed and not recorded. Do the steps in ${intentDir}/review.md → ## Live check, then set live_checked: <date> in ${intentDir}/metadata.yml.`,
+      `A live check is owed and not recorded. Do the steps in ${intentDir}/review.md → ## Live check, then set live_checked: <stamp> in ${intentDir}/metadata.yml.`,
     );
   }
 }

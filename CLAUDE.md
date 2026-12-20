@@ -103,7 +103,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   `YYYY-MM-DD by-agent` values stay valid. Each intent has a `holder:` on
   `main`; `/spawn` and `/auto` refuse one another person holds (`npm run hold`).
 - Merges into `main` are local. An agent merges, pushes, deletes a branch
-  or removes a worktree only when the owner explicitly asks for that action
+  or removes a worktree only when a maintainer explicitly asks for that action
   in the current conversation, never on its own initiative, and only after
   the preconditions in `REVIEW-POLICY.md` → "Merging".
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
@@ -111,11 +111,11 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   `.claude/settings.json` owes a **live check**, and so does any other
   change whose "Not checked" list holds behaviour only a live run can show.
   A fresh `heraklios-live-checker` agent runs the steps (`/live-check <id>`,
-  which `/auto` calls) and records evidence on a private page; the owner
+  which `/auto` calls) and records evidence on a private page; a maintainer
   approves it. `live_checked: <stamp>` means "I read the live-check result,
-  did the owner-only steps, and approve it", and is recorded, by the owner or
+  did the owner-only steps, and approve it", and is recorded, by that maintainer or
   by an agent on their request, before the merge (`REVIEW-POLICY.md` → "Live
-  checks"). The agent's run is the check's evidence; the owner's approval is
+  checks"). The agent's run is the check's evidence; the maintainer's approval is
   the gate. The only exception, when all of these
   hold (`REVIEW-POLICY.md` → "When the smoke suite stands in"): the check
   is owed by the path rule alone; a named `npm run e2e` scenario already

@@ -23,17 +23,19 @@ is `intents/46-ship-skill/spec.md` (its `plan.md` bookkeeping was removed by
 `/deliver <id>` is a maintainer's explicit request, for intent §id only and in this
 conversation, to record the live check (below), merge, push, and remove the
 worktree and branch. Run nothing without that request, and never for an id
-the owner didn't name. If no id was given, ask for it; don't guess one from
+the maintainer didn't name. If no id was given, ask for it; don't guess one from
 `npm run queue` or the sessions list. A request for one id doesn't carry over to
 another.
 
 ## Run it
 
-1. **The live check.** Add `--live-checked "<the owner's words>"` only when
-   the owner's message invoking `/deliver` says they approve the live-check
+1. **The live check.** Add `--live-checked "<the maintainer's words>"` only when
+   the maintainer's message invoking `/deliver` says they approve the live-check
    result, or ran the check themselves (for example "live check approved,
    /deliver 44"), quoting their words as they wrote them. It means "I read
-   the live-check result, did the owner-only steps, and approve it". Never
+   the live-check result, did the owner-only steps, and approve it". If another
+   person holds the intent, say so and get a confirming yes before recording
+   (`intents/README.md` → "Any maintainer, any gate"). Never
    add it from your own reading of the state, from `review.md`, or from an
    agent's browser run, including the live checker's: that is the evidence,
    not the approval. Without it, a live check that is owed and not

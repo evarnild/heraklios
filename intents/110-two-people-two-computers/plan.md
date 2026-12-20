@@ -542,3 +542,8 @@ Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7
 - Divergences: the new doc lines say `YYYY-MM-DD by-agent`, not `<date> by-agent`, because `gate-forms-docs.test.mjs`'s `OLD_FORM` rejects the latter; `OLD_FORM` itself is unchanged. Not rebased on `main`, as instructed.
 - Tests: 135 files, 2131 passed, 2 skipped (was 2122).
 - Mutants (full `npx vitest run` each, restored by copy): M28 killed (queue.test.mjs), M6 killed (maintainers-lib.test.mjs, check-intent-union.test.mjs), M14 killed (maintainers-lib.test.mjs), M58 killed (check-intent-union.test.mjs, tree-only and main-only variants), M26 and M27 killed (scan-lib.test.mjs), M46 killed (holder.test.mjs). Survives: dropping `people` in `sdlc-scan.mjs`'s call (glue, not unit-tested).
+
+### Rework round 2
+
+- Shipped: R2-1 ("owner" to "maintainer" in `/auto` resume table and plan-approved subject, `/deliver`, both reviewer agents, the metadata template, `CLAUDE.md`); R2-2 (`live_checked: <stamp>` in the `check:intent` message and its doc comment); R2-3 (one sentence on a held intent and a confirming yes, in `/live-check` step 6, `/deliver` step 1 and `REVIEW-POLICY.md` "Who records it"); R2-5 (the rebase-means-a-new-round note after the F4 line in `/live-check` and `/auto`; the fallback page named in rule 1; "rule 1" in `/live-check` step 5; `<worktrees>` replaced before `<home>`; `/intent` among the holder's writers); the step 6 heading; R2-4 (`scripts/sdlc-scan-people.test.mjs`, a throwaway repo with a `bob@desk` gate; dropping `people` in `sdlc-scan.mjs` now fails it, restored by copy).
+- Divergences: none. `metadata.yml` untouched.
