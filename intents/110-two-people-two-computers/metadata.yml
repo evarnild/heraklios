@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
-auto_round: 1
-auto_stopped: decision needed
+auto_round: 2
+auto_stopped:
 follows_up:
 links:
   - intents/111-intent-ids-claimed-on-main    part of the same set
