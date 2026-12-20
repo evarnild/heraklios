@@ -1,6 +1,114 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §118 review: smaller counters on the board
 
+verdict: attest
+tier: attested
+reviewed-commit: 3e4e29a
+round: 2
+sampled: no
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Attested.** The path table sets it (`src/ui/**`, `e2e/**`), and there is no HIGH or CRITICAL finding.
+- **Verdict: `attest`.** Both round-1 findings are closed and nothing new is broken.
+- **KonMari:** not run, because §118 is an adjustment.
+- **`sampled: no`:** carried from round 1's `sdlc:scan`.
+
+## The change
+
+As round 1 describes, plus:
+- fa5d2b1: one comment line in `src/ui/unitMarkSpec.ts:4`, now "11 px from the centre of a 35.2 px counter (the old width)";
+- the intent's Outcome, amended for F1 (a).
+
+`main` moved only by §119 and §120 intent files.
+
+## Resolutions
+
+| Round-1 finding | Status |
+| --- | --- |
+| F1, MEDIUM: the Drawn view's marks move 2 px inward | **Decided (a)** by the maintainer ("/auto 118 a"). The intent's Outcome is amended. The code is unchanged, as (a) requires. |
+| F2, LOW: wrong comment at `unitMarkSpec.ts:4` | **Resolved** by fa5d2b1. |
+| LOW: the chevron's outline is about 0.5 px past the right edge | **Carried** to live-check step 2. §119 moves the chevron anyway. |
+| LOW: `counterLayout.test.ts:137` computes with 35.2 | **Carried.** The arithmetic is correct; it is not a defect. |
+| §117 merge note | **Carried** unchanged (round 1, Findings). |
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: matches the amended intent |
+| 2 | Type check | the owed live check only |
+| 3 | Rulebook fidelity | not run: presentation only |
+| 4 | Tests prove the rule | pass: M1 re-run and killed; M2 to M4's lines are unchanged since round 1 |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | pass |
+| 8 | Guardrails | pass: lint 17, cap untouched |
+| 9 | Footguns | pass |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+type-check: FAIL (intent 118, adjustment)
+  error: A live check is owed and not recorded. Do the steps in intents/118-smaller-board-counters/review.md → ## Live check, then set live_checked: <date> in intents/118-smaller-board-counters/metadata.yml.
+  note:  4 file(s), 31 line(s) changed outside intents/.
+```
+
+Its only error is the owed live check, which is the maintainer's gate.
+
+## Findings
+
+None new. The carried LOWs are listed under Resolutions.
+
+## Not checked
+
+- How the counters look at zoom 0.4, 1 and 2.5 in both styles: the live check.
+- Vector sharpness at `MAX_ZOOM` with the 141 px texture: arithmetic only.
+- The Drawn view's marks, seen live: live-check step 6.
+- Whether the Scanned PNG crops are centred.
+
+## Live check
+
+**Owed** by rule 1 (`src/ui/**`) and rule 3 (visual).
+
+**Setup:** worktree `C:/Users/eric/src/heraklios-wt/118-smaller-board-counters`, `npm run dev -- --port 5218 --strictPort --host 127.0.0.1`. The counter style is picked on the Menu (Vector | Scanned). Start the Board from the Menu's test-mode shortcut.
+
+**Steps:**
+1. **[agent]** Vector style, zoom 1. Every Board counter is 28.16 px wide (±0.001), read through `window.__heraklios`, about 29.2 px tall, centred in its hex, with terrain showing around it.
+2. **[agent, owner judges]** Zoom 0.4, 1 and 2.5, in the movement phase, with a charged cavalry if possible.
+   - The counters are clearly smaller than the hex.
+   - The marks sit on the counter, and the chevron's outline is at most about 0.5 px past the right edge.
+   - At 2.5 the digits are sharp.
+   - The owner judges the size and whether the marks crowd the digits.
+3. **[agent, owner judges]** Steps 1 and 2 in the Scanned style.
+4. **[agent]** Placement, in both styles. A placed unit is 28.16 px wide, and the Placement list's chips are unchanged (within 22×30 px).
+5. **[agent]** Army builder, in both styles. The counters are the same size as on `main` (60 px tall).
+6. **[agent, owner judges]** Drawn view at zoom 1 and 2.5, compared with `main`. The figures and bases are the same size, and the marks are 2 px closer to the centre on each axis (F1, decided (a)).
+
+## Verified myself vs. taken on trust
+
+**Reviewer:**
+- HEAD 3e4e29a, `main...HEAD` read.
+- `npm run verify`: 136 files, 2113 passed, 2 skipped, lint 0 errors and 17 warnings.
+- `check:intent`: exit 1, on the owed live check only.
+- M1 (`HEX_SIZE * 1.28` → `1.6`) killed by "§118: counters are 80% of their old width and the marks stay on them".
+- `git status` was clean.
+
+**Coordinator, re-run:**
+- `npm run verify`: 136 files, 2113 passed, 2 skipped. Lint 0 errors, 17 warnings.
+- `npm run check:intent`: FAIL, on the owed live check only (pasted above). 4 files, 31 lines.
+- M1 on the full suite: **killed** by the same test (1 failed, 2112 passed). Restored by copy, and `git status --short` was clean.
+- `npm run e2e`: **87 passed**.
+
+**Taken on trust:**
+- round 1's M2 to M4 kills, whose lines are unchanged;
+- Phaser drawing the stroke half on each side of the line;
+- the Scanned PNGs being centred.
+
+# Round 1 (history)
+
 verdict: rework
 tier: attested
 reviewed-commit: b7ba272
