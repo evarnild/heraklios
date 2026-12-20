@@ -1,7 +1,7 @@
 import type { UnitActivity } from '../engine/unitStatus';
 import { BOARD_COUNTER_WIDTH } from './hexRender';
 
-/** §118: a mark sits 11 px in from the corner of a 35.2 px counter; scaled with the counter width. */
+/** §118: a mark sits 11 px from the centre of a 35.2 px counter (the old width); scaled with the counter width. */
 const CORNER = Math.round((11 * BOARD_COUNTER_WIDTH) / 35.2 * 2) / 2;
 
 /**
