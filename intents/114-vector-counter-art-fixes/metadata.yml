@@ -1,0 +1,20 @@
+# generated-by: heraklios/intent@0.1.5
+id: 114
+slug: vector-counter-art-fixes
+type: feature
+status: draft
+title: Vector counters - bow strings, reins, elephant, ship hulls and oar rows
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/108-vector-unit-counters
+blocked_by:
