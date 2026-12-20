@@ -85,3 +85,8 @@ export function formatInbox(items) {
     .map((i) => [`§${i.id}  ${i.title}`, `    stop:  ${i.stop}`, `    say:   ${i.answer}`, ...(i.link ? [`    page:  ${i.link}`] : [])].join('\n'))
     .join('\n');
 }
+
+/** The "Waiting on you" block `npm run sessions` prints: a heading and the list, or '' when nothing waits. */
+export function waitingSection(items) {
+  return items.length ? `Waiting on you\n${formatInbox(items)}` : '';
+}

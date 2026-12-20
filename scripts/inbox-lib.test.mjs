@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatInbox, inboxItems } from './inbox-lib.mjs';
+import { formatInbox, inboxItems, waitingSection } from './inbox-lib.mjs';
 
 const entry = (id, over = {}) => ({ id, title: `T${id}`, status: 'in-review', gates: 'I·S·P', auto: '', merged: null, blocked_by: [], blocked_by_open: [], ...over });
 const at = (id, stop, over = {}) => entry(id, { auto: `auto · r1 · ${stop}`, ...over });
@@ -94,5 +94,15 @@ describe('formatInbox', () => {
     const items = inboxItems([at(4, 'live check owed')], { reviewLinks: { 4: 'https://example.test/p' } });
     const text = formatInbox(items);
     for (const part of [`§${items[0].id}`, items[0].title, items[0].stop, items[0].answer, items[0].link]) expect(text).toContain(part);
+  });
+});
+
+describe('waitingSection (npm run sessions)', () => {
+  it('is empty when nothing waits, so the section is omitted', () => {
+    expect(waitingSection([])).toBe('');
+  });
+  it('has a heading, then the same list as the inbox', () => {
+    const items = inboxItems([at(4, 'live check owed')]);
+    expect(waitingSection(items)).toBe(`Waiting on you\n${formatInbox(items)}`);
   });
 });
