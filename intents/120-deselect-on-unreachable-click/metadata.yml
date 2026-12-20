@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized:
 auto_round:
-auto_stopped:
+auto_stopped: too many sessions
 follows_up:
 links:
 blocked_by:
