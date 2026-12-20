@@ -7,7 +7,7 @@ title: A drain coordinator carries every open intent as far as it can, and gathe
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
 spec_accepted: 2026-12-20 by-agent    # owner: "spec accepted 115"
-plan_approved:
+plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 115" (auto_authorized 2026-12-20)
 live_checked:
 merged:
 konmari:
