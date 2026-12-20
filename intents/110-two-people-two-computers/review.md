@@ -106,6 +106,31 @@ The only error is the owed live check.
 - round 3's other mutant kills;
 - the `maintainers.yml` hash being the maintainer's.
 
+## KonMari check
+
+The tidy-up (base 9fdf5b2) was **kept**: `konmari.md` (46ed642), with `outcome: kept`.
+- 7ddea85: one `heldBy` for "the holder, or null when empty" (`holder-lib.mjs`, `holder-io.mjs`, `queue.mjs`).
+- e620833: one `isUnset` for the holder and delivered checks (`intent-check-lib.mjs`).
+
+**Coordinator, re-run:**
+- `npm run verify`: 144 files, 2190 passed, 2 skipped. Lint 17. The test count did not fall, and the warnings did not rise.
+- `npm run check:intent`: FAIL, on the owed live check only. 59 files, 1906 lines.
+- `npm run e2e`: not needed. No `src/scenes/**`, `src/ui/**`, `src/main.ts` or `e2e/**` path changed.
+- M28 (`queue.mjs:76`, now `heldBy(picked.metadata.holder)`) on the full suite: **killed** by "npm run queue and the holder > shows the holder main records, not the one the branch says".
+- Mmsg (`intent-check-lib.mjs:310`, `<stamp>` → `<date>`) on the full suite: **killed**. My harness crashed printing the failing test's name, so it did not restore the file. I restored it by copy from the backup and checked that `<stamp>` is back.
+- After both, `git status --short` was clean.
+- No file the tidy-up touched is in `scripts/size-baseline.json`, so no ceiling was owed.
+
+**Reviewer's read of the KonMari commits only:** "konmari read: within reach, no behaviour change".
+- Every edited line is new in this intent.
+- `heldBy` is the same expression as `mainHolder`'s, and equals `queue.mjs`'s old truthy test for every input (null, undefined, '', whitespace, non-strings).
+- `isUnset` is the old guard moved verbatim.
+- No test, dependency or `eslint-disable` changed.
+- Principle 6 (one source of truth) is the point.
+- `konmari.md` matches the commits.
+
+**Proposed refactor** (from the record, not built): move the metadata line editors (`splitLines`, `endingOf`, `setKeys`, `insertAfterKey`) out of `deliver-lib.mjs` into a `metadata-edit-lib.mjs`, with one `PERSON_RE` in `maintainers-lib.mjs`.
+
 # Round 3 (history)
 
 
