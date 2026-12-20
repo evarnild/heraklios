@@ -1,6 +1,6 @@
 import { UNIT_TYPES, type UnitType } from '../../data/units';
 import { PLAYER_COLOR_NAMES } from '../hexRender';
-import { COUNTER_ASPECT, COUNTER_COLORS, PRINT_METRICS, SILHOUETTE_PATHS, type PrintedColors } from './silhouettes';
+import { COUNTER_ASPECT, COUNTER_COLORS, PRINT_METRICS, SILHOUETTE_PATHS, STROKE_PATHS, type PrintedColors, type StrokePath } from './silhouettes';
 
 /**
  * The Vector counter's geometry and what it shows, as pure data (§108). The
@@ -112,6 +112,8 @@ export interface VectorCounterSpec {
   borderWidth: number;
   colors: PrintedColors;
   silhouette: string;
+  /** Thin printed lines drawn over the silhouette (width 0: a filled shape); empty for most types. */
+  strokes: readonly StrokePath[];
   texts: CounterText[];
 }
 
@@ -136,6 +138,7 @@ export function vectorCounterSpec(playerIndex: number, typeId: string): VectorCo
     borderWidth: PRINT_METRICS.borderWidth,
     colors,
     silhouette,
+    strokes: STROKE_PATHS[typeId] ?? [],
     texts: counterTexts(type),
   };
 }

@@ -7,6 +7,21 @@ import { COUNTER_FONT_FAMILY, COUNTER_FONT_SIZE, COUNTER_FONT_WEIGHT, counterTex
 /** The device pixel ratio the art must stay sharp at (B7). */
 const SHARP_PIXEL_RATIO = 2;
 
+/** The thin printed lines (B2), in the ink colour, over the fill and inside its clip; width 0 is a filled shape (a solid hull). */
+function drawStrokes(ctx: CanvasRenderingContext2D, spec: VectorCounterSpec): void {
+  ctx.strokeStyle = spec.colors.ink;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const s of spec.strokes) {
+    if (s.width === 0) {
+      ctx.fill(new Path2D(s.path), 'evenodd');
+    } else {
+      ctx.lineWidth = s.width;
+      ctx.stroke(new Path2D(s.path));
+    }
+  }
+}
+
 /**
  * Draws one Vector counter into a 2D canvas context whose pixels are `scale`
  * times the counter units. Back to front: the printed background, the traced
@@ -25,6 +40,7 @@ export function drawVectorCounter(ctx: CanvasRenderingContext2D, spec: VectorCou
   ctx.clip();
   ctx.fillStyle = spec.colors.ink;
   ctx.fill(new Path2D(spec.silhouette), 'evenodd');
+  drawStrokes(ctx, spec);
   ctx.restore();
   ctx.fillStyle = spec.colors.text;
   ctx.font = `${COUNTER_FONT_WEIGHT} ${COUNTER_FONT_SIZE}px ${COUNTER_FONT_FAMILY}`;

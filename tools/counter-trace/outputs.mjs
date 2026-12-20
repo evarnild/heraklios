@@ -5,9 +5,13 @@ import { TYPE_IDS } from './cells.mjs';
 const toRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** The generated `silhouettes.ts` text. */
-export function silhouetteModule({ aspect, paths, colors, scores, metrics }) {
+export function silhouetteModule({ aspect, paths, strokes = {}, colors, scores, metrics }) {
   const rec = (obj, quote) =>
     TYPE_IDS.map((id) => `  '${id}': ${quote ? `'${obj[id]}'` : obj[id]},`).join('\n');
+  const strokeRows = TYPE_IDS.map((id) => {
+    const list = (strokes[id] ?? []).map((s) => `{ path: '${s.path}', width: ${s.width} }`);
+    return list.length === 0 ? `  '${id}': [],` : `  '${id}': [\n${list.map((l) => `    ${l},`).join('\n')}\n  ],`;
+  }).join('\n');
   const palette = colors
     .map((c) => `  { background: '${c.background}', ink: '${c.ink}', text: '${c.text}', border: '${c.border}' },`)
     .join('\n');
@@ -26,6 +30,19 @@ export const COUNTER_ASPECT = ${aspect};
  * little past the counter's edge where the print's ink reaches its border. */
 export const SILHOUETTE_PATHS: Readonly<Record<string, string>> = {
 ${rec(paths, true)}
+};
+
+/** A thin printed line the fill trace loses, drawn over the fill in the counter's ink colour:
+ * an SVG path in counter units and its line width. Width 0 means a filled shape (a solid hull),
+ * not a stroke. */
+export interface StrokePath {
+  path: string;
+  width: number;
+}
+
+/** Each type's strokes, drawn after the silhouette (bow strings, reins, the tusk, hulls and oars); empty for most types. */
+export const STROKE_PATHS: Readonly<Record<string, readonly StrokePath[]>> = {
+${strokeRows}
 };
 
 export interface PrintedColors {

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { UNIT_TYPES, type UnitType } from '../../data/units';
@@ -13,7 +14,7 @@ import {
   vectorCounterSpec,
   vectorTextureKey,
 } from './counterLayout';
-import { COUNTER_COLORS, PRINT_METRICS, SILHOUETTE_PATHS, TRACE_SCORES } from './silhouettes';
+import { COUNTER_COLORS, PRINT_METRICS, SILHOUETTE_PATHS, STROKE_PATHS, TRACE_SCORES } from './silhouettes';
 
 const type = (id: string): UnitType => UNIT_TYPES.find((u) => u.id === id)!;
 
@@ -156,5 +157,28 @@ describe('the tracing report (AC8, T4)', () => {
     };
     for (const u of UNIT_TYPES) expect(report.types[u.id]?.score, u.id).toBe(TRACE_SCORES[u.id]);
     expect(report.crops.whole).toBe(report.crops.total);
+  });
+});
+
+/** sha256 of each unchanged type's path at `7738eea` (§114 AC5, B5): the stroke pass must not move them. */
+const UNCHANGED_HASHES: Record<string, string> = {
+  fantassins: '08fecbdc2d104114d20d2bdc86e3199edae8404bde3614d0b4f97c9fb1e92340',
+  'fantassins-lourds': '9c2bc6621b2a86cb24001b97cba6ca946e3696f3e44b56d863a8c8371bf79309',
+  phalanges: '2360be9a447094704e4ccc9383f4becb45a9ebab3dcfa7a4bf94ac340c0cde9e',
+  'cavalerie-lourde': '83ec9a3b960550d6f71feb31fbc55f2a631ba085aafb949db6835d7e5bcbc73f',
+  'chars-legers': '444326ee813d7930271a370bdb57a7038f603dfce08666151ab14e146b054aae',
+  'chars-lourds': '59850f89311e9ca8c43f29df89bba7829e3f5911d684f7573113a780eae72e55',
+};
+
+describe('the stroke record (§114 B2, B5, T8)', () => {
+  it('has an entry for each of the 14 types', () => {
+    expect(Object.keys(STROKE_PATHS).sort()).toEqual(UNIT_TYPES.map((u) => u.id).sort());
+  });
+
+  it('leaves the six unchanged types byte-identical and stroke-free', () => {
+    for (const [id, hash] of Object.entries(UNCHANGED_HASHES)) {
+      expect(createHash('sha256').update(SILHOUETTE_PATHS[id] ?? '').digest('hex'), id).toBe(hash);
+      expect(STROKE_PATHS[id], id).toEqual([]);
+    }
   });
 });

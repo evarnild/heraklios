@@ -29,4 +29,37 @@ describe('drawVectorCounter', () => {
     expect(fills[0]?.args[1]).toBe('evenodd');
     expect((fills[0]?.args[0] as { d: string }).d).toBe(spec.silhouette);
   });
+
+  it('strokes the thin lines after the fill and before the values (B2), at their widths', () => {
+    vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} });
+    const base = vectorCounterSpec(0, 'fantassins');
+    if (base === null) throw new Error('no spec');
+    const spec = { ...base, strokes: [{ path: 'M0 0L5 5', width: 0.7 }, { path: 'M1 1L9 9', width: 1.2 }] };
+    const widths: number[] = [];
+    const calls: string[] = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_t, name: string) => (...args: unknown[]) => void calls.push(name === 'fill' ? `fill:${String(args[1])}` : name),
+        set: (_t, name: string, v: unknown) => {
+          if (name === 'lineWidth') widths.push(v as number);
+          return true;
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    drawVectorCounter(ctx, spec, 2);
+    const order = calls.filter((c) => c.startsWith('fill:') || c === 'stroke' || c === 'fillText');
+    expect(order.slice(0, 4)).toEqual(['fill:evenodd', 'stroke', 'stroke', 'fillText']);
+    expect(widths.slice(0, 2)).toEqual([0.7, 1.2]);
+  });
+
+  it('fills a width-0 entry (a solid hull) instead of stroking it', () => {
+    vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} });
+    const base = vectorCounterSpec(0, 'fantassins');
+    if (base === null) throw new Error('no spec');
+    const { ctx, calls } = recorder();
+    drawVectorCounter(ctx, { ...base, strokes: [{ path: 'M0 0L5 0L5 5Z', width: 0 }] }, 2);
+    expect(calls.filter((c) => c.name === 'stroke')).toHaveLength(0);
+    expect(calls.filter((c) => c.name === 'fill')).toHaveLength(2);
+  });
 });
