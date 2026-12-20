@@ -12,7 +12,7 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-20 by-agent    # owner: "accept 118 /auto 118"
-auto_round:
+auto_round: 1
 auto_stopped:
 follows_up:
 links:
