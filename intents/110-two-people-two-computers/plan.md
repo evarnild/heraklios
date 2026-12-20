@@ -533,3 +533,12 @@ Divergences from the plan:
   file list.
 - `createActions` kept under the 80-line warning by moving the commit step into a
   top-level `commitFile` helper.
+
+### Rework round 1 (2026-12-20)
+
+Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7c (a), H11 (a).
+
+- Shipped: F1 (contradicting sentence deleted from `/auto`); F2 (queue test: `main` and the branch disagree, the row shows `main`'s holder); F3 (`unionPeople` unit test plus `scripts/check-intent-union.test.mjs`, a throwaway repo where `main` and the branch list different people, branch and working-tree mode); F4 (one line each in `intents/README.md` "The marker", `/auto` and `/live-check`: rebase first, or write the old form `YYYY-MM-DD by-agent`); F5 (`bob@desk` gate, holder and delivered in the `metadataProblems` test); F6 (`hold` without `heraklios.computer`: exit 1, message, `main` unchanged); F7 (`hold --check` on an intent `main` has no folder for is free, with a warning, tested); F8 (`<date>` to `<stamp>` in spec, build-plan, CLAUDE.md, sdlc.md); F9 (spawn claims the holder after the "path exists" refusal, tested); F10 (live-check precondition accepts files under `live-check/`); F11 (deliver step renumbered, "owner" to "maintainer" in the touched hunks, REVIEW-POLICY wording, `/auto` precondition split); H7c (`/auto` takes an empty holder on resume with `npm run hold`); H11 (`/intent` always commits the draft on `main`).
+- Divergences: the new doc lines say `YYYY-MM-DD by-agent`, not `<date> by-agent`, because `gate-forms-docs.test.mjs`'s `OLD_FORM` rejects the latter; `OLD_FORM` itself is unchanged. Not rebased on `main`, as instructed.
+- Tests: 135 files, 2131 passed, 2 skipped (was 2122).
+- Mutants (full `npx vitest run` each, restored by copy): M28 killed (queue.test.mjs), M6 killed (maintainers-lib.test.mjs, check-intent-union.test.mjs), M14 killed (maintainers-lib.test.mjs), M58 killed (check-intent-union.test.mjs, tree-only and main-only variants), M26 and M27 killed (scan-lib.test.mjs), M46 killed (holder.test.mjs). Survives: dropping `people` in `sdlc-scan.mjs`'s call (glue, not unit-tested).

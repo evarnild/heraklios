@@ -33,6 +33,9 @@ describe('metadataProblems and the maintainers list', () => {
     expect(p[0]).toMatchObject({ id: '1', field: 'plan_approved', value: '2026-12-19T10:42Z bob@desk' });
     expect(metadataProblems([intent({ gates: { plan_approved: '2026-12-19T10:42Z by-agent eric@desk' } })], () => true, people)).toEqual([]);
     expect(metadataProblems([bad], () => true)).toEqual([]);
+    expect(metadataProblems([intent({ holder: 'bob@desk' })], () => true, people)).toMatchObject([{ field: 'holder', value: 'bob@desk' }]);
+    expect(metadataProblems([intent({ holder: 'eric@desk' })], () => true, people)).toEqual([]);
+    expect(metadataProblems([intent({ delivered: '2026-12-19T10:42Z bob@desk' })], () => true, people)).toMatchObject([{ field: 'delivered' }]);
   });
 });
 
