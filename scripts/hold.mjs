@@ -27,6 +27,12 @@ const root = mainCheckout(process.cwd());
 const me = whoami(root);
 if (!me.ok) fail(me.error);
 const intent = mainIntent(root, id);
+// --check on an intent main has no folder for: free, with a warning, the way spawn treats it.
+if (!intent && check) {
+  console.warn(`hold: main has no intents/${id}-*/ folder, so nothing records a holder; treating \u00a7${id} as free.`);
+  console.log(`\u00a7${id} is free (no holder yet).`);
+  process.exit(0);
+}
 if (!intent) fail(`main has no intents/${id}-*/ folder, so there is nothing to hold. Commit the intent on main first.`);
 
 const verdict = holderVerdict({ id, holder: mainHolder(intent), me: me.who });

@@ -126,9 +126,9 @@ function spawn() {
   if (!found) fail(`no intents/${id}-*/metadata.yml in ${root} or on any local branch for §${id}. Draft it with /intent first.`);
   const { dir, metadata } = found;
   refuseIfBlocked(root, metadata);
-  claimHolder(root);
   const path = worktreePathFor(root, id, metadata.slug);
   if (existsSync(path)) fail(`${path} already exists. See npm run sessions.`);
+  claimHolder(root);
   const branch = branchFor({ type: metadata.type, id, slug: metadata.slug });
   const port = portFor(id);
 

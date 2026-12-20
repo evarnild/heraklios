@@ -19,7 +19,7 @@ number `npm run queue -- --next-id` prints.
 - Run `/intent` and describe the problem in your own words.
 - It creates `intents/<id>-<slug>/` with `intent.md` and `metadata.yml`, and
   proposes a type. When in doubt, the type is feature.
-- Read it. If it's right, `intent_accepted: <date>` is gate 1: your decision; you or the agent you ask records it.
+- Read it. If it's right, `intent_accepted: <stamp>` is gate 1: your decision; you or the agent you ask records it.
 
 **2. Spec — features only**
 
@@ -94,7 +94,7 @@ section gives the steps, each tagged `agent`, `agent, owner judges` or
 `heraklios-live-checker` agent do them, re-checks two itself and publishes a
 private page of screenshots and recordings, with a `result:` line in
 `review.md`. You read the page, do the owner-only steps, and approve; then
-`live_checked: <date>` goes in `metadata.yml` (it means "I read the
+`live_checked: <stamp>` goes in `metadata.yml` (it means "I read the
 live-check result, did the owner-only steps, and approve it"). If the
 evidence for a judged step is not enough, say so and that step becomes yours
 to run in the game. If you find a defect, leave the date empty and send it

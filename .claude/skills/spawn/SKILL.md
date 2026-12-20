@@ -34,7 +34,7 @@ You are the **coordinator** (the main checkout). This skill wraps
    the override. It also refuses an intent another `<handle>@<computer>` holds
    (`npm run whoami` is this clone's person): relay its message, which names
    the holder and the handover command, and stop; `npm run hold -- <id>` is run
-   only on the owner's explicit request. An empty holder is taken by this clone
+   only on the maintainer's explicit request. An empty holder is taken by this clone
    with a commit on `main` before the branch is created. A dependency is never a reason for `--base`: add `--base
    <ref>` only when the owner asks for a stacked branch, and say so. If the intent folder was
    uncommitted here, the script moves it into the worktree. Tell the owner

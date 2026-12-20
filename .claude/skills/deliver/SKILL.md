@@ -51,7 +51,7 @@ another.
    readiness: run `npm run deliver -- <id> --dry-run` instead. It changes
    nothing (it does not even fetch) and prints every step as done, to do, or
    the first thing that would stop it.
-5. **Where:** the script runs only from the main checkout, on `main`. From
+6. **Where:** the script runs only from the main checkout, on `main`. From
    a worktree it stops at `start` with "run from the main checkout"; relay
    that, don't work around it.
 

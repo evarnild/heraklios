@@ -95,4 +95,14 @@ describe('isKnownPerson / unionPeople', () => {
   it('unions without duplicates', () => {
     expect(unionPeople(people, people, null)).toHaveLength(2);
   });
+  it('keeps the entries of every list, in order, and a changed computer list is a separate entry', () => {
+    const a = [{ handle: 'eric', hash: 'sha256:a', computers: ['desk'] }];
+    const b = [{ handle: 'bob', hash: 'sha256:b', computers: ['laptop'] }, { handle: 'eric', hash: 'sha256:a', computers: ['desk'] }];
+    const c = [{ handle: 'eric', hash: 'sha256:a', computers: ['desk', 'nas'] }];
+    expect(unionPeople(a, b).map((p) => p.handle)).toEqual(['eric', 'bob']);
+    expect(unionPeople(b, a).map((p) => p.handle)).toEqual(['bob', 'eric']);
+    expect(unionPeople(a, c)).toHaveLength(2);
+    expect(unionPeople(a, undefined, c).flatMap((p) => p.computers)).toEqual(['desk', 'desk', 'nas']);
+    expect(unionPeople()).toEqual([]);
+  });
 });

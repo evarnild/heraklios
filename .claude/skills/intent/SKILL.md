@@ -81,6 +81,8 @@ If the user says "just draft it", fill gaps with your best reading.
    cause. **Leave every gate empty.** Set `holder:` to this clone's
    `<handle>@<computer>` (`npm run whoami`; if it fails, leave it empty and say
    so): it is written on `main` with the drafting commit, never by a branch.
+   Always commit the draft (`intent.md` and `metadata.yml`, with `holder:`) on
+   `main`; do not leave it uncommitted for spawn to carry into a branch.
 4. There is no queue row to add: `npm run queue` is generated from the
    `metadata.yml` you just wrote, and lists the intent under Queued once it is committed.
 5. If the material came from a GitHub issue, offer to post the sharpened

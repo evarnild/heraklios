@@ -159,6 +159,19 @@ describe('npm run queue', { timeout: 60_000 }, () => {
   });
 });
 
+describe('npm run queue and the holder', { timeout: 60_000 }, () => {
+  it('shows the holder main records, not the one the branch says', () => {
+    write('intents/80-held/metadata.yml', meta(80, 'held', 'accepted', 'holder: eric@desk\n'));
+    commit('\u00a780 held on main');
+    git('checkout', '-q', '-b', 'fix/80-held');
+    write('intents/80-held/metadata.yml', meta(80, 'held', 'in-review', 'holder: bob@laptop\n'));
+    commit('\u00a780 branch disagrees');
+    git('checkout', '-q', 'main');
+    const entry = JSON.parse(queue('--json').stdout).inFlight.find((e) => e.id === 80);
+    expect(entry).toMatchObject({ status: 'in-review', source: 'branch', holder: 'eric@desk' });
+  });
+});
+
 describe('npm run queue and blocked_by (git seams)', { timeout: 60_000 }, () => {
   const lineOf = (text, id) => text.split('\n').find((l) => l.trim().startsWith(`§${id} `)) ?? '';
 

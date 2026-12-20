@@ -24,6 +24,18 @@ describe('metadataProblems', () => {
   });
 });
 
+describe('metadataProblems and the maintainers list', () => {
+  const people = [{ handle: 'eric', hash: 'sha256:x', computers: ['desk'] }];
+  it('flags a stamp naming a person who is not listed, and passes a listed one', () => {
+    const bad = intent({ gates: { plan_approved: '2026-12-19T10:42Z bob@desk' } });
+    const p = metadataProblems([bad], () => true, people);
+    expect(p).toHaveLength(1);
+    expect(p[0]).toMatchObject({ id: '1', field: 'plan_approved', value: '2026-12-19T10:42Z bob@desk' });
+    expect(metadataProblems([intent({ gates: { plan_approved: '2026-12-19T10:42Z by-agent eric@desk' } })], () => true, people)).toEqual([]);
+    expect(metadataProblems([bad], () => true)).toEqual([]);
+  });
+});
+
 describe('gateShares', () => {
   it('counts owner and agent per field, ignoring empty and malformed values', () => {
     const f = 'intent_accepted';

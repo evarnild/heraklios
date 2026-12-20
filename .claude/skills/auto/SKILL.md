@@ -37,15 +37,13 @@ this skill allows, in this conversation.
 
 - You are the coordinator: `git rev-parse --show-toplevel` is the first
   entry of `git worktree list`, and `git branch --show-current` is `main`.
-- The owner gave an id. With no id, stop and say so; do not guess one from
+- The maintainer gave an id. With no id, stop and say so; do not guess one from
   `npm run queue`.
 - `npm run whoami` prints this clone's `<handle>@<computer>`. If it fails, stop
-  with its message (never fall back to a bare date), and `npm run hold -- <id>
-  --check` exits 0 (the intent is yours or free). If another person holds the
-  intent, stop and say who and `npm run hold -- <id>` (a handover is only on the
-  person's explicit request). If a maintainer other than the holder asked and
-  the intent is held, say so and ask for a confirming yes to that message
-  before writing anything (§110 B12).
+  with its message (never fall back to a bare date).
+- `npm run hold -- <id> --check` exits 0 (the intent is yours or free). If
+  another person holds the intent, stop and say who and `npm run hold -- <id>`
+  (a handover is only on the person's explicit request).
 - `intents/<id>-*/metadata.yml` exists (on `main`, or on the intent's
   branch in its worktree once spawned: read the worktree's copy then) and
   `intent_accepted` is recorded, in any of the four forms (`YYYY-MM-DDTHH:MMZ
@@ -66,7 +64,7 @@ this skill allows, in this conversation.
    person's words in a comment, the way a gate is recorded:
    `auto_authorized: 2026-10-24T09:05Z by-agent eric@desk    # eric@desk: "/auto 50"`.
    This is written on every `/auto <id>`, including a second one that
-   resumes a stopped run; the owner's new message is the new request.
+   resumes a stopped run; the maintainer's new message is the new request.
 3. Keep `auto_round`: a resumed run continues from the recorded round and
    does not get a fresh budget (B9). Keep `auto_stopped` too, until the
    resumed step has moved on: clear it (empty) in the first commit that step
@@ -75,6 +73,14 @@ this skill allows, in this conversation.
    after the resume then still finds the reason.
 4. Commit it (on `main` before the branch exists, on the branch after), with
    a subject `§<id>: auto run started` or `§<id>: auto run resumed`.
+5. When the run resumes an intent that is already spawned and its `holder:` on
+   `main` is empty, take it yourself with `npm run hold -- <id>` (the `/auto
+   <id>` message is the person's request) before going on; the holder is never
+   left empty under a running intent. A holder that is someone else's was
+   already a stop in step 0.
+6. On a branch cut before §110 (its own `check:intent` is the old script),
+   rebase it first, or write the old gate form (`<date> by-agent`): the new
+   stamp form fails the old `GATE_RE`.
 
 Where the metadata lives: write only while no implementer is running in the
 worktree. All of this skill's writes happen at a stop, a start or a round
@@ -125,7 +131,7 @@ skip to step 3 (fix, refactor) or step 4 (adjustment, experiment).
 - With the spec drafted and `spec_accepted` not recorded, **stop once**:
   `auto_stopped: spec drafted, waiting for spec_accepted`. Report the
   spec's weak points as `/spec` does.
-- `spec_accepted` is the owner's, recorded as today: their own stamp, or
+- `spec_accepted` is the maintainer's, recorded as today: their own stamp, or
   `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` on their yes **to this stop's message**. The `/auto`
   authorisation does not cover it. On the yes, record it, then continue by
   yourself to step 3.

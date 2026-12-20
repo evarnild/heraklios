@@ -177,8 +177,8 @@ you** before the merge (§104).
   fewest screenshots that show each judged step, scaled to at most 1280 px
   wide, as `live-check/step-<n>-<what>.png`, at most 3 MB in all. `## Live
   check` links them by relative path beside the private page's link.
-  Recordings stay out. A private claude.ai page cannot be shared between
-  co-owners; the committed copy can.
+  Recordings stay out. A private claude.ai page is private to the account that published it;
+  the committed copy can be shared.
 - **A failed step is a finding.** A step the agent marks `fail` and the
   coordinator's re-run confirms becomes a finding of the round: "Needs
   rework:" when an AC or the step's "you should see" says what is right,

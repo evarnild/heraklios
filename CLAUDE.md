@@ -112,7 +112,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   change whose "Not checked" list holds behaviour only a live run can show.
   A fresh `heraklios-live-checker` agent runs the steps (`/live-check <id>`,
   which `/auto` calls) and records evidence on a private page; the owner
-  approves it. `live_checked: <date>` means "I read the live-check result,
+  approves it. `live_checked: <stamp>` means "I read the live-check result,
   did the owner-only steps, and approve it", and is recorded, by the owner or
   by an agent on their request, before the merge (`REVIEW-POLICY.md` → "Live
   checks"). The agent's run is the check's evidence; the owner's approval is

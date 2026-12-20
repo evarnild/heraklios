@@ -92,6 +92,16 @@ describe('npm run spawn and the holder', { timeout: 60_000 }, () => {
     expect(r.stderr).toMatch(/main has no intents\/53-\*\/ folder/);
   });
 
+  it('does not take the holder when the worktree path already exists', () => {
+    commitIntent(55);
+    mkdirSync(join(sandbox, 'heraklios-wt', '55-s55'), { recursive: true });
+    const head = git(repo, 'rev-parse', 'main');
+    const r = run(SPAWN, ['55', '--no-install']);
+    expect(r.status).toBe(1);
+    expect(r.stderr).toMatch(/already exists/);
+    expect(git(repo, 'rev-parse', 'main')).toBe(head);
+  });
+
   it('stops with whoami\'s message, creating nothing, when this clone has no computer name', () => {
     commitIntent(54);
     git(repo, 'config', '--unset', 'heraklios.computer');
@@ -128,6 +138,30 @@ describe('npm run hold', { timeout: 60_000 }, () => {
     expect(other.stderr + other.stdout).toContain('held by tester@laptop');
     expect(run(HOLD, ['62', '--check']).status).toBe(0);
     expect(run(HOLD, ['60', '--check']).stdout).toMatch(/held by you/);
+    expect(git(repo, 'rev-parse', 'main')).toBe(head);
+  });
+
+  it('stops with whoami\'s message and leaves main unchanged when this clone has no computer name', () => {
+    commitIntent(64, 'tester@laptop');
+    const head = git(repo, 'rev-parse', 'main');
+    git(repo, 'config', '--unset', 'heraklios.computer');
+    try {
+      const r = run(HOLD, ['64']);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(/no computer name/);
+      expect(git(repo, 'rev-parse', 'main')).toBe(head);
+      expect(metaOnMain(64)).toContain('holder: tester@laptop');
+    } finally {
+      git(repo, 'config', 'heraklios.computer', 'desk');
+    }
+  });
+
+  it('--check treats an intent main has no folder for as free, with a warning, and writes nothing', () => {
+    const head = git(repo, 'rev-parse', 'main');
+    const r = run(HOLD, ['998', '--check']);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stderr + r.stdout).toMatch(/main has no intents\/998-\*\/ folder/);
+    expect(r.stdout).toMatch(/free/);
     expect(git(repo, 'rev-parse', 'main')).toBe(head);
   });
 
