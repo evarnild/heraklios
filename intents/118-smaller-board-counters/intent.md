@@ -22,7 +22,7 @@ The hex's terrain barely shows around a unit, and neighbouring counters nearly t
   - the activity dot at the middle of the bottom edge, after §117, or the top-left corner before it;
   - the charge chevron in the top-right corner.
 - Unchanged:
-  - the Drawn view's figures (owner: "Counters only");
+  - the Drawn view's figures and bases (owner: "Counters only"). Its status marks share the counters' offsets and follow them, 2 px inward (amended 2026-12-20, owner: "/auto 118 a", review F1);
   - the army builder's counters and the Placement list's chips;
   - the hex size, the map, zoom limits and hit-testing.
 - The Vector textures stay sharp at `MAX_ZOOM`. They are sized from `BOARD_COUNTER_WIDTH` (`vectorCounters.ts:50`), so they follow.
