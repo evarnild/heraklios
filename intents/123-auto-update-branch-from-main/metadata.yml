@@ -15,7 +15,7 @@ delivered:
 konmari:
 auto_authorized: 2026-12-21T14:51Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 123 /auto 123"
 auto_round:
-auto_stopped:
+auto_stopped: plan found the spec incomplete
 follows_up:
 links:
   - intents/113-delivery-with-a-moving-main    main moving during a delivery; this handles open branches between deliveries
