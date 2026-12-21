@@ -3,7 +3,7 @@ name: grid
 description: Draft or update heraklios's AI-native SDLC grid (docs/sdlc-grid.md) — the L0–L4 level per stage (Intent, Design, Build, Test, Deploy, Maintain), the evidence behind each, the outcome measures, and the two stages to move next. Use at the start of a quarter, after a pilot change, or when asked "where does heraklios stand".
 metadata:
   owner: evarnild
-  version: 0.1.2
+  version: 0.1.3
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -16,7 +16,7 @@ the user confirms. The scan cannot see deliberate choices ("Maintain is out
 of scope", "Design and Build are one step for features") — keep any the user
 already recorded.
 
-Stamp: keep or add `<!-- generated-by: heraklios/grid@0.1.2 -->` as the first
+Stamp: keep or add `<!-- generated-by: heraklios/grid@0.1.3 -->` as the first
 line of `docs/sdlc-grid.md`.
 
 ## 1. Collect evidence — don't ask for it
@@ -55,6 +55,10 @@ at its real level, and building that infrastructure is a legitimate move.
 ## 3. Outcome beside progress
 
 Copy the scan's outcome block into the grid's measures table with the date.
+Copy the scan's `## DORA` section into the second Measures table (date,
+window, deliveries per week, lead time median, change failure `k of n`,
+restore median with its group), and cite it in the Deploy and Maintain
+evidence, never a rate without its counts.
 Rules from the strategy: never report throughput without the revert rate
 beside it, and if levels climbed for two quarters with no outcome movement,
 say so — the model is wrong for this area.

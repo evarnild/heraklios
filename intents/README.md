@@ -61,6 +61,10 @@ it routes — say so in `review.md`.
 A fix whose defect came from an earlier intent's change records that in
 `metadata.yml` as `follows_up: <id>`. That is what lets `npm run sdlc:scan`
 count follow-ups per review tier, so set it only for a real cause.
+A fix also records `found:`, when its defect was found (`YYYY-MM-DDTHH:MMZ` in
+UTC, or `YYYY-MM-DD` when only the day is known); `/intent --fix` writes it, and
+`npm run sdlc:scan` reads it for time to restore. It is a fact, not a gate: no
+person, no `by-agent`; empty is valid.
 
 If an intent turns out wrong after merge, revert and keep the original
 intent, or forward-fix with a new one. Don't rewrite the old folder.

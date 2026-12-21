@@ -3,7 +3,7 @@ name: intent
 description: Draft or sharpen a heraklios intent (intents/<id>-<slug>/intent.md + metadata.yml) for a fix, feature, refactor, adjustment or experiment. Use when starting any new piece of heraklios work, turning a bug found while playing or a review finding into work, or backfilling an intent for a plan that came first. Invoke as /intent --fix|--feature|--refactor|--adjust|--exp <what you have>.
 metadata:
   owner: evarnild
-  version: 0.1.6
+  version: 0.1.7
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -16,8 +16,8 @@ user has into an intent good enough to accept. Follow `intents/README.md` →
 "Drafting an artefact" for what the drafting skills share; this file adds only
 what is the intent's own.
 
-Stamp: `<!-- generated-by: heraklios/intent@0.1.6 -->` as line 1 of
-`intent.md`, and `# generated-by: heraklios/intent@0.1.6` as line 1 of
+Stamp: `<!-- generated-by: heraklios/intent@0.1.7 -->` as line 1 of
+`intent.md`, and `# generated-by: heraklios/intent@0.1.7` as line 1 of
 `metadata.yml`.
 
 ## 1. Settle the type
@@ -79,7 +79,11 @@ If the user says "just draft it", fill gaps with your best reading.
    intent whose change introduced the defect when you can tell (check
    `git log -S` / `git blame` on the faulty line). That key, not `links:`, is
    how the scan counts follow-ups per review tier, so only set it for a real
-   cause. **Leave every gate empty.** Set `holder:` to this clone's
+   cause. For a fix also write `found:`: the earliest time the material
+   gives (a review's or report's date, the owner's words), else now; UTC to
+   the minute (`YYYY-MM-DDTHH:MMZ`), or a date when only the day is known;
+   never a person. It is a fact, not a gate, and is what the scan's time to
+   restore starts from. **Leave every gate empty.** Set `holder:` to this clone's
    `<handle>@<computer>` (`npm run whoami`; if it fails, leave it empty and say
    so): it is written on `main` with the drafting commit, never by a branch.
    Always commit the draft (`intent.md` and `metadata.yml`, with `holder:`) on
