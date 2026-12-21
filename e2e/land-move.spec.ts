@@ -27,3 +27,31 @@ test('a land unit moves one hex', async ({ page }) => {
   expect((await hexShot(page, to!)).equals(toBefore), 'destination hex redrawn').toBe(false);
   expect(errors).toEqual([]);
 });
+
+test('clicking an empty hex out of reach deselects the unit (§120)', async ({ page }) => {
+  const errors = await startFromMenu(page, MENU_TEST, 'test', 1);
+  const mover = await activeUnitOfType(page, 'fantassins');
+  const reach = await reachable(page, mover.id);
+  const reachHex = reach[0]!.split(',').map(Number);
+  const probe = { q: reachHex[0]!, r: reachHex[1]! };
+  const occupied = new Set((await state(page)).units.map((u) => key(u.position)));
+  // An empty, unreachable hex a few steps away (the highlight shot below proves it is on the board).
+  let far: { q: number; r: number } | undefined;
+  for (const d of [4, 5, 6, 3]) {
+    far = DIRS.flatMap(([dq, dr]) => [{ q: mover.position.q + dq * d, r: mover.position.r + dr * d }])
+      .find((h) => !reach.includes(key(h)) && !occupied.has(key(h)));
+    if (far) break;
+  }
+  expect(far, 'an unreachable empty hex').toBeTruthy();
+
+  const before = await hexShot(page, probe);
+  await clickHex(page, mover.position);
+  await waitIdle(page);
+  expect((await hexShot(page, probe)).equals(before), 'reachable hex highlighted').toBe(false);
+
+  await clickHex(page, far!);
+  await waitIdle(page);
+  expect((await hexShot(page, probe)).equals(before), 'highlight gone: unit deselected').toBe(true);
+  expect((await unit(page, mover.id)).position).toEqual(mover.position);
+  expect(errors).toEqual([]);
+});
