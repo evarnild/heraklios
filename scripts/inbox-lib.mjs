@@ -21,13 +21,25 @@ export const RANKS = {
   held: 9,
 };
 
+/**
+ * The place a `needs-answer` stop is answered, by stop (§124 B23): the spec and
+ * plan questions live in their own `## Decisions`, an unapproved plan is
+ * approved or redrafted, the rest are review findings.
+ */
+function needsAnswerWords(stop) {
+  if (stop.startsWith('spec questions')) return 'answer in spec.md → Decisions, then `/drain`';
+  if (stop.startsWith('plan found the spec incomplete')) return 'answer in plan.md → Decisions, then `/drain`';
+  if (stop.startsWith('plan exists unapproved')) return 'approve plan.md (`plan_approved`) or say redraft, then `/drain`';
+  return 'answer in review.md → Findings, then `/drain`';
+}
+
 /** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
-export function answerWords(kind, id, entry) {
+export function answerWords(kind, id, entry, stop = '') {
   switch (kind) {
     case 'spec-gate':
       return `spec accepted ${id}`;
     case 'needs-answer':
-      return 'answer in review.md, then `/drain`';
+      return needsAnswerWords(stop);
     case 'diff-read':
       return `read the diff, then /auto ${id}`;
     case 'red':
@@ -82,7 +94,7 @@ export function behindRows(entries, countOf) {
 }
 
 /** One inbox item for intent `e`, with `id` as its row names it (the answer quotes that id). */
-const makeItem = (id, e, stop, kind, rank) => ({ id: Number(id), title: e.title ?? '', stop, kind, answer: answerWords(kind, id, e), rank });
+const makeItem = (id, e, stop, kind, rank) => ({ id: Number(id), title: e.title ?? '', stop, kind, answer: answerWords(kind, id, e, stop), rank });
 
 /** The item for an intent's stop, or null when the drain moves it or no maintainer answer is due. */
 function stopItem(e, blockers, reviewLinks) {

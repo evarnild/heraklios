@@ -68,6 +68,15 @@ describe('checkPreconditions', () => {
     expect(run(`src/live-check/a`).failed).toBe('unreviewed-changes');
   });
 
+  it('accepts review-history.md after the review (§124 B18), and no lookalike', () => {
+    const run = (...files) => checkPreconditions({ ...good, commits: [{ hash: 'bbbbbbb4', files }] });
+    expect(run(`${dir}/review-history.md`).ok).toBe(true);
+    expect(run(`${dir}/review-history.md`, `${dir}/review.md`).ok).toBe(true);
+    expect(run(`${dir}/review-history.md`, `${dir}/spec.md`).failed).toBe('unreviewed-changes');
+    expect(run('intents/8-other/review-history.md').failed).toBe('unreviewed-changes');
+    expect(run(`${dir}/review-history.mdX`).failed).toBe('unreviewed-changes');
+  });
+
   describe('KonMari commits after the review (§61 F1)', () => {
     const tidy = { hash: 'c0ffee01234567', files: ['src/engine/a.ts', 'src/engine/a.test.ts'] };
     const revert = { hash: 'dec0de98765432', files: ['src/engine/a.ts'] };
@@ -154,6 +163,11 @@ describe('routeReasonStated', () => {
     expect(routeReasonStated(review('## Passes\n| 2 | Type check | ROUTE, reason above |'))).toBe(true);
     expect(routeReasonStated(review('## Passes\n| 2 | Type check | ROUTE, reason stated below |'))).toBe(true);
     expect(routeReasonStated(review('`check:intent` says ROUTE: "Declared fix, but no test changed." Reason:\nthe fix is an e2e scenario.'))).toBe(true);
+  });
+  it('ignores a reason under ## Earlier rounds, but not one under ## Findings after it (§124 B19)', () => {
+    const line = 'check:intent ROUTE: reason, the fix is an e2e scenario.';
+    expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework — ${line}\n\n## Not checked\n- none`))).toBe(false);
+    expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework\n\n## Findings\n${line}`))).toBe(true);
   });
   it('refuses a ROUTE with no stated reason', () => {
     expect(routeReasonStated(review('## Findings\n- check:intent ROUTE: no reason found'))).toBe(false);
