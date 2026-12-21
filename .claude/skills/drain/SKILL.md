@@ -51,7 +51,9 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
    accepted, unmerged intents (or the named subset).
 2. For each id, when its run starts or resumes (as `/auto` step 1: on `main`
    before the branch exists, on the branch after), write
-   `auto_authorized: <today> by-agent    # owner: "<the message as written>"`
+   `auto_authorized: <stamp> by-agent <who>    # <who>: "<the message as written>"`
+   (the current UTC time to the minute, `YYYY-MM-DDTHH:MMZ`, and `npm run whoami`'s
+   person, as `/auto` step 1 writes it)
    and commit it (`§<id>: auto run started` or `auto run resumed`). The
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
 3. Report every id the drain covers. An intent not in the list is not covered.
