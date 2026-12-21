@@ -53,6 +53,13 @@ export function shuffleSeatOrder(seatOrder: readonly PlayerId[], rng: () => numb
   return shuffled;
 }
 
+/** Ends one player's cavalry charges (`Unit.charged`). */
+function clearCharges(state: GameState, owner: number): void {
+  for (const u of state.units) {
+    if (u.owner === owner) u.charged = false;
+  }
+}
+
 /**
  * Advances to the next phase/player, checking end conditions after each combat
  * phase. Ending a combat phase also clears the ending player's cavalry charge
@@ -74,10 +81,7 @@ export function advancePhase(state: GameState, rng: () => number = Math.random):
   // own combat phase (§119), so it ends now, for the player whose phase this
   // is: before `activePlayerIndex` moves on, and before the game-over return
   // so a final save carries no stale flag.
-  const endingOwner = state.seatOrder[state.activePlayerIndex];
-  for (const u of state.units) {
-    if (u.owner === endingOwner) u.charged = false;
-  }
+  clearCharges(state, state.seatOrder[state.activePlayerIndex]!);
 
   // Check end conditions before moving on.
   const remainingPlayers = state.players.filter((p) => !p.eliminated && livingUnits(state, p.id).length > 0);
