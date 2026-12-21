@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 auto_round: 3
-auto_stopped: out of rounds, open findings below
+auto_stopped: live check owed
 follows_up:
 links:
   - intents/111-intent-ids-claimed-on-main    part of the same set
