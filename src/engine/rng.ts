@@ -59,3 +59,18 @@ function scrambleSeed(seed: number): number {
   x ^= x >>> 16;
   return x >>> 0;
 }
+
+/**
+ * A Fisher-Yates shuffle of a copy of `items`, drawing `items.length - 1`
+ * numbers from `rng` (last index first). The one shuffle the engine uses:
+ * `turnManager.ts`'s `shuffleSeatOrder`, `RandomAgent`'s exchange pick and
+ * `hostSetup.ts`'s seeded edges.
+ */
+export function shuffled<T>(items: readonly T[], rng: () => number): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [result[i], result[j]] = [result[j]!, result[i]!];
+  }
+  return result;
+}

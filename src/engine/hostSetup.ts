@@ -1,7 +1,7 @@
 import { defaultArmySelection } from './army';
 import type { Edge } from './deployment';
 import { newGame, requireSeed, type HostConfig } from './host';
-import { createSeededRng } from './rng';
+import { createSeededRng, shuffled } from './rng';
 
 /**
  * A 2-4 seat `HostConfig` from a player count and a seed (§93, B2): every seat
@@ -42,12 +42,7 @@ export function setupConfig(playerCount: number, seed: number): HostConfig {
 const MAX_ATTEMPTS = 50;
 
 function drawConfig(playerCount: number, edgeSeed: number): HostConfig {
-  const rng = createSeededRng(edgeSeed);
-  const edges: Edge[] = ['W', 'E', 'N', 'S'];
-  for (let i = edges.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [edges[i], edges[j]] = [edges[j]!, edges[i]!];
-  }
+  const edges = shuffled<Edge>(['W', 'E', 'N', 'S'], createSeededRng(edgeSeed));
   return {
     players: edges.slice(0, playerCount).map((edge) => ({ name: '', edge, army: defaultArmySelection() })),
   };

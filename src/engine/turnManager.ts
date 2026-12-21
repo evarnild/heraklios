@@ -1,6 +1,7 @@
 import type { CombatMode, GameState, Player, PlayerId } from './state.ts';
 import { playerScores } from './score.ts';
 import { livingUnits, unitType } from './state.ts';
+import { shuffled } from './rng.ts';
 
 export function createInitialState(
   players: Player[],
@@ -45,12 +46,7 @@ export function createInitialState(
  * reshuffle just needs to preserve that invariant, not re-derive it.
  */
 export function shuffleSeatOrder(seatOrder: readonly PlayerId[], rng: () => number = Math.random): PlayerId[] {
-  const shuffled = [...seatOrder];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(rng() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
-  }
-  return shuffled;
+  return shuffled(seatOrder, rng);
 }
 
 /** Ends one player's cavalry charges (`Unit.charged`). */

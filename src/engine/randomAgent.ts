@@ -3,6 +3,7 @@ import { exchangeSacrificeMeetsThreshold } from './combat.ts';
 import type { Action } from './actions.ts';
 import type { ActionChooser, PlayerAgent } from './agent.ts';
 import type { GameState, Unit } from './state.ts';
+import { shuffled } from './rng.ts';
 
 /**
  * The trivial agent Stage 2 needs: picks uniformly at random among whatever
@@ -92,13 +93,8 @@ export class RandomAgent implements PlayerAgent, ActionChooser {
    * enough, and the loop below can never fall through unsatisfied.
    */
   async chooseExchangeSacrifice(_state: GameState, attackers: Unit[], requiredForce: number): Promise<Unit[]> {
-    const shuffled = [...attackers];
-    for (let i = shuffled.length - 1; i > 0; i--) {
-      const j = Math.floor(this.rng() * (i + 1));
-      [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
-    }
     const selected: Unit[] = [];
-    for (const unit of shuffled) {
+    for (const unit of shuffled(attackers, this.rng)) {
       selected.push(unit);
       if (exchangeSacrificeMeetsThreshold(selected, requiredForce)) return selected;
     }
