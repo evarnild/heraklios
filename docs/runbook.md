@@ -309,6 +309,20 @@ Neither gate is part of `npm run verify`. The `--unity` run is owed once per
 intent that touches `unity/` or the bundle pipeline, and before any
 distributed build.
 
+**Playing and saves (§93).** The shell is a playable hotseat game: the setup
+panel, the play panel and the slot list are in `Assets/Heraklios/Shell/`
+(`SetupPanel.cs`, `PlayPanel.cs`, `SavePanel.cs`); the C# that needs no
+`UnityEngine` (`ConfigEdit`, `SaveSlots`, `PlayLog`) is in `Host/`, so
+`npm run unity:parity` compiles it. Saves go to
+`%USERPROFILE%\AppData\LocalLow\DefaultCompany\Heraklios\saves` (the log's first
+line prints the path): `slot-1.json` ... `slot-6.json` and `autosave.json`, each
+the engine's `save()` text. To move a save between the two front ends, copy the
+file: the web game's `saves/slot-N.json` into that folder, or the shell's file
+into the web game's `saves/` (never a real `saves/` folder from a test). The
+panel's last line, `engine calls N, main thread M, legal L, changes C`, is the
+thread proof: `M` must stay 0 and `L` must equal `C` (a new game or load plus
+each applied action), and left idle nothing moves.
+
 **The stamp.** The bundle carries `{ engineCommit, dirty, sourceHash,
 protocolHash }`. Entering Play and a player build run `node
 scripts/unity-bundle.mjs --check` and refuse a stale bundle, naming

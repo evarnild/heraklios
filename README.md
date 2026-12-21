@@ -1160,11 +1160,54 @@ orchestrator's Auto button are `scripts/stops-lib.mjs`.
 A second front end, under `unity/`, hosts the same TypeScript engine in a
 Unity 6 (6000.6.12f1) Windows project. The engine is bundled to one JavaScript
 file (`npm run unity:bundle`) and runs inside V8 (ClearScript) on a single
-worker thread; C# draws, routes clicks and compares hashes, and contains no
-rule. The scene shows the board, the units and a state panel, and offers "Run
-demo" (a scripted game that ends on an answered retreat), "New game", "End
-phase" and "Run parity". It is not a playable game yet: no menu, army builder,
-placement, saves or combined attacks.
+worker thread; C# draws, routes clicks, keeps the save files and words the log,
+and contains no rule.
+
+**A whole hotseat game is playable on its flat board (§93).** The shell opens
+on a setup panel: 2 to 4 players with an editable name each, the combat mode
+(several units against several, or against one), randomized turn order, swaps
+allowed, a round limit (empty: off) and a seed (random, editable). Start asks
+the engine for a config (`setupConfig`: every seat's default army, edges drawn
+from W, E, N, S by a shuffle seeded from the game seed, so a seed fixes the
+whole start) and deploys it with the engine's `autoDeploy`.
+
+In play, click one of your units to select it: its listed destinations are
+yellow, and a click on one moves it. Click the friendly unit it can swap with,
+or an enemy ship it can board. A selected ship has Turn left, Turn right and
+Ram buttons when the engine lists them. In the combat phase, click your own
+units to add or remove them as attackers (a ship that can board is selected for
+boarding instead), and the enemies the engine says that group may take on turn
+amber (`attackTargets`, the same rule the web game's highlight uses); click
+them to choose defenders (red), then Attack. The engine checks the whole group
+before anything is rolled (`applyLandAttack`): a group the rules refuse is
+logged with its reason, the game is unchanged and no die is drawn, and the
+group stays so you can fix it. A retreat, push, advance or exchange question
+is shown naming the seat it is addressed to (not always the active player) and
+is answered by clicking an orange hex or unit, or a button. Game over shows the
+result from the engine's `winnerIds` (one winner, a draw between several, or
+"Nobody is left"). A scrolling log gives one line per action and event, in
+English, and a counter line (`engine calls N, main thread M, legal L, changes
+C`) shows that every engine call runs off the main thread and that the legal
+actions are listed once per change.
+
+Saves are six slots plus an autosave, as `slot-1.json` to `slot-6.json` and
+`autosave.json` in a `saves` folder under Unity's `Application.persistentDataPath`
+(on Windows `%USERPROFILE%\AppData\LocalLow\DefaultCompany\Heraklios\saves`; the
+log's first line names it). Each file is the engine's `save()` text, the same
+`SavedGame` format as the web game's, so a web save copied into the folder loads
+in the shell and a shell save copied into the web game's `saves/` loads there.
+The slot list shows each file's turn, active player, phase and time
+(`describeSave`, validated by `parseSavedGame`), and a file the engine refuses
+is shown with its error and is not loaded. A load draws a fresh seed (a save
+stores no rng state) and logs it. The autosave is written at the start of each
+player's movement phase, as in the web game. The scripted "Run demo" and "Run
+parity" buttons remain on the setup panel.
+
+Still missing in the shell: the Menu, Army Builder and Placement screens
+(armies are the defaults, placed automatically), computer seats (§96), undo and
+redo (§97), the clock limit, the Tables panel, French text, and a 3D board.
+The C# is outside `npm run verify`; it is checked by `npm run unity:parity` and
+by hand.
 
 `npm run unity:parity` checks, without Unity, that the engine run inside V8
 under .NET plays seeded games to the byte-identical result Node gives;

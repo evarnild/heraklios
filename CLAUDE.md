@@ -260,6 +260,13 @@ and rendering.
   each drift step and waits for Continue (`sessionResume`). A host never sets
   that flag. `engine/driftReference.ts` keeps the old pump
   (`resolveElephantDrift`, `resolveUnitRetreat`) for tests only.
+- **A playable Unity shell** (§93) adds four calls to `hostJson.ts` (`setupConfig`,
+  `attackTargets`, `applyLandAttack`, `describeSave`), each on a small engine module:
+  `hostSetup.ts` (a 2-4 seat config, edges drawn from the seed), `combatGroup.ts`
+  (`eligibleDefenders`, the one rule `BoardScene`'s highlight and `attackTargets` share, and
+  `checkAttackGroup`, which refuses a whole land-attack group as data before any die is
+  rolled) and `saveSummary.ts` (a save's turn, phase and active player, or its error).
+  `Host.context()` exposes the phase bookkeeping a group check needs.
 - The board's **Tables panel** (§55): `engine/ruleTables.ts` turns the rule data into
   rows and cells (and the land-table highlight) and is unit-tested; `ui/rulesPanel.ts`
   only draws them, placed by `ui/rulesPanelLayout.ts`, which keeps it clear of the ram and
@@ -311,7 +318,7 @@ and rendering.
 - `unity/` — the Unity shell (§85), a second front end: `Heraklios/` (the Unity 6
   project; `Assets/Heraklios/Host/` is the C# engine host with no `UnityEngine`,
   compiled by Unity and, by file link, by the `Parity/` .NET console), `Restore/`,
-  `tool-trap/`, `THIRD-PARTY.md`. It calls only `src/engine/hostJson.ts` through a
+  `tool-trap/`, `THIRD-PARTY.md`. It calls only `src/engine/hostJson.ts` (a playable hotseat game since §93: setup panel, play, six save slots and an autosave) through a
   bundle (`scripts/unity-*.mjs`), is ignored by every TypeScript tool and holds no
   rule; `src/engine/parity.ts` builds the string both sides of the parity gate
   hash. Setup and commands: `docs/runbook.md` section 5.
