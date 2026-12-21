@@ -21,11 +21,13 @@ nothing computes them. Most of the raw data already exists, scattered:
   1 revert on `main`. `sdlc:scan` already counts follow-ups and reverts by
   tier and run kind.
 
-Two things are missing outright:
+A deployment is a delivery: `npm run deliver` merging an intent into `main`
+and pushing it (the owner: "I would not use heraklios-stable update, just
+deliver"). Updating `heraklios-stable` is not a deployment and is not
+recorded.
 
-- **The real release is not recorded.** Updating `heraklios-stable` (the
-  owner's playable copy) is the closest thing to a production deploy, and it
-  leaves no trace in the repository.
+One thing is missing outright:
+
 - **Nothing records when a defect was found**, only when it was fixed, so
   "time to restore" can today only be "time to fix", counting idle days.
 
@@ -37,9 +39,8 @@ Two things are missing outright:
   restore, and how many data points it rests on.
 - The figures can be split game vs. kit tooling (and by tier), as the scan
   already splits other counts.
-- An update of `heraklios-stable` leaves a record the scan can read, and a fix
-  intent can carry when its defect was found, so the two weak measures become
-  measurable from then on. Old data is reported with its known limits (date-only
+- A fix intent can carry when its defect was found, so time to restore
+  becomes measurable from then on. Old data is reported with its known limits (date-only
   gates, no found time), never silently mixed.
 - `--json` carries the same numbers; `docs/sdlc-grid.md` cites them under
   Deploy and Maintain.
@@ -51,8 +52,8 @@ Two things are missing outright:
   describe new fields. No `src/` change.
 - `scan-lib.mjs` is 210 lines and `sdlc-scan.mjs` 186; a new pure module is
   likely (file ≤500, function ≤80, lint cap 17 never raised).
-- Read-only: the scan never fetches, pushes or writes; a new record (the
-  stable update, the found time) is written by the step that causes it.
+- Read-only: the scan never fetches, pushes or writes; the found time is
+  written by the step that drafts the fix.
 - Existing metadata stays valid; `check:intent` accepts old files without the
   new fields.
 - Links, not blockers: §113 changes how `deliver` merges and pushes (a
@@ -67,16 +68,17 @@ Two things are missing outright:
 - **Rulebook basis:** digital-only — no print rule.
 - **Known simplification it removes:** none.
 - **Open design questions:**
-  1. What counts as a deployment: a merge on `main` pushed to origin, an update
-     of `heraklios-stable`, or both reported separately?
+  1. Which record of a delivery the scan reads: the `Merge §<id>:` commit on
+     `main`'s first-parent line, the `delivered:` stamp, or the stamp with the
+     merge as a fallback for intents delivered before §110? (Settled: a
+     delivery is the deployment; `heraklios-stable` is not counted.)
   2. Lead time from what: first commit on the branch (DORA's definition),
      `intent_accepted`, or both?
   3. What counts as a failure: a later fix with `follows_up`, a revert, a red
      `verify` on `main` after a merge, a `sample-result: found`, or a set of
      these?
-  4. How the found time is recorded (a `found:` field on a fix intent, the
-     intent's draft time as a proxy, or both) and how the stable update is
-     recorded (a tag, a log file in the repo, or a line in `OVERVIEW.md`).
+  4. How the found time is recorded: a `found:` field on a fix intent, the
+     intent's draft time as a proxy, or both?
   5. Window and grouping: the scan's window, per week or month, and the
      game/tooling split by paths or by intent.
   6. Small numbers: how to show a rate resting on ~10 events (counts beside
