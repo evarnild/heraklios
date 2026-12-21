@@ -102,6 +102,24 @@ The only error is the owed live check, the owner's gate.
 6. **[agent, owner judges]** "Drawn view", movement and combat, at zoom 1 and 2.5. The dot sits **on** the figure's round base, at its lower right (finding 3), and stays upright while a ship's figure turns. The owner judges whether that reads well.
 7. **[agent]** Slide a unit, then watch a combat lunge, and a fade if a unit is destroyed. The dot moves with its counter, with a largest gap of 0.
 
+**Result (2026-12-21, commit caf6915):** `result: pass pending owner`. No step failed. Steps 1 to 6 are for the owner to judge from the evidence.
+
+- 1 [agent, owner judges]: the measurable parts pass. The dot's centre is (7.0, 10.0) on all three counters (expected 7.04, 9.65), wholly inside, its outline on the bottom border. Green, amber and grey are in the same place. The dot hides most of the movement digit: on the fantassins' "3" only a thin sliver shows. It is clear of the defence digit. No chevron appeared, because no unit charged.
+- 2 [agent, owner judges]: the measurable parts pass. At zoom 2.5 the centre is (7.0, 9.8), still inside the border.
+- 3 [agent, owner judges]: the measurable parts pass. On Scanned counters the position is the same. The outline rests on the scan's own dark bottom line, neither crossing it nor floating above it.
+- 4 [agent, owner judges]: recorded. At facing 0 the dot covers about a fifth of the arrowhead's inner back corner. At facing 5 its outline just touches the arrow's right flank.
+- 5 [agent, owner judges]: the measurable parts pass. Sword, tick and cross appear at the new place, and the dot does not reach the neighbouring counter.
+- 6 [agent, owner judges]: recorded. In the Drawn view the dot sits on the round base, lower right, over its dark rim, and stays upright while a ship turns.
+- 7 [agent]: pass. The largest gap between mark and counter is 0 over slides and 6 lunges or retreats, in both views. During a fade, screenshot bursts show the dot fading with its counter; the hook gives no gap reading for a destroyed unit.
+
+**Coordinator, re-run:**
+- Steps 1 and 7, with the agent's script copied to `live-checks/117-r2-coord/` so the agent's evidence was not overwritten, and `HERAKLIOS_SAVES_DIR` under the evidence folder.
+- Step 1's readings are identical to the agent's.
+- Step 7: the largest gap is 0 again, for the slides and all three attacks. Only the frame counts and lunge lengths differ.
+- The dev server the coordinator started was stopped, and port 5217 is free.
+
+**Page (private):** https://claude.ai/artifact/94xEFsYxVsMeUaVhjNuXYN
+
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 2), verified:**
