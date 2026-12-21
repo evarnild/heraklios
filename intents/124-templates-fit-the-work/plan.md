@@ -258,3 +258,14 @@ Skill versions: not bumped again (the bump is per merge, already against main).
 Mutants (each on the full suite, restored by copy, `git status --short` clean): M12 (`cwd: inSandbox(repo)` → `cwd: repo`) killed by "the git and check helpers themselves refuse a cwd outside the sandbox (F2)"; `## KonMari check` put back before Verified in the template killed by "has the B15 headings in order…" and "puts the KonMari heading last or nowhere…"; a `Manual browser check` planted in `_templates/review.md` killed by "says "Manual browser check" in no template (AC9)".
 
 Tests: full suite 2361 tests (2359 run, 2 skipped) with 152 files; `npm run verify` and `npm run check:intent` at the end, see the report. Divergences: none.
+
+### 2026-12-21 — review round 2 rework
+
+Commits: the `§124: round 2 rework` commit (both findings), plus this entry's commit.
+
+- F1: `templates-docs.test.mjs` AC9 now loops over every file of `intents/_templates/` (no `.md` filter) and requires `metadata.yml` among them.
+- F2: `/konmari` `metadata.version` 0.1.0 to 0.1.1; the skill states no stamp line for its artefacts and no test pins skill versions. Note: `/konmari` §5 `:84-85` was edited for B18 at review F7's request, against plan `:26`/`:218`, which is why the bump is owed.
+
+Mutant (full suite, restored by copy, `git status --short` clean): `# Manual browser check: x` appended to `intents/_templates/metadata.yml` killed by "says "Manual browser check" in no template (AC9)" (1 failed, 2358 passed, 2 skipped).
+
+Tests: see the report for `npm run verify` and `npm run check:intent`. Divergences: none.

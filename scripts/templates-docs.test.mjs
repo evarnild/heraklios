@@ -112,8 +112,8 @@ describe('the plan template and /build-plan (B9-B12, AC9)', () => {
 
   it('says "Manual browser check" in no template (AC9)', () => {
     const dir = join(ROOT, 'intents/_templates');
-    const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
-    expect(files).toEqual(expect.arrayContaining(['intent.md', 'spec.md', 'plan.md', 'review.md']));
+    const files = readdirSync(dir);
+    expect(files).toEqual(expect.arrayContaining(['intent.md', 'spec.md', 'plan.md', 'review.md', 'metadata.yml']));
     for (const f of files) expect(readFileSync(join(dir, f), 'utf8'), f).not.toContain('Manual browser check');
   });
 });

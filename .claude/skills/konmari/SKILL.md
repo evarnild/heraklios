@@ -3,7 +3,7 @@ name: konmari
 description: Run the KonMari tidy-up step on one heraklios intent in its worktree — an Opus agent simplifies the intent's own change without changing behaviour, the coordinator re-checks it, and a failed check discards the tidy-up. Use after a review round reaches attest or escalate, from /auto or by hand. Coordinator only. Invoke as /konmari <id>.
 metadata:
   owner: evarnild
-  version: 0.1.0
+  version: 0.1.1
   scope: repository
   status: experimental
   review-tier: reviewed
