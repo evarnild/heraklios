@@ -530,6 +530,10 @@ sandbox.
    throwaway repositories. Run them serially with other e2e or mutation work
    (CLAUDE.md, staggering).
 
+## Amendments
+
+- Review round 1, F1 → a and F3 → a (eric@new-lenovo, 2026-12-21: "113 F1 a F3 a"). F1: `afterMerge` re-runs the re-check (`runVerify` with the budget, `sharedCountEdits`, the `LOCK_CHANGED` line on red) on every bookkept-but-unpushed run before `pushWithRetry`, with a two-clone test (race, red re-check, re-run still red: stops at `verify`, `origin/main` unchanged). F3: spec B15 now follows §112; §113 is blocked by §112 and, once §112 is merged, is rebased onto `main` (on the owner's request) to drop its `--fetch` and use §112's helper homes.
+
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what

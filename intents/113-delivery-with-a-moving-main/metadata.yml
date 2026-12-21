@@ -21,3 +21,4 @@ links:
   - intents/110-two-people-two-computers    part of the same set
 blocked_by:
   - 110    the bookkeeping records who delivered, named the way §110 decides
+  - 112    sessions' fetch and the shared helper homes follow §112 (review F3 a)
