@@ -160,6 +160,38 @@ Survivor, not run, by construction: LOW-C.
 
 **Taken on trust:** the hand counts of oars and banks, and the region placements in the `details.mjs` comments.
 
+## KonMari check
+
+- **The record:** `konmari.md` (f4dd228), `outcome: kept`. Four tidy-ups:
+
+  | Commit | Change |
+  | --- | --- |
+  | 6b6b2a0 | the Latin-1 `0xA7` in `detailPass.mjs`'s comment is now UTF-8 `§` (LOW-B) |
+  | 333fe14 | one exported `angleGap` and `median` in `strokes.mjs`, in place of `detailPass.mjs`'s copies and `countOars`'s inline ones |
+  | 2498885 | `trace.mjs` uses the map index in place of `indexOf` |
+  | 19dec1f | the tool README's step 4b describes the width gate and `strokesSha256` (LOW-B) |
+
+  LOW-B is resolved.
+- **Coordinator, re-run:** `npm run verify`: 138 files, 2149 passed and 2 skipped (2151), lint 0 errors and 17 warnings. The test and warning counts are unchanged from the review.
+- **Coordinator, re-run:** `npm run check:intent`: only the owed live check, with 19 files and 1433 lines.
+- **Coordinator, re-run:** `node tools/counter-trace/trace.mjs --check`: "files on disk match a fresh run", so the generated outputs are unchanged.
+- **Coordinator, re-run:** the killed mutants whose target files changed, each on the full suite and restored by copy:
+
+  | Mutant | Now at | Result |
+  | --- | --- | --- |
+  | M3 | `strokes.mjs:318` | killed by "closes a gapped outline into one loop" |
+  | M9 | `detailPass.mjs:101`, the `rep.banks !== detail.banks` line | killed by "rejects banks that differ from the table" |
+  | CLAMP | `detailPass.mjs:16` | killed by "rejects a stroke wider than the thin-line bound…" |
+
+  `git status --short` was clean.
+- **No e2e:** the tidy-up touches only `tools/counter-trace/**`.
+- **No size baseline:** none of the files is budgeted.
+- **The reviewer's read of the KonMari commits only:** "konmari read: within reach, no behaviour change".
+  - `angleGap` and `median` are exact copies of the expressions they replace, including empty input (0), the upper middle of an even count, and the angle wrap-around.
+  - `results.indexOf(r) === i`, because `results` is a map over `TYPE_IDS`.
+  - No test, dependency or `eslint-disable` changed. The README lines describe existing behaviour.
+  - **One LOW:** `konmari.md`'s "Looked at and left" bullet says M9 is "now line 100". It is line 101, the banks line; line 100 is the outer `if`. The line given in the table above is the right one. The record is not edited, because delivery accepts only the record's own commit.
+
 ---
 
 
