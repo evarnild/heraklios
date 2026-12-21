@@ -64,11 +64,13 @@ const NO_REASON = [
  */
 export function routeReasonStated(reviewText) {
   const negated = (line) => NO_REASON.some((re) => re.test(line));
-  let inTypeCheck = false;
+  let skipped = false;
   for (const line of reviewText.split(/\r?\n/)) {
     if (/^# Round\b/.test(line)) break;
-    if (/^## /.test(line)) inTypeCheck = /^## Type check\b/.test(line);
-    if (inTypeCheck) continue;
+    // `## Earlier rounds` is skipped like `## Type check` (§124 B19): a reason
+    // stated about a previous round is not this round's.
+    if (/^## /.test(line)) skipped = /^## (?:Type check|Earlier rounds)\b/.test(line);
+    if (skipped) continue;
     if (/\bROUTE\b/.test(line) && /\breason\b/i.test(line) && !negated(line)) return true;
   }
   return false;
@@ -98,7 +100,8 @@ export function konmariCommits(konmariText) {
 /**
  * Whether the post-review commit `commit` ({hash, files}) is accepted
  * (REVIEW-POLICY.md → "Merging" rule 1; §61 F1 option b). Accepted when
- *  - it touches only the intent's review.md, metadata.yml or konmari.md, or files
+ *  - it touches only the intent's review.md, review-history.md (§124 B18),
+ *    metadata.yml or konmari.md, or files
  *    under its own live-check/ folder (the fallback page, §109; the committed evidence
  *    copy, §110 B14) (the
  *    record is committed on its own, so a discard revert never deletes it), or
@@ -110,7 +113,12 @@ export function konmariCommits(konmariText) {
  */
 function commitAccepted(commit, listed, intentDir) {
   if (commit.merge) return false;
-  const own = new Set([`${intentDir}/review.md`, `${intentDir}/metadata.yml`, `${intentDir}/konmari.md`]);
+  const own = new Set([
+    `${intentDir}/review.md`,
+    `${intentDir}/review-history.md`,
+    `${intentDir}/metadata.yml`,
+    `${intentDir}/konmari.md`,
+  ]);
   if (commit.files.every((f) => own.has(f) || f.startsWith(`${intentDir}/live-check/`))) return true;
   const hash = commit.hash.toLowerCase();
   if (!listed.some((h) => hash.startsWith(h))) return false;
@@ -148,7 +156,7 @@ export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariT
     const what = stray.map((c) => `${c.hash.slice(0, 7)} (${c.files.join(', ') || 'no files'})`).join('; ');
     return fail(
       'unreviewed-changes',
-      `changed since the reviewed commit besides review.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
+      `changed since the reviewed commit besides review.md, review-history.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
     );
   }
   if (!checkIntent) return { ok: true };
@@ -280,14 +288,6 @@ export function liveCheckFolders(id, names) {
   return names.filter((n) => own.test(n));
 }
 
-/** A step that cannot go on: `step` names it in the report (deliver.mjs, main-sync.mjs). */
-export class Stop extends Error {
-  constructor(step, message) {
-    super(message);
-    this.step = step;
-  }
-}
-
 // ---- B8, B9: the shared counts at delivery ---------------------------------------
 
 /**
@@ -342,4 +342,30 @@ export function setSampled(reviewText, yes) {
   const line = /^sampled:[^\r\n]*/m;
   if (!line.test(reviewText)) throw new Error('review.md has no sampled: line');
   return reviewText.replace(line, `sampled: ${yes ? 'yes' : 'no'}`);
+}
+
+/**
+ * §112 B17, the start: a Stop text when origin's copy of the intent's branch
+ * has commits the local one lacks (the other computer pushed to it), else null.
+ */
+export function remoteStartVerdict({ branch, remoteExists, remoteInLocal }) {
+  if (!remoteExists || remoteInLocal) return null;
+  return `the other computer pushed to ${branch}; bring it here first: git merge --ff-only origin/${branch} in the worktree`;
+}
+
+/**
+ * §112 B17, the remove step: what became of `origin/<b>`. `deleted origin/<b>`
+ * when it was deleted, `skipped` when origin has no such branch (or a fetch
+ * found none), `LEFT` with the exact command when its tip is not in main, the
+ * fetch failed or the delete failed. Never forced.
+ *
+ * @returns {{text:string, left:string|null}}
+ */
+export function remoteRemoveVerdict({ branch, fetched = true, remoteExists, remoteInMain, pushOk }) {
+  const command = `git push origin --delete ${branch}`;
+  if (!fetched) return { text: `could not fetch origin to check origin/${branch}`, left: `delete the remote branch once origin is reachable: ${command}` };
+  if (!remoteExists) return { text: `skipped origin/${branch} (origin has no such branch)`, left: null };
+  if (!remoteInMain) return { text: `LEFT origin/${branch} (its tip is not in main)`, left: `origin/${branch} holds commits main lacks; look, then run: ${command}` };
+  if (!pushOk) return { text: `could not delete origin/${branch}`, left: `run: ${command}` };
+  return { text: `deleted origin/${branch}`, left: null };
 }

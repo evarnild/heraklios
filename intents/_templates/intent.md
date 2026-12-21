@@ -4,6 +4,8 @@
 **Originator:** <who noticed / asked — "me, while playing", a GitHub issue, a review finding>
 **Source:** <link: plan-history.md §, issue, review.md finding, or "none">
 
+<!-- Aim for 80 lines or fewer. -->
+
 ## Problem
 
 <The problem in the originator's own words. What is wrong or missing, for
@@ -18,7 +20,9 @@ three bullets.>
 
 <Rulebook passages that bind this (`docs/research/…` with the quote), the
 engine/presentation boundary, save format, undo boundaries, performance,
-anything out of scope.>
+anything out of scope. For kit tooling: the records other scripts read, git
+safety, sentences kept identical across files. Hard prerequisites (they go in
+`blocked_by:`).>
 
 ## Type-specific questions
 
@@ -32,8 +36,8 @@ anything out of scope.>
 - **The test that will fail first:** <file and what it asserts>
 
 ### Feature
-- **Users:** <hotseat players, AI seat, map-editor author>
-- **Rulebook basis:** <passage, or "digital-only — no print rule">
+- **Users:** <hotseat players, AI seat, map-editor author, maintainers, the skills and agents>
+- **Rulebook basis:** <passage, or "digital-only — no print rule", or kit tooling — no rule>
 - **Known simplification it removes:** <README bullet, or none>
 - **Open design questions:** <for spec.md to settle>
 

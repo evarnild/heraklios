@@ -27,8 +27,9 @@ npm run check:intent  # does this branch's change match its intent? (intents/REA
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
 npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
-npm run hold -- <id>   # take an intent over: sets its holder on main (-- --check only reports)
+npm run hold -- <id>   # take an intent over: writes its holder on main and on the intent's branch and pushes the branch (when the branch exists); for an intent held elsewhere and not stale, first run -- --check, say the holder and last-push age, and ask for a confirming "yes" (intents/README.md, "The holder") (-- --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
+npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
 npm run inbox      # everything that waits on the owner, ranked, with the words that move it (--json); §115
@@ -107,7 +108,16 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
 - Merges into `main` are local. An agent merges, pushes, deletes a branch
   or removes a worktree only when a maintainer explicitly asks for that action
   in the current conversation, never on its own initiative, and only after
-  the preconditions in `REVIEW-POLICY.md` → "Merging".
+  the preconditions in `REVIEW-POLICY.md` → "Merging". One exception (§112):
+  an agent may push the intent's own branch through `npm run push-branch -- <id>`
+  (never forced, never `main`, never another branch, never a raw `git push`).
+  Three callers push, nobody else: `npm run spawn` once the worktree exists; the
+  coordinator after each commit it makes on an intent branch (`/auto`'s run
+  start, round starts, `review.md`, stops and the ship stop; `/review`'s and
+  `/live-check`'s commits; the end of `/konmari`); and the implementer after
+  each `## Progress` commit and its `in-review` commit. The reviewer, live
+  checker and KonMari agents push nothing. A `rejected` or `refused` push stops
+  the caller; `origin not reached` does not.
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
   `index.html`, `map-editor.html`, `vite.config.ts` or
   `.claude/settings.json` owes a **live check**, and so does any other
@@ -153,6 +163,17 @@ npm run sessions -- --log 30    # the raw event tail
   shows as `needs you`; Claude Code's idle "waiting for your input"
   reminder shows as `idle`, but never hides a prompt still waiting on you —
   only your next prompt, the turn ending or the session ending clears it.
+- **Branches are pushed while in progress (§112).** An intent's own branch is on
+  `origin` after spawn and after each coordinator write and implementer phase
+  (`npm run push-branch -- <id>`, above). `npm run queue` and `npm run sessions`
+  run `git fetch --prune origin` first (15 s cap; `--no-fetch` skips) and read
+  `origin/<b>` beside the local branch: each intent shows its holder, `here` or
+  `elsewhere`, and `unpushed`, `behind origin`, `diverged` or `stale`; the other
+  computer's intents appear as `elsewhere` rows with no session detail. `/spawn`,
+  `/auto`, `push-branch` and every orchestrator button refuse an intent held
+  elsewhere (`npm run hold -- <id>` takes it over, through the branch). The
+  orchestrator fetches by itself at most once a minute; its poll never fetches.
+  `npm run deliver` also deletes `origin/<b>`.
 - **The orchestrator** (`npm run orchestrator`, §52; `tools/orchestrator/`)
   is a local web page that wraps these same scripts (`queue --json`,
   `sessions --json`, `spawn`, `deliver`) and launches headless Claude Code

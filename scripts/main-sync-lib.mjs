@@ -3,8 +3,6 @@
 // that says which unpushed commits it may carry (§111: records under intents/
 // only; §113 adds its own, wider one).
 
-/** Fetch timeout, the same value as §112's CLI fetch cap. */
-export const FETCH_TIMEOUT_MS = 15000;
 
 /** The only push ever made: this branch to this remote, no flag. */
 export const PUSH_ARGS = Object.freeze(['push', 'origin', 'main']);

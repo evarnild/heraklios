@@ -3,7 +3,7 @@ name: auto
 description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for a maintainer's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when a maintainer types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
-  version: 0.3.0
+  version: 0.3.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -27,7 +27,7 @@ to another id, and it covers none of these, which stay the maintainer's:
 - `intent_accepted` (the run starts from an accepted intent);
 - `spec_accepted` (a feature stops once for it, step 2);
 - `live_checked` (the maintainer approves the live-check result, step 7);
-- `/deliver` and every merge, push, branch deletion and worktree removal.
+- `/deliver` and every merge, push, branch deletion and worktree removal (the one push you do make is the intent's own branch through `npm run push-branch -- <id>`, steps 1, 5, 5a, 8 and 9: never forced, never `main`, never another branch).
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>
 --dry-run` at step 8. A subagent never records a gate: you write the one gate
@@ -41,7 +41,8 @@ this skill allows, in this conversation.
   `npm run queue`.
 - `npm run whoami` prints this clone's `<handle>@<computer>`. If it fails, stop
   with its message (never fall back to a bare date).
-- `npm run hold -- <id> --check` exits 0 (the intent is yours or free). If
+- `npm run hold -- <id> --check` exits 0 (the intent is yours or free; it
+  reads the holder through the intent's branch, local or origin, §112 B9). If
   another person holds the intent, stop and say who and `npm run hold -- <id>`
   (a handover is only on the person's explicit request).
 - `intents/<id>-*/metadata.yml` exists (on `main`, or on the intent's
@@ -72,7 +73,8 @@ this skill allows, in this conversation.
    live check, or the ship stop of step 8. A session that closes right
    after the resume then still finds the reason.
 4. Commit it (on `main` before the branch exists, on the branch after), with
-   a subject `§<id>: auto run started` or `§<id>: auto run resumed`.
+   a subject `§<id>: auto run started` or `§<id>: auto run resumed`. When the
+   commit is on the branch, run `npm run push-branch -- <id>` (§112 B3, B4).
 5. When the run resumes an intent that is already spawned and its `holder:` on
    `main` is empty, take it yourself with `npm run hold -- <id>` (the `/auto
    <id>` message is the person's request) before going on; the holder is never
@@ -115,6 +117,7 @@ the build step, then round 1.
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
+| branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
@@ -193,7 +196,7 @@ table marks "no new round" does not come through here):
 2. Write `auto_round: <n>` into the branch's `metadata.yml` and commit it
    (the implementer has finished; the worktree is yours). B12 requires this
    at each round start, so a closed session resumes at the right round. The same commit clears
-   `auto_stopped` if a resume left it set (step 1, item 3).
+   `auto_stopped` if a resume left it set (step 1, item 3). Then `npm run push-branch -- <id>`.
 3. Delegate `/review` to `heraklios-reviewer`, telling it `run: auto` and
    that every finding needing rework must say "Needs rework:" or "Needs
    decision:" (`REVIEW-POLICY.md` → "The report").
@@ -201,15 +204,17 @@ table marks "no new round" does not come through here):
    `.claude/skills/review/SKILL.md` and write `review.md` as its step 4 does:
    its stamp line as the first line (`<!-- generated-by:
    heraklios/review@<the version that skill states> -->`, copied from the
-   skill, never remembered), the format of `REVIEW-POLICY.md` → "The report",
-   including `## Type check` with the pasted `npm run check:intent` output and
-   the `## Verified myself vs. taken on trust` heading, with `run: auto`.
+   skill, never remembered), the layout of `intents/_templates/review.md`
+   (`REVIEW-POLICY.md` → "The report" points to it), including `## Type check`
+   with the pasted `npm run check:intent` output and the `## Verified myself vs.
+   taken on trust` heading, with `run: auto`; round n moves to
+   `review-history.md` as `/review` step 0 says.
    **On the Reviewed tier, launch the second reading (B5) yourself here**,
    as `/review` step 4 says (the reviewer agent cannot launch an agent): a
    fresh `heraklios-reviewer` given only the hunks of `## Read before
    approving`, the spec and the plan, never the report; record each answer
    under its hunk ("second reading: agrees" or its objection) before you
-   commit. Commit it on the branch.
+   commit. Commit it on the branch, then `npm run push-branch -- <id>`.
 5. Act on the verdict. For `attest` and `escalate`, **first run the KonMari
    step (5a)**, then act:
    - **`escalate`**: with `diff-read: not-needed` (§104 B22) it goes on, like
@@ -256,7 +261,8 @@ reading of the report both cover the tidied code.
 - **Never a stop.** A failed check discards the tidy-up (`git revert`,
   `outcome: discarded`) and the run goes on to the stop or the ship stop as if
   nothing had been tidied. The step's heavy commands run one at a time, and
-  the step 6 re-check applies to anything it commits before you act.
+  the step 6 re-check applies to anything it commits before you act. After
+  the step's commits, run `npm run push-branch -- <id>` (the KonMari agent never pushes).
 - **Safety.** Step 10's rules go into the `heraklios-konmari` brief.
 
 ## 6. The coordinator's re-check (B6)
@@ -268,7 +274,8 @@ Before writing each round's `review.md`, re-run in the worktree, yourself:
   `src/ui/**`, `src/main.ts`, `e2e/**`);
 - **every mutant the review lists as surviving**;
 - **every mutant the round's resolutions say a rework now kills**, from the
-  implementer's report and the previous round's findings.
+  implementer's report and the previous round's findings (read from
+  `review-history.md`, or below `# Round` in a `review.md` of the old layout).
 
 For a mutant: back up the target file by copy, apply the one-line change, run
 the full suite, restore by copy (never `git checkout --`), and end with `git
@@ -314,7 +321,10 @@ red `verify` or `check:intent` you cannot trace to a finding the implementer
 is fixing (`red verify` or `red check:intent`); an agent error or a stopped
 agent (`agent error`); a worktree held by a session you didn't start
 (`worktree held by another session`); a sixth open intent session or run
-(`too many sessions`).
+(`too many sessions`); a `rejected` or `refused` `npm run push-branch` (§112 B4:
+`auto_stopped: branch push rejected` or `auto_stopped: branch push refused`, written in a local commit that
+is not pushed, with `push-branch`'s text in the report). `origin not reached`
+is not a stop: the run goes on and the next push carries the commits.
 
 ## 8. The ship stop (B10)
 
@@ -331,11 +341,13 @@ with the verdict, tier, round count, the dry-run's report, and the
 sampling line (`sampled: yes` means a post-merge full read is due). If the
 dry-run shows something in the way, stop with `auto_stopped: ship dry-run
 blocked` and relay it. Set `auto_stopped: ready for /deliver` and commit it, so
-`npm run sessions` shows the end state.
+`npm run sessions` shows the end state, then `npm run push-branch -- <id>`.
 
-Never run `/deliver`, `npm run deliver` without `--dry-run`, or any merge, push,
+Never run `/deliver`, `npm run deliver` without `--dry-run`, or any merge,
 branch deletion or worktree removal, even if the maintainer seems to imply it:
-only a `/deliver <id>` message does.
+only a `/deliver <id>` message does. The only push is the intent's own branch
+through `npm run push-branch -- <id>`: never forced, never `main`, never
+another branch, never a raw `git push`.
 
 ## 9. Every stop is visible (B12)
 
@@ -344,13 +356,20 @@ On each stop, before you report:
 1. Write `auto_round: <n>` (the number of the round in progress or just
    finished, never above 3) and `auto_stopped: <reason>` into the branch's
    `metadata.yml` (on `main` before the branch exists) and commit it,
-   subject `§<id>: auto stopped: <reason>`. **No `#` in the reason**: a `#`
+   subject `§<id>: auto stopped: <reason>`, then `npm run push-branch -- <id>`
+   (on a branch, and not for `branch push rejected` or `branch push refused`,
+   whose stop is a local commit that is not pushed; a stop before the branch
+   exists is not pushed). **No `#` in the reason**: a `#`
    starts a comment in `metadata.yml` and would cut the reason short. Keep it
    short; the stop report carries the detail.
 2. If your session has a push-notification tool, send one naming the intent
    and the reason. If not, `npm run sessions` is enough.
 3. Report to the maintainer: the reason, what is open, and exactly what to say or
-   do next (for example "answer the question, then `/auto <id>`").
+   do next (for example "answer the question, then `/auto <id>`"), naming
+   the place the answer goes: `spec.md` → `## Decisions` (spec questions),
+   `plan.md` → `## Decisions` (plan found the spec incomplete) or `review.md`
+   → `## Findings` (decision needed, spec or plan amendment needed, critical
+   finding). The stop reasons themselves do not change.
 
 `npm run sessions` and `npm run queue` then show `auto · r<n> · <reason>`.
 The run lives in this coordinator session (B13): closing it pauses the run,
@@ -362,7 +381,10 @@ and a later `/auto <id>` resumes from the recorded `auto_round` and
 Put these in the brief of each agent you launch, and keep them yourself:
 
 - never run `npm run deliver` (the coordinator alone runs `--dry-run` at step
-  8), never merge, push, rebase or delete a branch or worktree;
+  8), never merge, rebase or delete a branch or worktree; never push, except
+  (the implementer only) the intent's own branch through `npm run push-branch
+  -- <id>`: never forced, never `main`, never another branch, never a raw
+  `git push`. The reviewer, KonMari and live-checker briefs say they push nothing (you push for them);
 - never record a gate: only this skill's coordinator writes `plan_approved`
   (step 3), `auto_authorized`, `auto_round` and `auto_stopped`;
 - never touch a real `saves/` folder;

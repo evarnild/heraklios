@@ -40,8 +40,8 @@ Run from the main checkout. This skill reads; it changes nothing.
    is for rows with a committed attest or escalate review: send nothing,
    because a rebase would void the review. If your harness can message other
    local sessions (ListAgents / SendMessage), send it to that session.
-   Otherwise give the owner the text to paste. `npm run sessions -- --fetch`
-   refreshes `origin/main` first (a fetch only).
+   Otherwise give the owner the text to paste. `npm run sessions` fetches
+   `origin` first (§112; `--no-fetch` skips it).
 4. **Stale.** Sessions idle or closed for more than a day with work not
    `in-review`, and worktrees whose branch is merged (suggest
    `/spawn <id> --remove`).

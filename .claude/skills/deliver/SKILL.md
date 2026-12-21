@@ -71,7 +71,7 @@ means: tell the maintainer to run `npm ci` and re-run. A stop at `merge` with
 paths carries the worktree commands: relay them, and the new `/review` round
 they end in. Never run those commands from the main checkout.
 
-Give the maintainer the script's report as it is: one line per step (commit
+Delivery also deletes the intent's remote branch `origin/<b>` (§112 B17) once its tip is in `main`: the report says `deleted origin/<b>`, `skipped`, or `LEFT` with the exact command. Give the maintainer the script's report as it is: one line per step (commit
 hashes, the push range, removed paths), or the step it stopped at and why.
 Then:
 

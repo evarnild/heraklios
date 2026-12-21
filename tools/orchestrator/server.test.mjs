@@ -17,6 +17,8 @@ function fakeRunner(answer = () => ({ code: 0, stdout: '', stderr: '' })) {
   const runner = {
     calls,
     answer,
+    /** Calls that are not the page's reads (queue, sessions, inbox): what a write route ran. */
+    writes: () => calls.filter((c) => !/(queue|sessions|inbox)\.mjs$/.test(String(c.cmd[1]))),
     async run(file, args, opts) {
       calls.push({ cmd: [file, ...args], cwd: opts.cwd });
       return runner.answer(file, args, opts);
@@ -172,13 +174,13 @@ describe('spawn and remove (spec B4)', () => {
   it('runs exactly node scripts/spawn-intent.mjs <id> in the main checkout', async () => {
     const { runner, handle } = setup();
     const res = await handle(post('/api/spawn/52'));
-    expect(runner.calls).toEqual([{ cmd: script('spawn-intent.mjs', '52'), cwd: ROOT }]);
+    expect(runner.writes()).toEqual([{ cmd: script('spawn-intent.mjs', '52'), cwd: ROOT }]);
     expect(payload(res)).toEqual({ ok: true, code: 0, output: 'ok-out' });
   });
   it('remove adds --remove as its own argument', async () => {
     const { runner, handle } = setup();
     await handle(post('/api/remove/52'));
-    expect(runner.calls).toEqual([{ cmd: script('spawn-intent.mjs', '52', '--remove'), cwd: ROOT }]);
+    expect(runner.writes()).toEqual([{ cmd: script('spawn-intent.mjs', '52', '--remove'), cwd: ROOT }]);
   });
   it('remove is refused while a session runs on the intent, spawn is not', async () => {
     const { runner, handle } = setup({ sessions: { runningFor: (id) => id === '52' } });
@@ -187,16 +189,16 @@ describe('spawn and remove (spec B4)', () => {
     expect((await handle(post('/api/spawn/52'))).status).toBe(200);
   });
   it('reports a script failure with its output instead of hiding it', async () => {
-    const { handle } = setup({ answer: () => ({ code: 1, stdout: '', stderr: 'refused: unmerged' }) });
+    const { handle } = setup({ answer: (f, a) => (a[0].endsWith('spawn-intent.mjs') ? { code: 1, stdout: '', stderr: 'refused: unmerged' } : scriptsAnswer()(f, a)) });
     expect(payload(await handle(post('/api/remove/52')))).toEqual({ ok: false, code: 1, output: 'refused: unmerged' });
   });
   it('allows one write at a time per intent, and a different intent meanwhile', async () => {
     let release;
     const gate = new Promise((r) => (release = r));
     const { runner, handle } = setup({
-      answer: async () => {
+      answer: async (f, a) => {
         await gate;
-        return { code: 0, stdout: '', stderr: '' };
+        return scriptsAnswer()(f, a);
       },
     });
     const first = handle(post('/api/spawn/52'));
@@ -206,7 +208,7 @@ describe('spawn and remove (spec B4)', () => {
     release();
     expect((await first).status).toBe(200);
     expect((await other).status).toBe(200);
-    expect(runner.calls.map((c) => c.cmd.at(-1))).toEqual(['52', '53']);
+    expect(runner.writes().map((c) => c.cmd.at(-1))).toEqual(['52', '53']);
   });
 });
 
@@ -228,7 +230,7 @@ describe('GET /api/state (spec B3)', () => {
   it('runs queue --json and sessions --json and derives each next step, the owner first', async () => {
     const { runner, handle } = setup();
     const res = await handle(get('/api/state'));
-    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json'), script('sessions.mjs', '--json'), script('inbox.mjs', '--json')].sort());
+    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json', '--no-fetch'), script('sessions.mjs', '--json', '--no-fetch'), script('inbox.mjs', '--json')].sort());
     const body = payload(res);
     expect(body.inbox).toEqual(INBOX); // the page shows what inbox.mjs says, not a copy of its own (§115 B9)
     expect(body.intents.map((i) => [i.id, i.next.step, i.next.owner])).toEqual([
@@ -399,31 +401,31 @@ describe('ship (spec B9)', () => {
     const words = 'I ran it "twice"; rm -rf / && echo $HOME --trailer x';
     const res = await handle(post('/api/ship/52', { live: `  ${words}  ` }));
     expect(payload(res).ok).toBe(true);
-    expect(runner.calls).toEqual([
+    expect(runner.writes()).toEqual([
       { cmd: script(...dry), cwd: ROOT },
       { cmd: script('deliver.mjs', '52', '--live-checked', words), cwd: ROOT },
     ]);
     expect((await handle(post('/api/ship/52', {}))).status).toBe(409); // the dry-run was consumed
-    expect(runner.calls).toHaveLength(2);
+    expect(runner.writes()).toHaveLength(2);
   });
   it('runs the real ship without --live-checked when no words are given', async () => {
     const { runner, handle } = setup();
     await handle(post('/api/ship/52?dry=1'));
     await handle(post('/api/ship/52', {}));
-    expect(runner.calls[1].cmd).toEqual(script('deliver.mjs', '52'));
+    expect(runner.writes()[1].cmd).toEqual(script('deliver.mjs', '52'));
   });
   it('a dry-run that fails does not unlock the real ship', async () => {
-    const { runner, handle } = setup({ answer: () => ({ code: 1, stdout: 'precondition: not reviewed', stderr: '' }) });
+    const { runner, handle } = setup({ answer: (f, a) => (a[0].endsWith('deliver.mjs') ? { code: 1, stdout: 'precondition: not reviewed', stderr: '' } : scriptsAnswer()(f, a)) });
     const res = await handle(post('/api/ship/52?dry=1'));
     expect(payload(res)).toEqual({ ok: false, code: 1, output: 'precondition: not reviewed' });
     expect((await handle(post('/api/ship/52', {}))).status).toBe(409);
-    expect(runner.calls).toHaveLength(1);
+    expect(runner.writes()).toHaveLength(1);
   });
   it('a dry-run for one id does not unlock another', async () => {
     const { runner, handle } = setup();
     await handle(post('/api/ship/52?dry=1'));
     expect((await handle(post('/api/ship/53', {}))).status).toBe(409);
-    expect(runner.calls).toHaveLength(1);
+    expect(runner.writes()).toHaveLength(1);
   });
   it('refuses overlong words and bad bodies before running the real ship', async () => {
     const { runner, handle } = setup();
@@ -432,7 +434,7 @@ describe('ship (spec B9)', () => {
     expect((await handle({ ...post('/api/ship/52'), body: '[1]' })).status).toBe(400);
     expect((await handle({ ...post('/api/ship/52'), body: '{nope' })).status).toBe(400);
     expect((await handle({ ...post('/api/ship/52'), bodyTooLarge: true })).status).toBe(413);
-    expect(runner.calls).toHaveLength(1);
+    expect(runner.writes()).toHaveLength(1);
   });
   it('refuses while a session runs on the intent', async () => {
     const { runner, handle } = setup({ sessions: { runningFor: () => true } });
@@ -597,5 +599,64 @@ describe('session routes (spec B5, B6)', () => {
     expect(ok.status).toBe(200);
     expect(typeof ok.sse).toBe('function');
     expect((await handle(get('/api/sessions/s9/events'))).status).toBe(404);
+  });
+});
+
+describe('an intent held by the other computer (§112 B16, AC7)', () => {
+  const REASON = 'Held by eric@old-lenovo: work there, or hand it over (npm run hold -- 52)';
+  const elsewhere = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], source: 'origin', holder: 'eric@old-lenovo', where: 'elsewhere', remote: { ahead: 0, behind: 0 } }] };
+  const sessionsFake = () => {
+    const calls = [];
+    return { calls, runningFor: () => false, list: () => [], has: () => false, launch: (a) => (calls.push(a), { id: 's1' }), answer: () => false, stop: () => false, subscribe: () => () => {} };
+  };
+
+  it('shows location elsewhere, the next step, every button off with the reason, and the fetch time', async () => {
+    const { handle } = setup({ answer: scriptsAnswer(elsewhere, [{ id: '52', kind: 'elsewhere', branch: 'origin/feat/52-orch', path: null, session: { state: 'elsewhere (eric@old-lenovo)' } }]) });
+    const state = payload(await handle(get('/api/state')));
+    const i = state.intents.find((x) => x.id === 52);
+    expect(i.location).toEqual({ kind: 'elsewhere', holder: 'eric@old-lenovo', branch: 'origin/feat/52-orch', base: null });
+    expect(i.next).toEqual({ step: REASON, owner: 'none' });
+    expect(Object.keys(i.buttons)).toEqual(['spawn', 'remove', 'auto', 'implementer', 'reviewer', 'gate', 'ship']);
+    for (const b of Object.values(i.buttons)) expect(b).toEqual({ allowed: false, reason: REASON });
+    expect(i.worktree.exists).toBe(false); // the elsewhere sessions row is not a worktree
+    expect(state).toHaveProperty('fetchedAt', null);
+  });
+
+  it('answers 409 with the reason on spawn, remove, ship (dry and real), gate and every launch role, running nothing', async () => {
+    const sessions = sessionsFake();
+    const { runner, handle } = setup({ sessions, answer: scriptsAnswer(elsewhere) });
+    const posts = [
+      post('/api/spawn/52'),
+      post('/api/remove/52'),
+      post('/api/ship/52?dry=1'),
+      post('/api/gate/52/spec_accepted'),
+      ...['implementer', 'reviewer', 'auto'].map((role) => post('/api/sessions', { role, id: '52' })),
+    ];
+    for (const r of posts) {
+      const res = await handle(r);
+      expect(res.status, `${r.method} ${r.url}`).toBe(409);
+      expect(payload(res).error).toBe(REASON);
+    }
+    // only reads: queue/sessions/inbox and `git show`/`ls-tree` of origin's copy; no script and no commit ran
+    expect(runner.writes().filter((c) => !['show', 'ls-tree'].includes(c.cmd[1]))).toEqual([]);
+    expect(sessions.calls).toEqual([]);
+  });
+
+  it('the real ship is refused too, even after a dry-run was recorded for a free intent', async () => {
+    const { runner, handle } = setup();
+    await handle(post('/api/ship/52?dry=1'));
+    runner.answer = scriptsAnswer(elsewhere);
+    const res = await handle(post('/api/ship/52', {}));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toBe(REASON);
+    expect(runner.writes()).toHaveLength(1);
+  });
+
+  it('a finished intent is not held elsewhere, and an intent held here has every button on', async () => {
+    const mine = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], holder: 'eric@desk', where: 'here' }] };
+    const { handle } = setup({ answer: scriptsAnswer(mine) });
+    const i = payload(await handle(get('/api/state'))).intents.find((x) => x.id === 52);
+    expect(i.location.kind).toBe('worktree');
+    expect(i.buttons.spawn).toEqual({ allowed: true, reason: null });
   });
 });

@@ -52,6 +52,12 @@ You are the **coordinator** (the main checkout). This skill wraps
      checked out there (so skip the agent's "branch from main" step), to use
      absolute paths there and to leave the main checkout alone. Report that it was launched, with path,
      branch, port and gates. Don't poll; you are notified when it ends.
+   - `npm run spawn` pushes the branch once the worktree exists (§112 B15) through
+     `npm run push-branch -- <id>`; a `rejected` or `refused` push is reported and the
+     worktree is kept (`rejected`: the other computer pushed first, `git fetch origin`
+     and `git log <branch>..origin/<branch>` show what; it is never forced). The
+     implementer pushes its own branch the same way after each `## Progress` commit
+     and its `in-review` commit.
    - **Missing:** don't launch. Report the path, branch, port and gates, say
      which gate is missing, and give the hand-over: `cd "<path>" && claude`,
      or open the folder in the Claude Code desktop app.

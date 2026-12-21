@@ -4,9 +4,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { Stop, commitMessage, ratchetEdits, setSampled, warningCount } from './deliver-lib.mjs';
+import { Stop, errText } from './deliver-cleanup.mjs';
+import { fetchOrigin } from './branch-copy-io.mjs';
+import { commitMessage, ratchetEdits, setSampled, warningCount } from './deliver-lib.mjs';
 import {
-  FETCH_TIMEOUT_MS,
   LOCK_CHANGED,
   PUSH_ARGS,
   PUSH_TRIES,
@@ -22,7 +23,7 @@ import {
   resolveSharedCounts,
   stalenessLine,
 } from './main-sync-lib.mjs';
-import { errText, git, withMessageFile } from './session-io.mjs';
+import { git, withMessageFile } from './session-io.mjs';
 import { parseReviewFields, runOf, sampleDue } from './scan-lib.mjs';
 import { checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
 
@@ -31,18 +32,6 @@ const ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
 function run(root, args, opts = {}) {
   const r = spawnSync('git', args, { cwd: root, encoding: 'utf8', env: ENV, ...opts });
   return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() || (r.error ? String(r.error.message) : '') };
-}
-
-/** Whether an `origin` remote exists. */
-export const hasOrigin = (root) => run(root, ['remote', 'get-url', 'origin']).ok;
-
-/** `git fetch origin` (no --prune). Returns `{ok:true}` or `{ok:false, reason}`. */
-export function fetchOrigin(root) {
-  if (!hasOrigin(root)) return { ok: false, reason: 'no origin remote' };
-  const r = run(root, ['fetch', '-q', 'origin'], { timeout: FETCH_TIMEOUT_MS });
-  if (r.ok) return { ok: true };
-  const reason = r.err.split(/\r?\n/).filter(Boolean).pop() ?? 'fetch failed';
-  return { ok: false, reason };
 }
 
 /** `{ahead, behind}` of local main against origin/main, or null when origin/main is unknown. */
@@ -145,8 +134,8 @@ const behindCount = (root, branch, ref) => Number(run(root, ['rev-list', '--coun
  */
 export function syncMain(root, { id, dryRun, branch = null }) {
   if (!dryRun) {
-    const f = run(root, ['fetch', '-q', 'origin'], { timeout: FETCH_TIMEOUT_MS });
-    if (!f.ok) throw new Stop('start', `git fetch origin failed (nothing changed): ${f.err}`);
+    const f = fetchOrigin(root);
+    if (!f.ok) throw new Stop('start', `git fetch origin failed (nothing changed): ${f.detail}`);
   }
   const counts = run(root, ['rev-parse', '--verify', '-q', 'origin/main']).ok ? aheadBehind(root) : null;
   if (!counts) return dryRun ? [['note', 'fetch', 'a dry run does not fetch; origin/main is unknown here']] : [];
@@ -319,7 +308,7 @@ export function pushWithRetry(root, ctx) {
     const r = pushMain(root);
     if (r.ok) return `pushed origin/main ${before}..${short(root, 'main')}${tries > 1 ? ` (after merging origin/main ${tries - 1}x)` : ''}`;
     const f = fetchOrigin(root);
-    if (!f.ok) throw new Stop('push', `git push origin main was rejected and the fetch failed: ${f.reason} (never forced; re-run when origin is reachable).`);
+    if (!f.ok) throw new Stop('push', `git push origin main was rejected and the fetch failed: ${f.detail} (never forced; re-run when origin is reachable).`);
     const inMain = run(root, ['merge-base', '--is-ancestor', 'origin/main', 'main']).ok;
     if (pushOutcome({ ok: false, originInMain: inMain }) === 'stop') {
       throw new Stop('push', `git push origin main was rejected: ${r.stderr} (never forced; look at origin/main, then re-run).`);
@@ -330,12 +319,6 @@ export function pushWithRetry(root, ctx) {
 }
 
 // ---- seeing it (B13 to B15) -----------------------------------------------------
-
-/** `npm run sessions -- --fetch`: one fetch; null when it worked, else the one line to print. */
-export function fetchForSessions(root) {
-  const f = fetchOrigin(root);
-  return f.ok ? null : `sessions: git fetch origin failed (${f.reason}); showing origin/main as last fetched`;
-}
 
 /**
  * B13: what origin/main (as last fetched) holds that main lacks, or null when

@@ -494,21 +494,21 @@ g('add', '.'); g('commit', '-q', '-m', '§999: b edits race.md'); g('push', '-q'
 describe('npm run sessions with origin/main moving (B13 to B15)', { timeout: 60_000 }, () => {
   const sessions = (clone, ...args) => spawnSync(process.execPath, [join(here, 'sessions.mjs'), ...args], { cwd: inside(clone), env: GIT_ENV, encoding: 'utf8' });
 
-  it('fetches only with --fetch, then shows the moved line with who delivered; --json keeps the array', () => {
+  it('fetches by default (§112; --no-fetch skips it), then shows the moved line with who delivered; --json keeps the array', () => {
     reset(a);
     reset(b);
     makeIntent(b, 501);
     expect(ship(b, ['501']).status).toBe(0); // b delivers
     const tracking = git(a, 'rev-parse', 'origin/main');
-    const quiet = sessions(a);
+    const quiet = sessions(a, '--no-fetch');
     expect(quiet.status, out(quiet)).toBe(0);
-    expect(git(a, 'rev-parse', 'origin/main')).toBe(tracking); // no --fetch: no network
+    expect(git(a, 'rev-parse', 'origin/main')).toBe(tracking); // --no-fetch: no network
     expect(quiet.stdout).not.toContain('origin/main moved');
-    const fetched = sessions(a, '--fetch');
+    const fetched = sessions(a);
     expect(fetched.status, out(fetched)).toBe(0);
     expect(git(a, 'rev-parse', 'origin/main')).not.toBe(tracking);
     expect(fetched.stdout).toMatch(/^origin\/main moved: \+\d+ \(§501 delivered by tester@new-lenovo\), fetched .+ ago — npm run deliver brings main up to date, or git merge --ff-only origin\/main/);
-    const json = JSON.parse(sessions(a, '--json').stdout);
+    const json = JSON.parse(sessions(a, '--json', '--no-fetch').stdout);
     expect(Array.isArray(json)).toBe(true);
     expect(json.filter((r) => r.originMain)).toHaveLength(1);
     expect(json.find((r) => r.originMain).branch).toBe('main');

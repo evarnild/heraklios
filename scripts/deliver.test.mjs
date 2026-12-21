@@ -8,6 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashEmail } from './maintainers-lib.mjs';
+import { assertInTemp } from './test-support/two-clones.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SHIP = join(here, 'deliver.mjs');
@@ -28,13 +29,19 @@ let sandbox;
 let repo;
 let origin;
 const wt = (name) => join(sandbox, 'heraklios-wt', name);
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
-const ship = (args, verify = VERIFY_OK, opts = {}) =>
-  spawnSync(process.execPath, [SHIP, ...args], {
+// A sandbox git or script never runs outside the OS temp dir: a stray cwd would be the real repository (§112 F8).
+const git = (cwd, ...args) => {
+  assertInTemp(cwd);
+  return execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
+};
+const ship = (args, verify = VERIFY_OK, opts = {}) => {
+  assertInTemp(opts.cwd ?? repo);
+  return spawnSync(process.execPath, [SHIP, ...args], {
     cwd: opts.cwd ?? repo,
     env: { ...GIT_ENV, HERAKLIOS_SHIP_VERIFY: verify },
     encoding: 'utf8',
   });
+};
 const out = (r) => `${r.stdout}\n${r.stderr}`;
 const read = (...p) => readFileSync(join(repo, ...p), 'utf8');
 const branchExists = (b) => {
@@ -786,5 +793,109 @@ describe('npm run deliver: KonMari commits after the review (§61 F1)', { timeou
     expect(stray.stdout).toMatch(/WOULD STOP\s+preconditions\s+unreviewed-changes/);
     expect(stray.stdout).toContain('docs/unlisted.md');
     expect(stray.stdout).not.toContain('docs/tidied.md');
+  });
+});
+
+describe('npm run deliver: the intent\'s remote branch (§112 B17)', { timeout: 90_000 }, () => {
+  const originHas = (b) => {
+    try {
+      git(origin, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it('deletes origin/<b> after the local branch, and reports it', () => {
+    const w = makeIntent(130);
+    git(repo, 'push', '-q', 'origin', w.branch);
+    expect(originHas(w.branch)).toBe(true);
+    const r = ship(['130']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toContain(`deleted origin/${w.branch}`);
+    expect(originHas(w.branch)).toBe(false);
+    expect(branchExists(w.branch)).toBe(false);
+  });
+
+  it('says skipped when origin has no such branch', () => {
+    const w = makeIntent(131);
+    const r = ship(['131']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toContain(`skipped origin/${w.branch}`);
+  });
+
+  it('stops at start, merging nothing, when origin\'s branch has commits the local one lacks', () => {
+    const w = makeIntent(132);
+    git(repo, 'push', '-q', 'origin', w.branch);
+    git(w.path, 'commit', '-q', '--allow-empty', '-m', 'from the other computer');
+    git(w.path, 'push', '-q', 'origin', w.branch);
+    const theirs = git(origin, 'rev-parse', `refs/heads/${w.branch}`);
+    git(w.path, 'reset', '-q', '--hard', 'HEAD~1'); // the local branch is behind origin's
+    const mainBefore = git(repo, 'rev-parse', 'main');
+    const r = ship(['132']);
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(new RegExp(`STOPPED\\s+start\\s+the other computer pushed to ${w.branch.replace(/[/]/g, '\\/')}; bring it here first: git merge --ff-only origin/${w.branch.replace(/[/]/g, '\\/')}`));
+    expect(git(repo, 'rev-parse', 'main')).toBe(mainBefore);
+    expect(git(origin, 'rev-parse', `refs/heads/${w.branch}`)).toBe(theirs);
+    git(w.path, 'merge', '-q', '--ff-only', `origin/${w.branch}`);
+    expect(ship(['132']).status).toBe(0); // brought here: it ships
+  });
+
+  it('is LEFT with the exact command when origin refuses the delete, and --cleanup retries it', () => {
+    const w = makeIntent(133);
+    git(repo, 'push', '-q', 'origin', w.branch);
+    git(origin, 'config', 'receive.denyDeletes', 'true');
+    try {
+      const r = ship(['133']);
+      expect(r.status, out(r)).toBe(0);
+      expect(r.stdout).toMatch(/LEFT\s+remove/);
+      expect(r.stdout).toContain(`git push origin --delete ${w.branch}`);
+      expect(originHas(w.branch)).toBe(true);
+    } finally {
+      git(origin, 'config', '--unset', 'receive.denyDeletes');
+    }
+    const retry = ship(['133', '--cleanup']);
+    expect(retry.status, out(retry)).toBe(0);
+    expect(retry.stdout).toContain(`deleted origin/${w.branch}`);
+    expect(originHas(w.branch)).toBe(false);
+  });
+
+  it('LEFT, not deleted, when origin\'s tip is not in main (the guard, not the push), and --cleanup deletes nothing', () => {
+    const w = makeIntent(135);
+    git(repo, 'push', '-q', 'origin', w.branch);
+    git(origin, 'config', 'receive.denyDeletes', 'true');
+    try {
+      const first = ship(['135']);
+      expect(first.status, out(first)).toBe(0);
+      expect(first.stdout).toMatch(/LEFT\s+remove/);
+    } finally {
+      git(origin, 'config', '--unset', 'receive.denyDeletes');
+    }
+    // Deletes are allowed again; the other computer pushes one more commit to origin's branch.
+    const other = join(sandbox, 'other-clone');
+    git(sandbox, 'clone', '-q', origin, other);
+    git(other, 'checkout', '-q', '-b', w.branch, `origin/${w.branch}`);
+    git(other, 'commit', '-q', '--allow-empty', '-m', 'pushed after delivery');
+    git(other, 'push', '-q', 'origin', w.branch);
+    const theirs = git(origin, 'rev-parse', `refs/heads/${w.branch}`);
+    const r = ship(['135', '--cleanup']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toContain(`LEFT origin/${w.branch} (its tip is not in main)`);
+    expect(r.stdout).toContain(`git push origin --delete ${w.branch}`);
+    expect(originHas(w.branch)).toBe(true);
+    expect(git(origin, 'rev-parse', `refs/heads/${w.branch}`)).toBe(theirs);
+  });
+
+  it('--dry-run says would delete origin/<b> (or that there is none) and changes nothing', () => {
+    const w = makeIntent(134);
+    git(repo, 'push', '-q', 'origin', w.branch);
+    const r = ship(['134', '--dry-run']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toContain(`would delete origin/${w.branch}`);
+    expect(originHas(w.branch)).toBe(true);
+    expect(branchExists(w.branch)).toBe(true);
+    git(origin, 'update-ref', '-d', `refs/heads/${w.branch}`);
+    git(repo, 'fetch', '-q', '--prune', 'origin');
+    expect(ship(['134', '--dry-run']).stdout).toContain(`no origin/${w.branch} (as last fetched)`);
   });
 });

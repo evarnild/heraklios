@@ -16,6 +16,8 @@ import {
   routeReasonStated,
   setSampled,
   warningCount,
+  remoteRemoveVerdict,
+  remoteStartVerdict,
 } from './deliver-lib.mjs';
 import { parseGate } from './intent-check-lib.mjs';
 import { hashEmail, parseMaintainers } from './maintainers-lib.mjs';
@@ -69,6 +71,15 @@ describe('checkPreconditions', () => {
     expect(run('intents/8-other/live-check/a').failed).toBe('unreviewed-changes');
     expect(run(`${dir}/plan.md`).failed).toBe('unreviewed-changes');
     expect(run(`src/live-check/a`).failed).toBe('unreviewed-changes');
+  });
+
+  it('accepts review-history.md after the review (§124 B18), and no lookalike', () => {
+    const run = (...files) => checkPreconditions({ ...good, commits: [{ hash: 'bbbbbbb4', files }] });
+    expect(run(`${dir}/review-history.md`).ok).toBe(true);
+    expect(run(`${dir}/review-history.md`, `${dir}/review.md`).ok).toBe(true);
+    expect(run(`${dir}/review-history.md`, `${dir}/spec.md`).failed).toBe('unreviewed-changes');
+    expect(run('intents/8-other/review-history.md').failed).toBe('unreviewed-changes');
+    expect(run(`${dir}/review-history.mdX`).failed).toBe('unreviewed-changes');
   });
 
   describe('KonMari commits after the review (§61 F1)', () => {
@@ -157,6 +168,11 @@ describe('routeReasonStated', () => {
     expect(routeReasonStated(review('## Passes\n| 2 | Type check | ROUTE, reason above |'))).toBe(true);
     expect(routeReasonStated(review('## Passes\n| 2 | Type check | ROUTE, reason stated below |'))).toBe(true);
     expect(routeReasonStated(review('`check:intent` says ROUTE: "Declared fix, but no test changed." Reason:\nthe fix is an e2e scenario.'))).toBe(true);
+  });
+  it('ignores a reason under ## Earlier rounds, but not one under ## Findings after it (§124 B19)', () => {
+    const line = 'check:intent ROUTE: reason, the fix is an e2e scenario.';
+    expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework — ${line}\n\n## Not checked\n- none`))).toBe(false);
+    expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework\n\n## Findings\n${line}`))).toBe(true);
   });
   it('refuses a ROUTE with no stated reason', () => {
     expect(routeReasonStated(review('## Findings\n- check:intent ROUTE: no reason found'))).toBe(false);
@@ -429,5 +445,22 @@ describe('commitMessage with a note', () => {
   it('puts the note before the trailers', () => {
     expect(commitMessage('s', ['T: x'], 'Resolved the shared counts: y')).toBe('s\n\nResolved the shared counts: y\n\nT: x\n');
     expect(commitMessage('s', [], 'n')).toBe('s\n\nn\n');
+  });
+});
+
+describe('the remote branch verdicts (§112 B17)', () => {
+  const b = 'feat/27-x';
+  it('the start stops only when origin has the branch and it holds commits the local one lacks', () => {
+    expect(remoteStartVerdict({ branch: b, remoteExists: true, remoteInLocal: false })).toBe(`the other computer pushed to ${b}; bring it here first: git merge --ff-only origin/${b} in the worktree`);
+    expect(remoteStartVerdict({ branch: b, remoteExists: true, remoteInLocal: true })).toBeNull();
+    expect(remoteStartVerdict({ branch: b, remoteExists: false, remoteInLocal: false })).toBeNull();
+  });
+  it('the remove step: deleted, skipped, or LEFT with the exact command', () => {
+    const cmd = `git push origin --delete ${b}`;
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: true })).toEqual({ text: `deleted origin/${b}`, left: null });
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: false })).toEqual({ text: `skipped origin/${b} (origin has no such branch)`, left: null });
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: false, pushOk: false }).left).toContain(cmd);
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: false }).left).toBe(`run: ${cmd}`);
+    expect(remoteRemoveVerdict({ branch: b, fetched: false, remoteExists: false }).left).toContain(cmd);
   });
 });

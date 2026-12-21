@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { GATE_FIELDS, liveCheckResult, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
 import { stampNow, selfValue } from '../../scripts/maintainers-lib.mjs';
 import { gateAllowed, gateWrite } from './orchestrator-lib.mjs';
-import { findIntent, loadState, scriptCall } from './state.mjs';
+import { findIntent, heldReasonFor, loadState, scriptCall } from './state.mjs';
 
 const MAX_WORDS = 500;
 
@@ -15,9 +15,35 @@ async function commitFile(runner, base, rel, message) {
   return add.code === 0 ? runner.run('git', ['commit', '-m', message, '--', rel], { cwd: base }) : add;
 }
 
+/** The gate write: refuses without a person or when the gate's precondition fails, else writes one line and commits that file alone. */
+async function writeGate({ deps, json, refuse, output }, { id, gate, base, rel }) {
+  const { runner, fs } = deps;
+  const me = await deps.whoami(); // §110 B7: no person, no write (never a bare date)
+  if (!me.ok) return refuse(409, me.error);
+  const dir = rel.slice(0, rel.lastIndexOf('/'));
+  const original = await fs.readFile(join(base, rel));
+  if (original === null) return refuse(404, 'metadata.yml not found');
+  const review = await fs.readFile(join(base, dir, 'review.md'));
+  const verdict = gateAllowed(gate, {
+    metadata: parseMetadata(original),
+    specExists: await fs.exists(join(base, dir, 'spec.md')),
+    planExists: await fs.exists(join(base, dir, 'plan.md')),
+    reviewHeader: review === null ? null : parseReviewHeader(review),
+    liveResult: review === null ? null : liveCheckResult(review),
+  });
+  if (!verdict.ok) return refuse(409, verdict.reason);
+  await fs.writeFile(join(base, rel), gateWrite(original, gate, selfValue(stampNow(deps.now), me.who)));
+  const message = `§${id}: ${gate} recorded (orchestrator)`;
+  const commit = await commitFile(runner, base, rel, message);
+  if (commit.code === 0) return json(200, { ok: true, output: message });
+  await fs.writeFile(join(base, rel), original);
+  await runner.run('git', ['reset', '-q', '--', rel], { cwd: base });
+  return json(500, { ok: false, error: `git failed: ${output(commit)}` });
+}
+
 /** `refuse`, `json`, `output` and `parseBody` come from server.mjs; `deps.now` and `deps.whoami` are its seams (§110). */
 export function createActions({ deps, sessions, json, refuse, output, parseBody }) {
-  const { runner, fs, root } = deps;
+  const { runner, root } = deps;
   const [busy, dryRuns] = [new Set(), new Set()];
 
   /** Runs `fn` holding one write lock per key; a key already held gives 409 and runs nothing. */
@@ -41,14 +67,21 @@ export function createActions({ deps, sessions, json, refuse, output, parseBody 
   }
 
   // A remove would pull the worktree out from under a running session, so it waits for Stop.
+  // §112 B16: an intent another computer holds is refused (409, the page's reason) before anything runs.
+  const heldRefusal = async (id) => {
+    const held = await heldReasonFor(deps, id);
+    return held ? refuse(409, held) : null;
+  };
   const spawnRoute = (id, flag) =>
-    exclusive([id], () => (flag && running(id) ? stopFirst(id) : script('spawn-intent.mjs', flag ? [id, flag] : [id])));
+    exclusive([id], async () => (flag && running(id) ? stopFirst(id) : (await heldRefusal(id)) ?? script('spawn-intent.mjs', flag ? [id, flag] : [id])));
 
   async function shipRoute(id, dry, request) {
     if (running(id)) return stopFirst(id);
     if (dry) {
       return exclusive([id, 'main'], async () => {
         if (running(id)) return stopFirst(id); // re-checked inside the lock: a session may have launched meanwhile
+        const refused = await heldRefusal(id);
+        if (refused) return refused;
         const res = await script('deliver.mjs', [id, '--dry-run']);
         if (JSON.parse(res.body).ok) dryRuns.add(id);
         else dryRuns.delete(id);
@@ -62,6 +95,8 @@ export function createActions({ deps, sessions, json, refuse, output, parseBody 
     if (!dryRuns.has(id)) return refuse(409, 'Run the dry-run first');
     return exclusive([id, 'main'], async () => {
       if (running(id)) return stopFirst(id);
+      const refused = await heldRefusal(id);
+      if (refused) return refused;
       dryRuns.delete(id);
       return script('deliver.mjs', words ? [id, '--live-checked', words] : [id]);
     });
@@ -73,35 +108,12 @@ export function createActions({ deps, sessions, json, refuse, output, parseBody 
     const state = await loadState(deps);
     const intent = findIntent(state, id);
     if (!intent) return refuse(404, `No intent ${id}`);
+    if (intent.location.kind === 'elsewhere') return refuse(409, intent.buttons.gate.reason);
     if (intent.location.kind === 'branch') return refuse(409, `§${id} has a branch but no worktree: spawn it first`);
     const base = intent.location.base;
     const rel = `intents/${intent.id}-${intent.slug}/metadata.yml`;
     const keys = intent.location.kind === 'main' ? [id, 'main'] : [id];
-    return exclusive(keys, () => (running(id) ? stopFirst(id) : writeGate({ id, gate, base, rel })));
-  }
-
-  async function writeGate({ id, gate, base, rel }) {
-    const me = await deps.whoami(); // §110 B7: no person, no write (never a bare date)
-    if (!me.ok) return refuse(409, me.error);
-    const dir = rel.slice(0, rel.lastIndexOf('/'));
-    const original = await fs.readFile(join(base, rel));
-    if (original === null) return refuse(404, 'metadata.yml not found');
-    const review = await fs.readFile(join(base, dir, 'review.md'));
-    const verdict = gateAllowed(gate, {
-      metadata: parseMetadata(original),
-      specExists: await fs.exists(join(base, dir, 'spec.md')),
-      planExists: await fs.exists(join(base, dir, 'plan.md')),
-      reviewHeader: review === null ? null : parseReviewHeader(review),
-      liveResult: review === null ? null : liveCheckResult(review),
-    });
-    if (!verdict.ok) return refuse(409, verdict.reason);
-    await fs.writeFile(join(base, rel), gateWrite(original, gate, selfValue(stampNow(deps.now), me.who)));
-    const message = `§${id}: ${gate} recorded (orchestrator)`;
-    const commit = await commitFile(runner, base, rel, message);
-    if (commit.code === 0) return json(200, { ok: true, output: message });
-    await fs.writeFile(join(base, rel), original);
-    await runner.run('git', ['reset', '-q', '--', rel], { cwd: base });
-    return json(500, { ok: false, error: `git failed: ${output(commit)}` });
+    return exclusive(keys, () => (running(id) ? stopFirst(id) : writeGate({ deps, json, refuse, output }, { id, gate, base, rel })));
   }
 
   return { exclusive, running, spawnRoute, shipRoute, gateRoute };

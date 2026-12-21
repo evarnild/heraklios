@@ -8,6 +8,8 @@ stop, fix the plan, and re-approve — don't push through.
 
 ## Spec gaps
 
+**Settled 2026-12-21 (eric@new-lenovo: "123 G1 b G2 a"):** G1 (b) and G2 (a), both now in `spec.md` (B14, Non-functional → Speed). The *(G1)* and *(G2)* lines below stand as written.
+
 `/build-plan` step 3 found two points that the spec leaves open or
 contradicts. They are not decided here. Every subtask and test that depends
 on one is marked *(G1)* or *(G2)* and is written as if the recommendation

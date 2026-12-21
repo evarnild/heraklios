@@ -160,7 +160,7 @@ describe('npm run queue', { timeout: 60_000 }, () => {
 });
 
 describe('npm run queue and the holder', { timeout: 60_000 }, () => {
-  it('shows the holder main records, not the one the branch says', () => {
+  it('shows the holder the speaking copy says (B9 supersedes \u00a7110: the branch carries it too)', () => {
     write('intents/80-held/metadata.yml', meta(80, 'held', 'accepted', 'holder: eric@desk\n'));
     commit('\u00a780 held on main');
     git('checkout', '-q', '-b', 'fix/80-held');
@@ -168,7 +168,7 @@ describe('npm run queue and the holder', { timeout: 60_000 }, () => {
     commit('\u00a780 branch disagrees');
     git('checkout', '-q', 'main');
     const entry = JSON.parse(queue('--json').stdout).inFlight.find((e) => e.id === 80);
-    expect(entry).toMatchObject({ status: 'in-review', source: 'branch', holder: 'eric@desk' });
+    expect(entry).toMatchObject({ status: 'in-review', source: 'branch', holder: 'bob@laptop' });
   });
 });
 

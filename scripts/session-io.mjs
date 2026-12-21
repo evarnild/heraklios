@@ -119,19 +119,6 @@ export function readBlockers(root, id, metadata) {
   return { blockers, problems: parsed.problems };
 }
 
-/** Whether git `args` succeed in `cwd`. */
-export function gitOk(cwd, ...args) {
-  try {
-    git(cwd, ...args);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** What a failed git call said: stderr, else stdout, else the error's message. */
-export const errText = (e) => (e.stderr?.toString().trim() || e.stdout?.toString().trim() || e.message).trim();
-
 /** Runs `fn(path)` with `text` in a temporary file (messages go by -F, never by stdin: the §35 slip). */
 export function withMessageFile(text, fn) {
   const dir = mkdtempSync(join(tmpdir(), 'ship-msg-'));

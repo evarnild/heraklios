@@ -1138,7 +1138,7 @@ a cap or baseline left above what verify measured, records the review's
 `sampled:` slot in delivery order, and, when its push loses a race, merges
 `origin/main`, re-checks and pushes again (never forced, at most three tries).
 `npm run sessions` shows `origin/main moved: +N (§<id> delivered by <who>)`
-(`--fetch` refreshes it; the orchestrator shows the same line), splits the
+(it fetches first, `--no-fetch` skips that; the orchestrator shows the same line), splits the
 behind notice into rebase-before-review and reviewed (do not rebase),
 `sdlc:scan --sample-due` counts `origin/main`'s reviews too, `check:intent`
 fails a raised lint cap and routes an edit to `OVERVIEW.md` or the grid (edited
@@ -1147,6 +1147,33 @@ computer stops delivery with "run `npm ci`, then re-run".
 `/drain` leaves out an intent another person holds, and the inbox lists it as
 `held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
 `whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
+
+Intent branches are pushed while in progress (§112), so the other computer can
+see the work. `npm run push-branch -- <id>` pushes exactly the intent's own
+branch to `origin` (never forced, never `main`, never another branch, never with
+a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
+with exit 0, 0, 1, 3). It is the one push an agent may make: `npm run spawn` runs
+it once the worktree exists, the coordinator after each commit it makes on a
+branch, and the implementer after each `## Progress` entry and its `in-review`
+commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
+first (15 s cap, `--no-fetch` skips; an unreachable origin prints one line to
+stderr and they go on with the last-fetched branches) and read `origin/<b>`
+beside the local branch: the local copy speaks when it is ahead (`unpushed <n>`),
+origin's when it is ahead (`behind origin <n>`) or diverged (plus a Problems line;
+nothing is forced). Each intent shows `held <handle>@<computer>`, `here` or
+`elsewhere` and `stale <n>d` (an other-held branch whose last pushed commit is
+over 7 days old); `sessions` gains a `pushed` column and one `elsewhere` row per
+intent the other computer holds, with no port, dirty count or session detail
+(its session log is never shared). `npm run spawn` adopts a branch pushed from the
+other computer (fast-forwarding a behind one, refusing a diverged one) and
+refuses one held elsewhere with how long ago it was pushed. `npm run hold`
+brings the branch to origin's tip, writes the holder on `main` and on the branch,
+and pushes the branch. The orchestrator fetches by itself at most once a minute
+(its 3 s poll never does), shows the last fetch time, and disables every button
+of an intent held elsewhere (its server answers 409 with the same reason).
+`npm run deliver` stops when the other computer pushed to the branch, and after
+deleting the local branch deletes `origin/<b>` once its tip is in `main`
+(`deleted origin/<b>`, `skipped`, or `LEFT` with the exact command).
 
 It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
 every POST (like the save API), runs commands as argument arrays with no
@@ -1164,7 +1191,7 @@ ends with the inbox. It stops for the same reasons `/auto` does, and it records
 only `auto_authorized` and `plan_approved`, for the intents the owner's
 `/drain` message covers (`/drain <id> ...` narrows it), that run only: an
 intent accepted later needs a new `/drain`. `intent_accepted`, `spec_accepted`,
-`live_checked` and every `/deliver`, merge, push, rebase and branch or worktree
+`live_checked` and every `/deliver`, merge, push (except an intent's own branch by `npm run push-branch`), rebase and branch or worktree
 removal stay the owner's. It keeps at most five runs open and one heavy step
 (`verify`, mutants, e2e, a live check) at a time, waits for background agents
 instead of polling, and writes no ledger: each run's state is its
