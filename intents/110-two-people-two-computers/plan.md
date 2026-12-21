@@ -568,3 +568,10 @@ Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7
 - R6-3 (b): `loadInbox` unshifts one `whoami` item (rank 0, `RANKS.whoami`, stop = whoami's message, answer names `npm run whoami`) when whoami fails; no `me` still judges no holder. `formatInbox` and the page's inbox row show `!` instead of `§0` for it; the page already rendered items generically. Test in `inbox-io.test.mjs` (no computer name -> that item first, once). Mutant disabling it killed by that test.
 - R6-4: "a maintainer" in `drain-lib.mjs:1`, `inbox-lib.mjs:89`, `state.mjs:73,75`, and a CLAUDE.md sentence after the shared one (the shared sentence is unchanged); `/drain` step 0 says "if it fails, stop with its message, as `/auto` step 0".
 - Tests added: 3 (two in inbox-io, one in inbox-lib). Divergences: none.
+
+### Rework round 7 (2026-12-21)
+
+- R7-1: the whoami test in `inbox-io.test.mjs` now asserts the answer contains `npm run whoami` and that `formatInbox(items)` starts with `!  This clone has no known person`. Mutants M10 (`false ? '!'`) and M12 (whoami answer `undefined`) are each killed by that test ("puts one whoami item first when the clone has no computer name").
+- R7-2: README sentence: `/drain` leaves out an intent another person holds, the inbox lists it as `held by <who>` (no rebase item); an unidentified clone gets one `!` item first.
+- R7-3: CLAUDE.md:98 now ends "every stop that waits on a maintainer, with the words that move it." (pinned sentence unchanged); the whoami test was renamed; the held test sets its own `user.email`.
+- Divergences: none; no rebase done.
