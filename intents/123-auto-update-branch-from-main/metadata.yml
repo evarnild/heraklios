@@ -1,7 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 123
 slug: auto-update-branch-from-main
-holder:
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: The coordinator brings a clean, locally held intent branch up to date with main by merging main into it
