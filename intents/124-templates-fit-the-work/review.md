@@ -1,9 +1,9 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
 # §124 review — the intent, spec, plan and review templates fit the work as it is done now
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 0ad1db6
+reviewed-commit: 0c51ec9
 round: 3
 sampled: no
 run: auto
@@ -13,11 +13,18 @@ diff-read: not-needed
 - Both round-2 findings are fixed and nothing the rework broke was found: AC9 reads every template file, `metadata.yml` included, with no false positive today; `/konmari` is 0.1.1 (B22); all four mutants killed. The reviewer's verdict was `escalate`, with one LOW wording note.
 - The second reading found two points the maintainer decides (F2 a plan text above the Progress marker, F3 the `konmari.md` record stamp), so this round is `rework` and the run stops at `decision needed`. Round 3 is the auto run's last: the two edits, once decided, are made by hand and re-checked, with no fourth round.
 - `sampled: no` (`sample-due auto: nth approved auto change = 52, every 3, sampled: no`).
+- **After the stop:** the maintainer took both recommendations ("124 F2 a F3 a"); the coordinator made the two edits by hand at 0c51ec9 (no fourth round), re-ran `verify` and `check:intent`, and a fresh reviewer read the commit: agrees. Verdict now `escalate` at 0c51ec9, nothing to rework; `diff-read: not-needed`.
 
 ## The change (round 3, `git diff 095946c..0ad1db6`)
 - `scripts/templates-docs.test.mjs:115-116` — AC9 runs `readdirSync(dir)` with no `.md` filter and requires `'metadata.yml'` in its `arrayContaining` list (round-2 F1).
 - `.claude/skills/konmari/SKILL.md:6` — `version: 0.1.0` → `0.1.1` (round-2 F2).
 - `plan.md:262-271` — a Progress entry; `metadata.yml` `auto_round: 3`; `review.md` round 2.
+
+## Decisions applied after round 3 (0c51ec9)
+- F2 a — `plan.md:26` and the `/konmari` Weak point (`:219`) say the append rule is unedited, one §5 sentence (`:84-85`, `review-history.md`, B18) is edited and the skill is 0.1.1; the decision is in the plan's Answers and amendments (`:36`).
+- F3 a — the record stamp is `heraklios/konmari@0.1.1` in `.claude/agents/heraklios-konmari.md:55` and `.codex/agents/heraklios-konmari.toml:32`; existing `konmari.md` records keep 0.1.0; no script or test pins a `/konmari` stamp (`scan-lib.mjs:50-58` accepts any version; `deliver-lib.mjs` reads `konmari.md` only for its hashes and `outcome:`).
+- **Coordinator, re-run** at 0c51ec9: `npm run verify` exit 0, 152 files, 2359 passed, 2 skipped (2361), lint 17 warnings; `npm run check:intent` PASS, 18 files, 718 lines outside `intents/`.
+- A fresh reviewer read `git show 0c51ec9` against F2, F3, B20 and B22: agrees, nothing else changed; notes only (`plan.md:36` cites `:26` alone; F1's Progress wording stands).
 
 ## Read before approving
 1. `.claude/skills/konmari/SKILL.md:6` with its `:84-85` sentence, and `.claude/agents/heraklios-konmari.md:55` (the record stamp `heraklios/konmari@0.1.0`, unedited). Second reading: agrees on `:84-85` (it matches `deliver-lib.mjs:102,117,158`; B20 holds) and on the bump (B22); objections: the plan above its marker still says `/konmari` is unedited (F2), and the record stamp stays 0.1.0 while the skill is 0.1.1 (F3).
