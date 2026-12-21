@@ -240,3 +240,21 @@ S0: Verified lines had moved by a few lines only (`deliver-lib.mjs` `commitAccep
 S6 sweep: the `review §` lines of `sdlc:scan` are identical before and after. `npm run inbox` differs in `behind main` counts (main moved), a new §125 item, and the new §124 `behind` item; the only answer-words change is the intended one (§125's `plan found the spec incomplete` now says "answer in plan.md → Decisions"). Captures were kept outside the repo.
 
 Divergences: (1) the verdict-words table is HTML-comment rows starting with `|`, so a header reader can never take one for a field. (2) `check-intent.test.mjs`: the review-history test sits after the review.md test (it relies on that test's committed date) and its guard takes a root argument because the file has two sandboxes. (3) AC10 (a maintainer reads §122's report and §110's round 9 rewritten in the new layout, and a `## Decisions` filled from §123's questions) is not done: it is owed at review. (4) "Manual browser check" planted case in the test is a string check, not a template mutation.
+
+### 2026-12-21 — review round 1 rework
+
+Commits: `d1246ee` (all findings), plus this entry's commit.
+
+- F1 (a, the maintainer's decision): `## KonMari check` is last. `intents/_templates/review.md` has a comment only after `## Verified myself…` ("appended by /konmari; /review never writes this heading"), no empty heading; `/review` step 4's list and order, `REVIEW-POLICY.md` "The report" say the same; `templates-docs.test.mjs`'s `REVIEW` list drops it, the test accepts the KonMari heading only as the last one (`withoutTrailingKonMari`), pins that the template has no such heading, and checks the three sentences. `/konmari`'s append rule is unchanged.
+- F2: the `git`/`check` helpers and the budget describe's `sh`/`run` helpers themselves are tested to throw `/outside the sandbox/` with `repo`/`r` set to `process.cwd()`, restored in `finally`.
+- F3: AC9 loops over every `.md` in `intents/_templates/` (and requires the four known files), the tautology deleted.
+- F4: `/review` "`## The change` (every report, after `## Findings`)"; `/auto` 5.4 reordered so `review-history.md` follows the `## Verified myself` mention.
+- F5: the sentence "a non-recommended answer edits its *(Q<n>)* lines before the gate is recorded" is in `/spec` §3 and the spec template's Answers comment; the plan template's says *(G<n>)* lines before the plan is approved.
+- F6: blank lines added between the template's three `**`-led lines (they now read as three paragraphs); `review-layout.test.mjs` proves `parseReviewHeader`, `parseReviewFields`, `liveCheckResult`, `routeReasonStated` and `reviewPageLink` give the same answers with and without them, on a synthetic report and on the shipped template. The escaped backtick in `/review` step 4 is now a double-backtick code span.
+- F7: the policy's example line ends `(<who>)`; `/review` step 0 says `review-history.md` starts with the skill's stamp; `/konmari`'s accepted-commits list names `review-history.md` (a list sentence only).
+
+Skill versions: not bumped again (the bump is per merge, already against main).
+
+Mutants (each on the full suite, restored by copy, `git status --short` clean): M12 (`cwd: inSandbox(repo)` → `cwd: repo`) killed by "the git and check helpers themselves refuse a cwd outside the sandbox (F2)"; `## KonMari check` put back before Verified in the template killed by "has the B15 headings in order…" and "puts the KonMari heading last or nowhere…"; a `Manual browser check` planted in `_templates/review.md` killed by "says "Manual browser check" in no template (AC9)".
+
+Tests: full suite 2361 tests (2359 run, 2 skipped) with 152 files; `npm run verify` and `npm run check:intent` at the end, see the report. Divergences: none.
