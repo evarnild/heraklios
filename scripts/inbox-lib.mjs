@@ -75,6 +75,27 @@ export function behindRows(entries, countOf) {
   return rows;
 }
 
+/** The item for an intent's stop, or null when the drain moves it or no owner answer is due. */
+function stopItem(e, blockers, reviewLinks) {
+  const auto = parseAutoColumn(e.auto);
+  let kind = auto.authorized ? stopKind(auto.stopped) : 'uncovered';
+  if (kind === 'blocker' && isBrokenRecord(auto.stopped)) kind = 'broken-record'; // only the owner's fix clears it
+  if (kind === 'none' || kind === 'blocker') return null; // the drain moves it, or it waits for a merge, not the owner
+  if (gateClearsStop(e, kind)) return null; // the gate is recorded: the drain moves it
+  const stop = auto.authorized ? auto.stopped : 'no run yet';
+  const rank = blockers.has(String(Number(e.id))) ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
+  const item = { id: Number(e.id), title: e.title ?? '', stop, kind, answer: answerWords(kind, e.id, e), rank };
+  if (kind === 'live-check' && reviewLinks[e.id]) item.link = reviewLinks[e.id];
+  return item;
+}
+
+/** The item for a session row in `needs you`, or null. */
+function sessionItem(row, e) {
+  if (!e || row.session?.state !== 'needs you' || !(inScope(e) || awaitsAcceptance(e))) return null;
+  const detail = row.session.detail ? `: ${row.session.detail}` : '';
+  return { id: Number(row.id), title: e.title ?? '', stop: `session needs you${detail}`, kind: 'needs-you', answer: answerWords('needs-you', row.id), rank: RANKS[KIND_RANK['needs-you']] };
+}
+
 /**
  * Ranked items `{ id, title, stop, kind, answer, rank, link? }` for every
  * intent that waits on the owner, from queue rows. Options: `sessions`, rows
@@ -91,34 +112,18 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
   for (const e of entries) {
     if (awaitsAcceptance(e)) {
       items.push({ id: Number(e.id), title: e.title ?? '', stop: 'draft, waiting for intent_accepted', kind: 'draft', answer: answerWords('draft', e.id), rank: RANKS.draft });
-      continue;
+    } else if (inScope(e)) {
+      items.push(stopItem(e, blockers, reviewLinks));
     }
-    if (!inScope(e)) continue;
-    const auto = parseAutoColumn(e.auto);
-    let kind = auto.authorized ? stopKind(auto.stopped) : 'uncovered';
-    if (kind === 'blocker' && isBrokenRecord(auto.stopped)) kind = 'broken-record'; // only the owner's fix clears it
-    if (kind === 'none' || kind === 'blocker') continue; // the drain moves it, or it waits for a merge, not the owner
-    if (gateClearsStop(e, kind)) continue; // the gate is recorded: the drain moves it
-    const stop = auto.authorized ? auto.stopped : 'no run yet';
-    const isBlocker = blockers.has(String(Number(e.id)));
-    const rank = isBlocker ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
-    const item = { id: Number(e.id), title: e.title ?? '', stop, kind, answer: answerWords(kind, e.id, e), rank };
-    if (kind === 'live-check' && reviewLinks[e.id]) item.link = reviewLinks[e.id];
-    items.push(item);
   }
   for (const row of behind) {
     const e = byId.get(String(Number(row.id)));
     if (!(row.behind > 0) || !e || !inScope(e)) continue;
     items.push({ id: Number(row.id), title: e.title ?? '', stop: `behind main by ${row.behind}`, kind: 'behind', answer: answerWords('behind', row.id), rank: RANKS.behind });
   }
-  for (const row of sessions) {
-    const e = byId.get(String(Number(row.id)));
-    if (!e || row.session?.state !== 'needs you' || !(inScope(e) || awaitsAcceptance(e))) continue;
-    const detail = row.session.detail ? `: ${row.session.detail}` : '';
-    items.push({ id: Number(row.id), title: e.title ?? '', stop: `session needs you${detail}`, kind: 'needs-you', answer: answerWords('needs-you', row.id), rank: RANKS[KIND_RANK['needs-you']] });
-  }
+  for (const row of sessions) items.push(sessionItem(row, byId.get(String(Number(row.id)))));
   const depth = (item) => (byId.get(String(item.id))?.blocked_by_open ?? []).length;
-  return items.sort((a, b) => a.rank - b.rank || depth(a) - depth(b) || a.id - b.id);
+  return items.filter(Boolean).sort((a, b) => a.rank - b.rank || depth(a) - depth(b) || a.id - b.id);
 }
 
 /** The list as text: one block per item, or "Nothing waits on you." */
