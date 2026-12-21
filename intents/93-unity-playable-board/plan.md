@@ -807,3 +807,76 @@ Beyond the spec's own eight (accepted, not repeated):
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21: implementation (subtasks 1-14, except the Unity-only runs)
+
+Commits on `feat/93-unity-playable-board`: `df428ca` (subtasks 1-2), `cdd2913`
+(3-7), `05e15cd` (8, the C# host), the shell-screens commit (9-11), the docs
+commit (13). The size ceiling for `BoardScene.ts` went 2826 to 2815 in `df428ca`.
+
+- **1.** `src/engine/hostSetup.ts` `setupConfig` (I1 comment at the shuffle);
+  `requireSeed` exported from `host.ts`. Tests: `hostSetup.test.ts` (distinct
+  edges for n = 2..4 over seeds 1-20, N/S reachable for 2 players, determinism,
+  default army, empty names, no `placements`, deploys through `newGame`, bad
+  count/seed refused) and `hostJsonPlay.test.ts` (`defaultConfig` pinned).
+- **2.** `src/engine/combatGroup.ts` `eligibleDefenders`; `BoardScene` calls it.
+  `combatGroup.test.ts`: the archer fixture, the phalanx fixture, a ship group,
+  an empty group, and the equivalence to the frozen pre-change expression on 30
+  positions (the push and elephant scenarios, the fuzz state, and 27 seeded
+  scatterings of the fuzz state, with every one- and two-unit own group in both
+  modes).
+- **3-5.** `attackTargets`, `applyLandAttack` (group check before `apply`),
+  `describeSave`, `Host.context()`, `checkAttackGroup` (twelve refusal kinds, in
+  the plan's order), `saveSummary.ts`. Tests: `combatGroup.test.ts`
+  (`checkAttackGroup`, each kind with an accepted twin and a purity check),
+  `hostJsonPlay.test.ts` (14 tests: both modes, malformed JSON, the listing
+  untouched by `attackTargets`/`describeSave`/a refusal, no rng draw on a
+  refusal, a question opened by an attack), `saveSummary.test.ts`,
+  `host.test.ts` (`context()`).
+- **6.** `src/ui/saveInterchange.test.ts`: web capture to facade load (the
+  attacker in `attackedThisPhase` offers no attack; without it, it does) and
+  facade `save` to `parseSavedGame` and `applySavedGame`.
+- **7.** `AttackTargetsJson` and `SaveSummaryJson` in `DEFAULT_ROOTS`, DTOs
+  regenerated, `unity:bundle -- --check` fresh.
+- **8.** `Host/ConfigEdit.cs`, `SaveSlots.cs`, `PlayLog.cs`, a string-array
+  writer in `JsonHelper.cs`; `EngineWorker` parses the four new calls, counts a
+  successful `applyLandAttack` in `applied`, and passes `save` through
+  `ErrorOf`. `Host/` compiles at C# 9 in the parity build.
+- **9-11.** `Shell/SetupPanel.cs`, `PlayPanel.cs`, `SavePanel.cs`,
+  `CombatGroup.cs`, `BoardDrawing.cs` (five highlight layers), `ShellBoard.cs`,
+  `ShellGui.cs`: the three modes, the counter line. `.meta` files with fresh
+  GUIDs for each new file.
+- **13.** README "Unity shell", runbook section 5, CLAUDE.md.
+
+Numbers: `npm run verify` green: 147 test files, 2283 passed, 2 skipped; lint 17
+warnings (cap unchanged at 17; `createHostJson` was kept under 80 lines by
+moving the new calls into module functions); `npm run check:intent` PASS.
+`npm run unity:parity`: `PARITY OK (.NET)` (seeds 7, 42, 2026 and the demo, all
+MATCH, "main thread made 0"). `npm run e2e`: 86 passed, 1 failed
+(`tables-during-combat.spec.ts` "ending the phase drops the rolled mark (B7)",
+a 30 s timeout waiting for the Tables highlight); that file re-run alone: 7
+passed, so it is a timing flake of a loaded machine, not a change of this
+branch.
+
+Extra checks beyond the plan: the `Shell/` and `Host/` C# were compiled together
+against a hand-written stub of the `UnityEngine` calls they use (a scratch
+project outside the repo), with no errors; and a scratch console drove the real
+`EngineWorker` through `setupConfig`, `ConfigEdit`, `newGame`, `save`,
+`describeSave`, `attackTargets`, a refused `applyLandAttack` (worded by
+`PlayLog`), `load` and `SaveSlots` (write, replace, list): all as expected,
+counters `main thread 0`.
+
+**Not run (for the live check, subtask 12 and AC9/AC10):** the Unity Editor and
+`npm run unity:parity -- --unity` (no Unity installation at the paths the tools
+look up on this machine, `HERAKLIOS_UNITY` unset), so the shell has never been
+compiled by Unity's compiler or played; the web live check (B19 highlights);
+`.meta` GUIDs are hand-written and Unity may rewrite them on first open.
+
+Divergences and choices: (a) all button and click handlers are deferred to the
+next `Update` (a queue) rather than run inside `OnGUI`, so a change that adds or
+removes controls cannot break IMGUI's layout/event passes; the plan did not say.
+(b) `Mode` has two values, Setup and Playing; "Over" is `state.GameOver` inside
+Playing. (c) The log is shown on the setup panel as well as in play, so the
+saves-folder line is visible from the start. (d) The slot list's Save is
+disabled on the Autosave row (the autosave is written by the shell only). (e)
+The context test also checks `endPhase` empties it, as the plan asked.
