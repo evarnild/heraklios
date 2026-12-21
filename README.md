@@ -13,7 +13,8 @@ The source code is released under the [MIT License](LICENSE).
 *Héraklios* itself, including its rules text, tables, map, and unit-counter
 artwork (`docs/research/`, `docs/markers_cells/`, `public/markers/`,
 `src/data/map.ts`), and what is derived from that artwork, the silhouettes traced
-from the scanned counters (`src/ui/counterArt/silhouettes.ts`) and the sheets
+from the scanned counters (`src/ui/counterArt/silhouettes.ts`), the readings of
+its details by hand (`tools/counter-trace/details.mjs`) and the sheets
 built from them (`docs/counter-trace/sheet.png`, `docs/counter-trace/crops.jpg`),
 comes from a 1980 magazine insert in *Jeux & Stratégie*
 and belongs to its original authors and publisher. That material is **not**

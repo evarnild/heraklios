@@ -53,6 +53,34 @@ describe('drawVectorCounter', () => {
     expect(widths.slice(0, 2)).toEqual([0.7, 1.2]);
   });
 
+  it('strokes inside the box clip, in the ink colour (B2)', () => {
+    vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} });
+    const base = vectorCounterSpec(0, 'fantassins');
+    if (base === null) throw new Error('no spec');
+    const spec = { ...base, strokes: [{ path: 'M0 0L5 5', width: 0.7 }] };
+    const events: string[] = [];
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_t, name: string) => (..._a: unknown[]) => void events.push(name),
+        set: (_t, name: string, v: unknown) => {
+          if (name === 'strokeStyle') events.push(`strokeStyle:${String(v)}`);
+          return true;
+        },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    drawVectorCounter(ctx, spec, 2);
+    const clip = events.indexOf('clip');
+    const restore = events.indexOf('restore', clip);
+    const stroke = events.indexOf('stroke');
+    expect(clip).toBeGreaterThan(-1);
+    expect(stroke).toBeGreaterThan(clip);
+    expect(stroke).toBeLessThan(restore);
+    expect(events.slice(clip, stroke)).toContain(`strokeStyle:${spec.colors.ink}`);
+    expect(events.slice(clip, stroke)).not.toContain(`strokeStyle:${spec.colors.border}`);
+    expect(spec.colors.ink).not.toBe(spec.colors.border);
+  });
+
   it('fills a width-0 entry (a solid hull) instead of stroking it', () => {
     vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} });
     const base = vectorCounterSpec(0, 'fantassins');

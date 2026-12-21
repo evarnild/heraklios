@@ -94,10 +94,19 @@ describe('closedLoop', () => {
   it('closes a gapped outline into one loop', () => {
     const edge = (x, y) => Math.abs(x - 30) >= 18 || Math.abs(y - 25) >= 13;
     const ink = Uint8Array.from(field(60, 50, (x, y) => (edge(x, y) && x >= 10 && x <= 50 && y >= 10 && y <= 40 ? 1 : 0)));
-    for (let y = 9; y < 15; y++) for (let x = 28; x < 34; x++) ink[y * 60 + x] = 0; // a gap in the top side
+    for (let y = 9; y < 15; y++) for (let x = 29; x < 32; x++) ink[y * 60 + x] = 0; // a 3 px gap in the top side
     const found = closedLoop(ink, 60, 50, { close: 4, inset: 0 });
     expect(found).not.toBeNull();
     expect(found.loop.length).toBeGreaterThanOrEqual(4);
+    // The hull is closed: the loop encloses the ring's centre (an open ring's outline would not) and covers most of the rectangle.
+    const inside = (pt, poly) => poly.reduce((c, a, i) => {
+      const b = poly[(i + 1) % poly.length];
+      return a.y > pt.y !== b.y > pt.y && pt.x < ((b.x - a.x) * (pt.y - a.y)) / (b.y - a.y) + a.x ? !c : c;
+    }, false);
+    expect(inside({ x: 30, y: 25 }, found.loop)).toBe(true);
+    expect(inside({ x: 30, y: 12 }, found.loop)).toBe(true); // under the gap
+    const area = Math.abs(found.loop.reduce((t, a, i) => t + (a.x * found.loop[(i + 1) % found.loop.length].y - found.loop[(i + 1) % found.loop.length].x * a.y), 0) / 2);
+    expect(area).toBeGreaterThan(0.85 * 40 * 30);
   });
 
   it('is null when there is no ink', () => {

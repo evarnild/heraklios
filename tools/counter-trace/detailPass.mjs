@@ -12,8 +12,8 @@ export function toCropRect(r, nominal) {
   return { x0: r.x0 * k - off, y0: r.y0 * k - off, x1: r.x1 * k - off, y1: r.y1 * k - off };
 }
 
-/** Crop pixels of width to counter units, clamped to the thin-line bound. */
-export const widthUnits = (px, nominal) => Math.min(PARAMS.maxStroke, Number(((px * 100) / (nominal.w * PARAMS.scale)).toFixed(2)));
+/** Crop pixels of width to counter units. Not clamped: `detailProblems` rejects a width over `PARAMS.maxStroke`, so the bound can fail (§114 LOW-2). */
+export const widthUnits = (px, nominal) => Number(((px * 100) / (nominal.w * PARAMS.scale)).toFixed(2));
 
 const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
@@ -101,9 +101,10 @@ export function detailReport({ detail, result }, strokeMask, fillMask, w, h, tol
   return out;
 }
 
-/** What is wrong with a detail's report, as sentences: below its present threshold, not closed, banks differing from the table (oars per bank are reported, not compared: decision 2a). */
-export function detailProblems(type, detail, rep) {
+/** What is wrong with a detail's report, as sentences: below its present threshold, not closed, banks differing from the table (oars per bank are reported, not compared: decision 2a), a stroke wider than `PARAMS.maxStroke` (`strokes` is the detail's `{ path, width }` list). */
+export function detailProblems(type, detail, rep, strokes = []) {
   const bad = [];
+  for (const s of strokes) if (s.width > PARAMS.maxStroke) bad.push(`${type} ${detail.name}: width ${s.width} > ${PARAMS.maxStroke}`);
   const floor = detail.kind === 'oars' ? PARAMS.presentMinOars : PARAMS.presentMin;
   if (rep.present < floor) bad.push(`${type} ${detail.name}: present ${rep.present} < ${floor}`);
   if (rep.closed === false) bad.push(`${type} ${detail.name}: not one closed outline`);

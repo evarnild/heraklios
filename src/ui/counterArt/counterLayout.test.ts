@@ -211,6 +211,22 @@ describe('the details of the eight types (§114 AC1 to AC4, AC6)', () => {
     for (const id of EIGHT) expect(STROKE_PATHS[id]?.length, id).toBeGreaterThan(0);
   });
 
+  it('hands each counter spec its type\'s strokes (B2), none for the other six', () => {
+    for (const u of UNIT_TYPES) {
+      const spec = vectorCounterSpec(0, u.id);
+      expect(spec?.strokes, u.id).toEqual(STROKE_PATHS[u.id] ?? []);
+      if (!EIGHT.includes(u.id)) expect(spec?.strokes, u.id).toEqual([]);
+    }
+  });
+
+  it('is the strokes the tool reported (a sha256 of each type\'s STROKE_PATHS in report.json)', () => {
+    const rep = JSON.parse(readFileSync('docs/counter-trace/report.json', 'utf8')) as { types: Record<string, { strokesSha256?: string }> };
+    for (const u of UNIT_TYPES) {
+      const hash = createHash('sha256').update(JSON.stringify(STROKE_PATHS[u.id] ?? [])).digest('hex');
+      expect(rep.types[u.id]?.strokesSha256, u.id).toBe(hash);
+    }
+  });
+
   it('keeps every width at 0 (a filled shape) or within the thin-line bound', () => {
     for (const id of EIGHT) {
       for (const s of STROKE_PATHS[id] ?? []) {

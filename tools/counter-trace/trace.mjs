@@ -9,6 +9,7 @@
 // src/ui/counterArt/silhouettes.ts, docs/counter-trace/report.json and
 // docs/counter-trace/sheet.png. With --check it writes nothing and says whether
 // the files on disk are what a run would write. See README.md.
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';
@@ -167,7 +168,7 @@ async function finish({ args, browser, results, runs, masks, fills, strokeMasks,
   const aspect = round(nominal.h / nominal.w);
   const strokes = Object.fromEntries(results.map((r, i) => [r.type, runs[i].flatMap((u) => u.result.strokes)]));
   const detailReports = runs.map((list, i) => list.map((u, k) => detailReport(u, strokeMasks[i][k], fills[i], w, h)));
-  const detailProblemList = runs.flatMap((list, i) => list.flatMap((u, k) => detailProblems(results[i].type, u.detail, detailReports[i][k])));
+  const detailProblemList = runs.flatMap((list, i) => list.flatMap((u, k) => detailProblems(results[i].type, u.detail, detailReports[i][k], u.result.strokes)));
   const ts = silhouetteModule({ aspect, paths, strokes, colors, scores, metrics });
   const report = {
     params: PARAMS,
@@ -182,6 +183,7 @@ async function finish({ args, browser, results, runs, masks, fills, strokeMasks,
         r.type,
         {
           copies: r.copies,
+          strokesSha256: createHash('sha256').update(JSON.stringify(strokes[r.type])).digest('hex'),
           score: scores[r.type],
           scoreAgainstTracedField: sharpScores[r.type],
           ...(detailReports[results.indexOf(r)].length > 0 ? { details: detailReports[results.indexOf(r)] } : {}),
