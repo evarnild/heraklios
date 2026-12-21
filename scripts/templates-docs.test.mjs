@@ -115,3 +115,16 @@ describe('the plan template and /build-plan (B9-B12, AC9)', () => {
     expect('- Manual browser check: x').toContain('Manual browser check'); // the planted case the check would catch
   });
 });
+
+describe('the intent template and /intent (B13)', () => {
+  const t = template('intent');
+  it('keeps its headings, and the skill names the same', () => {
+    expect(templateHeadings(t)).toEqual(['Problem', 'Outcome', 'Constraints', 'Type-specific questions', 'Assumptions I made']);
+    expect(disagreement(templateHeadings(t), skillHeadings(skill('intent')))).toEqual({ onlyTemplate: [], onlySkill: [] });
+  });
+  it('asks the tooling prompts', () => {
+    expect(t).toContain('`blocked_by:`');
+    expect(t).toContain('kit tooling');
+    expect(t).toContain('Aim for 80 lines or fewer');
+  });
+});
