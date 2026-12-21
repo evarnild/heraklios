@@ -1,9 +1,9 @@
 // End-to-end tests for `npm run claim` (§111): real git, a bare origin and two
 // clones in the OS temp dir. No network and no real repository or e-mail.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, isAbsolute, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { hashEmail } from './maintainers-lib.mjs';
@@ -17,9 +17,18 @@ const GIT_ENV = {
   GIT_COMMITTER_NAME: 't',
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+// Safety (§112's incident): every git or CLI call throws unless its cwd resolves
+// under the OS temp dir, so an undefined cwd can never touch this repository or its origin.
+const tmpRoot = realpathSync(tmpdir());
+const sandboxed = (cwd) => {
+  const real = typeof cwd === 'string' && cwd ? realpathSync(cwd) : null;
+  const rel = real && relative(tmpRoot, real);
+  if (!real || rel === '' || rel.startsWith('..') || isAbsolute(rel)) throw new Error(`test cwd ${String(cwd)} is not under ${tmpRoot}`);
+  return cwd;
+};
+const git = (cwd, ...args) => execFileSync('git', args, { cwd: sandboxed(cwd), env: GIT_ENV, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 const claim = (cwd, ...args) => {
-  const r = spawnSync(process.execPath, [CLAIM, ...args], { cwd, env: GIT_ENV, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [CLAIM, ...args], { cwd: sandboxed(cwd), env: GIT_ENV, encoding: 'utf8' });
   return { status: r.status, out: r.stdout, err: r.stderr, all: `${r.stdout}\n${r.stderr}` };
 };
 const put = (cwd, path, text) => {
@@ -44,7 +53,7 @@ const onOrigin = (box, path) => {
   }
 };
 const originFolders = (box) => git(box.bare, 'ls-tree', '--name-only', 'main:intents').split(/\r?\n/);
-const isAncestor = (cwd, a, b) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd, env: GIT_ENV }).status === 0;
+const isAncestor = (cwd, a, b) => spawnSync('git', ['merge-base', '--is-ancestor', a, b], { cwd: sandboxed(cwd), env: GIT_ENV }).status === 0;
 
 const boxes = [];
 /** A bare origin with one commit, and clones A (old-lenovo) and B (new-lenovo) of the same person. */
@@ -109,7 +118,7 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     hook(join(b.B, '.git'), 'pre-push', `[ -e "${marker}" ] && exit 0\ntouch "${marker}"\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\ngit -C "${sh(b.A)}" push -q origin main`);
     const r = claim(b.B, '7');
     expect(r.status, r.all).toBe(0);
-    expect(r.out).toContain('push rejected (non-fast-forward), try 1 of 3');
+    expect(r.out).toContain('push rejected (non-fast-forward), try 2 of 3');
     expect(r.out).toContain(`renumbered ${S}7 \u2192 ${S}8 (${S}7 was claimed from eric@old-lenovo first)`);
     expect(r.out).toContain(`${S}8 claimed on origin/main`);
     expect(originFolders(b)).toEqual(expect.arrayContaining(['7-a', '8-b']));
@@ -144,6 +153,7 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     const r = claim(b.B, '7');
     expect(r.status).toBe(1);
     expect(r.out.match(/push rejected/g)).toHaveLength(3);
+    expect(r.out).toContain('try 3 of 3');
     expect(r.err).toContain('npm run claim -- 7');
     expect(git(b.B, 'log', '--format=%s', 'main')).toContain(`${S}7: intent drafted`);
     expect(originFolders(b)).not.toContain('7-b');
@@ -267,7 +277,7 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     expect(r.out).toContain(`${S}7: held by eric@new-lenovo`);
     expect(originFolders(b)).not.toContain('8-a');
     expect(onOrigin(b, 'intents/7-a/metadata.yml')).toContain('holder: eric@new-lenovo');
-    expect(claim(b.B, '7', '--status').out).toContain('claimed');
+    expect(claim(b.B, '7', '--status').out.trim()).toBe('claimed (on origin/main as last fetched)');
     const again = claim(b.B, '7');
     expect(again.out).toContain('already claimed');
   });
@@ -281,5 +291,128 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     expect(r.status).toBe(0);
     expect(r.out.trim()).toBe('unclaimed');
     expect(readFileSync(join(b.B, 'intents/7-b/metadata.yml'), 'utf8')).toContain('id: 7');
+  });
+
+  it('--status says unclaimed when the other computer took the id under another slug (B12)', () => {
+    const b = makeBox();
+    draft(b.A, 7, 'a', 'eric@old-lenovo');
+    expect(claim(b.A, '7').status).toBe(0);
+    draft(b.B, 7, 'b', 'eric@new-lenovo');
+    expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+    git(b.B, 'fetch', '-q', 'origin');
+    expect(claim(b.B, '7', '--status').out.trim()).toBe('unclaimed');
+  });
+
+  it('a second renumber rewrites from the id it holds: 7 to 8 to 9 ends with folder, id and title at 9 (F10)', () => {
+    const b = makeBox();
+    draft(b.A, 7, 'a', 'eric@old-lenovo');
+    expect(claim(b.A, '7').status).toBe(0);
+    draft(b.A, 8, 'c', 'eric@old-lenovo');
+    commitAll(b.A, `${S}8: intent drafted (by /intent; claimed by eric@old-lenovo 2026-12-20T10:00Z)`);
+    draft(b.B, 7, 'b', 'eric@new-lenovo');
+    expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+    const marker = sh(join(b.root, 'fired'));
+    hook(join(b.B, '.git'), 'pre-push', `[ -e "${marker}" ] && exit 0\ntouch "${marker}"\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\ngit -C "${sh(b.A)}" push -q origin main`);
+    const r = claim(b.B, '7');
+    expect(r.status, r.all).toBe(0);
+    expect(r.out).toContain('push rejected (non-fast-forward), try 2 of 3');
+    expect(r.out).toContain(`renumbered ${S}7 \u2192 ${S}8`);
+    expect(r.out).toContain(`renumbered ${S}8 \u2192 ${S}9`);
+    expect(r.out).toContain(`${S}9 claimed on origin/main`);
+    expect(originFolders(b).sort()).toEqual(['1-seed', '7-a', '8-c', '9-b']);
+    expect(onOrigin(b, 'intents/9-b/intent.md')).toBe(`# ${S}9 \u2014 Title\n\nSee ${S}9.`);
+    expect(onOrigin(b, 'intents/9-b/metadata.yml')).toMatch(/^id: 9$/m);
+    expect(onOrigin(b, 'intents/8-c/metadata.yml')).toMatch(/^id: 8$/m);
+    expect(git(b.bare, 'log', '-1', '--format=%s', 'main')).toContain(`${S}9: intent drafted`);
+  });
+
+  it('the renumber target is the next free id, not the old id plus one (F5)', () => {
+    const b = makeBox();
+    draft(b.A, 7, 'a', 'eric@old-lenovo');
+    expect(claim(b.A, '7').status).toBe(0);
+    draft(b.A, 9, 'x', 'eric@old-lenovo');
+    expect(claim(b.A, '9').status).toBe(0);
+    draft(b.B, 7, 'b', 'eric@new-lenovo');
+    const r = claim(b.B, '7');
+    expect(r.status, r.all).toBe(0);
+    expect(originFolders(b).sort()).toEqual(['1-seed', '10-b', '7-a', '9-x']);
+  });
+
+  describe('a taken id on a draft past claiming is refused, nothing rewritten (B9, F2)', () => {
+    const cases = {
+      'a tracked extra file': (b) => {
+        put(b.B, 'intents/7-b/spec.md', 'spec\n');
+      },
+      'an untracked spec.md': (b) => {
+        expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+        put(b.B, 'intents/7-b/spec.md', 'spec\n');
+      },
+      'a local branch carrying the id': (b) => {
+        expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+        git(b.B, 'branch', 'feat/7-b');
+      },
+      'a worktree carrying the id': (b) => {
+        expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+        git(b.B, 'worktree', 'add', '-q', '-b', 'side', join(b.root, 'wt', '7-b'));
+      },
+      'a later unpushed commit touching the folder': (b) => {
+        expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+        put(b.B, 'intents/7-b/metadata.yml', `${metaText(7, 'b', 'eric@new-lenovo')}links: none\n`);
+        commitAll(b.B, `${S}7: tweak`);
+      },
+    };
+    for (const [name, arrange] of Object.entries(cases)) {
+      it(name, () => {
+        const b = makeBox();
+        draft(b.A, 7, 'a', 'eric@old-lenovo');
+        expect(claim(b.A, '7').status).toBe(0);
+        draft(b.B, 7, 'b', 'eric@new-lenovo');
+        arrange(b);
+        const originBefore = git(b.bare, 'rev-parse', 'main');
+        const r = claim(b.B, '7');
+        expect(r.status, r.all).toBe(1);
+        expect(r.err).toContain('cannot be renumbered');
+        expect(git(b.bare, 'rev-parse', 'main')).toBe(originBefore);
+        expect(existsSync(join(b.B, 'intents', '7-b'))).toBe(true);
+        expect(existsSync(join(b.B, 'intents', '8-b'))).toBe(false);
+        expect(git(b.B, 'log', '--format=%s', 'main')).toContain(`${S}7: intent drafted`);
+        expect(git(b.B, 'log', '--format=%s', 'main')).not.toContain(`${S}8:`);
+      });
+    }
+  });
+
+  it('refuses a claim commit that also adds a file in another intents/ folder (F7)', () => {
+    const b = makeBox();
+    draft(b.A, 7, 'a', 'eric@old-lenovo');
+    put(b.A, 'intents/1-seed/x.md', 'x\n');
+    commitAll(b.A, `${S}7: intent drafted (by hand)`);
+    const originBefore = git(b.bare, 'rev-parse', 'main');
+    const r = claim(b.A, '7');
+    expect(r.status, r.all).toBe(1);
+    expect(r.err).toContain('committed alone');
+    expect(git(b.bare, 'rev-parse', 'main')).toBe(originBefore);
+  });
+
+  it('a renumber whose replay fails leaves main where it was, and the same claim works once it can (F8)', () => {
+    const b = makeBox();
+    draft(b.B, 7, 'b', 'eric@new-lenovo');
+    expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+    put(b.B, 'intents/1-seed/n.md', 'later record\n');
+    commitAll(b.B, `${S}1: later record`);
+    draft(b.A, 7, 'a', 'eric@old-lenovo');
+    expect(claim(b.A, '7').status).toBe(0);
+    hook(join(b.B, '.git'), 'pre-rebase', 'echo "declined rebase" >&2\nexit 1');
+    const before = git(b.B, 'rev-parse', 'main');
+    const r = claim(b.B, '7');
+    expect(r.status, r.all).toBe(1);
+    expect(r.err).toContain('main is where it was');
+    expect(git(b.B, 'rev-parse', 'main')).toBe(before);
+    expect(existsSync(join(b.B, '.git', 'rebase-merge'))).toBe(false);
+    expect(existsSync(join(b.B, '.git', 'rebase-apply'))).toBe(false);
+    rmSync(join(b.B, '.git', 'hooks', 'pre-rebase'));
+    const again = claim(b.B, '7');
+    expect(again.status, again.all).toBe(0);
+    expect(originFolders(b).sort()).toEqual(['1-seed', '7-a', '8-b']);
+    expect(onOrigin(b, 'intents/1-seed/n.md')).toBe('later record');
   });
 });

@@ -47,8 +47,14 @@ const tryGit = (...a) => {
 };
 const originDirs = () => intentDirsAt(root, 'origin/main');
 
+/** This clone's own folder name for `id`: tracked on main, else on disk, else null. */
+const ownDir = () => (intentDirsAt(root, 'main').find((d) => d.startsWith(`${id}-`)) ?? findIntentDir(root, id)?.replace(/^intents\//, '')) || null;
+
+// B12: claimed means this clone's own folder is on origin/main as last fetched; the
+// other computer's `<id>-other` does not count.
 if (args.includes('--status')) {
-  console.log(originDirs().some((d) => d.startsWith(`${id}-`)) ? 'claimed (on origin/main as last fetched)' : 'unclaimed');
+  const own = ownDir();
+  console.log(own && originDirs().includes(own) ? 'claimed (on origin/main as last fetched)' : 'unclaimed');
   process.exit(0);
 }
 
@@ -91,16 +97,20 @@ function remoteDirs() {
 }
 
 /** Lists the draft folder's files on main, local and worktree branches that carry the id, and later commits. */
-function pastClaimingFor(dir, claim, commits) {
-  const files = (tryGit('ls-tree', '-r', '--name-only', `main:intents/${dir}`) ?? '').split(/\r?\n/).filter(Boolean);
-  const branches = (tryGit('for-each-ref', '--format=%(refname:short)', 'refs/heads') ?? '').split(/\r?\n/).filter((b) => parseBranch(b)?.id === id);
-  const worktrees = (tryGit('worktree', 'list', '--porcelain') ?? '').split(/\r?\n/).filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9)).filter((p) => new RegExp(`[/\\\\]${id}-[^/\\\\]*$`).test(p));
+function pastClaimingFor(dir, claim, commits, cid) {
+  const lines = (text) => (text ?? '').split(/\r?\n/).filter(Boolean);
+  const tracked = lines(tryGit('ls-tree', '-r', '--name-only', `main:intents/${dir}`));
+  // an untracked file (a spec.md) in the folder counts too, and a renumber would leave it behind
+  const untracked = lines(tryGit('ls-files', '--others', '--exclude-standard', '--', `intents/${dir}`)).map((f) => f.slice(`intents/${dir}/`.length));
+  const files = [...tracked, ...untracked];
+  const branches = lines(tryGit('for-each-ref', '--format=%(refname:short)', 'refs/heads')).filter((b) => parseBranch(b)?.id === cid);
+  const worktrees = (tryGit('worktree', 'list', '--porcelain') ?? '').split(/\r?\n/).filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9)).filter((p) => new RegExp(`[/\\\\]${cid}-[^/\\\\]*$`).test(p));
   const later = commits.slice(commits.indexOf(claim.commit) + 1).filter((c) => c.files.some((f) => f.path.startsWith(`intents/${dir}/`)));
   return pastClaiming({ files, branches, worktrees, laterCommitsTouching: later.map((c) => c.hash.slice(0, 7)) });
 }
 
 /** Rebuilds the claim commit with `newId` using a temporary index, then replays the later commits onto it. Returns the new folder name. */
-function renumberCommit(claim, newId) {
+function renumberCommit(claim, oldId, newId) {
   const oldDir = claim.dir;
   const C = claim.commit.hash;
   const raw = (p) => spawnSync('git', ['show', `${C}:${p}`], { cwd: root, encoding: 'utf8' }).stdout;
@@ -110,7 +120,7 @@ function renumberCommit(claim, newId) {
     return { mode, sha, path };
   });
   const r = renumber({
-    oldId: Number(id), newId, dir: oldDir,
+    oldId: Number(oldId), newId, dir: oldDir,
     intentText: raw(`intents/${oldDir}/intent.md`), metadataText: raw(`intents/${oldDir}/metadata.yml`),
     message: git(root, 'log', '-1', '--format=%B', C),
   });
@@ -132,7 +142,12 @@ function renumberCommit(claim, newId) {
     }
     const parent = tryGit('rev-parse', `${C}^`);
     const rebuilt = idx(['commit-tree', idx(['write-tree']), ...(parent ? ['-p', parent] : []), '-m', r.message]);
-    git(root, 'rebase', '--onto', rebuilt, C, 'main');
+    try {
+      git(root, 'rebase', '--onto', rebuilt, C, 'main');
+    } catch (e) {
+      tryGit('rebase', '--abort');
+      throw new Error(`replaying the later records onto the renumbered draft failed, so main is where it was: ${String(e.message).trim()}`);
+    }
   } finally {
     rmSync(indexFile, { force: true });
   }
@@ -165,12 +180,17 @@ for (let n = 1; n <= TRIES; n += 1) {
     if (problems.length) fail(`${S}${currentId} is not a clean draft, so it is not claimed:\n  ${problems.join('\n  ')}`);
     const taken = takenElsewhere(currentId, remoteDirs(), claim.dir);
     if (taken) {
-      const why = pastClaimingFor(claim.dir, claim, commits);
+      const why = pastClaimingFor(claim.dir, claim, commits, currentId);
       if (why) fail(`${S}${currentId} was taken (${taken.dir} on ${taken.ref}) and this draft cannot be renumbered: ${why}.`);
       const other = parseMetadata(tryGit('show', `${taken.ref}:intents/${taken.dir}/metadata.yml`) ?? '').holder;
       const oldId = currentId;
       const newId = String(queueIo(root).nextIdNow());
-      const newDir = renumberCommit(claim, Number(newId));
+      let newDir;
+      try {
+        newDir = renumberCommit(claim, oldId, Number(newId));
+      } catch (e) {
+        fail(`${String(e.message).trim()}\n${unclaimedText(currentId)}`);
+      }
       currentId = newId;
       renumberedLine = renumberedText(oldId, newId, typeof other === 'string' ? other : null);
       console.log(`${renumberedLine} [${newDir}]`);
@@ -192,6 +212,6 @@ for (let n = 1; n <= TRIES; n += 1) {
     process.exit(0);
   }
   if (pushRejection(pushed.stderr) !== 'non-fast-forward') fail(rejectedText(pushed.stderr, currentId));
-  console.log(`push rejected (non-fast-forward), try ${n} of ${TRIES}`);
+  console.log(n < TRIES ? `push rejected (non-fast-forward), try ${n + 1} of ${TRIES}` : 'push rejected (non-fast-forward), no tries left');
 }
 fail(`gave up after ${TRIES} tries; ${S}${currentId} is committed on main here and unclaimed. Retry with: npm run claim -- ${currentId}`);

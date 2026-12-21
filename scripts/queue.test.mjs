@@ -1,9 +1,9 @@
 // End-to-end test for `npm run queue`, against a throwaway git repository in
 // the OS temp dir — never this repository (same harness as spawn-intent.test.mjs).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -18,10 +18,22 @@ const GIT_ENV = {
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
 
+// Safety (§112's incident): every git or CLI call throws unless its cwd resolves
+// under the OS temp dir, so an undefined cwd can never touch this repository or its origin.
+const tmpRoot = realpathSync(tmpdir());
+const sandboxed = (cwd) => {
+  const real = typeof cwd === 'string' && cwd ? realpathSync(cwd) : null;
+  const rel = real && relative(tmpRoot, real);
+  if (!real || rel === '' || rel.startsWith('..') || isAbsolute(rel)) throw new Error(`test cwd ${String(cwd)} is not under ${tmpRoot}`);
+  return cwd;
+};
+const gitIn = (cwd, ...args) => execFileSync('git', args, { cwd: sandboxed(cwd), env: GIT_ENV, encoding: 'utf8' }).trim();
+const queueIn = (cwd, ...args) => spawnSync(process.execPath, [QUEUE, ...args], { cwd: sandboxed(cwd), env: GIT_ENV, encoding: 'utf8' });
+
 let sandbox;
 let repo;
-const git = (...args) => execFileSync('git', args, { cwd: repo, env: GIT_ENV, encoding: 'utf8' }).trim();
-const queue = (...args) => spawnSync(process.execPath, [QUEUE, ...args], { cwd: repo, env: GIT_ENV, encoding: 'utf8' });
+const git = (...args) => gitIn(repo, ...args);
+const queue = (...args) => queueIn(repo, ...args);
 const meta = (id, slug, status, extra = '') =>
   `id: ${id}\nslug: ${slug}\ntype: fix\nstatus: ${status}\ntitle: Title ${id}\n${extra}`;
 const write = (path, text) => {
@@ -223,8 +235,8 @@ describe('--next-id with an origin (§111)', () => {
   let bare;
   let here;
   let other;
-  const g = (cwd, ...args) => execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
-  const run = (...args) => spawnSync(process.execPath, [QUEUE, ...args], { cwd: here, env: GIT_ENV, encoding: 'utf8' });
+  const g = gitIn;
+  const run = (...args) => queueIn(here, ...args);
   const put = (cwd, path, text) => {
     mkdirSync(dirname(join(cwd, path)), { recursive: true });
     writeFileSync(join(cwd, path), text);
@@ -283,6 +295,13 @@ describe('--next-id with an origin (§111)', () => {
     expect(run('--next-id').stdout.trim()).toBe('96');
   });
 
+  it("counts origin's plan-history.md, which only origin has (B1)", () => {
+    put(other, 'plan-history.md', 'old \u00a73\nlater \u00a7120\n');
+    commitIn(other, 'history');
+    g(other, 'push', '-q', 'origin', 'main');
+    expect(run('--next-id').stdout.trim()).toBe('121');
+  });
+
   it('the listing does not fetch (B4)', () => {
     put(other, 'intents/99-late/metadata.yml', meta(99, 'late', 'draft'));
     commitIn(other, 'late');
@@ -307,7 +326,7 @@ describe('--next-id with an origin (§111)', () => {
   });
 
   it('no origin remote gives the same line with its reason (B4)', () => {
-    const r = spawnSync(process.execPath, [QUEUE, '--next-id'], { cwd: repo, env: GIT_ENV, encoding: 'utf8' });
+    const r = queueIn(repo, '--next-id');
     expect(r.stdout).toMatch(/^\d+\n$/);
     expect(r.stderr).toContain('not fetched (no origin remote)');
   });

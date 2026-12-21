@@ -1118,6 +1118,14 @@ the lists. Spawn stays enabled: the script refuses and the page shows its
 message. Auto resumes a `blocked by <n>` or `blocked_by record broken` stop; the
 run spawns only once every blocker is merged or the record is fixed.
 
+It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
+every POST (like the save API), runs commands as argument arrays with no
+shell, and writes page text only through `textContent`. It stores nothing:
+`metadata.yml`, git and the session log stay the owners of the data, and its
+list of launched sessions lives in memory until it stops. The interactive
+terminal (the real `claude` command line in the page) is not built yet.
+`npm run sessions -- --json`, `npm run queue -- --json` and `npm run inbox -- --json` feed the page; its "Waiting on you" panel is the inbox (below), read-only.
+
 Two maintainers, or one on two computers (§110): `maintainers.yml` lists each
 maintainer's handle, the SHA-256 hash of their git email (never the address)
 and their computers; each clone sets `git config heraklios.computer <label>`
@@ -1145,14 +1153,6 @@ so. Offline, without an `origin`, or with `/intent --no-claim`, the folder stays
 committed and unclaimed and the report says how to claim it later; `npm run
 claim -- <id> --status` reads the last fetch. An abandoned claimed folder stays
 on `main` and its id is never reused.
-
-It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
-every POST (like the save API), runs commands as argument arrays with no
-shell, and writes page text only through `textContent`. It stores nothing:
-`metadata.yml`, git and the session log stay the owners of the data, and its
-list of launched sessions lives in memory until it stops. The interactive
-terminal (the real `claude` command line in the page) is not built yet.
-`npm run sessions -- --json`, `npm run queue -- --json` and `npm run inbox -- --json` feed the page; its "Waiting on you" panel is the inbox (below), read-only.
 
 ## Drain and the inbox
 

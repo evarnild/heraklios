@@ -80,18 +80,22 @@ If the user says "just draft it", fill gaps with your best reading.
    `git log -S` / `git blame` on the faulty line). That key, not `links:`, is
    how the scan counts follow-ups per review tier, so only set it for a real
    cause. **Leave every gate empty.** Set `holder:` to this clone's
-   `<handle>@<computer>` (`npm run whoami`; if it fails, leave it empty and say
-   so): it is written on `main` with the drafting commit, never by a branch.
-   Always commit the draft (`intent.md` and `metadata.yml`, with `holder:`) on
-   `main`; do not leave it uncommitted for spawn to carry into a branch.
+   `<handle>@<computer>`: run `npm run whoami` before you write the folder, and
+   if it fails, stop and report its message without writing anything (§111 B5).
+   The holder is written on `main` with the drafting commit, never by a branch.
+   The draft (`intent.md` and `metadata.yml`, with `holder:`) is committed on
+   `main` by step 4's claim, so spawn never has to carry it into a branch;
+   do not commit it yourself.
 4. **Claim the id** before you write anything else that cites it (no other
    file, no branch, no worktree). Run `npm run claim -- <id>` in the main
    checkout: it commits the folder alone on `main` with the message
    `§<id>: intent drafted (by /intent; claimed by <handle>@<computer> <stamp>)`
    and pushes `main` once, without force. `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). With `--no-claim` in the
    request, run `npm run claim -- <id> --commit-only` instead: the folder is
-   committed and not pushed. Do not run `git commit` yourself. If `whoami` fails
-   stop before writing the folder. If the claim call is denied, fails or the
+   committed and not pushed. Do not run `git commit` yourself. If the claim
+   call is rejected for a reason other than a race (a hook, a permission), report
+   claim's own output as it printed it (git's message and the retry command)
+   and stop. If the claim call is denied, fails or the
    machine is offline, report `§<id> is unclaimed: the other computer may take
    the same id. Claim it with npm run claim -- <id> before you start its spec or
    plan.` and stop there: look for no other route (another tool, a script, a
