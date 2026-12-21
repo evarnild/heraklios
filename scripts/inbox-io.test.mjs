@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { formatInbox } from './inbox-lib.mjs';
 import { loadInbox, reviewPageLink } from './inbox-io.mjs';
 import { eventLogPath } from './session-io.mjs';
 
@@ -93,15 +94,18 @@ describe('loadInbox', () => {
     expect(items.find((i) => i.kind === 'live-check')).toMatchObject({ id: 7, link: 'https://claude.ai/artifact/p7' });
   });
 
-  it('puts one whoami item first when the clone has no computer name, and judges no holder', () => {
+  it('puts one whoami item first when the clone has no computer name', () => {
     git('config', 'user.email', 'eric@example.com');
     const items = loadInbox(repo);
     expect(items[0]).toMatchObject({ kind: 'whoami', rank: 0, stop: expect.stringContaining('computer name') });
     expect(items.filter((i) => i.kind === 'whoami')).toHaveLength(1);
+    expect(items[0].answer).toContain('npm run whoami');
+    expect(formatInbox(items).startsWith('!  This clone has no known person')).toBe(true);
   });
 
   it('lists an intent another person holds as held, once this clone is known (§110 R6-1)', () => {
     const hash = createHash('sha256').update('eric@example.com').digest('hex');
+    git('config', 'user.email', 'eric@example.com');
     git('config', 'heraklios.computer', 'box');
     write('maintainers.yml', `maintainers:\n  - eric    sha256:${hash}    box\n`);
     write('intents/9-held/metadata.yml', meta('holder: ana@laptop\n').replace('id: 7\nslug: probe', 'id: 9\nslug: held'));

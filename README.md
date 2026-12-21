@@ -1126,6 +1126,9 @@ Each intent has a `holder:` on `main`: Spawn and Auto refuse one another person
 holds (the page's Auto button is disabled with the reason), `npm run hold --
 <id>` takes it over, and a live check's evidence is committed under the
 intent's `live-check/` folder so the other computer can read what it approves.
+`/drain` leaves out an intent another person holds, and the inbox lists it as
+`held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
+`whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
 
 It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
 every POST (like the save API), runs commands as argument arrays with no
