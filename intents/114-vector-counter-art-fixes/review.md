@@ -144,6 +144,24 @@ Survivor, not run, by construction: LOW-C.
    - Compare them with `getImageData`: 0 differing pixels.
    - Stop both servers.
 
+### Result (round 2)
+
+- **result:** pass pending owner. Steps 1 and 2 were recorded for the owner to judge. Step 3 passes.
+- **Page:** https://claude.ai/artifact/9sNowb4nKYhwuj7qbqbHik (private). **Evidence:** `C:/Users/eric/src/heraklios-wt/live-checks/114-r2/`. **Checked commit:** ff39699. No page errors.
+- **Step 1 (owner judges).** Sheets for the 8 types × 4 colours at 1× and MAX_ZOOM, each beside its scan cell.
+  - Strings: thin and straight.
+  - Reins: 2 to 3 under the head, faint at 1×.
+  - The tusk: a closed outline.
+  - Hulls: unbroken.
+  - Oars: trireme 3 groups, quinquereme 2, galley 4 oars, bireme 8.
+  - **MEDIUM-5 at 1×:** the reins can be seen, faintly. The trireme and quinquereme groups are hard to count at true size.
+- **Step 2 (owner judges).** At 2.5 the strokes are inside the box, in the ink colour, under the border. At 0.4 the strings and reins vanish (I5).
+- **Step 3: pass.** `fantassins` p0 ×2: 0 of 41,600 pixels differ from `main`. The archers control differs by 435.
+- **Coordinator, re-run**, into `live-checks/114-r2-coord/`:
+  - step 3: 0 differing pixels, and 435 for the control;
+  - step 1 for yellow and blue: the sheets are byte-identical to the checker's.
+  - Both dev servers I started (PIDs 7036 and 50964) were stopped, and ports 5214 and 5240 are free.
+
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 2) verified:**
