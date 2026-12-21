@@ -1,5 +1,168 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §119 review: The charge mark ends with the charger's turn, and sits at the middle of the right edge
+# §119 review, round 2: the charge mark ends with the charger's turn, and sits at the middle of the right edge
+
+verdict: attest
+tier: reviewed
+reviewed-commit: 83d95ef
+round: 2
+sampled: yes
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Reviewed.** By the path table it would be Attested (`src/engine/turnManager.ts`, `state.ts`, `src/ui/unitMarkSpec.ts`, with no `review_tier:`). Round 1's HIGH finding raised it, and it stays Reviewed.
+- **Verdict: `attest`.**
+  - Round 1's HIGH finding is fixed, and the alsoMovement mutant is now killed.
+  - One LOW is fixed; the other (the README line) is only half fixed and stays LOW.
+  - The second reading agrees with all three hunks.
+  - `check:intent` fails only on the owed live check.
+- **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 119` printed "nth approved auto change = 45, every 3, sampled: yes". A post-merge full read is due.
+- **KonMari:** runs next. §119 is a fix, and its `plan_approved` (2026-12-21) is after §61's merge (2026-11-10).
+
+## The change
+
+- **`src/engine/turnManager.ts`:**
+  - When a combat phase ends, `advancePhase` clears `charged` on every unit of the player whose phase is ending, through a private `clearCharges(state, owner)` (`:56-60`, call at `:84`).
+  - The clear runs before the elimination and game-over checks, and before `activePlayerIndex` moves on.
+  - `resetMovementForActivePlayer` keeps its own clear, now documented as a guard for older saves.
+- **`src/engine/state.ts:31-38`:** `Unit.charged`'s doc comment now says when the flag is cleared.
+- **`src/engine/unitStatus.test.ts:184-221`:** four §119 tests. The first now crosses the movement → combat transition (rework 1895264).
+- **`src/ui/unitMarkSpec.ts:21-29`:** `MARK.charge` = `{ x: BOARD_COUNTER_WIDTH / 2, y: 0 }`, centred on the right border line and derived from the counter width.
+- **`src/ui/unitMarkSpec.test.ts`:** the corner assertions for `charge` are dropped, and a §119 test pins the new position.
+- **`README.md:213-216`:** the chevron's new place and its lifetime.
+- **Size:** 6 files and 97 lines outside `intents/`.
+
+## Round-1 findings
+
+| Finding | Resolved? | Evidence |
+| --- | --- | --- |
+| HIGH: no test proved the charge survives into its own combat phase | yes | `unitStatus.test.ts:188-196` starts in `'movement'`, calls `advancePhase`, asserts `phase === 'combat'`, then checks `charged` and the doubled attack. alsoMovement is killed by it alone (the reviewer and the coordinator both re-ran it). |
+| LOW: the wrong Progress claim | yes | `plan.md:97-101` corrects it: alsoMovement fails with "1 failed, 2117 passed", which reproduces. |
+| LOW: the long README line | partly | The rewrap moved the long line: `README.md:216` is 103 characters (finding 1). |
+
+## Read before approving
+
+The hunks on this intent's Reviewed tier, with the second reading's answers (a fresh `heraklios-reviewer` given only the intent, the plan, these hunks and the rulebook passages):
+
+- **H1. `src/engine/turnManager.ts:56-60, 80-84`, the clear:**
+  ```
+  +  // Finished a combat phase. A cavalry charge only counts through its owner's
+  +  // own combat phase (§119), so it ends now, for the player whose phase this
+  +  // is: before `activePlayerIndex` moves on, and before the game-over return
+  +  // so a final save carries no stale flag.
+  +  clearCharges(state, state.seatOrder[state.activePlayerIndex]!);
+  ```
+  *Second reading: agrees.*
+  - It is reached only when a combat phase ends, since the movement branch returns first.
+  - It clears the ending player's units, before the index moves on and before every return that advances from combat.
+  - No path keeps a stale flag: combat is never skipped, eliminated seats are never active, and a player with no units has nothing to clear. An old save's flag is covered by the `resetMovementForActivePlayer` guard.
+  - It matches the rulebook (`02-rules-transcription.md:186-190`, `05-rules-french-original.md:117-118, 267-271`).
+- **H2. `src/engine/unitStatus.test.ts:184-221`, the four tests.**
+
+  *Second reading: agrees.* Each of these mutants fails a test:
+  - a clear one phase early (test 1);
+  - clearing the next player's units (tests 2 and 3);
+  - clearing every unit (test 3);
+  - a clear after the game-over return (test 4).
+- **H3. `src/ui/unitMarkSpec.ts:28`, `charge: { x: BOARD_COUNTER_WIDTH / 2, y: 0 }`.**
+
+  *Second reading: agrees.* It is centred on the right border line, as the intent defines, follows §118's size, and leaves `activity` unchanged.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass. The one divergence, `clearCharges` for the complexity cap, is recorded in Progress |
+| 2 | Type check | pass. `verify` builds with `tsc -b`; `check:intent` fails on the owed live check only |
+| 3 | Rulebook fidelity | pass. A charge doubles the attack, and each turn is a movement phase then a combat phase. Ending the flag with the charger's combat phase changes no rule. The reading is recorded at `turnManager.ts:80-83` and in `Unit.charged`'s doc comment |
+| 4 | Tests prove the rule | pass. 4 mutants re-run this round, all killed |
+| 5 | Boundary and conventions | pass. The save shape is unchanged, so no `SAVE_VERSION` bump; no undo site is touched |
+| 6 | Numbers in prose | pass. The Progress counts reproduce |
+| 7 | Documentation | finding 1 (LOW) |
+| 8 | Guardrails and hygiene | pass. Lint 0 errors and 17 warnings (cap 17) |
+| 9 | Repository footguns | pass |
+| 10 | Architecture | pass. The rule is in the engine and tested; the UI change is a data table |
+
+## Type check
+
+```
+type-check: FAIL (intent 119, fix)
+  error: A live check is owed and not recorded. Do the steps in intents/119-charge-mark-ends-with-turn/review.md → ## Live check, then set live_checked: <date> in intents/119-charge-mark-ends-with-turn/metadata.yml.
+  note:  6 file(s), 97 line(s) changed outside intents/.
+```
+
+The only error is the owed live check, the owner's gate.
+
+## Findings
+
+1. **LOW, `README.md:216`: the paragraph's last line is 103 characters**, against 70–78 for its neighbours. Worth a look: rewrap `change at once; … change no rule.` across two lines.
+
+**Mutants that survived:** none.
+
+## Mutants
+
+Each was backed up by copy, applied with a guarded single-match patch, run on the full suite, and restored by copy. `git status --short` was empty after each.
+
+| Mutant | Target | Result |
+| --- | --- | --- |
+| alsoMovement: `clearCharges(…)` added after the `defendedThisPhase = false` reset in the movement branch | `turnManager.ts:75` | killed by "is still set and doubles the attack in its own combat phase" (1 failed, 2117 passed) |
+| drop: the call removed from the finished-combat branch | `turnManager.ts:84` | killed by "is gone in the next player's movement phase", "clears the ending player's units only" and "is cleared on game over too" (3 failed) |
+| afterGameOver: the call moved after the game-over return | `turnManager.ts:84→95` | killed by "is cleared on game over too" |
+| corner: `MARK.charge` back to `{ x: CORNER, y: -CORNER }` | `unitMarkSpec.ts:28` | killed by "§119: the charge chevron is centred on the middle of the right edge" |
+
+Round 1's "next" and "all" mutants are killed by tests unchanged since round 1.
+
+## Not checked
+
+- How the chevron looks straddling the right edge (overlap with the art or a neighbouring hex, the Drawn view): the live check.
+- The fuzz traces pin no result that depends on a charge's doubling: a harness gap noted in round 1, outside this intent.
+
+## Live check
+
+**Owed** by rule 1 (`src/ui/unitMarkSpec.ts`). The change is visual, so the smoke suite cannot stand in.
+
+**Setup:** in `C:/Users/eric/src/heraklios-wt/119-charge-mark-ends-with-turn`, run `npm run dev -- --port 5219 --strictPort --host 127.0.0.1`, with `HERAKLIOS_SAVES_DIR` set to a temporary folder, never the real `saves/`.
+
+**Steps:**
+1. **[agent, owner judges]** The chevron's place.
+   - Open `http://127.0.0.1:5219/`, then Menu → "Combat test mode".
+   - Move a light cavalry its full allowance in a straight line, ending next to an enemy that is not a phalanx. The log says it charges.
+   - Expected: a yellow chevron centred vertically on the counter's right border line, straddling it. The activity dot stays in the top-left corner (this branch is on `main` before §117).
+   - Take a screenshot in the movement phase, and another after ending movement, in the combat phase.
+   - Repeat in the other counter style and in the Drawn view.
+   - The owner judges the placement and how legible it is.
+2. **[agent]** The tooltip, and the clear at the end of the turn.
+   - In the charger's combat phase, hover over the charged cavalry: the state line says "charged", and the attack shows "6 (3)".
+   - End the combat phase.
+   - In the next player's movement phase, that cavalry has no chevron, its tooltip no longer says "charged", and the attack shows 3.
+3. **[agent]** The doubling. With a charged light cavalry in its own combat phase, select it to attack an adjacent enemy that is not a phalanx. The attack total before the roll, or the Tables panel's highlighted odds, counts the cavalry at 6, not 3.
+4. **[agent]** A full round: let it pass, back to the charging player's next movement phase. The cavalry still has no chevron.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 2) verified:**
+- HEAD 83d95ef; the merge-base is `main`'s tip 837712c; nothing was pushed.
+- `git diff main...HEAD` in full, and 1895264 on its own.
+- The rulebook passages.
+- The 4 mutants, each restored by copy.
+- `npm run verify`: 136 files, 2118 passed and 2 skipped, lint 17.
+- `check:intent`: the live check only, with 6 files and 97 lines.
+- README line lengths, the Progress entry and the metadata diff.
+
+**The second reading:** answers under `## Read before approving`.
+
+**Coordinator, re-run:**
+- `npm run verify`: 136 files, 2118 passed and 2 skipped (2120), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: the owed live check only, with 6 files and 97 lines. This matches.
+- alsoMovement: killed by "§119: the charge ends with the charger's combat phase > is still set and doubles the attack in its own combat phase" (1 failed, 2117 passed). This matches. Restored by copy, and `git status --short` was clean.
+- `npm run e2e`: 87 passed (2.6 min). This was owed in round 1, when the port was busy.
+
+**Taken on trust:** the readers of `charged` (round 1's grep; the rework touched no reader), and round 1's "next" and "all" mutant results.
+
+---
+
+
+# Round 1 (history) — §119 review: The charge mark ends with the charger's turn, and sits at the middle of the right edge
 
 verdict: rework
 tier: reviewed
@@ -14,7 +177,7 @@ diff-read: not-needed
 - **Verdict: `rework`.** One HIGH finding, which needs rework and is mechanical: the plan names the test that should kill the mutant, and that test cannot. The rest of the change matches the intent and the plan.
 - **`sampled: no`:** sampling applies only to an approved change.
 
-## The change
+### The change
 
 - **`src/engine/turnManager.ts`:**
   - When a combat phase ends, `advancePhase` clears `charged` on every unit of the player whose phase is ending, through a new private `clearCharges(state, owner)`.
@@ -33,7 +196,7 @@ diff-read: not-needed
 - **Bookkeeping:** `plan.md` (Progress only) and `metadata.yml` (`status: in-review`, `auto_round: 1`).
 - **Divergence:** the `clearCharges` extraction, made for the complexity cap. It is recorded in Progress and stays in the same file.
 
-## Read before approving
+### Read before approving
 
 - **`src/engine/turnManager.ts:80-84`, the clear:**
   ```
@@ -60,7 +223,7 @@ diff-read: not-needed
   - Round 2 must quote the hunk that fixes it here.
   - *Second reading: objection, the same as the HIGH finding.* `setup()` builds the state in `'combat'` and never calls `advancePhase`, so the test only shows that `currentAttack` doubles a charged cavalry, which was true before §119. A clear in the movement branch survives it. Fix: start in `'movement'`, call `advancePhase(s)`, assert `s.phase === 'combat'`, then keep both expectations. It is mechanical, because the plan's Tests section settles it.
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -89,7 +252,7 @@ diff-read: not-needed
 - **Pass 8.** Lint shows 17 warnings against the cap of 17. `package.json` and `eslint.config.js` are unchanged.
 - **Pass 10.** The layers match the plan's "Where this goes".
 
-## Type check
+### Type check
 
 ```
 > heraklios@0.1.0 check:intent
@@ -104,7 +267,7 @@ type-check: PASS (intent 119, fix)
 - Once this report is committed with `live-check: owed`, `check:intent` will fail until `live_checked:` is recorded. That is by design, and the gate is the owner's.
 - The 90 lines are 71 insertions and 19 deletions in the 6 files outside `intents/` (`git diff --stat main`).
 
-## Findings
+### Findings
 
 - **HIGH, `src/engine/unitStatus.test.ts:187-192`. Nothing proves the charge survives into its own combat phase.**
   - **The mutant:** the reviewer added `clearCharges(state, state.seatOrder[state.activePlayerIndex]!)` inside `advancePhase`'s movement branch (`turnManager.ts:~76`, after the `defendedThisPhase` reset) and kept the real clear. That cancels every charge's doubling in real play. The full suite still passed (2118 passed, 2 skipped), fuzz traces included.
@@ -117,7 +280,7 @@ type-check: PASS (intent 119, fix)
 
 **Mutants a rework should kill:** alsoMovement (the extra `clearCharges(...)` in `advancePhase`'s movement branch, `src/engine/turnManager.ts:76`).
 
-## Mutants
+### Mutants
 
 Each was run on the full suite. The file was backed up by copy, the patch confirmed applied, and the file restored by copy.
 
@@ -136,13 +299,13 @@ Each was run on the full suite. The file was backed up by copy, the patch confir
 - **Proven:** the end-of-turn clear, which player it applies to, the game-over ordering and the chevron's position.
 - **Not proven:** the Outcome's other half, that the charge still doubles through its own combat phase, across the phase change that now holds the clear.
 
-## Not checked
+### Not checked
 
 - **`npm run e2e`:** owed, because the diff touches `src/ui/**`. The reviewer did not run it, on the coordinator's instruction. The coordinator's run found port 5232 busy with another worktree's e2e (below), so it moves to round 2.
 - **How the chevron looks at the right edge:** straddling the border, overlapping the counter art or a neighbour hex, and the Drawn view. That is the live check.
 - **Why the fuzz traces don't depend on a charge's doubling:** the surviving mutant shows they pin no charge-dependent combat result. This is a harness gap beyond this intent, and was not investigated further.
 
-## Live check
+### Live check
 
 - **owed:** rule 1 (`src/ui/unitMarkSpec.ts`). The change is visual, so the smoke suite cannot stand in.
 - **Setup:** in `C:/Users/eric/src/heraklios-wt/119-charge-mark-ends-with-turn`, run `npm run dev -- --port 5219 --strictPort --host 127.0.0.1`. Use a temporary `HERAKLIOS_SAVES_DIR`, never the real `saves/`.
@@ -160,7 +323,7 @@ Each was run on the full suite. The file was backed up by copy, the patch confir
 3. **[agent]** With a charged light cavalry in its own combat phase, select it to attack an adjacent enemy that is not a phalanx. The attack total before the roll, or the Tables panel's highlighted odds, counts the cavalry at 6, not 3.
 4. **[agent]** Let a full round pass, back to the charging player's next movement phase. The cavalry still has no chevron.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer verified:**
 - HEAD is b28edd8 on the branch, up to date with `main` (merge-base 837712c).
