@@ -81,6 +81,12 @@ describe('scan', () => {
 
 describe('existing metadata still passes (B5)', () => {
   const dirs = readdirSync('intents').filter((d) => /^\d+-/.test(d));
+  // Real records name real computers, so parse them against the repository's list, not the fixture.
+  const realPeople = parseMaintainers(readFileSync('maintainers.yml', 'utf8')).people;
+  it('a made-up computer or a time without Z is still malformed against the real list', () => {
+    expect(parseGate('2026-12-21T13:55Z by-agent eric@nowhere', realPeople).state).toBe('malformed');
+    expect(parseGate('2026-12-21T13:55 by-agent eric@new-lenovo', realPeople).state).toBe('malformed');
+  });
   it('every intents/*/metadata.yml gate and auto_authorized stays well-formed', () => {
     let read = 0;
     for (const d of dirs) {
@@ -89,7 +95,7 @@ describe('existing metadata still passes (B5)', () => {
       read += 1;
       const m = parseMetadata(text);
       for (const f of ['intent_accepted', 'spec_accepted', 'plan_approved', 'live_checked', 'auto_authorized']) {
-        expect(parseGate(m[f], people).state, `${d} ${f}`).not.toBe('malformed');
+        expect(parseGate(m[f], realPeople).state, `${d} ${f}`).not.toBe('malformed');
       }
     }
     expect(read).toBeGreaterThan(50);
