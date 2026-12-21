@@ -56,6 +56,7 @@ Worth a look: a "(superseded by F19 a, round 3)" note.
 - steps:
   1. [owner only — pushes to the public repo's `main` with your credentials; a claimed folder stays on `main` for good (B14)] In `C:/Users/eric/src/heraklios` on `main`, check `git diff --name-only origin/main main` lists only `intents/` paths. Run `node C:/Users/eric/src/heraklios-wt/111-intent-ids-claimed-on-main/scripts/queue.mjs --next-id` — one number `n`, stderr empty online. Write a real draft `intents/<n>-<slug>/` (status `draft`, gates empty, `holder: eric@new-lenovo`). Run `node …/scripts/claim.mjs <n>` — you should see `committed intents/<n>-…`, `§<n> claimed on origin/main.` and a `pushed:` list, no credential prompt hanging; `git log -1 --format=%s origin/main` prints `§<n>: intent drafted (by /intent; claimed by eric@new-lenovo <stamp>)`; `node …/scripts/claim.mjs <n> --status` prints `claimed (on origin/main as last fetched)`.
   2. [owner only — needs the second computer] AC7: on old-lenovo, `npm run queue -- --next-id` prints `n+1`.
+- result: pass pending owner — both steps are owner only (a real push to GitHub `main`, and the second computer), so no live-checker agent ran and there is no evidence page; the steps above are the whole check.
 
 ## Not checked
 
