@@ -2,14 +2,14 @@
 id: 119
 slug: charge-mark-ends-with-turn
 type: fix
-status: in-review
+status: done
 title: The charge mark ends with the charger's turn, and sits at the middle of the right edge
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 119 120"
 spec_accepted:
 plan_approved: 2026-12-21 by-agent    # auto: owner "/auto 119" (auto_authorized 2026-12-21)
 live_checked: 2026-12-21 by-agent    # owner: "119 live checked" (round 3, the combined look)
-merged:
+merged: fbb57f0    # 2026-12-21, merged by Claude on the owner's explicit request in chat
 konmari:
 auto_authorized: 2026-12-21 by-agent    # owner: "rebase 117 /auto 119"
 auto_round: 3
