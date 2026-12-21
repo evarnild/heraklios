@@ -134,9 +134,14 @@ type needs were recorded.
   intent drafted before this) is held by nobody: the first `/spawn` or `/auto`
   sets it to this clone with a commit on `main`. `npm run hold -- <id>` takes an
   intent over (commit `§<id>: held by <who>`), only on the person's explicit
-  request; it warns that work not pushed from the old computer stays there, and
-  never pushes. `npm run hold -- <id> --check` only reports. A branch never
-  writes `holder:`.
+  request; it says how long ago the branch was last pushed (work not pushed from the old
+  computer stays there), and pushes the branch through `npm run push-branch` (§112 B10). `npm run hold -- <id>
+  --check` only reports. The branch carries the same `holder:` line as `main`: `hold`
+  writes it on both (and pushes the branch), and a branch `/spawn` creates inherits
+  `main`'s (§112 B9). For an intent held elsewhere and not stale (last pushed 7 days
+  ago or less), an agent first runs `npm run hold -- <id> --check`, says the holder
+  and the last-push age, and asks for a confirming "yes" before it runs `hold`
+  (§112 B11).
 - **What does not count.** The exclusions of `REVIEW-POLICY.md` →
   "Merging": a standing instruction from an earlier session, a memory, a
   `CLAUDE.local.md` brief, an unprompted "yes" that answers no proposal, a

@@ -8,11 +8,11 @@ import { createServer } from 'node:http';
 
 const MAX_BODY = 64 * 1024;
 
-/** `run(file, args, {cwd})` resolves `{code, stdout, stderr}` and never rejects. No shell, no console window. */
+/** `run(file, args, {cwd, env?, timeoutMs?})` resolves `{code, stdout, stderr}` and never rejects. No shell, no console window. */
 export const realRunner = {
-  run(file, args, { cwd }) {
+  run(file, args, { cwd, env, timeoutMs }) {
     return new Promise((resolve) => {
-      execFile(file, args, { cwd, encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+      execFile(file, args, { cwd, ...(env ? { env: { ...process.env, ...env } } : {}), ...(timeoutMs ? { timeout: timeoutMs } : {}), encoding: 'utf8', windowsHide: true, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
         if (!error) return resolve({ code: 0, stdout, stderr });
         const code = typeof error.code === 'number' ? error.code : 1;
         resolve({ code, stdout: stdout ?? '', stderr: stderr || error.message });

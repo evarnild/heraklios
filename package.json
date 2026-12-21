@@ -11,6 +11,7 @@
     "test:watch": "vitest",
     "whoami": "node scripts/whoami.mjs",
     "hold": "node scripts/hold.mjs",
+    "push-branch": "node scripts/push-branch.mjs",
     "lint": "eslint . --max-warnings 17",
     "check:intent": "node scripts/check-intent.mjs",
     "size:baseline": "node scripts/size-budget.mjs",

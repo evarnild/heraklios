@@ -40,6 +40,10 @@ describe('stopKind', () => {
       expect(isKnownStop(r), r).toBe(true);
     }
   });
+  it('the two push stops are known stops (§112 B4)', () => {
+    expect(isKnownStop('branch push rejected')).toBe(true);
+    expect(isKnownStop('branch push refused')).toBe(true);
+  });
   it('the needs-answer list keeps "critical finding"', () => expect(NEEDS_ANSWER).toContain('critical finding'));
 });
 

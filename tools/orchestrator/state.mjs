@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { liveCheckResult, parseAuto, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
 import { branchFor } from '../../scripts/session-lib.mjs';
 import { holderVerdict } from '../../scripts/holder-lib.mjs';
-import { autoLaunch, blockedRow, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
+import { autoLaunch, blockedRow, buttonsVerdict, heldElsewhere, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
 
 const TERMINAL = new Set(['done', 'abandoned', 'deferred']);
 
@@ -37,35 +37,52 @@ function liveSession(sessions, id) {
   return mine.some((s) => s.state === 'running') ? 'running' : null;
 }
 
-/** `{ kind, base }`: where an intent's files are read and written. */
+/**
+ * `{ kind, base }`: where an intent's files are read and written. An intent
+ * the other computer holds (the queue row's `where`) is `elsewhere` whatever
+ * else exists here (§112 B16): read through git from `origin/<b>`, never written.
+ */
 function sourceOf(intent, worktree, root) {
+  if (intent.where === 'elsewhere' && !TERMINAL.has(intent.status)) {
+    return { kind: 'elsewhere', holder: intent.holder, branch: intent.remote ? `origin/${branchFor(intent)}` : null, base: null };
+  }
   if (worktree) return { kind: 'worktree', base: worktree.path };
   if (intent.source === 'main') return { kind: 'main', base: root };
+  if (intent.source === 'origin') return { kind: 'branch', base: null, ref: `origin/${branchFor(intent)}` };
   return { kind: 'branch', base: null }; // a branch without a worktree: read through git, never written
 }
 
 async function readOpenIntent({ runner, fs, root }, intent, source, branch) {
   const dir = `intents/${intent.id}-${intent.slug}`;
   const empty = { metadata: null, reviewHeader: null, files: {} };
-  if (source.kind === 'branch') {
-    const show = await runner.run('git', ['show', `${branch}:${dir}/metadata.yml`], { cwd: root });
+  const ref = source.kind === 'elsewhere' ? source.branch : source.ref ?? (source.kind === 'branch' ? branch : null);
+  if (ref) {
+    const show = await runner.run('git', ['show', `${ref}:${dir}/metadata.yml`], { cwd: root });
     if (show.code !== 0) return empty;
-    const tree = await runner.run('git', ['ls-tree', '--name-only', branch, `${dir}/`], { cwd: root });
+    const tree = await runner.run('git', ['ls-tree', '--name-only', ref, `${dir}/`], { cwd: root });
     const names = tree.stdout.split(/\r?\n/).map((n) => n.slice(dir.length + 1));
     return { metadata: parseMetadata(show.stdout), reviewHeader: null, files: { spec: names.includes('spec.md'), plan: names.includes('plan.md') } };
   }
-  const text = await fs.readFile(join(source.base, dir, 'metadata.yml'));
+  const base = source.base ?? root; // elsewhere with no branch on origin: main's copy
+  const text = await fs.readFile(join(base, dir, 'metadata.yml'));
   if (text === null) return empty;
-  const review = await fs.readFile(join(source.base, dir, 'review.md'));
+  const review = await fs.readFile(join(base, dir, 'review.md'));
   return {
     metadata: parseMetadata(text),
     reviewHeader: review === null ? null : parseReviewHeader(review),
     liveResult: review === null ? null : liveCheckResult(review),
     files: {
-      spec: await fs.exists(join(source.base, dir, 'spec.md')),
-      plan: await fs.exists(join(source.base, dir, 'plan.md')),
+      spec: await fs.exists(join(base, dir, 'spec.md')),
+      plan: await fs.exists(join(base, dir, 'plan.md')),
     },
   };
+}
+
+/** Reads the queue only (no fetch) and returns the reason intent `id` is held elsewhere, or null (§112 B16: the write routes refuse with it). */
+export async function heldReasonFor(deps, id) {
+  const queue = await runJson(deps.runner, scriptCall(deps.root, 'queue.mjs', ['--json', '--no-fetch']), 'npm run queue');
+  const row = Object.entries(queue).filter(([k]) => k !== 'problems').flatMap(([, list]) => list).find((i) => String(i.id) === String(id));
+  return heldElsewhere(row);
 }
 
 /**
@@ -77,12 +94,12 @@ async function readOpenIntent({ runner, fs, root }, intent, source, branch) {
 export async function loadState(deps) {
   const { runner, root } = deps;
   const [queue, worktrees, inbox] = await Promise.all([
-    runJson(runner, scriptCall(root, 'queue.mjs', ['--json']), 'npm run queue'),
-    runJson(runner, scriptCall(root, 'sessions.mjs', ['--json']), 'npm run sessions'),
+    runJson(runner, scriptCall(root, 'queue.mjs', ['--json', '--no-fetch']), 'npm run queue'),
+    runJson(runner, scriptCall(root, 'sessions.mjs', ['--json', '--no-fetch']), 'npm run sessions'),
     runJson(runner, scriptCall(root, 'inbox.mjs', ['--json']), 'npm run inbox'),
   ]);
   const me = await deps.whoami();
-  const byId = new Map(worktrees.filter((w) => w.id).map((w) => [String(w.id), w]));
+  const byId = new Map(worktrees.filter((w) => w.id && w.path).map((w) => [String(w.id), w]));
   // `problems` (spec B12) is a list of text lines, not a group of rows: it goes on the state (B13).
   const { problems = [], ...groups } = queue;
   const rows = Object.entries(groups).flatMap(([group, list]) => list.map((i) => ({ ...i, group })));
@@ -96,14 +113,14 @@ export async function loadState(deps) {
       const read = TERMINAL.has(intent.status)
         ? { metadata: { status: intent.status }, reviewHeader: null, files: {} }
         : await readOpenIntent(deps, intent, location, wt?.branch ?? branchFor(intent));
-      const next = nextStep({ ...read, worktree });
+      const next = nextStep({ ...read, worktree, held: heldElsewhere(intent) });
       const autoStopped = parseAuto(read.metadata).stopped;
       // §110 B10: another holder (or an unknown clone) disables Auto; the launch route checks the same text.
       const holding = me.ok ? holderVerdict({ id: intent.id, holder: intent.holder, me: me.who }).message : me.error;
-      return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, holding, autoLaunch: autoLaunch(autoStopped, intent.id, holding), blocked: blockedRow(intent) };
+      return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, holding, autoLaunch: autoLaunch(autoStopped, intent.id, holding), blocked: blockedRow(intent), buttons: buttonsVerdict(intent) };
     }),
   );
-  return { root, me: me.ok ? { who: me.who } : { error: me.error }, intents: waitingOnOwner(intents), worktrees, problems, inbox };
+  return { root, me: me.ok ? { who: me.who } : { error: me.error }, intents: waitingOnOwner(intents), worktrees, problems, inbox, fetchedAt: deps.fetcher?.last() ?? null };
 }
 
 /** Finds one intent in a loaded state, or null. */

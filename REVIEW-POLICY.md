@@ -211,7 +211,11 @@ you** before the merge (§104).
 
 An agent merges into `main`, pushes, deletes a branch or removes a worktree
 **only when a maintainer explicitly asks for that action in the current
-conversation**, never on its own initiative. A request covers the change it
+conversation**, never on its own initiative. One exception (§112): "pushes"
+does not cover the intent's own branch through `npm run push-branch -- <id>`
+(never forced, never `main`, never another branch, never a raw `git push`),
+which spawn, the coordinator and the implementer run as `CLAUDE.md` says. The
+live checker still never pushes. A request covers the change it
 names and does not carry over to the next one. "Go ahead" in reply to a
 summary that proposed the merge counts; a standing instruction from an
 earlier session, a memory or a `CLAUDE.local.md` brief does not.

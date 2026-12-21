@@ -285,3 +285,29 @@ export function liveCheckFolders(id, names) {
   const own = new RegExp(`^${id}-r\\d+(-coord)?$`);
   return names.filter((n) => own.test(n));
 }
+
+/**
+ * §112 B17, the start: a Stop text when origin's copy of the intent's branch
+ * has commits the local one lacks (the other computer pushed to it), else null.
+ */
+export function remoteStartVerdict({ branch, remoteExists, remoteInLocal }) {
+  if (!remoteExists || remoteInLocal) return null;
+  return `the other computer pushed to ${branch}; bring it here first: git merge --ff-only origin/${branch} in the worktree`;
+}
+
+/**
+ * §112 B17, the remove step: what became of `origin/<b>`. `deleted origin/<b>`
+ * when it was deleted, `skipped` when origin has no such branch (or a fetch
+ * found none), `LEFT` with the exact command when its tip is not in main, the
+ * fetch failed or the delete failed. Never forced.
+ *
+ * @returns {{text:string, left:string|null}}
+ */
+export function remoteRemoveVerdict({ branch, fetched = true, remoteExists, remoteInMain, pushOk }) {
+  const command = `git push origin --delete ${branch}`;
+  if (!fetched) return { text: `could not fetch origin to check origin/${branch}`, left: `delete the remote branch once origin is reachable: ${command}` };
+  if (!remoteExists) return { text: `skipped origin/${branch} (origin has no such branch)`, left: null };
+  if (!remoteInMain) return { text: `LEFT origin/${branch} (its tip is not in main)`, left: `origin/${branch} holds commits main lacks; look, then run: ${command}` };
+  if (!pushOk) return { text: `could not delete origin/${branch}`, left: `run: ${command}` };
+  return { text: `deleted origin/${branch}`, left: null };
+}

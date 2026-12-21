@@ -156,7 +156,7 @@ last one, appended by `/konmari`; `/review` never writes that heading. Rules:
   found — <what>` in that intent's `review.md` on `main`, committed as
   `§<id>: sampled read recorded` (B9).
 
-Write nothing but `review.md` and `review-history.md`. The implementer sets `status: in-review`; if
+Write nothing but `review.md` and `review-history.md`. Whoever commits `review.md` (`/auto` step 5, or the coordinator) then runs `npm run push-branch -- <id>`; this skill itself never pushes. The implementer sets `status: in-review`; if
 it is still something else, say so in the report rather than fixing it.
 
 ## 5. Tell the user

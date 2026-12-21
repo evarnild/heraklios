@@ -39,6 +39,8 @@ export const RED = [
   're-check mismatch',
   'live check mismatch',
   'ship dry-run blocked',
+  'branch push rejected',
+  'branch push refused',
   'worktree held by another session',
   'too many sessions',
 ];

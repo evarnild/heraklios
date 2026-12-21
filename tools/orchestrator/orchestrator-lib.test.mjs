@@ -6,6 +6,8 @@ import {
   foreignOrigin,
   gateAllowed,
   gateWrite,
+  buttonsVerdict,
+  heldElsewhere,
   nextStep,
   parseCliArgs,
   roleLaunch,
@@ -481,5 +483,32 @@ describe('blockedRow (§71 B14)', () => {
   it('a cleared direct blocker is not shown', () => {
     const r = blockedRow(row({ blocked_by: [{ id: 2, reason: 'a' }, { id: 3, reason: 'b' }], blocked_by_open: [3] }));
     expect(r).toEqual({ text: 'blocked by §3', reasons: ['§3: b'] });
+  });
+});
+
+describe('held elsewhere (§112 B16)', () => {
+  const REASON = 'Held by eric@new-lenovo: work there, or hand it over (npm run hold -- 27)';
+  const row = { id: 27, status: 'in-progress', where: 'elsewhere', holder: 'eric@new-lenovo' };
+  it('gives the reason for an open intent held elsewhere, null otherwise', () => {
+    expect(heldElsewhere(row)).toBe(REASON);
+    expect(heldElsewhere({ ...row, where: 'here' })).toBeNull();
+    expect(heldElsewhere({ ...row, where: null })).toBeNull();
+    expect(heldElsewhere({ ...row, status: 'done' })).toBeNull();
+  });
+  it('the next step is that reason, owner none, ahead of every other step', () => {
+    const metadata = { status: 'accepted', intent_accepted: '' };
+    expect(nextStep({ metadata, worktree: { exists: false }, held: REASON })).toEqual({ step: REASON, owner: 'none' });
+    expect(nextStep({ metadata, worktree: { exists: false } }).owner).not.toBe('none');
+  });
+  it('all seven buttons are off with the reason, or all on', () => {
+    const off = buttonsVerdict(row);
+    expect(Object.keys(off)).toEqual(['spawn', 'remove', 'auto', 'implementer', 'reviewer', 'gate', 'ship']);
+    for (const v of Object.values(off)) expect(v).toEqual({ allowed: false, reason: REASON });
+    for (const v of Object.values(buttonsVerdict({ ...row, where: 'here' }))) expect(v.allowed).toBe(true);
+  });
+  it('the implementer brief names the one allowed push', () => {
+    const { prompt } = roleLaunch('implementer', { id: '27', slug: 'x', worktreePath: 'C:/wt', mainPath: 'C:/repo' });
+    expect(prompt).toContain('npm run push-branch -- <id>');
+    expect(prompt).toContain('never a raw `git push`');
   });
 });

@@ -4,6 +4,7 @@
 // half is queue.mjs.
 import { findCycles, isMerged, openChain, parseBlockers } from './blockers-lib.mjs';
 import { autoSummary, gateSummary, isRecorded } from './session-lib.mjs';
+import { holderParts } from './branch-copy-lib.mjs';
 
 /** Status → the group it is listed under. Anything else lands in `other`. */
 export const GROUP_OF_STATUS = {
@@ -114,6 +115,8 @@ export function queueLine(entry, blocked = '') {
   const auto = autoSummary(m);
   if (auto) parts.push(auto);
   if (blocked) parts.push(blocked);
+  // B12: who holds it and where it stands against origin; a finished intent has nothing to hand over
+  if (!TERMINAL_STATUSES.includes(m.status)) parts.push(...holderParts(entry));
   parts.push(entry.source);
   if (m.status === 'done' && m.merged) parts.push(m.merged);
   return parts.join('  ');
@@ -123,6 +126,7 @@ export function queueLine(entry, blocked = '') {
 export function formatQueue(entries, { knownIds = [] } = {}) {
   const groups = groupIntents(entries);
   const report = blockerReport(entries, knownIds);
+  report.problems.push(...entries.flatMap((e) => e.problems ?? []));
   const line = (e) => queueLine(e, blockedText(report.byId[String(Number(e.id))]));
   const blocks = [];
   GROUPS.forEach(([key, heading], i) => {
@@ -138,6 +142,7 @@ export function formatQueue(entries, { knownIds = [] } = {}) {
 export function queueData(entries, { knownIds = [] } = {}) {
   const groups = groupIntents(entries);
   const report = blockerReport(entries, knownIds);
+  report.problems.push(...entries.flatMap((e) => e.problems ?? []));
   const flat = (e) => {
     const info = report.byId[String(Number(e.id))];
     return {
@@ -151,6 +156,9 @@ export function queueData(entries, { knownIds = [] } = {}) {
       auto: autoSummary(e.metadata),
       source: e.source,
       holder: e.holder ?? null,
+      where: e.where ?? null,
+      remote: e.remote ?? null,
+      staleDays: e.staleDays ?? null,
       merged: e.metadata.status === 'done' ? e.metadata.merged || null : null,
       blocked_by: (info?.items ?? []).map((it) => ({ id: Number(it.id), reason: it.reason })),
       blocked_by_open: info ? [...info.direct, ...info.further].map(Number) : [],

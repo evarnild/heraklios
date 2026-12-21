@@ -128,6 +128,30 @@ describe('queueLine and formatQueue', () => {
   });
 });
 
+describe('holder, where and origin (\u00a7112 B12)', () => {
+  const held = (extra) => ({ ...entry(27, 'in-progress'), holder: 'eric@new-lenovo', where: 'elsewhere', remote: { ahead: 0, behind: 1 }, staleDays: null, ...extra });
+  it('the line carries who holds it, here or elsewhere, and the origin note', () => {
+    expect(queueLine(held())).toContain('held eric@new-lenovo  elsewhere  behind origin 1');
+    expect(queueLine(held({ remote: { ahead: 2, behind: 0 }, where: 'here' }))).toContain('held eric@new-lenovo  here  unpushed 2');
+    expect(queueLine(held({ staleDays: 9, remote: null }))).toContain('elsewhere  stale 9d');
+    expect(queueLine(entry(8, 'in-progress'))).toContain('held by nobody');
+  });
+  it('says origin as the source, and leaves a finished intent without a holder text', () => {
+    expect(queueLine(held({ source: 'origin' }))).toMatch(/ origin$/);
+    expect(queueLine({ ...entry(9, 'done'), holder: 'eric@new-lenovo', where: 'elsewhere' })).not.toContain('held');
+  });
+  it('--json has holder, where, remote and staleDays, null when unknown', () => {
+    const data = queueData([held({ staleDays: 9 }), entry(8, 'in-progress')]);
+    expect(data.inFlight[1]).toMatchObject({ holder: 'eric@new-lenovo', where: 'elsewhere', remote: { ahead: 0, behind: 1 }, staleDays: 9 });
+    expect(data.inFlight[0]).toMatchObject({ holder: null, where: null, remote: null, staleDays: null });
+  });
+  it('carries an entry problem (the diverged line) into Problems, text and json', () => {
+    const e = held({ problems: ['\u00a727: b and origin/b have diverged; nothing is forced, decide which to keep'] });
+    expect(formatQueue([e])).toContain('Problems\n  \u00a727: b and origin/b have diverged');
+    expect(queueData([e]).problems).toContain('\u00a727: b and origin/b have diverged; nothing is forced, decide which to keep');
+  });
+});
+
 describe('live_checked in the data (§115 F5)', () => {
   it('says whether live_checked is recorded', () => {
     const data = queueData([entry(6, 'in-review', { live_checked: '2026-12-01' }), entry(7, 'in-review', { live_checked: '' })]);

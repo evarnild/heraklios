@@ -705,11 +705,12 @@ Each line names the test that fails if the behaviour is mutated.
 - **"Last pushed <age>" (B11, B14) is the tip's committer date** of
   `origin/<b>`, because git keeps no push time. The fetch time is shown
   apart.
-- **The last successful fetch time (B7) is the mtime of `FETCH_HEAD`** in
-  the git common dir. It needs no new state file (`CLAUDE.md` "State lives
-  in three places"). A test proves that a failed fetch leaves it unchanged.
-  If that test cannot pass on this git, the implementer stops for a plan
-  amendment.
+- **The last successful fetch time (B7) is a stamp of the clone's own**,
+  written by `fetchOrigin` on a successful fetch only, to
+  `<git-common-dir>/heraklios-last-fetch` (never committed), and read by
+  `lastFetch` (*amended, review round 2 F13 a*: `FETCH_HEAD`'s mtime changes
+  on a failed fetch with git 2.47). A deterministic test proves that a failed
+  fetch leaves it unchanged.
 - **No `origin` remote means a silent skip** of the fetch, not B7's failure
   line. Today's throwaway-repo tests have no origin.
 - **The B7 failure line goes to stderr** in every mode, so `--json` output
@@ -752,8 +753,165 @@ Each line names the test that fails if the behaviour is mutated.
    working GitHub credentials. Before that, `push-branch` ends in
    `origin not reached` (exit 3), which is a warning, not a stop.
 
+## Amendments
+
+- Review round 2, F13 → taken: a (eric@new-lenovo, 2026-12-21: "112 F13 a"). The last successful fetch's time is written by `fetchOrigin` on success only, to a file of the clone's own in the git common dir (`heraklios-last-fetch`, never committed), and `lastFetch` reads it; `FETCH_HEAD`'s mtime is no longer used. This replaces the Assumption that needed no new state file.
+
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 - subtasks 1 to 9 (implementer)
+
+Commits (all on `feat/112-pushed-intent-branches`, nothing pushed anywhere):
+subtask 1 `npm run push-branch`; 2 `read origin's copy of each intent branch`
+(+ two complexity fixes); 3 `queue shows holder, here/elsewhere and origin`;
+4 `sessions shows pushed state and the other computer's intents`; 5 `spawn
+adopts origin's branch and pushes; hold hands over through the branch`; 6 `the
+orchestrator shows and refuses intents held elsewhere`; 7 and 8 `deliver
+deletes the intent's remote branch; the rules allow one push`; README commit.
+`git log --oneline dfc816f..HEAD` lists them with hashes.
+
+What was built, per step:
+1. `scripts/push-branch-lib.mjs`, `push-branch.mjs`, `package.json` script.
+   Tests: `push-branch-lib.test.mjs` (exact argv, no force/mirror/all/tags/delete/+,
+   six refusals, rejected vs unreachable, exit codes), `push-branch.test.mjs`
+   (two clones: pushed, up to date, rejected with origin's tip unchanged, exit 3,
+   holder refusal).
+2. `branch-copy-lib.mjs` (pickCopy, holderHere, whereOf, staleDays, pushedColumn,
+   texts), `branch-copy-io.mjs` (capped prompt-free fetch, FETCH_HEAD time, one
+   for-each-ref, describeBranch, bringToOrigin, elsewhereRows, verdictFor).
+   Tests: `branch-copy-lib.test.mjs`, `branch-copy-io.test.mjs`.
+3. `queue.mjs`/`queue-io.mjs`/`queue-lib.mjs`: `--no-fetch`, B7 line on stderr,
+   origin-only intents listed, source `origin`, holder/where/remote/staleDays.
+   Tests: `queue-lib.test.mjs` (B12 block), `queue-two-clones.test.mjs`.
+4. `sessions.mjs`, `session-lib.mjs` (`elsewhereRow`, `pushed`/`holder` columns).
+   Tests: `session-lib.test.mjs` (B13 block), `sessions.test.mjs`.
+5. `spawn-intent.mjs` (fetch, B9 holder, B14 text, diverged refusal, adopt,
+   push), `hold.mjs` (branch handover, B11 notices), `branch-commit-io.mjs`,
+   `holder-lib.mjs` (B14 text). Tests: `hold.test.mjs` (two clones, fresh pair per
+   test: push after spawn, refusal with text, handover and the A-side rejected/
+   refused, clean merge, stale text, diverged, adopt and fast-forward).
+6. Orchestrator: `state.mjs` (location `elsewhere`, `--no-fetch`, byId only with a
+   path, `heldReasonFor`, `fetchedAt`), `orchestrator-lib.mjs` (`heldElsewhere`,
+   `buttonsVerdict`, brief), `actions.mjs`/`session-routes.mjs` (409), `fetch-timer.mjs`,
+   `orchestrator.mjs`, `node-io.mjs` (env/timeout), `public/app.js`. Tests:
+   `orchestrator-lib.test.mjs`, `state.test.mjs`, `fetch-timer.test.mjs`,
+   `server.test.mjs` (elsewhere block; existing assertions now read `runner.writes()`).
+7. `deliver-cleanup.mjs` (moved remove step + B17), `deliver-lib.mjs` verdicts.
+   `deliver.mjs` 468 -> 406 lines. Tests: `deliver.test.mjs` (B17 block),
+   `deliver-lib.test.mjs`.
+8. Rules text in every file B5 lists (+ `drain` skill, `stops-lib.mjs` RED gets
+   `branch push rejected`/`refused`); `push-rules-docs.test.mjs` (10 tests).
+9. README section; this entry.
+
+Verify: `npm run verify` on this branch: build and lint green (17 warnings, cap
+unchanged at 17), tests 2418 passed, 2 skipped, **1 failed**: the known
+`intent-check-named.test.mjs` "every intents/*/metadata.yml gate and
+auto_authorized stays well-formed" (a section 110 fixture bug, failing on main
+too; not fixed here, per the coordinator). Green except that one test.
+`npm run check:intent`: type-check PASS (intent 112, feature).
+Line counts: `deliver.mjs` 406 (was 468), `queue-lib.mjs` 184, `session-lib.mjs`
+348, `orchestrator-lib.mjs` 300, `app.js` 325, `spawn-intent.mjs` 206.
+Two-clone tests: `hold`, `queue-two-clones`, `sessions`, `push-branch`,
+`branch-copy-io` run in roughly 5 to 45 s each on this machine.
+
+Not run: AC10 (auto-mode check of `push-branch`) and the AC11 live check are
+open for the owner. Nothing was pushed to any real remote, and `push-branch`
+was never run against `origin` of the real repository.
+
+Divergences and interpretations:
+- Origin-only intents are listed by `queue` (main may lack the folder in the
+  other clone, since main is not pushed); a finished intent shows no holder text
+  in the queue line (JSON keeps the fields).
+- `staleDays` is rounded up (`8` at 7 d + 1 s), as the plan's test table says.
+- B9 supersedes section 110's "queue shows main's holder only": the speaking copy's
+  holder comes first, so one section 110 queue test was updated.
+- `hold` skips the main commit (with a message) when the local `main` has no folder
+  for an origin-only intent; it fetches (`--no-fetch` skips) and never moves `main`.
+- `spawn`'s push is skipped silently when the clone has no `origin`.
+- The orchestrator's spawn/remove/ship routes read `queue --no-fetch` for the
+  holder check, so tests that counted every runner call now count `writes()`.
+- A test helper bug during development ran an empty commit on this branch (an
+  undefined cwd); it was removed with a soft reset before any further work, and the
+  helper now refuses to run git outside the temp dir.
+
+
+### 2026-12-21 - rework after review round 1 (implementer)
+
+Commits (nothing pushed): `0f7457b` (F1, part of F8), `d06a672` (F2, F3, F8),
+`2ef7b18` (F4-F7, F9-F12), plus this entry's commit.
+
+- F1: `deliver.test.mjs` case "LEFT, not deleted, when origin's tip is not in
+  main": deliver with `receive.denyDeletes` (LEFT), unset it, another clone
+  pushes one commit to `origin/<b>`, `--cleanup` says `LEFT origin/<b> (its tip
+  is not in main)` with `git push origin --delete <b>`; origin's tip unchanged.
+- F2: `hold.test.mjs` case "spawn refuses a diverged branch that nobody else
+  holds" (free intent, local and origin diverged): exit 1, `have diverged`, no
+  worktree, both tips unchanged.
+- F3: explicit 60 s timeouts on the `beforeAll`/`afterAll`/`beforeEach`/
+  `afterEach` hooks of the five two-clone files.
+- F4, F6: `intents/README.md` "The holder" gets the `--check`, holder, age and
+  confirming "yes" sentence and the corrected branch-holder wording; `CLAUDE.md`'s
+  `hold` line says it writes main and the branch and pushes.
+- F5: `stops-lib.test.mjs` asserts both push stops are known; the auto skill
+  writes them as `auto_stopped: branch push rejected` / `refused`, so the scan
+  sees them too.
+- F7: `push-branch.mjs` imports `tryGit`; `fetch-timer.mjs` imports
+  `PROMPT_FREE_ENV` and `stamp` (its env now also sets `LC_ALL=C`, harmless);
+  `deliver-cleanup.mjs`'s row lookup is renamed `worktreeRowOf`.
+- F8: `two-clones.mjs` exports `assertInTemp` and `gitWith`; `deliver.test.mjs`
+  (git and ship), `hold.test.mjs` (dated commit) and `branch-copy-io.test.mjs`
+  (every library call, and its no-origin init) refuse a cwd outside the temp dir.
+- F9, F10, F11: the three skill/agent wording edits exactly as the review says
+  (auto step 9, drain `:34`, codex implementer, KonMari Safety, auto `:44-45`).
+- F12: recorded as a comment above the fetch in `deliver-cleanup.mjs` (the race,
+  and why a leased delete is not used). The two unnumbered LOWs were left: both
+  need a spec decision (B1/B9 are silent), not a trivial fix.
+
+Tests: 2423 passed, 2 skipped (was 2420; +3: F1, F2, F5). Full suite run twice
+(2423 passed both), no hook timed out.
+Mutants, each on the full suite, restored by copy, `git status --short` clean:
+M12 killed (`stops-lib.test.mjs` "the two push stops are known stops" and "every
+reason the auto skill writes is in a list"); M13 killed (the same two); M14
+killed (`deliver.test.mjs` "LEFT, not deleted, when origin's tip is not in main");
+M16 killed (`hold.test.mjs` "spawn refuses a diverged branch that nobody else
+holds").
+Divergences: none from the plan. AC10 and the AC11 live check stay open.
+
+### 2026-12-21 - rework round 2 (review at 18b0885; plan amended 5731bd7)
+
+Commit 67c6bca (fixes) and this entry.
+- F13 (a): `fetchOrigin` writes the time of a successful fetch, and only then, to
+  `<git-common-dir>/heraklios-last-fetch` (never committed); `lastFetch` reads it
+  (no file or an unparsable one: "never"). `FETCH_HEAD` is no longer read. The only
+  callers of `lastFetch` are `fetchOrigin`'s failure line (queue and sessions go
+  through it); the orchestrator's `fetch-timer.mjs` keeps its own in-memory time,
+  unchanged, so a fetch the timer makes does not update the file (a later failed CLI
+  fetch names the CLI's last success). The test sets the file to 2020-01-01T00:00Z,
+  fails the fetch (URL restored in `finally`), asserts the exact line ending
+  `remote branches as last fetched 2020-01-01T00:00Z` and `lastFetch` unchanged, then
+  a good fetch moves it; a second test says `never` with no file.
+- F14: new `scripts/two-clones-guard.test.mjs`: `git(undefined)`, `gitWith(process.cwd())`,
+  `run(undefined)`, `run(process.cwd())` throw `outside the temp dir`.
+- F15: `push-rules-docs.test.mjs` requires `never another branch` in every `CALLERS`
+  file that states the exception (`never forced, never main`: the six named, among them
+  drain, konmari, `CLAUDE.md`, `REVIEW-POLICY.md`, the codex toml).
+- F16, F17: `CLAUDE.md` `push-branch` line gains "never another branch"; the `hold` line
+  gains "(when the branch exists)" and the check/state/confirming-"yes" sentence.
+- F18: the race comment says "the time between this fetch and the push (about one round
+  trip to origin)". F19: `deliver.test.mjs` imports `assertInTemp`.
+- F20: the diverged-spawn test asserts `git log <b>..origin/<b>` in stderr and `main`
+  unchanged. F21: `inTemp` (now exported) compares against `tmp + sep` (or equal), tested
+  with a sibling `<tmp>2`.
+Mutants, each on the full suite, restored by copy, `git status --short` clean: M21 killed
+(`two-clones-guard.test.mjs` "git, gitWith and run refuse ..."); M29 killed
+(`push-rules-docs.test.mjs` F15 test); M37 (FETCH_HEAD-mtime `lastFetch`) killed and a
+`lastFetch` returning `stamp(Date.now())` killed (both `branch-copy-io.test.mjs` "--no-fetch
+skips; a fetch records its time ..."); the diverged check moved after `commitHolder`
+killed (`hold.test.mjs` "spawn refuses a diverged branch that nobody else holds ...");
+`inTemp` without the separator killed (`two-clones-guard.test.mjs` "inTemp accepts ...").
+Tests: 2427 passed, 2 skipped (was 2423; +4: the guard's two, the F15 test, the never-fetched
+test). Divergences: none.

@@ -150,15 +150,34 @@ function gateStep(metadata, files) {
  * intent and who does it. `files` is `{ spec, plan }` (do they exist);
  * `worktree` is `{ exists, session }` with the sessions-view state text.
  */
-export function nextStep({ metadata, reviewHeader, liveResult, worktree, files = {} }) {
+export function nextStep({ metadata, reviewHeader, liveResult, worktree, files = {}, held = null }) {
   if (!metadata) return { step: 'No metadata.yml', owner: 'none' };
   if (TERMINAL.has(metadata.status)) return { step: `Nothing: ${metadata.status}`, owner: 'none' };
+  if (held) return { step: held, owner: 'none' }; // §112 B16: the other computer's work is not this page's to move
   if (worktree?.session === 'needs you') return owner('Answer the waiting session');
   const gated = gateStep(metadata, files);
   if (gated) return gated;
   if (metadata.status === 'in-review') return reviewStep(metadata, reviewHeader, liveResult);
   if (!worktree?.exists) return owner('Spawn the worktree');
   return agent('Implementer builds, then sets status: in-review');
+}
+
+/**
+ * §112 B16: the reason every button of an intent is off when another
+ * computer holds it (the queue row's `where` is `elsewhere`), else null. A
+ * finished intent has nothing to hand over.
+ */
+export function heldElsewhere(intent) {
+  if (intent?.where !== 'elsewhere' || TERMINAL.has(intent.status)) return null;
+  return `Held by ${intent.holder}: work there, or hand it over (npm run hold -- ${intent.id})`;
+}
+
+/** The buttons an intent can have, each `{ allowed, reason }`; the page draws them and the routes enforce the same verdict. */
+export const BUTTONS = ['spawn', 'remove', 'auto', 'implementer', 'reviewer', 'gate', 'ship'];
+
+export function buttonsVerdict(intent) {
+  const reason = heldElsewhere(intent);
+  return Object.fromEntries(BUTTONS.map((b) => [b, reason ? { allowed: false, reason } : { allowed: true, reason: null }]));
 }
 
 /**
@@ -214,7 +233,7 @@ export function roleLaunch(role, { id, slug, worktreePath, mainPath, brief, bran
     port ? `Its dev port is ${port}.` : null,
     `Read intents/${id}-${slug}/ (intent, spec, plan) and CLAUDE.md, then start the plan's subtasks in order.`,
     `Use absolute paths in the worktree and leave the main checkout ${mainPath} alone.`,
-    'Never push, merge, rebase or record a gate. When `npm run verify` is green and the work is done, set `status: in-review` in metadata.yml and commit.',
+    'Never merge, rebase or record a gate. Never push, except this intent\'s own branch through `npm run push-branch -- <id>`: never forced, never `main`, never another branch; never a raw `git push`. Run it after each `## Progress` commit and after the `in-review` commit; on `rejected` or `refused`, stop and report. When `npm run verify` is green and the work is done, set `status: in-review` in metadata.yml and commit.',
     brief ? `\n${brief}` : null,
   ];
   return { cwd: worktreePath, prompt: lines.filter((l) => l !== null).join('\n'), agent: IMPLEMENTER_AGENT };

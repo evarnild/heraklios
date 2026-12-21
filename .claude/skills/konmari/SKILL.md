@@ -75,7 +75,8 @@ add no dependency or `eslint-disable`, and respect principles 5 to 12 of
 
 Append (never rewrite) a section to the round's `review.md` holding each B16
 result marked **Coordinator, re-run**, and the reviewer's read. Commit it as
-`§<id>: konmari check`. The review that clears the branch has then seen the
+`§<id>: konmari check`. At the end the coordinator runs `npm run push-branch -- <id>` to push the
+agent's commits too (the konmari agent itself never pushes). The review that clears the branch has then seen the
 tidy-up, and pass 1 doesn't count the commits in `konmari.md` as refactoring
 mixed in.
 
@@ -108,8 +109,8 @@ Nothing here sends the run back to rework or stops it.
 
 ## Safety
 
-Never run `npm run deliver`; never merge, push, rebase or delete a branch or
-worktree; never record a gate; never write `konmari: skip` (only the owner, or
+Never run `npm run deliver`; never merge, rebase or delete a branch or
+worktree; never push (the coordinator alone runs `npm run push-branch -- <id>` at the end: never forced, never `main`, never another branch); never record a gate; never write `konmari: skip` (only the owner, or
 an agent on the owner's words in a comment); never touch a real `saves/`
 folder; never raise the lint warning cap; restore mutants by copy; finish with
 `git status --short` clean.
