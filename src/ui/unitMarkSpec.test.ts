@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitActivity } from '../engine/unitStatus';
 import { COUNTER_ASPECT, PRINT_METRICS } from './counterArt/silhouettes';
-import { COUNTER_WIDTH } from './counterArt/counterLayout';
+import { UNIT_TYPES, type UnitType } from '../data/units';
+import { COUNTER_WIDTH, DIGIT_ADVANCE_PER_EM, defenseRightEdge, movementLeftEdge } from './counterArt/counterLayout';
 import { BOARD_COUNTER_WIDTH, HEX_SIZE } from './hexRender';
 import { MARK, markSpec } from './unitMarkSpec';
 
@@ -25,21 +26,27 @@ describe('markSpec (§82 B7)', () => {
     expect(markSpec('canAttack', false).dot!.glyph).toBeDefined();
   });
 
-  it('the activity dot is inside the bottom edge at three quarters from the left, the charge stays top right', () => {
+  it('the activity dot is inside the bottom edge just left of the movement value, the charge stays top right', () => {
     const w = BOARD_COUNTER_WIDTH;
     const h = w * COUNTER_ASPECT;
     const border = (PRINT_METRICS.borderWidth * w) / COUNTER_WIDTH;
-    expect(MARK.activity.x).toBeCloseTo(w / 4);
+    // Outline ends 0 to 0.5 px short of the widest movement digit, clear of the widest defence digit.
+    const px = w / COUNTER_WIDTH;
+    const digits = (f: (u: UnitType) => number) => Math.max(...UNIT_TYPES.map((u) => String(f(u)).length));
+    const dotRight = MARK.activity.x + MARK.radius + MARK.outlineWidth / 2;
+    const gap = (movementLeftEdge(digits((u) => u.movement)) - COUNTER_WIDTH / 2) * px - dotRight;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(0.5);
+    expect([MARK.outlineWidth, DIGIT_ADVANCE_PER_EM.toFixed(3)]).toEqual([1, '0.667']);
+    expect(MARK.activity.x - MARK.radius - 0.5).toBeGreaterThanOrEqual((defenseRightEdge(digits((u) => u.defense)) - COUNTER_WIDTH / 2) * px);
     expect(MARK.activity.y).toBeCloseTo(h / 2 - MARK.radius - border);
-    // §117 leaves the dot's size alone: about 8 px across.
     expect(MARK.radius).toBe(4);
     // The whole dot lies within the counter's rectangle (centred on the origin).
     expect(MARK.activity.x - MARK.radius).toBeGreaterThanOrEqual(-w / 2);
     expect(MARK.activity.x + MARK.radius).toBeLessThanOrEqual(w / 2);
     expect(MARK.activity.y - MARK.radius).toBeGreaterThanOrEqual(-h / 2);
     expect(MARK.activity.y + MARK.radius).toBeLessThanOrEqual(h / 2 - border);
-    expect(MARK.charge.x).toBeGreaterThan(0);
-    expect(MARK.charge.y).toBeLessThan(0);
+    expect([Math.sign(MARK.charge.x), Math.sign(MARK.charge.y)]).toEqual([1, -1]);
     expect(markSpec(undefined, true)).toEqual({ dot: null, charge: true });
     expect(markSpec('done', true).dot).toEqual(markSpec('done', false).dot);
   });

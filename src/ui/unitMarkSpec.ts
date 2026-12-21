@@ -1,5 +1,6 @@
 import type { UnitActivity } from '../engine/unitStatus';
-import { COUNTER_WIDTH } from './counterArt/counterLayout';
+import { UNIT_TYPES } from '../data/units';
+import { COUNTER_WIDTH, movementLeftEdge } from './counterArt/counterLayout';
 import { COUNTER_ASPECT, PRINT_METRICS } from './counterArt/silhouettes';
 import { BOARD_COUNTER_WIDTH } from './hexRender';
 
@@ -20,18 +21,25 @@ export interface DotSpec {
   glyph?: DotGlyph;
 }
 
-/** Dot radius (about 8 px across at zoom 1) and where the marks sit on a counter: the activity dot wholly inside the counter, tucked against the bottom border, three quarters of the way from the left (x = +W/4), the charge chevron at the top right. */
+/** Dot radius (about 8 px across at zoom 1) and where the marks sit on a counter: the activity dot wholly inside the counter, tucked against the bottom border, just left of the movement value, the charge chevron at the top right. */
 const COUNTER_HALF_HEIGHT = (BOARD_COUNTER_WIDTH * COUNTER_ASPECT) / 2;
 /** The counter's border stroke in board pixels (it is drawn in counter units, 100 wide). */
 const BORDER_PX = (PRINT_METRICS.borderWidth * BOARD_COUNTER_WIDTH) / COUNTER_WIDTH;
 const DOT_RADIUS = 4;
+/** The dot's outline is 1 px wide, centred on the circle; DIGIT_GAP_PX (0 to 0.5) is antialiasing slack. */
+const OUTLINE_PX = 1;
+const DIGIT_GAP_PX = 0.25;
+/** §117: the dot's centre x: as far right as it goes, outline included, short of the widest movement value. */
+const MOVE_DIGITS = Math.max(...UNIT_TYPES.map((u) => String(u.movement).length));
+const DOT_X = (movementLeftEdge(MOVE_DIGITS) - COUNTER_WIDTH / 2) * (BOARD_COUNTER_WIDTH / COUNTER_WIDTH) - DOT_RADIUS - OUTLINE_PX / 2 - DIGIT_GAP_PX;
 
 export const MARK = {
   radius: DOT_RADIUS,
+  outlineWidth: OUTLINE_PX,
   outline: 0x15100a,
   glyphColor: 0xffffff,
   chargeColor: 0xffe04a,
-  activity: { x: BOARD_COUNTER_WIDTH / 4, y: COUNTER_HALF_HEIGHT - DOT_RADIUS - BORDER_PX },
+  activity: { x: DOT_X, y: COUNTER_HALF_HEIGHT - DOT_RADIUS - BORDER_PX },
   charge: { x: CORNER, y: -CORNER },
 } as const;
 
