@@ -96,8 +96,8 @@ writing anything (§111 B5). Its result is this clone's `<handle>@<computer>`.
    committed and not pushed. Do not run `git commit` yourself. If the claim
    call is rejected for a reason other than a race (a hook, a permission), report
    claim's own output as it printed it (git's message and the retry command)
-   and stop. If claim refuses or fails, report its own output, then the unclaimed
-   sentence: `§<id> is unclaimed: the other computer may take
+   and stop. If the claim call is denied, report the unclaimed sentence; if claim
+   refuses or fails, report its own output, then the unclaimed sentence: `§<id> is unclaimed: the other computer may take
    the same id. Claim it with npm run claim -- <id> before you start its spec or
    plan.` and stop there: look for no other route (another tool, a script, a
    subagent). The claim may renumber the draft; use the id it reports from here on.
