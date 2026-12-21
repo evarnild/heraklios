@@ -334,6 +334,18 @@ export function closedLoop(ink, w, h, { close, inset }) {
   return { loop: simplifyLoop(loops[0], PARAMS.strokeSimplify), blob };
 }
 
+/** The angle between two line directions, in degrees, 0 to 90. */
+export function angleGap(a, b) {
+  const d = Math.abs((((a - b) % 180) + 180) % 180);
+  return d > 90 ? 180 - d : d;
+}
+
+/** The middle value of `xs` (the upper one of an even count), 0 when empty. */
+export function median(xs) {
+  const s = [...xs].sort((a, b) => a - b);
+  return s.length === 0 ? 0 : s[s.length >> 1];
+}
+
 /**
  * The oars among `lines`: those within `tolerance` degrees of `slant` (the
  * direction of an oar's drawn line, degrees from the x axis, y down), and the
@@ -346,16 +358,10 @@ export function countOars(lines, { slant, tolerance = 35, gapFactor = 1.5 }) {
     const b = l.poly[l.poly.length - 1];
     return (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
   };
-  const diff = (l) => {
-    let d = Math.abs(((angle(l) - slant) % 180 + 180) % 180);
-    if (d > 90) d = 180 - d;
-    return d;
-  };
-  const oars = lines.filter((l) => diff(l) <= tolerance);
+  const oars = lines.filter((l) => angleGap(angle(l), slant) <= tolerance);
   const xs = oars.map((l) => l.poly.reduce((s, p) => s + p.x, 0) / l.poly.length).sort((a, b) => a - b);
   const gaps = xs.slice(1).map((x, i) => x - xs[i]);
-  const sorted = [...gaps].sort((a, b) => a - b);
-  const median = sorted.length === 0 ? 0 : sorted[sorted.length >> 1];
-  const banks = oars.length === 0 ? 0 : 1 + gaps.filter((g) => g > gapFactor * median).length;
+  const gapMedian = median(gaps);
+  const banks = oars.length === 0 ? 0 : 1 + gaps.filter((g) => g > gapFactor * gapMedian).length;
   return { oars, count: oars.length, banks };
 }

@@ -3,7 +3,7 @@
 // units, with the evidence the report needs. Pure: no browser.
 import { halfMask, PARAMS, toCounterUnits } from './pipeline.mjs';
 import { smoothPath } from './contour.mjs';
-import { RIDGE_ANGLES, closedLoop, countOars, dilate, erode, findLines, polylinePath, ridgeIn } from './strokes.mjs';
+import { RIDGE_ANGLES, angleGap, closedLoop, countOars, dilate, erode, findLines, median, polylinePath, ridgeIn } from './strokes.mjs';
 
 /** A rectangle in counter units to crop pixels (the inverse of `toCounterUnits`). */
 export function toCropRect(r, nominal) {
@@ -14,11 +14,6 @@ export function toCropRect(r, nominal) {
 
 /** Crop pixels of width to counter units. Not clamped: `detailProblems` rejects a width over `PARAMS.maxStroke`, so the bound can fail (§114 LOW-2). */
 export const widthUnits = (px, nominal) => Number(((px * 100) / (nominal.w * PARAMS.scale)).toFixed(2));
-
-const median = (xs) => {
-  const s = [...xs].sort((a, b) => a - b);
-  return s.length === 0 ? 0 : s[s.length >> 1];
-};
 
 function inRegions(w, h, regions) {
   const m = new Uint8Array(w * h);
@@ -61,12 +56,6 @@ export function runDetail(d, regions, ctx) {
   const band = Uint8Array.from(ridge, (v, i) => (v && found.blob[i] && !inner[i] ? 1 : 0));
   const path = smoothPath(found.loop, (p) => toCounterUnits(p, nominal), PARAMS.corner);
   return { strokes: [{ path, width: solid ? 0 : widthUnits(lineW, nominal) }], target: band, lines, loop: found.loop, fillCounts: true };
-}
-
-/** The angle between two line directions, in degrees, 0 to 90. */
-function angleGap(a, b) {
-  const d = Math.abs((((a - b) % 180) + 180) % 180);
-  return d > 90 ? 180 - d : d;
 }
 
 /**
