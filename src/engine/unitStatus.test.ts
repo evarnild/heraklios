@@ -186,9 +186,12 @@ describe('§119: the charge ends with the charger\'s combat phase', () => {
     stateOf([cav('k', 10, 3, { charged: true, movementLeft: 0 }), ...(enemy ? [inf('x', 20, 3, { owner: 1 })] : []), ...extra], 'combat');
 
   it('is still set and doubles the attack in its own combat phase', () => {
-    const s = setup();
+    const s = stateOf([cav('k', 10, 3, { charged: true, movementLeft: 0 }), inf('x', 20, 3, { owner: 1 })], 'movement');
+    advancePhase(s);
+    expect(s.phase).toBe('combat');
     expect(unitStatuses(s, {}).get('k')?.charged).toBe(true);
     const k = s.units.find((u) => u.id === 'k')!;
+    expect(k.charged).toBe(true);
     expect(currentAttack(k)).toBe(2 * unitType(k).attack);
   });
 
