@@ -3,9 +3,17 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bringToOrigin, describeBranch, fetchOrigin, holderFor, intentRefs, lastFetch } from './branch-copy-io.mjs';
-import { commitIntent, git, makeTwoClones, GIT_ENV } from './test-support/two-clones.mjs';
-import { execFileSync } from 'node:child_process';
+import * as io from './branch-copy-io.mjs';
+import { assertInTemp, commitIntent, git, makeTwoClones } from './test-support/two-clones.mjs';
+
+// The library runs git in whatever cwd it is given: none of these calls may leave the temp dir (§112 F8).
+const guarded = (fn) => (cwd, ...rest) => {
+  assertInTemp(cwd);
+  return fn(cwd, ...rest);
+};
+const { bringToOrigin, describeBranch, fetchOrigin, holderFor, intentRefs, lastFetch } = Object.fromEntries(
+  ['bringToOrigin', 'describeBranch', 'fetchOrigin', 'holderFor', 'intentRefs', 'lastFetch'].map((k) => [k, guarded(io[k])]),
+);
 
 let t;
 let wtA;
@@ -16,13 +24,13 @@ beforeAll(() => {
   t = makeTwoClones('h112-io-');
   wtA = join(t.sandbox, 'a', 'wt40');
   wtB = join(t.sandbox, 'b', 'wt40');
-});
-afterAll(() => t.cleanup());
+}, 60_000);
+afterAll(() => t.cleanup(), 60_000);
 
 describe('fetchOrigin (B7)', { timeout: 60_000 }, () => {
   it('prints nothing and skips when the clone has no origin', () => {
     const dir = mkdtempSync(join(tmpdir(), 'h112-noorigin-'));
-    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: dir, env: GIT_ENV });
+    git(dir, 'init', '-q', '-b', 'main');
     expect(fetchOrigin(dir)).toEqual({ ok: true, skipped: true, line: null });
     rmSync(dir, { recursive: true, force: true });
   });

@@ -14,8 +14,8 @@ beforeAll(() => {
   git(wtA, 'commit', '-q', '--allow-empty', '-m', 'work');
   git(t.a, 'branch', 'fix/28-s28', 'fix/27-s27'); // carries id 28 but no intent folder of its own holder
   git(t.a, 'push', '-q', 'origin', 'fix/27-s27', 'fix/28-s28');
-});
-afterAll(() => t.cleanup());
+}, 60_000);
+afterAll(() => t.cleanup(), 60_000);
 
 describe('npm run sessions with an origin', { timeout: 120_000 }, () => {
   it('shows clone b one elsewhere row for the intent a holds, without session detail', () => {

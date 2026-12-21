@@ -6,8 +6,8 @@ let t;
 const originTip = (b) => gitTry(t.origin, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`);
 beforeAll(() => {
   t = makeTwoClones('h112-pb-');
-});
-afterAll(() => t.cleanup());
+}, 60_000);
+afterAll(() => t.cleanup(), 60_000);
 
 describe('npm run push-branch', { timeout: 120_000 }, () => {
   it('pushes the intent branch, then reports up to date; a rival push makes it rejected and origin unchanged', () => {

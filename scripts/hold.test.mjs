@@ -1,9 +1,8 @@
 // `npm run hold`, `npm run spawn` and a handover through the branch, across two
 // clones of a throwaway origin (§112 AC5, AC6; B10, B11, B14, B15).
-import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { commitIntent, git, GIT_ENV, gitTry, makeTwoClones, run } from './test-support/two-clones.mjs';
+import { commitIntent, git, gitTry, gitWith, makeTwoClones, run } from './test-support/two-clones.mjs';
 
 let t;
 let n = 100;
@@ -30,8 +29,8 @@ describe('spawn and the branch on origin', { timeout: 180_000 }, () => {
   beforeEach(() => {
     t = makeTwoClones('h112-hold-'); // fresh clones per test: no case leaks into the next
     id = ++n;
-  });
-  afterEach(() => t.cleanup());
+  }, 60_000); // a hook runs git several times; the 10 s default timed out under full-suite load (§112 F3)
+  afterEach(() => t.cleanup(), 60_000);
 
   it('pushes the branch after creating the worktree, so origin has it', () => {
     const r = spawnedInA(id);
@@ -131,6 +130,32 @@ describe('spawn and the branch on origin', { timeout: 180_000 }, () => {
     expect(sp.status).toBe(1);
   });
 
+  it('spawn refuses a diverged branch that nobody else holds: exit 1, have diverged, no worktree, both tips unchanged (AC5)', () => {
+    commitIntent(t.a, id, { status: 'accepted' });
+    const b = `fix/${id}-s${id}`;
+    const freeWt = `${t.sandbox}/a/free${id}`;
+    git(t.a, 'worktree', 'add', '-q', '-b', b, freeWt, 'main');
+    git(freeWt, 'commit', '-q', '--allow-empty', '-m', 'first');
+    git(t.a, 'push', '-q', 'origin', b);
+    git(t.b, 'fetch', '-q', 'origin');
+    git(t.b, 'branch', b, `origin/${b}`);
+    const bWt = `${t.sandbox}/b/divwt${id}`;
+    git(t.b, 'worktree', 'add', '-q', bWt, b);
+    git(bWt, 'commit', '-q', '--allow-empty', '-m', 'b local only');
+    git(t.b, 'worktree', 'remove', '--force', bWt);
+    git(freeWt, 'commit', '-q', '--allow-empty', '-m', 'a pushes');
+    git(t.a, 'push', '-q', 'origin', b);
+    git(t.b, 'fetch', '-q', 'origin');
+    const localBefore = git(t.b, 'rev-parse', b);
+    const remoteBefore = git(t.origin, 'rev-parse', `refs/heads/${b}`);
+    const r = run(t.b, 'spawn-intent.mjs', [String(id), '--no-install']);
+    expect(r.status, r.stdout).toBe(1);
+    expect(r.stderr).toContain('have diverged');
+    expect(existsSync(wtOf('b', id))).toBe(false);
+    expect(git(t.b, 'rev-parse', b)).toBe(localBefore);
+    expect(git(t.origin, 'rev-parse', `refs/heads/${b}`)).toBe(remoteBefore);
+  });
+
   it('spawn in b adopts origin\'s branch (no local branch) when the holder is free, and fast-forwards a local branch behind it', () => {
     // an unheld intent pushed from a (made with the helper, without spawn's holder claim)
     commitIntent(t.a, id, { status: 'accepted' });
@@ -155,5 +180,5 @@ describe('spawn and the branch on origin', { timeout: 180_000 }, () => {
 
 /** An empty commit whose author and committer dates are `date` (the age is read from the committer date). */
 function execOld(wt, date) {
-  execFileSync('git', ['commit', '-q', '--allow-empty', '-m', 'old'], { cwd: wt, env: { ...GIT_ENV, GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date } });
+  gitWith(wt, { GIT_COMMITTER_DATE: date, GIT_AUTHOR_DATE: date }, 'commit', '-q', '--allow-empty', '-m', 'old');
 }

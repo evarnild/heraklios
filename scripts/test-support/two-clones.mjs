@@ -20,9 +20,14 @@ export const GIT_ENV = {
 };
 // A sandbox git never runs outside the OS temp dir: an undefined or stray cwd would be this repository.
 const inTemp = (cwd) => typeof cwd === 'string' && resolve(cwd).toLowerCase().startsWith(resolve(tmpdir()).toLowerCase());
-export const git = (cwd, ...args) => {
+export const assertInTemp = (cwd) => {
   if (!inTemp(cwd)) throw new Error(`test git refused to run outside the temp dir (cwd: ${String(cwd)})`);
-  return execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
+};
+export const git = (cwd, ...args) => gitWith(cwd, {}, ...args);
+/** `git` with extra environment variables (e.g. a commit date), still only inside the temp dir. */
+export const gitWith = (cwd, env, ...args) => {
+  assertInTemp(cwd);
+  return execFileSync('git', args, { cwd, env: { ...GIT_ENV, ...env }, encoding: 'utf8' }).trim();
 };
 export const gitTry = (cwd, ...args) => {
   try {

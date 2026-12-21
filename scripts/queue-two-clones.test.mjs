@@ -14,8 +14,8 @@ beforeAll(() => {
   git(t.a, 'worktree', 'add', '-q', '-b', 'fix/27-s27', wtA, 'main');
   git(wtA, 'commit', '-q', '--allow-empty', '-m', 'work');
   git(t.a, 'push', '-q', 'origin', 'fix/27-s27');
-});
-afterAll(() => t.cleanup());
+}, 60_000);
+afterAll(() => t.cleanup(), 60_000);
 
 describe('npm run queue with an origin', { timeout: 120_000 }, () => {
   it('--no-fetch does not fetch, so clone b does not see a pushed intent yet', () => {
