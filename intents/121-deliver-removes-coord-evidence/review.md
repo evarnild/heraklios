@@ -126,6 +126,15 @@ Not needed. Only `scripts/**` and `.claude/skills/**` changed. The delivery test
 
 **Taken on trust:** nothing new.
 
+## KonMari check
+
+- **The record:** `konmari.md` (6773022), `outcome: nothing to tidy`, `base: ed33195`.
+  - No tidy-up commits.
+  - The one code change (the regex) is already the single source of the names.
+  - The skill sentences were left unwrapped, to avoid churning the lines around them.
+- **Coordinator, re-run:** `git log ed33195..HEAD` holds only the record commit. `npm run check:intent`: PASS, 6 files and 32 lines, unchanged. `git status --short` is clean.
+- **Not needed with no tidy-up commit:** a new `verify`, e2e, a mutant re-run, the size baseline, and the reviewer's read of the KonMari commits. The KonMari agent's own `verify` before the record gave 140 files, 2200 passed and 2 skipped, lint 17.
+
 ---
 
 
