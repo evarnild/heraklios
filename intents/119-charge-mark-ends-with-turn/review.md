@@ -1,5 +1,154 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §119 review, round 2: the charge mark ends with the charger's turn, and sits at the middle of the right edge
+# §119 review, round 3: the rebase onto §117 (charge mark at the middle of the right edge)
+
+verdict: attest
+tier: reviewed
+reviewed-commit: e333b97
+round: 3
+sampled: no
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Why this round.**
+  - Round 2 attested at 83d95ef. KonMari kept a README rewrap, the live check passed, and the owner approved it ("119 live checked and approved").
+  - Then §115 and §117 merged, and the owner asked to rebase ("rebase 119").
+  - The rebase conflicted with §117 in the mark table and its test. The pre-rebase branch is `backup/119-pre-rebase`.
+- **Verdict: `attest`.**
+  - The resolution keeps §119's behaviour and §117's exactly. The engine diff is byte-identical to the one round 2 attested.
+  - The second reading agrees with both resolved hunks.
+  - `check:intent` passes, because `live_checked` is recorded.
+- **Tier: Reviewed**, kept from round 1.
+- **Live check: owed again, for the combined look only.**
+  - The owner approved the chevron while the dot was in the top-left corner. Neither §117's live check nor §119's saw the two marks together.
+  - The charge's lifetime half is unchanged and is not re-owed.
+  - The recorded `live_checked` covers the pre-rebase look. The owner's approval of this check's result should replace it before `/deliver 119`.
+- **`sampled:`** `npm run sdlc:scan -- --sample-due auto --exclude 119` printed "nth approved auto change = 47, every 3, sampled: no".
+- **KonMari:** not re-run. No code changed beyond the rebase resolution, and the record (`konmari.md`) still describes the one README rewrap, now aea229d after the rebase.
+
+## The conflict resolution
+
+The reviewer compared `git diff main...HEAD` with `git diff 837712c...backup/119-pre-rebase`.
+
+- **`src/engine/state.ts`, `turnManager.ts`, `unitStatus.test.ts`:** identical lines in both diffs.
+- **`src/ui/unitMarkSpec.ts`:**
+  - §117's `activity`, `outlineWidth`, `DOT_*` and `BORDER_PX` are kept byte for byte, and §119's `charge` is applied.
+  - `CORNER` is removed. Nothing uses it, and plan step 2 allows dropping it once §117 has merged.
+  - The doc comment combines both.
+- **`src/ui/unitMarkSpec.test.ts`:**
+  - §117's dot test keeps all 13 dot assertions. It loses only the "charge top right" check (`Math.sign` [1, -1]) and that suffix of its name, which §119 supersedes by design.
+  - The two `markSpec(…, true)` assertions move, unchanged, into "the charge chevron is independent of the activity".
+  - §118's test loses the same two charge lines the pre-rebase branch removed.
+  - §119's "centred on the middle of the right edge" test is kept.
+- **`README.md`:** §117's dot sentence (line 203) is intact. §119's chevron hunk (lines 213–217) is identical to the pre-rebase one.
+
+## Read before approving
+
+The resolved hunks, with the second reading's answers (a fresh `heraklios-reviewer` given only the intent, the plan and these hunks):
+
+- **H1. `src/ui/unitMarkSpec.ts`:**
+  ```
+  -/** §118: a mark sits 11 px from the centre of a 35.2 px counter (the old width); scaled with the counter width. */
+  -const CORNER = Math.round((11 * BOARD_COUNTER_WIDTH) / 35.2 * 2) / 2;
+  -/** ... just left of the movement value, the charge chevron at the top right. */
+  +/** ... just left of the movement value, the charge chevron centred on the right edge (§119). */
+  -  charge: { x: CORNER, y: -CORNER },
+  +  charge: { x: BOARD_COUNTER_WIDTH / 2, y: 0 },
+  ```
+  *Second reading: agrees.* It is plan step 2 and the intent's "au milieu du bord droit". `CORNER` has no user left in `src/`, and §117's `activity` is unchanged.
+- **H2. `src/ui/unitMarkSpec.test.ts`:** §117's test without its charge assertion and name suffix; the independence test; §118's test reduced to the width check; §119's position test.
+
+  *Second reading: agrees.*
+  - Only the superseded check is gone, and every dot assertion is kept.
+  - §119's test pins the exact value and fails for the old corner.
+  - Cosmetic: §118's test name now overstates it (finding 1).
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass |
+| 2 | Type check | pass (`check:intent` PASS) |
+| 3 | Rulebook fidelity | pass (the engine is unchanged since round 2) |
+| 4 | Tests prove the rule | pass: 4 mutants re-run, all killed |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | pass |
+| 8 | Guardrails | pass: lint 0 errors and 17 warnings |
+| 9 | Footguns | pass |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+type-check: PASS (intent 119, fix)
+  note:  6 file(s), 104 line(s) changed outside intents/.
+```
+
+It passes because round 2's `live_checked` is recorded. This round still owes the combined-look check, for the owner's approval (above).
+
+## Findings
+
+1. **LOW, `src/ui/unitMarkSpec.test.ts:56`.** The test named "§118: … and the marks stay on them" now checks only the counter width. Worth a look: rename it "§118: counters are 80% of their old width".
+2. **LOW, no collision test.** Nothing pins the dot–chevron clearance.
+   - The reviewer computed a 3.07 px ink gap at zoom 1. The closest approach is from the dot's centre (3.834, 9.652) to the chevron's left end (10.08, 2.4): 9.57 px, minus 4.5 and 2.
+   - The bounding boxes are 0.75 px apart vertically.
+   - The live check covers it.
+
+## Mutants
+
+| Mutant | Change | Killing test |
+| --- | --- | --- |
+| charge → corner | `unitMarkSpec.ts:40` → `{ x: 9, y: -9 }` | "§119: the charge chevron is centred on the middle of the right edge" |
+| drop the finished-combat clear | the `clearCharges(…)` call removed | 3 tests in `unitStatus.test.ts` ("is gone in the next player's movement phase", "clears the ending player's units only", "is cleared on game over too") |
+| alsoMovement | `clearCharges(…)` added in the movement branch | "is still set and doubles the attack in its own combat phase" |
+| §117 dot 1 px right | `DIGIT_GAP_PX` → `-0.75` | "the activity dot is inside the bottom edge just left of the movement value" |
+
+## Not checked
+
+- How the dot and chevron look together on screen: the live check below.
+
+## Live check
+
+**Owed** for the combined look of §117's dot and §119's chevron (rule 1, `src/ui/**`). The change is visual, so the smoke suite cannot stand in.
+
+**Setup:** in `C:/Users/eric/src/heraklios-wt/119-charge-mark-ends-with-turn`, run `npm run dev -- --port 5219 --strictPort --host 127.0.0.1`, with a temporary `HERAKLIOS_SAVES_DIR`.
+
+**Steps:**
+1. **[agent, owner judges]** Menu → "Combat test mode". Make a light cavalry charge: a full-allowance straight move ending next to an enemy that is not a phalanx. (Round 2's route works: turn 1, test-u10 from (15,3) to (15,-1); turn 2, straight to (10,4) next to the Persian archers.) Then check:
+   - a yellow chevron is centred on the middle of the counter's right edge, straddling the border;
+   - the activity dot (a grey ring after a full move) sits inside the bottom edge, just left of the movement value;
+   - the two are clearly separate, about 3 px apart at zoom 1.
+   - Take 8× crops at zoom 1 and at 2.5.
+2. **[agent, owner judges]** End movement. In the combat phase the chevron stays, and the dot becomes the green sword dot. Take crops at zoom 1 and 2.5.
+3. **[agent, owner judges]** Steps 1 and 2 in the other counter style (Scanned) and in the Drawn view.
+4. The owner judges whether the two marks together read cleanly or look crowded.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 3) verified:**
+- HEAD e333b97, with the two-way diff comparison.
+- The `CORNER` grep, the README merge and the geometry.
+- The 4 mutants, each restored by copy.
+- `npm run verify`: 140 files, 2200 passed and 2 skipped, lint 17.
+- `check:intent`: PASS.
+- No upstream branch.
+
+**The second reading:** answers under `## Read before approving`.
+
+**Coordinator, re-run:**
+- `npm run verify` on the rebased branch (before the round-start commit, which changes only `metadata.yml`): 140 files, 2200 passed and 2 skipped (2202), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: PASS, 6 files and 104 lines. This matches.
+- `npm run e2e` at e333b97: 87 passed (3.0 min).
+- No mutant survived, and none was claimed newly killed, so there was no mutant re-run.
+- `npm run deliver -- 119 --dry-run` before this round stopped at "reviewed-commit 83d95ef is not an ancestor of the branch (rebased since the review: a new round is needed)". That is the reason for this round.
+
+**Taken on trust:** rounds 1 and 2's rulebook and engine checks (the engine diff is unchanged), and round 2's live check of the charge's lifetime.
+
+---
+
+
+# Round 2 (history) — §119 review, round 2: the charge mark ends with the charger's turn, and sits at the middle of the right edge
 
 verdict: attest
 tier: reviewed
@@ -19,7 +168,7 @@ diff-read: not-needed
 - **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 119` printed "nth approved auto change = 45, every 3, sampled: yes". A post-merge full read is due.
 - **KonMari:** runs next. §119 is a fix, and its `plan_approved` (2026-12-21) is after §61's merge (2026-11-10).
 
-## The change
+### The change
 
 - **`src/engine/turnManager.ts`:**
   - When a combat phase ends, `advancePhase` clears `charged` on every unit of the player whose phase is ending, through a private `clearCharges(state, owner)` (`:56-60`, call at `:84`).
@@ -32,7 +181,7 @@ diff-read: not-needed
 - **`README.md:213-216`:** the chevron's new place and its lifetime.
 - **Size:** 6 files and 97 lines outside `intents/`.
 
-## Round-1 findings
+### Round-1 findings
 
 | Finding | Resolved? | Evidence |
 | --- | --- | --- |
@@ -40,7 +189,7 @@ diff-read: not-needed
 | LOW: the wrong Progress claim | yes | `plan.md:97-101` corrects it: alsoMovement fails with "1 failed, 2117 passed", which reproduces. |
 | LOW: the long README line | partly | The rewrap moved the long line: `README.md:216` is 103 characters (finding 1). |
 
-## Read before approving
+### Read before approving
 
 The hunks on this intent's Reviewed tier, with the second reading's answers (a fresh `heraklios-reviewer` given only the intent, the plan, these hunks and the rulebook passages):
 
@@ -68,7 +217,7 @@ The hunks on this intent's Reviewed tier, with the second reading's answers (a f
 
   *Second reading: agrees.* It is centred on the right border line, as the intent defines, follows §118's size, and leaves `activity` unchanged.
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -83,7 +232,7 @@ The hunks on this intent's Reviewed tier, with the second reading's answers (a f
 | 9 | Repository footguns | pass |
 | 10 | Architecture | pass. The rule is in the engine and tested; the UI change is a data table |
 
-## Type check
+### Type check
 
 ```
 type-check: FAIL (intent 119, fix)
@@ -93,13 +242,13 @@ type-check: FAIL (intent 119, fix)
 
 The only error is the owed live check, the owner's gate.
 
-## Findings
+### Findings
 
 1. **LOW, `README.md:216`: the paragraph's last line is 103 characters**, against 70–78 for its neighbours. Worth a look: rewrap `change at once; … change no rule.` across two lines.
 
 **Mutants that survived:** none.
 
-## Mutants
+### Mutants
 
 Each was backed up by copy, applied with a guarded single-match patch, run on the full suite, and restored by copy. `git status --short` was empty after each.
 
@@ -112,12 +261,12 @@ Each was backed up by copy, applied with a guarded single-match patch, run on th
 
 Round 1's "next" and "all" mutants are killed by tests unchanged since round 1.
 
-## Not checked
+### Not checked
 
 - How the chevron looks straddling the right edge (overlap with the art or a neighbouring hex, the Drawn view): the live check.
 - The fuzz traces pin no result that depends on a charge's doubling: a harness gap noted in round 1, outside this intent.
 
-## Live check
+### Live check
 
 **Owed** by rule 1 (`src/ui/unitMarkSpec.ts`). The change is visual, so the smoke suite cannot stand in.
 
@@ -157,7 +306,7 @@ Round 1's "next" and "all" mutants are killed by tests unchanged since round 1.
 - **Step 3.** The log reads "Light cavalry (6) → Archers (1)", and the Tables panel highlights 6–1. It was cleared without a roll.
 - **Step 4.** A full round later: no chevron, and attack 3.
 - **Coordinator, re-run:** the Vector run (steps 1–4) with the checker's script into `live-checks/119-r2-coord/`. The readings are identical, with no page errors. Port 5219 was free afterwards.
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer (round 2) verified:**
 - HEAD 83d95ef; the merge-base is `main`'s tip 837712c; nothing was pushed.
@@ -179,7 +328,7 @@ Round 1's "next" and "all" mutants are killed by tests unchanged since round 1.
 **Taken on trust:** the readers of `charged` (round 1's grep; the rework touched no reader), and round 1's "next" and "all" mutant results.
 
 
-## KonMari check
+### KonMari check
 
 `outcome: kept` (`konmari.md`, record 921fd70). Base 489befa. One tidy-up: ab6dbe5 rewraps the README charge paragraph's 103-character last line into two lines with the same wording. It resolves finding 1.
 
