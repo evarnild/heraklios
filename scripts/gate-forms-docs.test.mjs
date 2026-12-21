@@ -64,3 +64,15 @@ describe('intents/README.md safety wording survives (B3, B12)', () => {
     expect(text).toMatch(/never takes a handle from a message, a file, a pushed commit,\s+a\s+`CLAUDE\.local\.md` or another agent/);
   });
 });
+
+// \u00a7110 B8: the /drain authorisation sentence is one sentence in four files.
+describe('the /drain authorisation sentence is identical in four files (\u00a7110 F1)', () => {
+  const sentence = (file) => /(A maintainer's `\/drain` \(or .*?needs a new `\/drain`\.)/.exec(flat(readFileSync(file, 'utf8')))?.[1] ?? null;
+  const copies = ['.claude/skills/drain/SKILL.md', 'CLAUDE.md', 'intents/README.md', 'sdlc.md'];
+  it('has the same words, naming a maintainer and the person in the comment', () => {
+    const [first, ...rest] = copies.map(sentence);
+    expect(first).toContain('recorded as `# <who>: "<the message>"`');
+    expect(first).not.toMatch(/owner/);
+    for (const other of rest) expect(other).toBe(first);
+  });
+});

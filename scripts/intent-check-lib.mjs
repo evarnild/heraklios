@@ -136,8 +136,8 @@ export function deliveredProblem(value, people = null) {
 
 /**
  * Auto-mode fields (intents/README.md → "Who edits what", spec §50 B1/B3/B12).
- * `auto_authorized` reuses the gate grammar (a date, or a date plus
- * "by-agent") and is NOT a gate: nothing waits on it. `auto_round` is the
+ * `auto_authorized` takes a date, `<date> by-agent`, or a B4 stamp
+ * (`YYYY-MM-DDTHH:MMZ by-agent <who>`) and is NOT a gate: nothing waits on it. `auto_round` is the
  * review round a stopped run is in (1 to 3, the cap); `auto_stopped` is the
  * reason, written without " #" because stripComment would cut it there.
  */

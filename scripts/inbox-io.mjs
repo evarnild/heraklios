@@ -4,6 +4,7 @@
 // both list the same items (B9).
 import { parseBranch } from './intent-check-lib.mjs';
 import { behindRows, inboxItems } from './inbox-lib.mjs';
+import { whoami } from './maintainers-io.mjs';
 import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
 import { git, readEvents } from './session-io.mjs';
@@ -44,6 +45,8 @@ function sessionRows(root) {
  */
 export function loadInbox(root) {
   const io = queueIo(root);
+  const who = whoami(root);
+  const myself = who.ok ? who.who : null; // no person for this clone: no holder is judged (as before §110)
   const data = queueData(io.collectEntries(), { knownIds: io.allIntentIds() });
   const { problems: _problems, ...groups } = data;
   const entries = Object.values(groups).flat();
@@ -59,5 +62,5 @@ export function loadInbox(root) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  return inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root) });
+  return inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
 }

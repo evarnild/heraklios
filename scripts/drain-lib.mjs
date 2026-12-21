@@ -3,6 +3,7 @@
 // pass. The loop itself is .claude/skills/drain/SKILL.md; this only decides.
 // Entries are the rows of `npm run queue -- --json` (queue-lib's queueData):
 // `{ id, status, gates, auto, merged, blocked_by, blocked_by_open, ... }`.
+import { holderVerdict } from './holder-lib.mjs';
 import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 /** At most this many open runs, counting runs the drain did not start (B7). */
@@ -26,10 +27,21 @@ export function inScope(entry, namedIds = []) {
   return namedIds.length === 0 || namedIds.map(idKey).includes(idKey(entry.id));
 }
 
-/** The ids to record `auto_authorized` for, ascending: B3's scope at the time of the message. */
-export function drainScope(entries, namedIds = []) {
+/**
+ * Does another person hold the intent (§110 B9-B11, F2)? `me` is this clone's
+ * `<handle>@<computer>` (`npm run whoami`); without it nothing is judged held,
+ * as before. An unheld intent, or one held by `me`, is not held by another.
+ */
+export const heldByOther = (entry, me) => Boolean(me) && holderVerdict({ id: entry.id, holder: entry.holder, me }).state === 'other';
+
+/**
+ * The ids to record `auto_authorized` for, ascending: B3's scope at the time
+ * of the message, minus the intents another person holds when `me` is given
+ * (§110 F2: the drain never authorises or moves a run on someone else's intent).
+ */
+export function drainScope(entries, namedIds = [], me = null) {
   return entries
-    .filter((e) => inScope(e, namedIds))
+    .filter((e) => inScope(e, namedIds) && !heldByOther(e, me))
     .map((e) => Number(e.id))
     .sort((a, b) => a - b);
 }
@@ -51,11 +63,12 @@ export function gateClearsStop(entry, kind) {
  * blocker is open), a stop whose gate is now recorded, or `ready for /deliver`
  * (the dry run, once per drain and again after `main` moves, F3); and no
  * session the drain did not start holds its worktree (`heldBy`: ids).
+ * An intent another person holds (`holder:` is not `me`) never moves (§110 F2).
  * `dryRun`: `{ [id]: main's tip at that intent's dry run this drain }` and
  * `mainTip`: main's tip now. `blocked_by record broken` never moves (F2).
  */
-export function canMove(entry, { heldBy = [], namedIds = [], dryRun = {}, mainTip = null } = {}) {
-  if (!inScope(entry, namedIds)) return false;
+export function canMove(entry, { heldBy = [], namedIds = [], dryRun = {}, mainTip = null, me = null } = {}) {
+  if (!inScope(entry, namedIds) || heldByOther(entry, me)) return false;
   if ((entry.blocked_by_open ?? []).length !== 0) return false;
   const stop = parseAutoColumn(entry.auto).stopped;
   const kind = stopKind(stop);
