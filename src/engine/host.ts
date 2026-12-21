@@ -8,6 +8,7 @@ import {
   sessionQuestion,
   type GameSession,
   type SessionAction,
+  type SessionContext,
 } from './gameSession';
 import { createSeededRng } from './rng';
 import { buildSavedGame, parseSavedGame, type SavedGame } from './saveGame';
@@ -86,6 +87,8 @@ export interface Host {
   apply(action: SessionAction): HostStep;
   question(): Question | null;
   state(): GameState;
+  /** A copy of the phase bookkeeping (who attacked, which ships rammed), for a caller that checks a group first (§93). */
+  context(): SessionContext;
   /** A `SavedGame` in today's format. Refused while a question is open. */
   save(): SavedGame;
 }
@@ -116,6 +119,7 @@ function hostFor(session: GameSession, rng: () => number, setup: SaveSetup): Hos
     },
     question: () => copy(sessionQuestion(session)),
     state: () => copy(session.state),
+    context: () => copy(session.context),
     save() {
       if (session.pending) throw new Error('host.save: a question is open; answer it before saving');
       return copy(

@@ -36,6 +36,8 @@ export const DEFAULT_ROOTS = [
   { file: 'src/engine/hostJson.ts', name: 'BoardJson' },
   { file: 'src/engine/hostJson.ts', name: 'StampJson' },
   { file: 'src/engine/hostJson.ts', name: 'ReplyJson' },
+  { file: 'src/engine/hostJson.ts', name: 'AttackTargetsJson' },
+  { file: 'src/engine/hostJson.ts', name: 'SaveSummaryJson' },
 ];
 
 /**
@@ -46,6 +48,7 @@ export const DEFAULT_ROOTS = [
 export const INT_PROPERTIES = new Set([
   'HexCoord.q', 'HexCoord.r', 'Unit.facing', 'GameState.turnNumber', 'GameState.activePlayerIndex',
   'LegalListing.listingId', 'BoardHex.q', 'BoardHex.r',
+  'SaveSummaryJson.turnNumber', 'SaveSummaryJson.activePlayerId', 'SaveSummaryJson.playerCount',
   'BoardRiver.aq', 'BoardRiver.ar', 'BoardRiver.bq', 'BoardRiver.br',
 ]);
 

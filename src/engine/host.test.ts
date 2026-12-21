@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { deploymentBand, autoDeploy } from './deployment';
-import { buildFuzzGameState } from './fuzzHarness';
+import { buildFuzzGameState, buildPushScenarioGameState } from './fuzzHarness';
 import { newSession, sessionApply, type SessionAction } from './gameSession';
 import { HostDeployError, load, newGame, type Host, type HostConfig } from './host';
 import { createSeededRng } from './rng';
@@ -298,5 +298,34 @@ describe('load restores the context (H4)', () => {
     const legal = back.legalActions();
     expect(legal.some((a) => a.kind === 'landAttack' && a.attackerIds.includes('att'))).toBe(false);
     expect(legal.some((a) => a.kind === 'board' && a.attackerId === 'ship')).toBe(false);
+  });
+});
+
+describe('host.context()', () => {
+  it('lists this phase\'s attackers, empties after endPhase, and is a copy', () => {
+    const saved = JSON.stringify(
+      buildSavedGame({
+        savedAt: 'x', playerCount: 2, playerNames: ['A', 'B'], edges: ['W', 'E'],
+        armySelections: [ARMY, ARMY], combatMode: 'multi-defender', seatControls: ['human', 'human'],
+        testMode: false, gameState: buildPushScenarioGameState(), attackedThisPhase: [], rammedThisTurn: [],
+      }),
+    );
+    const host = load(saved, 1);
+    expect(host.context().attackedThisPhase).toEqual([]);
+    let attack = host.legalActions().find((a) => a.kind === 'landAttack');
+    for (let i = 0; i < 4 && !attack; i++) {
+      host.apply(host.legalActions().find((a) => a.kind === 'endPhase')!);
+      attack = host.legalActions().find((a) => a.kind === 'landAttack');
+    }
+    expect(attack).toBeDefined();
+    host.apply(attack!);
+    const ctx = host.context();
+    expect(ctx.attackedThisPhase.length).toBeGreaterThan(0);
+    ctx.attackedThisPhase.length = 0;
+    expect(host.context().attackedThisPhase.length).toBeGreaterThan(0);
+    // A question may be open after the attack; answer until the turn action is back.
+    for (let i = 0; i < 20 && host.question(); i++) host.apply(host.legalActions()[0]!);
+    host.apply(host.legalActions().find((a) => a.kind === 'endPhase')!);
+    expect(host.context().attackedThisPhase).toEqual([]);
   });
 });

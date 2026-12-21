@@ -10,7 +10,7 @@ namespace Heraklios.Host.Dto
 {
   public static class HostProtocol
   {
-    public const string ProtocolHash = "cf33ef27272d76fdca4d3ef75186b6bef203f0c8aafaff8add69806ae69762d0";
+    public const string ProtocolHash = "409f56e7708be5de1d7b99152ea420563fb39dd8c23d30bdf6d328a4fbc9ec1d";
   }
 
   [JsonConverter(typeof(ActionResultConverter))]
@@ -71,6 +71,13 @@ namespace Heraklios.Host.Dto
     [JsonProperty("dieRoll")] public double DieRoll { get; set; }
     [JsonProperty("hit")] public bool Hit { get; set; }
     [JsonProperty("bonus")] public int Bonus { get; set; }
+  }
+
+  public sealed class AttackTargetsJson
+  {
+    [JsonProperty("ok")] public bool Ok { get; set; }
+    [JsonProperty("defenderIds")] public List<string> DefenderIds { get; set; }
+    [JsonProperty("error")] public HostError Error { get; set; }
   }
 
   public sealed class BoardHex
@@ -314,6 +321,18 @@ namespace Heraklios.Host.Dto
   {
     [JsonProperty("ok")] public bool Ok { get; set; }
     [JsonProperty("step")] public HostStep Step { get; set; }
+    [JsonProperty("error")] public HostError Error { get; set; }
+  }
+
+  public sealed class SaveSummaryJson
+  {
+    [JsonProperty("ok")] public bool Ok { get; set; }
+    [JsonProperty("turnNumber")] public int? TurnNumber { get; set; }
+    [JsonProperty("phase")] public string Phase { get; set; }
+    [JsonProperty("activePlayerId")] public int? ActivePlayerId { get; set; }
+    [JsonProperty("activePlayerName")] public string ActivePlayerName { get; set; }
+    [JsonProperty("playerCount")] public int? PlayerCount { get; set; }
+    [JsonProperty("savedAt")] public string SavedAt { get; set; }
     [JsonProperty("error")] public HostError Error { get; set; }
   }
 

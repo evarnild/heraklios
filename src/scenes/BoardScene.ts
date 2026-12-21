@@ -1933,7 +1933,7 @@ export class BoardScene extends Phaser.Scene implements PlayerAgent, ActionObser
 
   private refreshCombatHighlights(): void {
     const state = this.state();
-    // One rule for both front ends (ง93, B6): `engine/combatGroup.ts`.
+    // One rule for both front ends (ยง93, B6): `engine/combatGroup.ts`.
     const eligible = eligibleDefenders(state, this.attackGroup, state.combatMode);
     const eligibleNotChosen = eligible.filter((u) => !this.defenderGroup.some((d) => d.id === u.id));
     this.mapView.highlightHexGroups([

@@ -4,6 +4,10 @@ import type { SessionAction } from './gameSession';
 import { HostDeployError, load, newGame, type Host, type HostConfig, type HostStep } from './host';
 import { hexDistance, parseHexKey } from './hex';
 import { parityPayload } from './parity';
+import { checkAttackGroup, eligibleDefenders } from './combatGroup';
+import { setupConfig } from './hostSetup';
+import { describeSavedGame } from './saveSummary';
+import type { Unit } from './state';
 
 /**
  * A string facade over `host.ts` for a front end that talks to the engine in
@@ -75,6 +79,26 @@ export interface ReplyJson {
   error?: HostError;
 }
 
+/** What `attackTargets` returns (§93, B6): the enemies a group may take on, or the error. */
+export interface AttackTargetsJson {
+  ok: boolean;
+  defenderIds?: string[];
+  error?: HostError;
+}
+
+/** What `describeSave` returns (§93, B14): the fields a slot list shows, or the validation error.
+ * `phase` is 'movement' or 'combat'; `kind` of the error is the `SaveError` kind. */
+export interface SaveSummaryJson {
+  ok: boolean;
+  turnNumber?: number;
+  phase?: string;
+  activePlayerId?: number;
+  activePlayerName?: string;
+  playerCount?: number;
+  savedAt?: string;
+  error?: HostError;
+}
+
 export interface HostJson {
   newGame(configJson: string, seed: number): string;
   load(savedJson: string, seed: number): string;
@@ -85,6 +109,14 @@ export interface HostJson {
   save(): string;
   board(): string;
   defaultConfig(): string;
+  /** A 2-4 seat `HostConfig` (default armies, seeded edges, empty names) for the Unity shell's setup panel (§93, B2). */
+  setupConfig(playerCount: number, seed: number): string;
+  /** The ids of the enemies a group of attackers may take on in this game's combat mode (§93, B6). Never changes the listing. */
+  attackTargets(attackerIdsJson: string): string;
+  /** A land attack by a whole group, checked by the engine first; a refused group changes nothing and rolls nothing (§93, B6). */
+  applyLandAttack(attackerIdsJson: string, defenderIdsJson: string): string;
+  /** Validates a save's text and returns its turn, phase and active player (§93, B14). Touches no game. */
+  describeSave(savedJson: string): string;
   /** `hexDistance` as a JSON number, so a front end's scripted choices (the demo) use the engine's geometry, not a copy. */
   distance(aq: number, ar: number, bq: number, br: number): string;
   stamp(): string;
@@ -134,6 +166,53 @@ function defaultHostConfig(): HostConfig {
       { name: 'White', edge: 'E', army: defaultArmySelection() },
     ],
   };
+}
+
+/** A JSON array of unit ids; anything else is an error (as data, through `guarded`). */
+function parseIds(json: string, what: string): string[] {
+  const value: unknown = JSON.parse(json);
+  if (!Array.isArray(value) || !value.every((v) => typeof v === 'string')) {
+    throw new Error(`${what}: expected a JSON array of unit ids`);
+  }
+  return value as string[];
+}
+
+function livingUnits(state: { units: Unit[] }, ids: string[], what: string): Unit[] {
+  return ids.map((id) => {
+    const unit = state.units.find((u) => u.id === id && !u.destroyed);
+    if (!unit) throw new Error(`${what}: no living unit ${id}`);
+    return unit;
+  });
+}
+
+function attackTargetsText(h: Host, attackerIdsJson: string): string {
+  const state = h.state();
+  const group = livingUnits(state, parseIds(attackerIdsJson, 'attackTargets'), 'attackTargets');
+  const defenderIds = eligibleDefenders(state, group, state.combatMode).map((u) => u.id);
+  return JSON.stringify({ ok: true, defenderIds });
+}
+
+/** Checks the whole group BEFORE `apply`, which rolls the die as soon as the ids are living (B6). */
+function landAttackText(h: Host, attackerIdsJson: string, defenderIdsJson: string): { text: string; applied: boolean } {
+  const attackerIds = parseIds(attackerIdsJson, 'applyLandAttack attackers');
+  const defenderIds = parseIds(defenderIdsJson, 'applyLandAttack defenders');
+  const refusal = checkAttackGroup(h.state(), h.context().attackedThisPhase, attackerIds, defenderIds);
+  if (refusal) {
+    const detail = refusal.unitId === undefined ? '' : ` ${refusal.unitId}`;
+    const error: HostError = { message: `landAttack refused: ${refusal.kind}${detail}`, kind: refusal.kind };
+    return { text: JSON.stringify({ ok: false, error }), applied: false };
+  }
+  const step = h.apply({ kind: 'landAttack', attackerIds, defenderIds });
+  return { text: JSON.stringify({ ok: true, step }), applied: true };
+}
+
+function describeSaveText(savedJson: string): string {
+  const summary = describeSavedGame(savedJson);
+  if ('error' in summary) {
+    const error: HostError = { message: `save refused: ${summary.error.kind}`, kind: summary.error.kind };
+    return JSON.stringify({ ok: false, error });
+  }
+  return JSON.stringify({ ok: true, ...summary });
 }
 
 /**
@@ -191,11 +270,23 @@ export function createHostJson(readStamp: () => StampJson | undefined = readGlob
         listing = null;
         return JSON.stringify({ ok: true, step });
       }),
+    attackTargets: (attackerIdsJson) => guarded(() => attackTargetsText(current(), attackerIdsJson)),
+    applyLandAttack: (attackerIdsJson, defenderIdsJson) =>
+      guarded(() => {
+        const result = landAttackText(current(), attackerIdsJson, defenderIdsJson);
+        if (result.applied) {
+          revision += 1;
+          listing = null;
+        }
+        return result.text;
+      }),
+    describeSave: (savedJson) => guarded(() => describeSaveText(savedJson)),
     question: () => guarded(() => JSON.stringify(current().question())),
     state: () => guarded(() => JSON.stringify(current().state())),
     save: () => guarded(() => JSON.stringify(current().save())),
     board: () => JSON.stringify(flattenBoard()),
     defaultConfig: () => JSON.stringify(defaultHostConfig()),
+    setupConfig: (playerCount, seed) => guarded(() => JSON.stringify(setupConfig(playerCount, seed))),
     distance: (aq, ar, bq, br) => JSON.stringify(hexDistance({ q: aq, r: ar }, { q: bq, r: br })),
     stamp: () => JSON.stringify(readStamp() ?? NOT_BUNDLED),
     parity: (seed, turnCap) => parityPayload(seed, turnCap),
