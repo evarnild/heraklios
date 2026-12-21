@@ -3,7 +3,7 @@ name: auto
 description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for a maintainer's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when a maintainer types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
-  version: 0.3.1
+  version: 0.3.2
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -27,7 +27,7 @@ to another id, and it covers none of these, which stay the maintainer's:
 - `intent_accepted` (the run starts from an accepted intent);
 - `spec_accepted` (a feature stops once for it, step 2);
 - `live_checked` (the maintainer approves the live-check result, step 7);
-- `/deliver` and every merge, push, branch deletion and worktree removal (the one push you do make is the intent's own branch through `npm run push-branch -- <id>`, steps 1, 5, 5a, 8 and 9: never forced, never `main`, never another branch).
+- `/deliver` and every merge, push, branch deletion and worktree removal (the one push you do make is the intent's own branch through `npm run push-branch -- <id>`, steps 1, 5, 5a, 8 and 9: never forced, never `main`, never another branch). The one merge you do run is `npm run update-branch -- <id>` (steps 5, 7 and 8, §123): it merges `main` into the intent's own branch (never a rebase, never another branch, never a conflict resolved), and the maintainer's `/auto <id>` or `/drain` message is that request, for that intent and that run.
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>
 --dry-run` at step 8. A subagent never records a gate: you write the one gate
@@ -118,6 +118,8 @@ the build step, then round 1.
 | ready for /deliver | run the dry-run (step 8) again and report |
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
+| update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
+| update from main conflict | the maintainer rebases (their own request), then follows `REVIEW-POLICY.md` → "Merging" rule 1: a rebase past a review is a new round; a conflict on a branch with no review yet goes on at step 5 item 1a |
 | red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
@@ -193,6 +195,20 @@ table marks "no new round" does not come through here):
    `auto_stopped: out of rounds, open findings below` and list the open
    findings. The intent continues by hand. `auto_round` stays at 3 (the
    most `check:intent` accepts): at this stop, step 9 writes 3, never 4.
+1a. **Update from `main` (§123 B10).** With no agent you launched working in
+   the worktree, run from the main checkout `npm run update-branch -- <id> --run
+   "<who> <the maintainer's /auto or /drain message>" --trailer "<your attribution line>"`.
+   It merges `main` into the branch (a merge, never a rebase), runs `npm run
+   verify` on the uncommitted merge and commits only when that is green (a red
+   aborts the merge: nothing is reset). Its result decides:
+   - `updated`: `npm run push-branch -- <id>`. The merge commit holds nothing else
+     (not `auto_stopped`, not a gate), so the next commit of the step clears a stale stop;
+   - `up to date` or `skipped: <reason>`: go on;
+   - `conflict` or `not clean`: **stop** with `auto_stopped: update from main conflict`
+     and report the paths and the `main` commits the script lists. You never resolve it;
+     the maintainer rebases;
+   - `red`: **stop** with `auto_stopped: update from main red`, naming the failure.
+   Put one line in the run's report: `§<id> update from main: <result>`.
 2. Write `auto_round: <n>` into the branch's `metadata.yml` and commit it
    (the implementer has finished; the worktree is yours). B12 requires this
    at each round start, so a closed session resumes at the right round. The same commit clears
@@ -239,6 +255,10 @@ Before the live check or the ship stop that an `attest` or `escalate` verdict
 leads to, run `.claude/skills/konmari/SKILL.md`'s steps 1 to 6 (read the
 skill; do not work from memory), so that the live check and the maintainer's
 reading of the report both cover the tidied code.
+
+After this step and before `/live-check`, run the update from `main` of item 1a
+above (§123 B10): the live check then runs on the updated branch, and a
+`conflict` or `red` stops the run before it spends the check.
 
 - **Which runs.** Only an intent whose `plan_approved` date is later than
   the date of the merge commit named by `merged:` in
@@ -328,6 +348,9 @@ is not a stop: the run goes on and the next push carries the commits.
 
 ## 8. The ship stop (B10)
 
+First run the update from `main` of step 5, item 1a (§123 B10), so the dry run
+sees the updated branch; its `conflict` or `red` stops the run with the same reasons.
+
 The run ends at a merge-ready branch: the verdict is `attest`, or
 `escalate` (with `diff-read: needed`, after the maintainer's diff read: `/auto <id>`
 after that stop), the live
@@ -381,7 +404,7 @@ and a later `/auto <id>` resumes from the recorded `auto_round` and
 Put these in the brief of each agent you launch, and keep them yourself:
 
 - never run `npm run deliver` (the coordinator alone runs `--dry-run` at step
-  8), never merge, rebase or delete a branch or worktree; never push, except
+  8), never merge, rebase or delete a branch or worktree (`npm run update-branch` at steps 5, 7 and 8 is yours alone, never an agent's, and never while an agent works in the worktree); never push, except
   (the implementer only) the intent's own branch through `npm run push-branch
   -- <id>`: never forced, never `main`, never another branch, never a raw
   `git push`. The reviewer, KonMari and live-checker briefs say they push nothing (you push for them);

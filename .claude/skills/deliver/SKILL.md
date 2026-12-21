@@ -3,7 +3,7 @@ name: deliver
 description: Merge a reviewed heraklios intent into main, do the bookkeeping, push, and remove its worktree and branch, stopping at the first step that fails. Use only when a maintainer asks to ship or merge a named intent, or asks whether it can ship. Invoke as /deliver <id>.
 metadata:
   owner: evarnild
-  version: 0.1.0
+  version: 0.1.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -59,7 +59,7 @@ another.
 
 ## Relay the report
 
-Delivery also deletes the intent's remote branch `origin/<b>` (§112 B17) once its tip is in `main`: the report says `deleted origin/<b>`, `skipped`, or `LEFT` with the exact command. Give the maintainer the script's report as it is: one line per step (commit
+Delivery also deletes the intent's remote branch `origin/<b>` (§112 B17) once its tip is in `main`: the report says `deleted origin/<b>`, `skipped`, or `LEFT` with the exact command. A branch the coordinator updated from `main` (`npm run update-branch`) after its review (§123) delivers as reviewed: the report has one line per such merge, `accepted after reviewed-commit: <hash> update from main (clean merge of <p2>)`, and a merge that is not a clean merge of `main` stops it as `<hash> merge (not a clean merge of main: <why>)`; neither is worked around. Give the maintainer the script's report as it is: one line per step (commit
 hashes, the push range, removed paths), or the step it stopped at and why.
 Then:
 
