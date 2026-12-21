@@ -213,7 +213,8 @@ player's unit that was attacked this combat phase; it is gone once the phase
 ends. A cavalry unit that has charged also shows a yellow chevron at the
 middle of the counter's right edge, until the end of its player's combat
 phase. The marks follow their counter through a slide, lunge or fade and
-change at once; Placement has none. They are drawn from the engine's `unitStatuses` and change no rule.
+change at once; Placement has none. They are drawn from the engine's
+`unitStatuses` and change no rule.
 
 ### Saving and loading
 
