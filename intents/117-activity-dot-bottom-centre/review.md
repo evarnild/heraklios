@@ -1,5 +1,131 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §117 review: the activity dot sits at the middle of the counter's bottom edge
+# §117 review, round 2: the activity dot inside the bottom edge, three quarters from the left
+
+verdict: attest
+tier: attested
+reviewed-commit: 438ba50
+round: 2
+sampled: yes
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Attested.** The path table sets it. Outside `intents/`, only `src/ui/unitMarkSpec.ts`, its test and the README wording changed. There is no Reviewed path, and no HIGH or CRITICAL finding.
+- **Verdict: `attest`.** The rework matches the Outcome as amended after round 1's live check (owner: "move the mark to inside the marker, at the bottom side, at 3 quarters starting from left"). The rebase onto §118 is resolved correctly. No finding needs rework.
+- **What to look at:** the dot now covers most of the movement digit on the Vector counter (finding 1). The amended Outcome leaves that call to the owner, in live-check step 1.
+- **KonMari:** not run, because §117 is an adjustment (`/auto` step 5a).
+- **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 117` printed "nth approved auto change = 45, every 3, sampled: yes". A full read after the merge is due.
+
+## The change
+
+- **`src/ui/unitMarkSpec.ts`:**
+  - `MARK.activity` is now `{ x: BOARD_COUNTER_WIDTH / 4, y: COUNTER_HALF_HEIGHT - DOT_RADIUS - BORDER_PX }`.
+  - The new constants are `COUNTER_HALF_HEIGHT = W × COUNTER_ASPECT / 2`, `BORDER_PX = PRINT_METRICS.borderWidth × W / COUNTER_WIDTH`, and `DOT_RADIUS = 4`, which `MARK.radius` now uses.
+  - At today's W = 28.16 px, the centre is at (7.04, 9.652), and the dot's bottom (13.652) sits exactly on the inner edge of the border.
+  - `charge` stays §118's `{ x: CORNER, y: -CORNER }` = (9, −9). The look is unchanged.
+- **`src/ui/unitMarkSpec.test.ts`:**
+  - x ≈ W/4 and y ≈ H/2 − r − border, built from the source constants.
+  - The radius is pinned at 4.
+  - All four edges of the dot lie inside the counter, above the border.
+  - The charge is top right, and the charge flag leaves the dot unchanged.
+- **`README.md:203`:** "Inside the counter's bottom edge, three quarters of the way from the left".
+- **The rebase onto §118:**
+  - The coordinator kept §117's `activity` and §118's `charge` and `CORNER`.
+  - It dropped §118's assertion of the old `activity` value. §118's test still pins the charge.
+  - It also fixed one Latin-1 `§` in a test comment, which the rework had written and which stopped the file from loading.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: the amended Outcome's x and y exactly; no literal but the unchanged radius; 3 files and 35 lines outside `intents/` (≤5 / ≤60); no rule code |
+| 2 | Type check | FAIL on the owed live check alone (below) |
+| 3 | Rulebook fidelity | not run: presentation only |
+| 4 | Tests prove the behaviour | pass: 8 of 8 mutants killed, including round 1's surviving radius mutant |
+| 5 | Boundary and conventions | pass: ui → ui imports only; no engine, state or save change |
+| 6 | Numbers in prose | pass: W 28.16, H 29.185, border 0.9405 px, centre (7.04, 9.652), worked out separately |
+| 7 | Documentation | pass, with 2 LOW nits (findings 4 and 5) |
+| 8 | Guardrails and hygiene | pass: lint 0 errors, 17 warnings (cap 17) |
+| 9 | Repository footguns | pass: every changed file is strict UTF-8 |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+type-check: FAIL (intent 117, adjustment)
+  error: A live check is owed and not recorded. Do the steps in intents/117-activity-dot-bottom-centre/review.md → ## Live check, then set live_checked: <date> in intents/117-activity-dot-bottom-centre/metadata.yml.
+  note:  3 file(s), 35 line(s) changed outside intents/.
+```
+
+The only error is the owed live check, the owner's gate.
+
+## Findings
+
+1. **LOW, for the live check (owner judges): the dot covers most of the movement digit on the Vector counter.**
+   - In counter units (100 × 103.64), the dot spans x 60.8–89.2 and y 71.9–100.3.
+   - The movement digit is right-aligned at x 92.92, over y 85.06–98.41. A one-digit value spans about x 80.5–92.9.
+   - So the dot overlaps about the left 70% of the digit, over its full height.
+   - The intent's original constraint said the dot must not cover it. The amended Outcome hands that call to the owner, so this is not a rework finding.
+   - If the owner rejects it, the fix is a decision: another x, or a smaller dot.
+2. **LOW, for the live check: the facing arrow.** The dot overlaps about 19.6% of the facing-0 arrowhead (down-right) and 2.4% of the facing-5 one (straight down). The other facings are clear. Round 1's 36% on facing 5 is gone.
+3. **LOW, for the live check: the Drawn view.** The dot reaches 15.95 px from the centre, inside the figure's 17.16 px base. It now sits **on** the round base, lower right, instead of below it (step 6).
+4. **LOW nit: `README.md:203` is about 120 characters** in an 80-column paragraph. Rewrapping it is optional.
+5. **LOW nit: `intent.md`'s title and Outcome bullets 1 and 4 still describe round 1's position.** The amendment says it replaces them, so this reads correctly but is stale.
+6. **Informative: Scanned counters.** The border term is measured on the Vector print. On Scanned counters, where the dot sits relative to the printed border depends on the scan (step 3).
+
+## Not checked
+
+- How it renders on screen: that is the live check.
+- The Arial Black digit width (about 0.667 em) behind finding 1's estimate.
+- The Drawn view's base radius (17.16 px), taken from round 1.
+
+## Live check
+
+**Owed** by rule 1 (`src/ui/unitMarkSpec.ts`). The change is new and visual, so the smoke suite cannot stand in.
+
+**Setup:** in `C:/Users/eric/src/heraklios-wt/117-activity-dot-bottom-centre`, run `npm run dev -- --port 5217 --strictPort --host 127.0.0.1` and open `http://127.0.0.1:5217/`. Use a temporary `HERAKLIOS_SAVES_DIR`, never the real `saves/`.
+
+**Steps:**
+1. **[agent, owner judges]** Menu → "Test mode (2 players, armies ready)" → Board, movement phase, zoom 1, counters **Vector**.
+   - On each of the active player's counters, a solid green dot sits wholly inside the counter. Its bottom rests on the inner edge of the bottom border, and its centre is three quarters of the width from the left. Nothing pokes outside the counter.
+   - The owner judges how much it covers the movement digit at bottom right (about 70% of a one-digit value, finding 1). It must not touch the defence digit at bottom left.
+   - The charge chevron, if any, is still top right.
+   - Move a unit part of its allowance: a half-filled amber dot appears in the same place.
+   - Move one fully: an empty grey ring appears in the same place.
+2. **[agent, owner judges]** Step 1 at zoom 2.5: crisp, in the same relative place, still inside the border.
+3. **[agent, owner judges]** Counters **Scanned**: steps 1 and 2 again. The dot sits against the scan's own bottom border, neither crossing it nor floating clearly above it (finding 6).
+4. **[agent, owner judges]** Ships at zoom 1 and 2.5, one facing down-right (facing 0) and one straight down (facing 5). Combat test mode's ships start facing south. The dot covers part of the facing-0 arrowhead's back corner (about 20%) and barely touches the facing-5 one. The owner judges whether the facing is still readable (finding 2).
+5. **[agent, owner judges]** Menu → "Combat test mode" → combat phase, Vector and Scanned.
+   - Green dots with a sword appear at the new place.
+   - Attack once: the attacker shows a grey tick and the defender a red cross, both at the new place, and the glyphs are readable.
+   - The dot no longer reaches a neighbouring counter, because it stays inside its own.
+6. **[agent, owner judges]** "Drawn view", movement and combat, at zoom 1 and 2.5. The dot sits **on** the figure's round base, at its lower right (finding 3), and stays upright while a ship's figure turns. The owner judges whether that reads well.
+7. **[agent]** Slide a unit, then watch a combat lunge, and a fade if a unit is destroyed. The dot moves with its counter, with a largest gap of 0.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 2), verified:**
+- `git diff main...HEAD`, read in full.
+- `npm run verify`: 136 files, 2113 passed, 2 skipped, lint 17.
+- `npm run check:intent`: the owed live check only.
+- Mutants M1–M8 on the full suite, all killed.
+- The geometry, from the source constants.
+- The UTF-8 encoding.
+- The §118 conflict resolution.
+
+**Coordinator, re-run:**
+- `npm run verify`: 136 files, 2113 passed, 2 skipped (2115), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: the same single error, with 3 files and 35 lines. This matches.
+- M1 (`DOT_RADIUS = 5`): killed by "the activity dot is inside the bottom edge at three quarters from the left, the charge stays top right" (1 failed, 2112 passed). This matches.
+- M3 (`- BORDER_PX` dropped): killed by the same test. This matches.
+- Both were restored by copy, and `git status --short` was clean.
+- `npm run e2e`: 87 passed (2.8 min).
+
+**Taken on trust:** the rendering (the live check), and the digit-width and Drawn-base estimates above.
+
+---
+
+# Round 1 (history) — §117 review: the activity dot sits at the middle of the counter's bottom edge
 
 verdict: attest
 tier: attested
@@ -15,13 +141,13 @@ diff-read: not-needed
 - **KonMari:** not run, because §117 is an adjustment (`/auto` step 5a).
 - **`sampled: no`:** `npm run sdlc:scan -- --sample-due auto` printed "every 3, sampled: no".
 
-## The change
+### The change
 
 - `src/ui/unitMarkSpec.ts`: `MARK.activity` goes from `{ x: -11, y: -11 }` to `{ x: 0, y: (BOARD_COUNTER_WIDTH * COUNTER_ASPECT) / 2 }`, which is 18.24 at today's width. The dot is centred on the bottom border and straddles it. `charge`, `radius`, `outline` and the colours are unchanged, and the comment is updated.
 - `src/ui/unitMarkSpec.test.ts`: the "opposite corner" test becomes "the activity dot is at the middle of the bottom edge, the charge stays top right". It checks x 0, y within 0.5 of half the counter's height, the charge top right, and that the charge leaves the dot unchanged.
 - `README.md:203`: "In the top-left corner" becomes "At the middle of the counter's bottom edge".
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -36,7 +162,7 @@ diff-read: not-needed
 | 9 | Repository footguns | not applicable |
 | 10 | Architecture | pass |
 
-## Type check
+### Type check
 
 ```
 > heraklios@0.1.0 check:intent
@@ -46,7 +172,7 @@ type-check: PASS (intent 117, adjustment)
   note:  3 file(s), 17 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 
 - **LOW, for the live check: the dot covers the tip of a ship's facing arrow when the ship faces straight down** (facing 5, 90°; `src/ui/hexDraw.ts:33-34`). The arrowhead's tip is 20.9 px from the centre, and the dot spans y 14.2–22.2 above it (depth 10.6 against 10.5). That is about 36% of that one arrow's area, measured numerically. The other five facings are clear. The old top-left place covered about 28% of the facing-3 arrow. The owner judges it at live-check step 4. If it is not acceptable, the fix is a decision.
 - **LOW, cross-branch (§118):** §118 edits the same lines of `unitMarkSpec.ts` and its test, so the second merge conflicts textually. The resolution:
@@ -58,7 +184,7 @@ type-check: PASS (intent 117, adjustment)
 - **LOW nit:** `README.md:203` is about 97 characters long in an 80-column paragraph.
 - **Informative:** M6 (`radius: 4` → `5`, an unchanged line) survives: no test pins the radius.
 
-## Not checked
+### Not checked
 
 - How the dot looks in the Vector, Scanned and Drawn views at zoom 1 and 2.5: the live check.
 - The south-facing ship arrow, judged by eye.
@@ -66,7 +192,7 @@ type-check: PASS (intent 117, adjustment)
 - The text-chip fallback (no texture): the dot would sit below the roughly 20 px chip. It is seen only when a texture is missing.
 - No e2e scenario asserts the mark's position (`markAt` returns the counter's centre).
 
-## Live check
+### Live check
 
 **Owed** by rule 1 (`src/ui/unitMarkSpec.ts`). The change is new and visual, so the smoke suite cannot stand in.
 
@@ -105,7 +231,7 @@ type-check: PASS (intent 117, adjustment)
 
 **Page (private):** https://claude.ai/artifact/YAxWonMafDY4RseaSXmaE6
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **Reviewer:**
 - HEAD b525c86, `git diff main...HEAD` read.
