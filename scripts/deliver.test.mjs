@@ -86,7 +86,7 @@ function makeIntent(id, extra = {}) {
   else if (reviewedCommit) reviewed = reviewedCommit;
   writeFileSync(
     join(dir, 'review.md'),
-    `# §${id} review\n\nverdict: ${verdict}\ntier: reviewed\nreviewed-commit: ${reviewed}\nround: 2\nsampled: no\nlive-check: ${liveCheck}\n\n## Type check\nPASS\n\n## Findings\n- none\n${body}`,
+    `# §${id} review\n\nverdict: ${verdict}\ntier: reviewed\nreviewed-commit: ${reviewed}\nround: 2\nsampled: no\ndiff-read: needed - sandbox\nlive-check: ${liveCheck}\n\n## Type check\nPASS\n\n## Findings\n- none\n${body}`,
   );
   git(path, 'add', '.');
   git(path, 'commit', '-q', '-m', `§${id}: review`);
@@ -514,16 +514,17 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
     }
   });
 
-  it('stops when origin/main has commits main lacks, before merging anything', () => {
+  it('fast-forwards main when origin/main has commits main lacks, then delivers (§113 B2; it used to stop)', () => {
     const w = makeIntent(37);
     pushFromElsewhere('elsewhere37');
-    const before = git(repo, 'rev-parse', 'main');
+    const originBefore = git(origin, 'rev-parse', 'main');
     try {
       const r = ship(['37']);
-      expect(r.status, out(r)).toBe(1);
-      expect(r.stdout).toMatch(/STOPPED\s+start\s+origin\/main has commits that main lacks/);
-      expect(git(repo, 'rev-parse', 'main')).toBe(before);
-      expect(branchExists(w.branch)).toBe(true);
+      expect(r.status, out(r)).toBe(0);
+      expect(r.stdout).toMatch(/done\s+sync\s+fast-forwarded main/);
+      git(repo, 'merge-base', '--is-ancestor', originBefore, 'main'); // throws unless main holds all of origin's
+      expect(git(origin, 'rev-parse', 'main')).toBe(git(repo, 'rev-parse', 'main'));
+      expect(branchExists(w.branch)).toBe(false);
     } finally {
       catchUpWithOrigin(); // for the tests after this one, whatever happened here
     }
@@ -544,7 +545,7 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
     try {
       const r = ship(['45', '--dry-run']);
       expect(r.status, out(r)).toBe(0);
-      expect(r.stdout).toMatch(/does not fetch/);
+      expect(r.stdout).toMatch(/does not fetch; origin\/main as last fetched .+ ago: main is \+0\/-0/);
       expect(git(repo, 'rev-parse', 'origin/main')).toBe(remoteTracking);
     } finally {
       catchUpWithOrigin();
@@ -649,7 +650,7 @@ describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () =>
   it('resumes a push that was rejected, without a second bookkeeping commit', () => {
     const w = makeIntent(38);
     const good = git(repo, 'remote', 'get-url', 'origin');
-    git(repo, 'remote', 'set-url', 'origin', join(sandbox, 'no-such-origin.git'));
+    git(repo, 'remote', 'set-url', '--push', 'origin', join(sandbox, 'no-such-origin.git')); // fetch still works (§113 B1); only the push fails
     const originBefore = git(origin, 'rev-parse', 'main');
     try {
       const r = ship(['38']);
@@ -658,7 +659,7 @@ describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () =>
       expect(git(origin, 'rev-parse', 'main')).toBe(originBefore);
       expect(existsSync(w.path)).toBe(true);
     } finally {
-      git(repo, 'remote', 'set-url', 'origin', good);
+      git(repo, 'remote', 'set-url', '--push', 'origin', good);
     }
     const again = ship(['38']);
     expect(again.status, out(again)).toBe(0);
