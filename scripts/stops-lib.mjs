@@ -85,3 +85,6 @@ export function parseAutoColumn(text) {
   }
   return { authorized: true, round, stopped: rest.length ? rest.join(' · ') : null };
 }
+
+/** The broken-record stop (`blocked_by record broken`): only the owner fixing `blocked_by` clears it (§115 F2). */
+export const isBrokenRecord = (stop) => typeof stop === 'string' && stop.trim().startsWith('blocked_by record broken');

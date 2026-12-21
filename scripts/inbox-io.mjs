@@ -1,27 +1,59 @@
-// The git half of the inbox (§115 B8): reads the queue and the live-check
-// evidence links, hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs.
-import { inboxItems } from './inbox-lib.mjs';
+// The git half of the inbox (§115 B8): reads the queue, each branch's distance
+// behind main, the sessions waiting on the owner and the live-check evidence
+// links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
+// both list the same items (B9).
+import { existsSync, readFileSync } from 'node:fs';
+import { parseBranch } from './intent-check-lib.mjs';
+import { behindRows, inboxItems } from './inbox-lib.mjs';
 import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
-import { branchFor } from './session-lib.mjs';
+import { eventLogPath, git } from './session-io.mjs';
+import { branchFor, latestEventByWorktree, parseEvents, parseWorktreeList, pathKey, sessionState } from './session-lib.mjs';
 import { parseAutoColumn } from './stops-lib.mjs';
 
-/** The first `page: <url>` line of a review.md (the live checker's private page), or null. */
-export function reviewPageLink(text) {
-  const m = /^\s*(?:- )?page:\s*(https?:\/\/\S+)/m.exec(text ?? '');
-  return m ? m[1] : null;
+/** The text of review.md's `## Live check` section (up to the next `## ` heading), or ''. */
+function liveCheckSection(text) {
+  const m = /^##[ \t]+Live check[ \t]*\r?\n([\s\S]*?)(?=^##[ \t]|(?![\s\S]))/im.exec(text ?? '');
+  return m ? m[1] : '';
 }
 
 /**
- * The inbox items for the repository at `root`. `behind` is the sessions rows
- * (`{ id, behind }`) when the caller has them. A live-check stop's evidence
- * link is read from review.md on the intent's branch, else from main.
+ * The live checker's private page: the last http(s) URL inside review.md's
+ * `## Live check` section (a later round's page replaces an earlier one), or
+ * null. Reads both `page: <url>` and `Evidence page (private): <url>`.
  */
-export function loadInbox(root, { behind = [] } = {}) {
+export function reviewPageLink(text) {
+  const urls = liveCheckSection(text).match(/https?:\/\/[^\s<>)\]]+/g) ?? [];
+  const last = urls.at(-1);
+  return last ? last.replace(/[.,;:]+$/, '') : null;
+}
+
+/** `{ id, session }` for every worktree on an intent branch, from the shared hook event log. */
+function sessionRows(root) {
+  const logFile = eventLogPath(root);
+  const events = existsSync(logFile) ? parseEvents(readFileSync(logFile, 'utf8')) : [];
+  const latest = latestEventByWorktree(events);
+  return parseWorktreeList(git(root, 'worktree', 'list', '--porcelain'))
+    .map((wt) => ({ id: wt.branch ? (parseBranch(wt.branch)?.id ?? null) : null, session: sessionState(latest.get(pathKey(wt.path))) }))
+    .filter((r) => r.id);
+}
+
+/**
+ * The inbox items for the repository at `root`. `behind` is computed here
+ * (`git rev-list --count <branch>..main` per open intent with a branch), so
+ * `npm run inbox` and `npm run sessions` list the same `rebase <id>` items.
+ * A live-check stop's evidence link is read from review.md on the intent's
+ * branch, else from main.
+ */
+export function loadInbox(root) {
   const io = queueIo(root);
   const data = queueData(io.collectEntries(), { knownIds: io.allIntentIds() });
   const { problems: _problems, ...groups } = data;
   const entries = Object.values(groups).flat();
+  const behind = behindRows(entries, (branch) => {
+    const n = io.tryGit('rev-list', '--count', `${branch}..main`);
+    return n === null ? Number.NaN : Number(n);
+  });
   const reviewLinks = {};
   for (const e of entries) {
     if (!parseAutoColumn(e.auto).stopped?.startsWith('live check owed')) continue;
@@ -30,5 +62,5 @@ export function loadInbox(root, { behind = [] } = {}) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  return inboxItems(entries, { behind, reviewLinks });
+  return inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root) });
 }

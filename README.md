@@ -1125,14 +1125,20 @@ removal stay the owner's. It keeps at most five runs open and one heavy step
 instead of polling, and writes no ledger: each run's state is its
 `metadata.yml`. After a merge it starts what the merge unblocked and lists the
 open branches now behind `main` as `rebase <id>` for the owner to ask for.
+A `ready for /deliver` intent gets its dry run once per drain and again after
+`main` moves, then waits in the inbox as a delivery; a recorded `spec_accepted`
+or `live_checked` clears its stop; a `blocked_by record broken` stop stays with
+the owner ("fix `blocked_by` in §<id>'s metadata.yml, then `/drain`").
 
 `npm run inbox` (`-- --json` for data) lists every intent that waits on the
 owner, in this order: an intent that blocks another open one, answers that
 unblock a run, `spec_accepted`, live-check approvals, `out of rounds`,
 deliveries (blockers before what they block, then by id), accepted intents the
-drain does not cover, and branches behind `main`. Each item shows the stop and
+drain does not cover, drafts waiting for `accept <id>`, sessions in `needs you`
+(rank 2), and branches behind `main` (computed by the script itself, so
+`npm run sessions` lists the same). Each item shows the stop and
 the words to type (for example `spec accepted 115`, `/deliver 109`), and a
-live-check stop its evidence page. `npm run sessions` prints the same list
+live-check stop its evidence page (the last link in review.md's `## Live check`). `npm run sessions` prints the same list
 under "Waiting on you"; the ranking is `scripts/inbox-lib.mjs`, and none of the
 three places keeps its own copy. The stop lists it shares with the
 orchestrator's Auto button are `scripts/stops-lib.mjs`.

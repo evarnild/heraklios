@@ -37,8 +37,29 @@ describe('canMove', () => {
     'red verify',
     'agent error',
   ]) {
-    it(`does not move a stop at "${stop}"`, () => expect(canMove(entry(111, { auto: `auto · r1 · ${stop}` }))).toBe(false));
+    it(`does not move a stop at "${stop}"`, () => expect(canMove(entry(111, { gates: 'I·-·-', auto: `auto · r1 · ${stop}` }))).toBe(false));
   }
+  it('does not move a draft that already has intent_accepted recorded (M2: the draft guard)', () => {
+    expect(canMove(entry(111, { status: 'draft', gates: 'I·-·-' }))).toBe(false);
+    expect(drainScope([entry(111, { status: 'draft', gates: 'I·-·-' })])).toEqual([]);
+  });
+  it('does not move a broken blocked_by record, which only the owner fixing it clears (F2)', () => {
+    expect(canMove(entry(111, { auto: 'auto · blocked_by record broken' }))).toBe(false);
+    expect(canMove(entry(111, { auto: 'auto · r1 · blocked_by record broken: cycle' }))).toBe(false);
+  });
+  it('moves a stop whose gate is now recorded (F5)', () => {
+    expect(canMove(entry(111, { gates: 'I·S·-', auto: 'auto · spec drafted, waiting for spec_accepted' }))).toBe(true);
+    expect(canMove(entry(111, { gates: 'I·-·-', auto: 'auto · spec drafted, waiting for spec_accepted' }))).toBe(false);
+    expect(canMove(entry(111, { live_checked: true, auto: 'auto · r1 · live check owed' }))).toBe(true);
+    expect(canMove(entry(111, { live_checked: false, auto: 'auto · r1 · live check owed' }))).toBe(false);
+  });
+  it('moves a ready intent for the dry run once per drain, and again after main moves (F3)', () => {
+    const ready = entry(111, { auto: 'auto · r2 · ready for /deliver' });
+    expect(canMove(ready, { mainTip: 'aaa' })).toBe(true); // not yet dry-run this drain
+    expect(canMove(ready, { dryRun: { 111: 'aaa' }, mainTip: 'aaa' })).toBe(false);
+    expect(canMove(ready, { dryRun: { 111: 'aaa' }, mainTip: 'bbb' })).toBe(true);
+    expect(canMove(ready, { dryRun: { 112: 'aaa' }, mainTip: 'aaa' })).toBe(true);
+  });
   it('moves a blocker stop whose blockers are merged, and a ready one', () => {
     expect(canMove(entry(111, { auto: 'auto · blocked by 110' }))).toBe(true);
     expect(canMove(entry(111, { auto: 'auto · blocked by 110', blocked_by_open: [110] }))).toBe(false);

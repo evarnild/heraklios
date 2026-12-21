@@ -199,7 +199,7 @@ export function metadataColumns(metadata) {
 }
 
 /** Same rule as check-intent: both forms of a dated gate count (parseGate). */
-function isRecorded(v) {
+export function isRecorded(v) {
   return parseGate(v).state === 'recorded';
 }
 

@@ -70,7 +70,7 @@ Behind main (rebase before review): ${behind.map((r) => `§${r.id} (-${r.behind}
   const ready = rows.filter((r) => r.status === 'in-review');
   if (ready.length) console.log(`Ready for /review: ${ready.map((r) => `§${r.id} ${r.branch}`).join(', ')}`);
   // What waits on the owner (§115 B9), from the same library as `npm run inbox`.
-  const waiting = waitingSection(loadInbox(root, { behind: rows.filter((r) => r.id && r.session.state !== 'closed') }));
+  const waiting = waitingSection(loadInbox(root));
   if (waiting) console.log(`\n${waiting}`);
   console.log(`
 Event log: ${logFile}`);

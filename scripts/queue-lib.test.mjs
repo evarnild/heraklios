@@ -123,6 +123,13 @@ describe('queueLine and formatQueue', () => {
   });
 });
 
+describe('live_checked in the data (§115 F5)', () => {
+  it('says whether live_checked is recorded', () => {
+    const data = queueData([entry(6, 'in-review', { live_checked: '2026-12-01' }), entry(7, 'in-review', { live_checked: '' })]);
+    expect(data.inFlight.map((e) => e.live_checked)).toEqual([true, false]);
+  });
+});
+
 describe('blocked_by in the queue', () => {
   const chain = () => [
     entry(13, 'in-progress'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatInbox, inboxItems, waitingSection } from './inbox-lib.mjs';
+import { behindRows, formatInbox, inboxItems, waitingSection } from './inbox-lib.mjs';
 
 const entry = (id, over = {}) => ({ id, title: `T${id}`, status: 'in-review', gates: 'I·S·P', auto: '', merged: null, blocked_by: [], blocked_by_open: [], ...over });
 const at = (id, stop, over = {}) => entry(id, { auto: `auto · r1 · ${stop}`, ...over });
@@ -7,7 +7,7 @@ const at = (id, stop, over = {}) => entry(id, { auto: `auto · r1 · ${stop}`, .
 describe('inboxItems', () => {
   it('maps each stop kind to its answer words and rank', () => {
     const items = inboxItems([
-      at(1, 'spec drafted, waiting for spec_accepted'),
+      at(1, 'spec drafted, waiting for spec_accepted', { gates: 'I·-·-' }),
       at(2, 'decision needed'),
       at(3, 'escalate, owner reads the diff'),
       at(4, 'live check owed'),
@@ -30,7 +30,7 @@ describe('inboxItems', () => {
   });
 
   it('orders by B8: unblock, spec, live check, by hand, delivery, uncovered, rebase', () => {
-    const entries = [entry(7), at(6, 'ready for /deliver'), at(5, 'out of rounds'), at(4, 'live check owed'), at(3, 'spec drafted'), at(2, 'critical finding')];
+    const entries = [entry(7), at(6, 'ready for /deliver'), at(5, 'out of rounds'), at(4, 'live check owed'), at(3, 'spec drafted', { gates: 'I·-·-' }), at(2, 'critical finding')];
     expect(inboxItems(entries, { behind: [{ id: 3, behind: 2 }] }).map((i) => `${i.id}:${i.kind}`)).toEqual([
       '2:needs-answer',
       '3:spec-gate',
@@ -67,7 +67,7 @@ describe('inboxItems', () => {
       entry(1, { auto: 'auto · r1' }),
       entry(2, { auto: 'auto · blocked by 9', blocked_by_open: [9] }),
       entry(3, { status: 'done', merged: 'abc1234', auto: 'auto · ready for /deliver' }),
-      entry(4, { status: 'draft', gates: '-·-·-' }),
+      entry(4, { status: 'draft', gates: 'I·-·-' }),
     ];
     expect(inboxItems(entries)).toEqual([]);
   });
@@ -83,6 +83,52 @@ describe('inboxItems', () => {
     const got = inboxItems(entries, { reviewLinks: { 4: 'https://example.test/p', 6: 'https://example.test/q' } });
     expect(got.find((i) => i.id === 4).link).toBe('https://example.test/p');
     expect(got.find((i) => i.id === 6).link).toBeUndefined();
+  });
+});
+
+describe('inboxItems after the review round (F2, F5, F7)', () => {
+  it('lists a broken blocked_by record with the words to fix it (F2)', () => {
+    const got = inboxItems([at(5, 'blocked_by record broken')]);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ kind: 'broken-record', answer: "fix `blocked_by` in §5's metadata.yml, then `/drain`", rank: 2 });
+  });
+  it('drops a stop whose gate is recorded (F5)', () => {
+    const entries = [
+      at(1, 'spec drafted', { gates: 'I·S·-' }),
+      at(2, 'spec drafted', { gates: 'I·-·-' }),
+      at(3, 'live check owed', { live_checked: true }),
+      at(4, 'live check owed'),
+    ];
+    expect(inboxItems(entries).map((i) => i.id)).toEqual([2, 4]);
+  });
+  it('lists a draft that awaits intent_accepted, not one that has it (F7)', () => {
+    const got = inboxItems([entry(8, { status: 'draft', gates: '-·-·-' }), entry(9, { status: 'draft', gates: 'I·-·-' })]);
+    expect(got.map((i) => [i.id, i.answer, i.rank])).toEqual([[8, 'accept 8', 7]]);
+  });
+  it('lists a session in needs you at rank 2 (F7)', () => {
+    const sessions = [
+      { id: 3, session: { state: 'needs you', detail: 'permission prompt' } },
+      { id: 4, session: { state: 'idle', detail: '' } },
+      { id: 99, session: { state: 'needs you', detail: '' } },
+    ];
+    const got = inboxItems([entry(3, { auto: 'auto · r1' }), entry(4, { auto: 'auto · r1' })], { sessions });
+    expect(got.map((i) => [i.id, i.answer, i.rank, i.kind])).toEqual([[3, 'answer the session for §3', 2, 'needs-you']]);
+    expect(got[0].stop).toContain('permission prompt');
+  });
+});
+
+describe('behindRows', () => {
+  const e = (id, over = {}) => ({ ...entry(id, { auto: 'auto · r1' }), type: 'feature', slug: `s${id}`, ...over });
+  it('counts each open intent against its branch, skipping missing branches and closed intents', () => {
+    const seen = [];
+    const counts = { 'feat/1-s1': 3, 'feat/2-s2': 0 };
+    const rows = behindRows([e(1), e(2), e(3), e(4, { status: 'done', merged: 'x' })], (b) => {
+      seen.push(b);
+      return b in counts ? counts[b] : Number.NaN;
+    });
+    expect(rows).toEqual([{ id: 1, behind: 3 }, { id: 2, behind: 0 }]);
+    expect(seen).toEqual(['feat/1-s1', 'feat/2-s2', 'feat/3-s3']);
+    expect(inboxItems([e(1)], { behind: rows }).map((i) => i.answer)).toEqual(['rebase 1']);
   });
 });
 

@@ -93,7 +93,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   agent error, and ends at "ready:
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
   `live_checked` without the owner's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
-  The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (or each named one): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on the owner, with the words that move it.
+  The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on the owner, with the words that move it.
 - An agent records a gate (`metadata.yml`) only on the owner's request in
   the current conversation, with `by-agent` after the date; a subagent never
   does (`intents/README.md` → "Who edits what").

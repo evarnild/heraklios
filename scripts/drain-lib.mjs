@@ -3,7 +3,7 @@
 // pass. The loop itself is .claude/skills/drain/SKILL.md; this only decides.
 // Entries are the rows of `npm run queue -- --json` (queue-lib's queueData):
 // `{ id, status, gates, auto, merged, blocked_by, blocked_by_open, ... }`.
-import { parseAutoColumn, stopKind } from './stops-lib.mjs';
+import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 /** At most this many open runs, counting runs the drain did not start (B7). */
 export const RUN_LIMIT = 5;
@@ -33,17 +33,36 @@ export function drainScope(entries, namedIds = []) {
     .sort((a, b) => a - b);
 }
 
+/** The spec gate letter of `gates` (`I·S·P`, second place) is set. */
+const specAccepted = (entry) => String(entry.gates ?? '').split('·')[1] === 'S';
+
+/**
+ * Does a recorded gate clear the stop (F5)? `spec drafted` once `spec_accepted`
+ * is recorded, `live check owed` once `live_checked` is. The inbox drops the same.
+ */
+export function gateClearsStop(entry, kind) {
+  return (kind === 'spec-gate' && specAccepted(entry)) || (kind === 'live-check' && Boolean(entry.live_checked));
+}
+
 /**
  * Can the drain start or resume `/auto` for this intent now (B2, B5)? All of:
- * in scope; no open blocker; its stop is none, a blocker stop (now clear, as
- * no blocker is open) or `ready for /deliver` (the dry run again); and no
+ * in scope; no open blocker; its stop is none, `blocked by <n>` (clear, as no
+ * blocker is open), a stop whose gate is now recorded, or `ready for /deliver`
+ * (the dry run, once per drain and again after `main` moves, F3); and no
  * session the drain did not start holds its worktree (`heldBy`: ids).
+ * `dryRun`: `{ [id]: main's tip at that intent's dry run this drain }` and
+ * `mainTip`: main's tip now. `blocked_by record broken` never moves (F2).
  */
-export function canMove(entry, { heldBy = [], namedIds = [] } = {}) {
+export function canMove(entry, { heldBy = [], namedIds = [], dryRun = {}, mainTip = null } = {}) {
   if (!inScope(entry, namedIds)) return false;
   if ((entry.blocked_by_open ?? []).length !== 0) return false;
-  const kind = stopKind(parseAutoColumn(entry.auto).stopped);
-  if (kind !== 'none' && kind !== 'blocker' && kind !== 'ready') return false;
+  const stop = parseAutoColumn(entry.auto).stopped;
+  const kind = stopKind(stop);
+  if (isBrokenRecord(stop)) return false;
+  if (kind === 'ready') {
+    const at = dryRun[idKey(entry.id)];
+    if (at !== undefined && at === mainTip) return false;
+  } else if (kind !== 'none' && kind !== 'blocker' && !gateClearsStop(entry, kind)) return false;
   return !heldBy.map(idKey).includes(idKey(entry.id));
 }
 

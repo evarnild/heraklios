@@ -50,6 +50,7 @@ describe('parseAutoColumn', () => {
     expect(parseAutoColumn('auto')).toEqual({ authorized: true, round: null, stopped: null });
     expect(parseAutoColumn('auto · r2')).toEqual({ authorized: true, round: 2, stopped: null });
     expect(parseAutoColumn('auto · r2 · live check owed')).toEqual({ authorized: true, round: 2, stopped: 'live check owed' });
+    expect(parseAutoColumn('auto · r1 · a · b')).toEqual({ authorized: true, round: 1, stopped: 'a · b' });
     expect(parseAutoColumn('auto · blocked by 110')).toEqual({ authorized: true, round: null, stopped: 'blocked by 110' });
   });
 });

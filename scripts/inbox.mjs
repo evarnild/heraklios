@@ -8,9 +8,9 @@
 // orchestrator page read as well.
 import { formatInbox } from './inbox-lib.mjs';
 import { loadInbox } from './inbox-io.mjs';
-import { git } from './session-io.mjs';
+import { mainCheckout } from './session-io.mjs';
 
-const root = git(process.cwd(), 'rev-parse', '--show-toplevel');
+const root = mainCheckout(process.cwd());
 const items = loadInbox(root);
 if (process.argv.includes('--json')) console.log(JSON.stringify(items, null, 2));
 else console.log(formatInbox(items));

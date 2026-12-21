@@ -3,7 +3,7 @@
 // of git/fs calls so it can be unit-tested; see queue-lib.test.mjs. The git
 // half is queue.mjs.
 import { findCycles, isMerged, openChain, parseBlockers } from './blockers-lib.mjs';
-import { autoSummary, gateSummary } from './session-lib.mjs';
+import { autoSummary, gateSummary, isRecorded } from './session-lib.mjs';
 
 /** Status → the group it is listed under. Anything else lands in `other`. */
 export const GROUP_OF_STATUS = {
@@ -147,6 +147,7 @@ export function queueData(entries, { knownIds = [] } = {}) {
       type: e.metadata.type ?? null,
       status: e.metadata.status ?? null,
       gates: gateSummary(e.metadata),
+      live_checked: isRecorded(e.metadata.live_checked),
       auto: autoSummary(e.metadata),
       source: e.source,
       merged: e.metadata.status === 'done' ? e.metadata.merged || null : null,

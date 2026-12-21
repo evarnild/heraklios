@@ -24,7 +24,7 @@ tested code: `scripts/drain-lib.mjs` (`drainScope`, `canMove`, `nextLaunches`),
 What the owner's `/drain` authorises, in the same words as `intents/README.md`
 ("Who edits what"), `CLAUDE.md` and `sdlc.md`:
 
-> The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (or each named one): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`.
+> The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`.
 
 That is the whole authorisation. It is not a standing instruction, and it
 covers no intent accepted after the message. These stay the owner's, never
@@ -61,7 +61,9 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
 1. Read `npm run queue -- --json` and `npm run sessions -- --json`.
 2. `canMove` for each covered intent (accepted, unmerged, no open blocker, no
    stop that needs an answer, no session you did not start holding its
-   worktree). `nextLaunches(movable, { openRuns, heavyRunning, blockers })`
+   worktree), with `options.dryRun` (`{ id: main's tip at that intent's dry
+   run this drain }`) and `options.mainTip` (`git rev-parse main`) so a ready
+   intent moves once per drain and again after `main` moves. `nextLaunches(movable, { openRuns, heavyRunning, blockers })`
    says which start now: at most five open runs (counting sessions you did not
    start), blockers before the intents they block, then by id. The sixth waits
    for the next pass; that is not a stop.
@@ -80,10 +82,16 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
 ## 3. Stops, answers, and what a merge does
 
 - A stop that needs no answer is resumed by the drain itself: no run yet or a
-  closed session, `blocked by <n>` once every blocker is merged, `ready for
-  /deliver` (it re-runs the dry run). Every other stop stays in the inbox
-  until the owner answers: each `NEEDS_ANSWER` reason, `spec drafted`,
-  `live check owed`, `escalate, owner reads the diff`, `out of rounds`, and a
+  closed session, `blocked by <n>` once every blocker is merged, `spec drafted`
+  once `spec_accepted` is recorded, `live check owed` once `live_checked` is,
+  and `ready for /deliver` for its dry run, **once per drain** (note `main`'s
+  tip at that dry run) and again only after `main` moves. Otherwise a ready
+  intent does not move: it stays in the inbox as a delivery (`/deliver <id>`),
+  so the loop can end. A recorded gate drops its stop from the inbox.
+  Every other stop stays in the inbox until the owner answers: each
+  `NEEDS_ANSWER` reason, `spec drafted` and `live check owed` while their gate
+  is missing, `blocked_by record broken` (say "fix `blocked_by` in §<id>'s
+  metadata.yml, then `/drain`"), `escalate, owner reads the diff`, `out of rounds`, and a
   red or an error until the owner says the cause is cleared.
 - **One message may answer several stops**, if it names each gate or delivery
   as today: "spec accepted 114, live check approved 108, /deliver 109". Record
@@ -98,7 +106,8 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
 
 ## 4. The loop ends
 
-It ends when no intent can move and none of its agents is running, when the
+It ends when no intent can move (a ready intent dry-run at `main`'s current
+tip does not count as one) and none of its agents is running, when the
 owner interrupts, or after a red it cannot trace (`red verify` or `red
 check:intent` that `/auto` would stop on): that run stops with its reason (step
 9 of `/auto`), nothing new starts, and the drain ends once the running agents
