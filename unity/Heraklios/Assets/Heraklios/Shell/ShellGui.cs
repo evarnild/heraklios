@@ -1,21 +1,23 @@
 using System.Collections.Generic;
 using System.Text;
+using Heraklios.Host;
 using Heraklios.Host.Dto;
 using UnityEngine;
 
 namespace Heraklios.Shell
 {
   /// <summary>
-  /// The shell's IMGUI half (§85, B17): the board is drawn with GL on a Repaint
+  /// The shell's IMGUI half (§85, B17; §93): the board is drawn with GL on a Repaint
   /// event, clicks come from IMGUI mouse events (so the active input handler does
   /// not matter), and the panel is plain GUILayout. Nothing here posts a request
-  /// except in answer to a click on a button or a hex.
+  /// except in answer to a click on a button or a hex. Which click means what is
+  /// decided from the engine's listing alone; the engine decides what is legal.
   /// </summary>
   public sealed partial class ShellBoard
   {
-    private const float PanelWidth = 380f;
-    private Vector2 questionScroll;
+    private const float PanelWidth = 400f;
     private string hoverText = "";
+    private readonly Highlights highlights = new Highlights();
 
     private void OnGUI()
     {
@@ -24,8 +26,16 @@ namespace Heraklios.Shell
       {
         drawing.Fit(boardArea);
         Event e = Event.current;
-        if (e.type == EventType.Repaint) drawing.Draw(state, selectedUnit, DestinationKeys(), OptionKeys());
-        if (e.type == EventType.MouseDown && e.button == 0 && boardArea.Contains(e.mousePosition)) OnBoardClick(e.mousePosition);
+        if (e.type == EventType.Repaint)
+        {
+          FillHighlights();
+          drawing.Draw(state, selectedUnit, highlights);
+        }
+        if (e.type == EventType.MouseDown && e.button == 0 && boardArea.Contains(e.mousePosition))
+        {
+          Vector2 click = e.mousePosition;
+          Defer(() => OnBoardClick(click));
+        }
         if (e.type == EventType.MouseMove || e.type == EventType.Repaint) UpdateHover(e.mousePosition, boardArea);
       }
       DrawPanel();
@@ -33,11 +43,34 @@ namespace Heraklios.Shell
 
     // ------------------------------------------------------------------ selection and highlights
 
-    /// <summary>Destinations the cached listing offers for the selected unit.</summary>
-    private HashSet<long> DestinationKeys()
+    private void FillHighlights()
     {
-      HashSet<long> keys = new HashSet<long>();
-      if (listing == null || selectedUnit == null) return keys;
+      highlights.Destinations.Clear();
+      highlights.Options.Clear();
+      highlights.Attackers.Clear();
+      highlights.Eligible.Clear();
+      highlights.Defenders.Clear();
+      if (state == null) return;
+      AddDestinations(highlights.Destinations);
+      AddOptions(highlights.Options);
+      foreach (string id in group.Attackers) AddUnitHex(highlights.Attackers, id);
+      foreach (string id in group.Defenders) AddUnitHex(highlights.Defenders, id);
+      foreach (string id in group.Eligible)
+      {
+        if (!group.Defenders.Contains(id)) AddUnitHex(highlights.Eligible, id);
+      }
+    }
+
+    private void AddUnitHex(HashSet<long> keys, string id)
+    {
+      Unit unit = UnitById(id);
+      if (unit != null) keys.Add(BoardDrawing.KeyOf(unit.Position.Q, unit.Position.R));
+    }
+
+    /// <summary>Destinations the cached listing offers for the selected unit.</summary>
+    private void AddDestinations(HashSet<long> keys)
+    {
+      if (listing == null || selectedUnit == null) return;
       foreach (SessionAction action in listing.Actions)
       {
         SessionAction_landMove land = action as SessionAction_landMove;
@@ -45,32 +78,99 @@ namespace Heraklios.Shell
         SessionAction_navalMove naval = action as SessionAction_navalMove;
         if (naval != null && naval.UnitId == selectedUnit) keys.Add(BoardDrawing.KeyOf(naval.To.Q, naval.To.R));
       }
-      return keys;
     }
 
-    /// <summary>The open retreat question's option hexes (they are also clickable).</summary>
-    private HashSet<long> OptionKeys()
+    private int DestinationCount()
     {
       HashSet<long> keys = new HashSet<long>();
-      Question_retreat retreat = question as Question_retreat;
-      if (retreat == null) return keys;
-      foreach (HexCoord hex in retreat.Options) keys.Add(BoardDrawing.KeyOf(hex.Q, hex.R));
-      return keys;
+      AddDestinations(keys);
+      return keys.Count;
     }
+
+    /// <summary>What the open question can be answered by clicking: retreat hexes, push or advance candidates.</summary>
+    private void AddOptions(HashSet<long> keys)
+    {
+      Question_retreat retreat = question as Question_retreat;
+      if (retreat != null)
+      {
+        foreach (HexCoord hex in retreat.Options) keys.Add(BoardDrawing.KeyOf(hex.Q, hex.R));
+        return;
+      }
+      Question_pushTarget push = question as Question_pushTarget;
+      if (push != null) foreach (string id in push.CandidateIds) AddUnitHex(keys, id);
+      Question_advance advance = question as Question_advance;
+      if (advance != null) foreach (string id in advance.CandidateIds) AddUnitHex(keys, id);
+    }
+
+    private Unit UnitById(string id)
+    {
+      if (state == null) return null;
+      foreach (Unit unit in state.Units)
+      {
+        if (unit.Id == id) return unit;
+      }
+      return null;
+    }
+
+    private Unit UnitAt(int q, int r)
+    {
+      foreach (Unit unit in state.Units)
+      {
+        if (!unit.Destroyed && unit.Position.Q == q && unit.Position.R == r) return unit;
+      }
+      return null;
+    }
+
+    private int ActiveSeat()
+    {
+      return state.SeatOrder[state.ActivePlayerIndex];
+    }
+
+    // ------------------------------------------------------------------ clicks (B3-B7)
 
     private void OnBoardClick(Vector2 mouse)
     {
-      if (Busy || listing == null || state == null) return;
+      if (Busy || listing == null || state == null || demoRunning || mode != Mode.Playing || slotsOpen) return;
       int q, r;
       if (!drawing.HexAt(mouse, out q, out r)) return;
-      int answer = IndexOfRetreatAnswer(q, r);
-      if (answer >= 0) { Apply(answer); return; }
+      Unit clicked = UnitAt(q, r);
+      if (question != null)
+      {
+        int answer = IndexOfRetreatAnswer(q, r);
+        if (answer < 0 && clicked != null) answer = IndexOfUnitAnswer(clicked.Id);
+        if (answer >= 0) Apply(answer);
+        return;
+      }
+      if (state.GameOver) return;
       if (selectedUnit != null)
       {
         int move = IndexOfMove(selectedUnit, q, r);
+        if (move < 0 && clicked != null) move = IndexOfSwap(selectedUnit, clicked.Id);
+        if (move < 0 && clicked != null) move = IndexOfBoard(selectedUnit, clicked.Id);
         if (move >= 0) { Apply(move); return; }
       }
-      selectedUnit = ActiveSeatUnitAt(q, r);
+      if (state.Phase == "combat") { ClickInCombat(clicked); return; }
+      selectedUnit = clicked != null && clicked.Owner == ActiveSeat() ? clicked.Id : null;
+    }
+
+    /// <summary>
+    /// B6 as amended: any of the active player's units joins or leaves the group
+    /// (the engine refuses a bad group at Attack), except a ship the listing offers a
+    /// <c>board</c> for, which is selected for boarding (B5). An enemy is toggled as a
+    /// defender only if the engine named it in <c>attackTargets</c>.
+    /// </summary>
+    private void ClickInCombat(Unit clicked)
+    {
+      if (clicked == null) return;
+      if (clicked.Owner == ActiveSeat())
+      {
+        if (HasBoardAction(clicked.Id)) { selectedUnit = clicked.Id; return; }
+        selectedUnit = null;
+        group.ToggleAttacker(clicked.Id);
+        RefreshTargets();
+        return;
+      }
+      if (group.Eligible.Contains(clicked.Id)) group.ToggleDefender(clicked.Id);
     }
 
     private int IndexOfRetreatAnswer(int q, int r)
@@ -79,6 +179,18 @@ namespace Heraklios.Shell
       {
         SessionAction_answerRetreat a = listing.Actions[i] as SessionAction_answerRetreat;
         if (a != null && a.Hex.Q == q && a.Hex.R == r) return i;
+      }
+      return -1;
+    }
+
+    private int IndexOfUnitAnswer(string unitId)
+    {
+      for (int i = 0; i < listing.Actions.Count; i++)
+      {
+        SessionAction_answerPushTarget push = listing.Actions[i] as SessionAction_answerPushTarget;
+        if (push != null && push.UnitId == unitId) return i;
+        SessionAction_answerAdvance advance = listing.Actions[i] as SessionAction_answerAdvance;
+        if (advance != null && advance.UnitId == unitId) return i;
       }
       return -1;
     }
@@ -95,19 +207,58 @@ namespace Heraklios.Shell
       return -1;
     }
 
-    private string ActiveSeatUnitAt(int q, int r)
+    /// <summary>A listed swap names its pair once, the lower id as <c>unitId</c>; either unit of the pair may be selected (B4).</summary>
+    private int IndexOfSwap(string selected, string other)
     {
-      int seat = ActiveSeat();
-      foreach (Unit unit in state.Units)
+      for (int i = 0; i < listing.Actions.Count; i++)
       {
-        if (!unit.Destroyed && unit.Owner == seat && unit.Position.Q == q && unit.Position.R == r) return unit.Id;
+        SessionAction_landSwap swap = listing.Actions[i] as SessionAction_landSwap;
+        if (swap == null) continue;
+        if ((swap.UnitId == selected && swap.OtherId == other) || (swap.UnitId == other && swap.OtherId == selected)) return i;
       }
-      return null;
+      return -1;
     }
 
-    private int ActiveSeat()
+    private int IndexOfBoard(string attacker, string defender)
     {
-      return state.SeatOrder[state.ActivePlayerIndex];
+      for (int i = 0; i < listing.Actions.Count; i++)
+      {
+        SessionAction_board board = listing.Actions[i] as SessionAction_board;
+        if (board != null && board.AttackerId == attacker && board.DefenderId == defender) return i;
+      }
+      return -1;
+    }
+
+    private bool HasBoardAction(string attacker)
+    {
+      for (int i = 0; i < listing.Actions.Count; i++)
+      {
+        SessionAction_board board = listing.Actions[i] as SessionAction_board;
+        if (board != null && board.AttackerId == attacker) return true;
+      }
+      return false;
+    }
+
+    private int IndexOfRotate(string unitId, int direction)
+    {
+      if (listing == null) return -1;
+      for (int i = 0; i < listing.Actions.Count; i++)
+      {
+        SessionAction_navalRotate rotate = listing.Actions[i] as SessionAction_navalRotate;
+        if (rotate != null && rotate.UnitId == unitId && rotate.Direction == direction) return i;
+      }
+      return -1;
+    }
+
+    private int IndexOfRam(string unitId)
+    {
+      if (listing == null) return -1;
+      for (int i = 0; i < listing.Actions.Count; i++)
+      {
+        SessionAction_ram ram = listing.Actions[i] as SessionAction_ram;
+        if (ram != null && ram.UnitId == unitId) return i;
+      }
+      return -1;
     }
 
     private void UpdateHover(Vector2 mouse, Rect boardArea)
@@ -120,13 +271,16 @@ namespace Heraklios.Shell
       {
         foreach (Unit unit in state.Units)
         {
-          if (!unit.Destroyed && unit.Position.Q == q && unit.Position.R == r) sb.Append("  ").Append(unit.TypeId).Append(" (seat ").Append(unit.Owner).Append(")");
+          if (!unit.Destroyed && unit.Position.Q == q && unit.Position.R == r)
+          {
+            sb.Append("  ").Append(unit.TypeId).Append(" ").Append(unit.Id).Append(" (").Append(PlayLog.PlayerName(state, unit.Owner)).Append(")");
+          }
         }
       }
       hoverText = sb.ToString();
     }
 
-    // ------------------------------------------------------------------ panel
+    // ------------------------------------------------------------------ panel frame
 
     private void DrawPanel()
     {
@@ -134,11 +288,11 @@ namespace Heraklios.Shell
       GUILayout.Label(StampLine());
       GUILayout.Label(StatusLine());
       if (error != null) GUILayout.Label("<color=#ff5050>" + error + "</color>", RichStyle());
-      DrawButtons();
-      DrawState();
-      DrawQuestion();
-      DrawLastStep();
-      if (!string.IsNullOrEmpty(demoNote)) GUILayout.Label(demoNote);
+      if (slotsOpen) DrawSlots();
+      else if (mode == Mode.Setup) DrawSetup();
+      else DrawPlay();
+      DrawLog();
+      DrawCounters();
       GUILayout.Label(hoverText);
       lock (parityLock) { if (parityLog.Length > 0) GUILayout.Label(parityLog); }
       GUILayout.EndArea();
@@ -169,75 +323,12 @@ namespace Heraklios.Shell
       return status + timing;
     }
 
-    private void DrawButtons()
+    /// <summary>AC10: the proof that calls run off the main thread and that <c>legal</c> follows game changes, not frames.</summary>
+    private void DrawCounters()
     {
-      GUILayout.BeginHorizontal();
-      GUI.enabled = !Busy && configJson != null;
-      if (GUILayout.Button("Run demo")) StartDemo();
-      if (GUILayout.Button("New game")) NewGame();
-      GUI.enabled = !Busy && listing != null && question == null && IndexOfKind("endPhase") >= 0;
-      if (GUILayout.Button("End phase")) Apply(IndexOfKind("endPhase"));
-      GUI.enabled = !Busy && worker != null;
-      if (GUILayout.Button("Run parity")) RunParityButton();
-      GUI.enabled = true;
-      GUILayout.EndHorizontal();
-      fast = GUILayout.Toggle(fast, "Fast demo");
-    }
-
-    private void DrawState()
-    {
-      if (state == null) return;
-      GUILayout.Label("turn " + state.TurnNumber + "  " + state.Phase + "  active seat " + ActiveSeat() + (state.GameOver ? "  GAME OVER" : ""));
-      GUILayout.Label("selected: " + (selectedUnit ?? "(none)") + "   destinations: " + DestinationKeys().Count);
-    }
-
-    private void DrawQuestion()
-    {
-      if (question == null || listing == null) return;
-      GUILayout.Label("Question for seat " + QuestionPlayer() + ": " + question.Kind);
-      questionScroll = GUILayout.BeginScrollView(questionScroll, GUILayout.Height(140));
-      GUI.enabled = !Busy;
-      for (int i = 0; i < listing.Actions.Count; i++)
-      {
-        if (GUILayout.Button(listing.Descriptions[i])) Apply(i);
-      }
-      GUI.enabled = true;
-      GUILayout.EndScrollView();
-    }
-
-    private int QuestionPlayer()
-    {
-      Question_retreat retreat = question as Question_retreat;
-      if (retreat != null) return retreat.Player;
-      Question_pushTarget push = question as Question_pushTarget;
-      if (push != null) return push.Player;
-      Question_advance advance = question as Question_advance;
-      if (advance != null) return advance.Player;
-      Question_exchangeSacrifice sacrifice = question as Question_exchangeSacrifice;
-      return sacrifice != null ? sacrifice.Player : -1;
-    }
-
-    private void DrawLastStep()
-    {
-      if (lastStep == null) return;
-      StringBuilder sb = new StringBuilder("last: " + (lastStep.Result == null ? "?" : lastStep.Result.Kind));
-      HostStepResult_landAttack attack = lastStep.Result as HostStepResult_landAttack;
-      if (attack != null) sb.Append(" ").Append(attack.Detail.RatioLabel).Append(" die ").Append(attack.Detail.RawDieRoll).Append(" -> ").Append(attack.Outcome.Result);
-      foreach (SessionEvent e in lastStep.Events) sb.Append("\n  ").Append(Describe(e));
-      GUILayout.Label(sb.ToString());
-    }
-
-    private static string Describe(SessionEvent e)
-    {
-      SessionEvent_retreat retreat = e as SessionEvent_retreat;
-      if (retreat != null) return "retreat " + retreat.UnitId + " to (" + retreat.Hex.Q + "," + retreat.Hex.R + ")";
-      SessionEvent_advance advance = e as SessionEvent_advance;
-      if (advance != null) return "advance " + advance.UnitId + " to (" + advance.Hex.Q + "," + advance.Hex.R + ")";
-      SessionEvent_push push = e as SessionEvent_push;
-      if (push != null) return "push " + push.UnitId + " takes the hex of " + push.PushedId;
-      SessionEvent_eliminated gone = e as SessionEvent_eliminated;
-      if (gone != null) return "eliminated " + gone.UnitId;
-      return e.Kind;
+      if (worker == null) return;
+      GUILayout.Label("engine calls " + worker.EngineCalls + ", main thread " + worker.OffThreadCalls + ", legal " + worker.LegalCalls +
+        ", changes " + (worker.AppliedCount + worker.GamesStarted));
     }
   }
 }

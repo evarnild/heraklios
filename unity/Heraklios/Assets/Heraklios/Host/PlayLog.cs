@@ -81,7 +81,8 @@ namespace Heraklios.Host
     {
       if (step == null) return;
       string who = before == null ? "" : PlayerName(before, before.SeatOrder[before.ActivePlayerIndex]) + ": ";
-      if (step.Result != null) Add(who + Describe(step.Result, before, attackerIds, defenderIds));
+      string line = step.Result == null ? null : Describe(step.Result, before, attackerIds, defenderIds);
+      if (line != null) Add(who + line);
       if (step.Events != null)
       {
         foreach (SessionEvent e in step.Events) Add("  " + Describe(e, after ?? before));
@@ -112,7 +113,7 @@ namespace Heraklios.Host
       HostStepResult_landAttack attack = result as HostStepResult_landAttack;
       if (attack != null) return DescribeAttack(attack, before, attackerIds, defenderIds);
       if (result is HostStepResult_endPhase) return "ends the " + (before == null ? "" : before.Phase + " ") + "phase";
-      if (result is HostStepResult_answer) return "answers";
+      if (result is HostStepResult_answer) return null; // the answer itself is logged when it is chosen
       return result.Kind;
     }
 

@@ -9,19 +9,28 @@ using UnityEngine;
 namespace Heraklios.Shell
 {
   /// <summary>
-  /// The shell's one board object (§85, B17). It draws, hit-tests and routes
+  /// The shell's one board object (§85, B17; §93). It draws, hit-tests and routes
   /// clicks; it holds no rule (B18). Every engine call goes through the worker
   /// thread (B12): this class posts a request, ignores clicks while one is
   /// pending, drains the results once per frame, and asks for <c>legal</c> once
-  /// per state change - never from Update or OnGUI of its own accord.
+  /// per state change - never from Update or OnGUI of its own accord. The screens
+  /// are in SetupPanel.cs, PlayPanel.cs and SavePanel.cs (partial classes).
   /// </summary>
   public sealed partial class ShellBoard : MonoBehaviour
   {
     private const float DemoStepSeconds = 0.25f;
     private const float QuestionShownSeconds = 2f;
 
+    private enum Mode { Setup, Playing }
+
     private readonly BoardDrawing drawing = new BoardDrawing();
+    private readonly PlayLog log = new PlayLog();
+    private readonly CombatGroup group = new CombatGroup();
+    private readonly System.Random random = new System.Random();
+    private readonly Queue<Action> deferred = new Queue<Action>();
+    private readonly Dictionary<int, string> purposes = new Dictionary<int, string>();
     private EngineWorker worker;
+    private SaveSlots slots;
     private string engineDir;
     private bool startHandled;
     private int outstanding;
@@ -30,7 +39,7 @@ namespace Heraklios.Shell
     private string error;
     private string status = "engine starting...";
     private string configJson;
-    private int gameSeed = 1;
+    private Mode mode = Mode.Setup;
 
     private GameState state;
     private LegalListing listing;
@@ -39,6 +48,15 @@ namespace Heraklios.Shell
     private double lastMs;
     private string lastMethod;
     private string selectedUnit;
+
+    // What the next result needs to know (presentation bookkeeping, B6, B12-B15).
+    private int pendingSeed;
+    private int? pendingRoundLimit;
+    private string pendingLoadLabel;
+    private bool autosaveWanted;
+    private List<string> pendingAttackers;
+    private List<string> pendingDefenders;
+    private bool gameOverLogged;
 
     private DemoScript demo;
     private int demoIndex;
@@ -66,6 +84,9 @@ namespace Heraklios.Shell
         StartBatchRun(reference, HasCommandLineFlag("-demo"));
         return;
       }
+      slots = new SaveSlots(Application.persistentDataPath);
+      log.Add("Saves folder: " + slots.Folder);
+      setupSeedText = RandomSeed().ToString();
       worker = new EngineWorker(Path.Combine(engineDir, "engine.bundle.js"));
       worker.Start();
     }
@@ -78,6 +99,8 @@ namespace Heraklios.Shell
         return;
       }
       if (worker == null) return;
+      // Clicks run here, not inside OnGUI: a change that adds or removes controls mid-pass breaks IMGUI's layout.
+      while (deferred.Count > 0) deferred.Dequeue()();
       if (!startHandled) HandleStartup();
       EngineResult result;
       while (worker.TryDequeue(out result))
@@ -109,24 +132,44 @@ namespace Heraklios.Shell
       }
     }
 
+    /// <summary>Runs <paramref name="action"/> on the next Update, after this OnGUI pass.</summary>
+    private void Defer(Action action)
+    {
+      deferred.Enqueue(action);
+    }
+
+    private int RandomSeed()
+    {
+      return random.Next(1, int.MaxValue);
+    }
+
     // ------------------------------------------------------------------ requests
 
-    private void Send(string method, params object[] args)
+    private int Send(string method, params object[] args)
+    {
+      return SendFor(null, method, args);
+    }
+
+    /// <summary>Posts a request; <paramref name="purpose"/> tells <see cref="Handle"/> why (matched by request id, B14).</summary>
+    private int SendFor(string purpose, string method, params object[] args)
     {
       outstanding++;
       pendingMethod = method;
       pendingSince = Time.realtimeSinceStartup;
-      worker.Post(method, args);
+      int id = worker.Post(method, args);
+      if (purpose != null) purposes[id] = purpose;
+      return id;
     }
 
     private void Handle(EngineResult result)
     {
       lastMs = result.Ms;
       lastMethod = result.Method;
+      string purpose;
+      if (purposes.TryGetValue(result.Id, out purpose)) purposes.Remove(result.Id);
       if (result.Error != null)
       {
-        error = result.Error;
-        demoRunning = false;
+        HandleError(result, purpose);
         return;
       }
       switch (result.Method)
@@ -138,33 +181,119 @@ namespace Heraklios.Shell
         case "defaultConfig":
           configJson = result.Json;
           break;
+        case "setupConfig":
+          StartConfigured(result.Json);
+          break;
         case "newGame":
         case "load":
-          Send("state");
-          Send("legal");
+          GameStarted(result.Method);
           break;
         case "applyLegal":
-          lastStep = ((ReplyJson)result.Value).Step;
-          question = lastStep == null ? null : lastStep.Question;
-          Send("state");
-          Send("legal");
+        case "applyLandAttack":
+          StepApplied(((ReplyJson)result.Value).Step);
           break;
         case "state":
-          state = (GameState)result.Value;
+          GotState((GameState)result.Value);
           break;
         case "legal":
           listing = (LegalListing)result.Value;
           break;
+        case "attackTargets":
+          group.SetEligible(((AttackTargetsJson)result.Value).DefenderIds);
+          break;
+        case "save":
+          Saved(purpose, (string)result.Value);
+          break;
+        case "describeSave":
+          Described(purpose, (SaveSummaryJson)result.Value, null);
+          break;
       }
     }
 
-    private void NewGame()
+    private void HandleError(EngineResult result, string purpose)
     {
-      if (Busy || configJson == null) return;
-      demoRunning = false;
-      ClearGame();
-      gameSeed++;
-      Send("newGame", configJson, gameSeed);
+      switch (result.Method)
+      {
+        case "applyLandAttack":
+          // A refused group changed nothing and rolled nothing: keep the group and the listing (B6).
+          log.Refusal(result.Json, state);
+          break;
+        case "describeSave":
+          Described(purpose, null, result.Error);
+          break;
+        case "save":
+          log.Add((purpose == "autosave" ? "Autosave" : "Save") + " refused: " + result.Error);
+          break;
+        default:
+          error = result.Error;
+          log.Add("Error (" + result.Method + "): " + result.Error);
+          demoRunning = false;
+          break;
+      }
+    }
+
+    /// <summary>The engine answered <c>setupConfig</c>: write the panel's names and options onto it, then start (B1, B2).</summary>
+    private void StartConfigured(string engineConfigJson)
+    {
+      string edited;
+      try
+      {
+        edited = ConfigEdit.Apply(engineConfigJson, SetupNames(), CombatModeValue(), setupRandomOrder, setupSwaps, pendingRoundLimit);
+      }
+      catch (Newtonsoft.Json.JsonException e)
+      {
+        error = "cannot edit the engine's config: " + e.Message;
+        return;
+      }
+      SendFor("start", "newGame", edited, pendingSeed);
+    }
+
+    private void GameStarted(string method)
+    {
+      mode = Mode.Playing;
+      selectedUnit = null;
+      group.Clear();
+      question = null;
+      lastStep = null;
+      error = null;
+      gameOverLogged = false;
+      autosaveWanted = method == "newGame" && !demoRunning;
+      if (method == "newGame") log.Add("New game started (seed " + pendingSeed + ").");
+      else log.Add("Loaded " + pendingLoadLabel + " (new seed " + pendingSeed + ").");
+      Send("state");
+      Send("legal");
+    }
+
+    private void StepApplied(HostStep step)
+    {
+      lastStep = step;
+      question = step == null ? null : step.Question;
+      log.Step(step, state, null, pendingAttackers, pendingDefenders);
+      if (question != null) log.QuestionOpened(question, state);
+      autosaveWanted = step != null && step.Result is HostStepResult_endPhase;
+      pendingAttackers = null;
+      pendingDefenders = null;
+      selectedUnit = null;
+      group.Clear();
+      listing = null;
+      Send("state");
+      Send("legal");
+    }
+
+    private void GotState(GameState value)
+    {
+      state = value;
+      if (state.GameOver && !gameOverLogged)
+      {
+        gameOverLogged = true;
+        log.Add("GAME OVER: " + PlayLog.GameOverText(state));
+      }
+      if (!autosaveWanted) return;
+      autosaveWanted = false;
+      // B15: at the start of each player's movement phase; skipped, with a line, while a question is open.
+      if (state.Phase != "movement" || state.GameOver || demoRunning) return;
+      if (question != null) log.Add("Autosave skipped: a question is open.");
+      else SendFor("autosave", "save");
     }
 
     private void ClearGame()
@@ -175,16 +304,44 @@ namespace Heraklios.Shell
       lastStep = null;
       selectedUnit = null;
       error = null;
+      group.Clear();
     }
 
     /// <summary>Applies the action at <paramref name="index"/> of the cached listing, by index only (B9).</summary>
     private void Apply(int index)
     {
       if (Busy || listing == null || index < 0 || index >= listing.Actions.Count) return;
+      string answer = question == null ? null : PlayLog.AnswerText(listing.Actions[index], state);
+      if (answer != null) log.Add(PlayLog.PlayerName(state, QuestionPlayer()) + " answers: " + answer);
       int listingId = listing.ListingId;
       listing = null;
       selectedUnit = null;
+      group.Clear();
       Send("applyLegal", listingId, index);
+    }
+
+    /// <summary>The seat the open question is addressed to (may not be the active player), or -1.</summary>
+    private int QuestionPlayer()
+    {
+      string text;
+      int player;
+      return question != null && PlayLog.Describe(question, state, out text, out player) ? player : -1;
+    }
+
+    /// <summary>Posts the chosen group as a land attack; the engine checks it first and refuses a bad one as data (B6).</summary>
+    private void AttackWithGroup()
+    {
+      if (Busy || group.Attackers.Count == 0 || group.Defenders.Count == 0) return;
+      pendingAttackers = new List<string>(group.Attackers);
+      pendingDefenders = new List<string>(group.Defenders);
+      Send("applyLandAttack", JsonHelper.StringArray(pendingAttackers), JsonHelper.StringArray(pendingDefenders));
+    }
+
+    /// <summary>After the attackers change: ask the engine whom they may take on (none with no attackers).</summary>
+    private void RefreshTargets()
+    {
+      if (group.Attackers.Count == 0) return;
+      Send("attackTargets", JsonHelper.StringArray(group.Attackers));
     }
 
     private int IndexOfKind(string kind)
@@ -216,6 +373,7 @@ namespace Heraklios.Shell
       demoRunning = true;
       demoNote = "demo: starting";
       questionShownAt = -1f;
+      pendingSeed = demo.Seed;
       Send("newGame", demo.ConfigJson, demo.Seed);
     }
 

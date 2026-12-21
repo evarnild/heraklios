@@ -11,6 +11,20 @@ namespace Heraklios.Shell
   /// the hex maths is the same presentation maths as src/ui/hexRender.ts. The
   /// board's data (terrain, rivers) comes from the engine's board(), never a copy.
   /// </summary>
+  public sealed class Highlights
+  {
+    /// <summary>Where the selected unit may go (yellow).</summary>
+    public readonly HashSet<long> Destinations = new HashSet<long>();
+    /// <summary>Hexes an open question may be answered at (orange).</summary>
+    public readonly HashSet<long> Options = new HashSet<long>();
+    /// <summary>The chosen attackers (blue).</summary>
+    public readonly HashSet<long> Attackers = new HashSet<long>();
+    /// <summary>Enemies the engine says the group may take on (amber).</summary>
+    public readonly HashSet<long> Eligible = new HashSet<long>();
+    /// <summary>The chosen defenders (red).</summary>
+    public readonly HashSet<long> Defenders = new HashSet<long>();
+  }
+
   public sealed class BoardDrawing
   {
     private static readonly float Sqrt3 = Mathf.Sqrt(3f);
@@ -107,7 +121,7 @@ namespace Heraklios.Shell
     // ------------------------------------------------------------------ drawing
 
     /// <summary>Draws the whole board (call from OnGUI on a Repaint event).</summary>
-    public void Draw(GameState state, string selectedUnit, ICollection<long> highlighted, ICollection<long> options)
+    public void Draw(GameState state, string selectedUnit, Highlights highlights)
     {
       if (board == null) return;
       EnsureMaterial();
@@ -117,13 +131,13 @@ namespace Heraklios.Shell
       GL.LoadPixelMatrix(0, Screen.width, Screen.height, 0);
       GL.Begin(GL.TRIANGLES);
       foreach (BoardHex hex in board.Hexes) Fill(hex.Q, hex.R, 0.97f, TerrainColor(hex.Terrain));
-      if (highlighted != null)
+      if (highlights != null)
       {
-        foreach (long key in highlighted) FillKey(key, 0.8f, new Color(1f, 0.95f, 0.2f, 0.85f));
-      }
-      if (options != null)
-      {
-        foreach (long key in options) FillKey(key, 0.9f, new Color(1f, 0.5f, 0.1f, 0.95f));
+        FillAll(highlights.Destinations, 0.8f, new Color(1f, 0.95f, 0.2f, 0.85f));
+        FillAll(highlights.Eligible, 0.86f, new Color(1f, 0.69f, 0.13f, 0.9f));
+        FillAll(highlights.Options, 0.9f, new Color(1f, 0.5f, 0.1f, 0.95f));
+        FillAll(highlights.Attackers, 0.84f, new Color(0.29f, 0.65f, 1f, 0.9f));
+        FillAll(highlights.Defenders, 0.88f, new Color(1f, 0.19f, 0.19f, 0.9f));
       }
       if (state != null) DrawUnits(state, selectedUnit);
       GL.End();
@@ -131,6 +145,11 @@ namespace Heraklios.Shell
       DrawRivers();
       GL.End();
       GL.PopMatrix();
+    }
+
+    private void FillAll(ICollection<long> keys, float scale, Color color)
+    {
+      foreach (long key in keys) FillKey(key, scale, color);
     }
 
     public static long KeyOf(int q, int r) { return Key(q, r); }
