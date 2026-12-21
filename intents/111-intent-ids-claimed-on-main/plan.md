@@ -595,3 +595,24 @@ Commits: `§111: main-sync helper, shared with §113`; `§111: --next-id fetches
   - `scripts/intent-check-named.test.mjs` (§110's) failed on `main` itself: its "existing metadata" case checked every recorded gate against a fixture list (`desk,laptop`), and `/drain` recorded `auto_authorized` for `eric@new-lenovo`. It now reads the real `maintainers.yml`. Not part of the plan; needed for a green `verify`.
   - The docs test was written after the doc edits, not first (it passed at once).
 - **Not run:** `npm run e2e` and a live check (not owed, see Validation); no real `github.com` push (AC7 is the owner's step).
+
+### 2026-12-21 — rework after review round 1 (implementer)
+
+Commits: `§111: rework round 1 - second renumber uses the current id, status checks own folder, ...` (code, tests, docs) and the commit adding this entry.
+
+- **F10.** `pastClaimingFor` takes the current id and `renumberCommit(claim, oldId, newId)` takes the id the draft holds now; new race test 7 to 8 to 9 (a second renumber) asserts folder, `id:`, title, and the pushed commit subject all end at 9.
+- **F1.** `--status` compares this clone's own folder (tracked on main, else on disk) with origin/main's; new "other computer took `7-a`, this clone holds `7-b`" case expects `unclaimed`; the claimed case is pinned with `toBe`.
+- **F2.** Five cases (tracked extra file, untracked `spec.md`, local `feat/7-b`, worktree `.../7-b`, later unpushed commit) each expect exit 1, "cannot be renumbered", and origin, local folder and log unchanged.
+- **F3.** `claim.test.mjs` and `queue.test.mjs` helpers (git, CLI, `isAncestor`) throw unless the cwd resolves under `os.tmpdir()`.
+- **F4, F12 (skill).** `intent` skill: `whoami` runs before the folder is written and a failure stops; step 4's claim makes the commit; a non-race rejection is reported as claim printed it. The `intent` skill version was left at 0.1.6.
+- **F5.** Race where origin holds `7-a` and `9-x`; expects `10-b`.
+- **F6.** Queue origin test pushes a `plan-history.md` with `§120`; `--next-id` prints 121.
+- **F7.** One commit adding `intents/7-a/` and `intents/1-seed/x.md`; expects "committed alone", origin unchanged.
+- **F8.** A failed `rebase --onto` is aborted and fails with "main is where it was" plus the unclaimed sentence; tested with a `pre-rebase` hook that declines, then the same claim succeeds once the hook is removed (the test cannot show the abort itself, since the hook stops git before a rebase starts).
+- **F9.** README: the §110 and §111 paragraphs moved after the orchestrator text, before "Drain and the inbox".
+- **F11.** First rejection logs `try 2 of 3`; the third logs `no tries left` (not "try 4 of 3").
+- **F12 (code).** Untracked files of the draft folder count as past claiming.
+- **Last LOW (empty origin):** left, as the spec does not cover it.
+- **Tests.** Suite: 154 files, 2387 passed, 2 skipped (was 2376 passed); `claim.test.mjs` 22 cases (was 12); lint unchanged at 17.
+- **Mutants** (each on the full suite, restored by copy, `git status --short` clean): M26 killed (`an id already on origin is never renumbered ... --status says claimed`); M7 killed (past-claiming case "a local branch carrying the id"); M8 killed ("a worktree carrying the id"); M10 killed ("a later unpushed commit touching the folder"); M11 killed (5 past-claiming cases); M18 killed (queue test "counts origin's plan-history.md"); M29 killed ("refuses a claim commit that also adds a file in another intents/ folder"); M33 killed ("the renumber target is the next free id", F5); F10 mutants `pastClaimingFor(..., id)` and `renumberCommit(claim, id, ...)` both killed by the 7-8-9 race test.
+- **Diverged.** None from the plan; `check:intent` still FAILs only on the owed live check (the owner's gate).
