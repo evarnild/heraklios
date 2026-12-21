@@ -633,6 +633,6 @@ Commits: `c04b434` (code, tests, skill) and the commit adding this entry.
 - **F21.** `rejectedText` says "This rejection renumbered or rewrote nothing."; tests in `claim-lib.test.mjs` and the non-race e2e case.
 - **F16.** The round-2 "Mutants" bullet corrected above (F10a survives).
 - **Mutants** (full suite, restored by copy, `git status --short` clean after each): N2 killed by "a renumber whose replay fails leaves main where it was (F8)"; N4 killed by "stops after 3 rejected tries"; N5 killed by the F8 test; F19a (drop the slug filter) killed by "another slug on origin with the id ... is renumbered"; F19b (drop remote branches) killed by "this draft's own branch on origin (F19)"; F19c (drop the id filter) killed by the "another slug ... another id" test; F21 (old text) killed by the claim-lib text test and "a rejection that is not a race stops".
-- **Tests:** full suite with each mutant at 2389 passed + 1 failed (2392 total with 2 skipped) -- i.e. 2392 tests with the two new ones added; see verify below.
+- **Tests:** `npm run verify`: 154 files, 2390 passed, 2 skipped (2392); round 2 had 2387 passed, so +3 tests (F19 own-branch case, F19 near miss, F21 text).
 - **Divergences:** none.
 
