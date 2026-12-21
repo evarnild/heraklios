@@ -3,6 +3,96 @@
 
 verdict: rework
 tier: reviewed
+reviewed-commit: 0ad1db6
+round: 3
+sampled: no
+run: auto
+live-check: not-needed
+diff-read: not-needed
+
+- Both round-2 findings are fixed and nothing the rework broke was found: AC9 reads every template file, `metadata.yml` included, with no false positive today; `/konmari` is 0.1.1 (B22); all four mutants killed. The reviewer's verdict was `escalate`, with one LOW wording note.
+- The second reading found two points the maintainer decides (F2 a plan text above the Progress marker, F3 the `konmari.md` record stamp), so this round is `rework` and the run stops at `decision needed`. Round 3 is the auto run's last: the two edits, once decided, are made by hand and re-checked, with no fourth round.
+- `sampled: no` (`sample-due auto: nth approved auto change = 52, every 3, sampled: no`).
+
+## The change (round 3, `git diff 095946c..0ad1db6`)
+- `scripts/templates-docs.test.mjs:115-116` — AC9 runs `readdirSync(dir)` with no `.md` filter and requires `'metadata.yml'` in its `arrayContaining` list (round-2 F1).
+- `.claude/skills/konmari/SKILL.md:6` — `version: 0.1.0` → `0.1.1` (round-2 F2).
+- `plan.md:262-271` — a Progress entry; `metadata.yml` `auto_round: 3`; `review.md` round 2.
+
+## Read before approving
+1. `.claude/skills/konmari/SKILL.md:6` with its `:84-85` sentence, and `.claude/agents/heraklios-konmari.md:55` (the record stamp `heraklios/konmari@0.1.0`, unedited). Second reading: agrees on `:84-85` (it matches `deliver-lib.mjs:102,117,158`; B20 holds) and on the bump (B22); objections: the plan above its marker still says `/konmari` is unedited (F2), and the record stamp stays 0.1.0 while the skill is 0.1.1 (F3).
+2. `scripts/templates-docs.test.mjs:113-118`, the AC9 loop. Second reading: agrees (all five templates read; a later subdirectory would make `readFileSync` throw, failing loudly).
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | finding (F2) |
+| 2 | Type check | pass |
+| 3 | Rulebook fidelity | not applicable (kit tooling) |
+| 4 | Tests prove the rule | pass (4 of 4 mutants killed) |
+| 5 | Boundary and conventions | pass (no `src/` change) |
+| 6 | Numbers in prose | finding (F1, no rework) |
+| 7 | Documentation | finding (F3) |
+| 8 | Guardrails | pass (lint 17 of 17; no new dependency) |
+| 9 | Footguns | not applicable |
+| 10 | Architecture | pass |
+
+## Type check
+```
+type-check: PASS (intent 124, feature)
+  note:  16 file(s), 714 line(s) changed outside intents/.
+```
+
+## Round-2 findings
+| Finding | Round 3 |
+| --- | --- |
+| F1 (AC9 skips `metadata.yml`) | fixed (MB-metadata, AC9md killed) |
+| F2 (`/konmari` version) | fixed (0.1.1); the record stamp is F3 |
+
+## Findings
+- **MEDIUM F2** `intents/124-templates-fit-the-work/plan.md:26`, `:218` — above the Progress marker the plan says "This plan leaves `.claude/skills/konmari/SKILL.md` unedited" and "`/konmari` is not edited (B15 item 10, B20)"; the branch edits `:84-85` (round-1 F7) and bumps it. The Progress note at `:267` explains it, but the plan's text is the maintainer's. Found by the second reading. Needs decision:
+  - a) amend `:26` and `:218`: `/konmari` is edited in one sentence only (§5 `:84-85`, the list of what `deliver` accepts after the KonMari step, names `review-history.md`, B18) and bumped to 0.1.1; its append rule is unchanged (B20).
+  - b) keep the plan as written and revert `:84-85` and the bump.
+  - Recommend a: it records what was done, and b would leave §5 saying `deliver` accepts less than it does.
+- **LOW F3** `.claude/agents/heraklios-konmari.md:55`, `.codex/agents/heraklios-konmari.toml:32` — the record stamp is `heraklios/konmari@0.1.0`, while the skill is now 0.1.1; `intents/README.md:261-262` says to stamp "with the skill's own name and version", and `templates-docs.test.mjs:214-224` pins the same rule for the drafting skills. Old records keep 0.1.0; the scan counts any version (`scan-lib.mjs:58`). Found by the second reading. Needs decision (the agent files are outside the plan's list, and the record stamp may be meant to stay apart from the skill version):
+  - a) set both stamps to `heraklios/konmari@0.1.1`.
+  - b) keep 0.1.0 and write down that a record stamp follows the agent prompt, not the skill.
+  - Recommend a: it follows the README's rule as written, two lines.
+- **LOW F1** `plan.md:267` — the Progress note says "no test pins skill versions"; `templates-docs.test.mjs:214-224` pins `spec`, `build-plan`, `review` and checks `intent`'s stamp. Its conclusion still holds (nothing pins `/konmari`). Worth a look; no rework.
+
+## Not checked
+- AC10, the maintainer's own reading of a report in the new layout: still owed (rounds 1 and 2).
+- Whether a real `/review` run leaves `## KonMari check` out and `/konmari` then appends after the closing comment.
+- The orchestrator's `review.md` reads, not run against a new-layout report.
+- `plan.md:165` (subtask 5, above the marker) still puts KonMari before Verified; `:35` records that F1 a overrides it.
+- e2e: not run, no e2e path changed.
+
+## Live check
+- not-needed: no rule-1 path, no `.claude/settings.json` change, nothing in Not checked only a browser shows (rule 3).
+
+## Mutants
+| Mutant | Target | Result |
+| --- | --- | --- |
+| MB-metadata | `_templates/metadata.yml`: append `# Manual browser check: x` | killed by "says "Manual browser check" in no template (AC9)" |
+| MB-review | `_templates/review.md`: append `- Manual browser check: x` | killed by the same |
+| K1 | `_templates/review.md`: `## KonMari check` before `## Verified myself…` | killed by "has the B15 headings in order…" and "puts the KonMari heading last or nowhere…" |
+| AC9md | `templates-docs.test.mjs:115`: `readdirSync(dir).filter((f) => f.endsWith('.md'))` | killed by "says "Manual browser check" in no template (AC9)" |
+
+## Verified myself vs. taken on trust
+- **Reviewer:** HEAD 0ad1db6; `npm run verify` exit 0 — 152 files, 2359 passed, 2 skipped, lint 17 (cap 17); `npm run check:intent` PASS, 16 files, 714 lines; `git merge-tree --write-tree main HEAD` exit 0 (`64c5695`, main d609f41); `sdlc:scan --sample-due auto --exclude 124`: sampled: no; a brief re-read of `git diff main...HEAD`: all seven edited skills bumped against main (auto 0.3.1, build-plan 0.3.0, intent 0.1.6, konmari 0.1.1, live-check 0.1.1, review 0.4.0, spec 0.2.0); 4 mutants on the full suite, restored by copy, `git status --short` clean.
+- **Coordinator, re-run** `npm run verify`: exit 0, 152 files, 2359 passed, 2 skipped (2361); lint 17 warnings. Matches.
+- **Coordinator, re-run** `npm run check:intent`: PASS, 16 files, 714 lines. Matches.
+- **Coordinator, re-run** MB-metadata and AC9md on the full suite, restored by copy, `git status --short` clean: both killed by "says "Manual browser check" in no template (AC9)". Matches the reviewer and the implementer.
+- **Coordinator** the second reading (a fresh reviewer given the hunks above, the spec and the plan, reading `git show 0ad1db6:`): agrees on hunk 2 and on hunk 1's sentence and bump; objections F2 and F3.
+- **Taken on trust:** rounds 1 and 2's checks on the parts this round did not change (the reader comparison across 83 reports; the plan's citations).
+
+---
+
+
+# Round 2 (history) — the intent, spec, plan and review templates fit the work as it is done now
+
+verdict: rework
+tier: reviewed
 reviewed-commit: 095946c
 round: 2
 sampled: no
