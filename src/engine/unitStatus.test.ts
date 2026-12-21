@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 import * as actions from './actions';
 import { applyAction, legalActions } from './actions';
-import { createInitialState } from './turnManager';
-import { unitType, type GameState, type Player, type Unit } from './state';
+import { advancePhase, createInitialState, resetMovementForActivePlayer } from './turnManager';
+import { currentAttack, unitType, type GameState, type Player, type Unit } from './state';
 import { DIRECTIONS } from './hex';
 import { unitStatuses } from './unitStatus';
 
@@ -178,5 +178,41 @@ describe('unitStatuses, purity and gates (AC3, AC4)', () => {
     const one = unitStatuses(s, ctx);
     expect(unitStatuses(s, ctx)).toEqual(one);
     expect({ s, ctx }).toEqual(before);
+  });
+});
+
+describe('§119: the charge ends with the charger\'s combat phase', () => {
+  const setup = (extra: Unit[] = [], enemy = true) =>
+    stateOf([cav('k', 10, 3, { charged: true, movementLeft: 0 }), ...(enemy ? [inf('x', 20, 3, { owner: 1 })] : []), ...extra], 'combat');
+
+  it('is still set and doubles the attack in its own combat phase', () => {
+    const s = setup();
+    expect(unitStatuses(s, {}).get('k')?.charged).toBe(true);
+    const k = s.units.find((u) => u.id === 'k')!;
+    expect(currentAttack(k)).toBe(2 * unitType(k).attack);
+  });
+
+  it('is gone in the next player\'s movement phase', () => {
+    const s = setup();
+    advancePhase(s);
+    resetMovementForActivePlayer(s);
+    expect(s.phase).toBe('movement');
+    expect(s.activePlayerIndex).toBe(1);
+    expect(unitStatuses(s, {}).get('k')).toBeUndefined();
+    expect(s.units.find((u) => u.id === 'k')!.charged).toBe(false);
+  });
+
+  it('clears the ending player\'s units only', () => {
+    const s = setup([cav('y', 22, 3, { owner: 1, charged: true })]);
+    advancePhase(s);
+    expect(s.units.find((u) => u.id === 'k')!.charged).toBe(false);
+    expect(s.units.find((u) => u.id === 'y')!.charged).toBe(true);
+  });
+
+  it('is cleared on game over too', () => {
+    const s = setup([], false);
+    advancePhase(s);
+    expect(s.gameOver).toBe(true);
+    expect(s.units.find((u) => u.id === 'k')!.charged).toBe(false);
   });
 });

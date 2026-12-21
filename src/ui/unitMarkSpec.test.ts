@@ -26,7 +26,7 @@ describe('markSpec (§82 B7)', () => {
     expect(markSpec('canAttack', false).dot!.glyph).toBeDefined();
   });
 
-  it('the activity dot is inside the bottom edge just left of the movement value, the charge stays top right', () => {
+  it('the activity dot is inside the bottom edge just left of the movement value', () => {
     const w = BOARD_COUNTER_WIDTH;
     const h = w * COUNTER_ASPECT;
     const border = (PRINT_METRICS.borderWidth * w) / COUNTER_WIDTH;
@@ -46,14 +46,18 @@ describe('markSpec (§82 B7)', () => {
     expect(MARK.activity.x + MARK.radius).toBeLessThanOrEqual(w / 2);
     expect(MARK.activity.y - MARK.radius).toBeGreaterThanOrEqual(-h / 2);
     expect(MARK.activity.y + MARK.radius).toBeLessThanOrEqual(h / 2 - border);
-    expect([Math.sign(MARK.charge.x), Math.sign(MARK.charge.y)]).toEqual([1, -1]);
+  });
+
+  it('the charge chevron is independent of the activity', () => {
     expect(markSpec(undefined, true)).toEqual({ dot: null, charge: true });
     expect(markSpec('done', true).dot).toEqual(markSpec('done', false).dot);
   });
 
   it('§118: counters are 80% of their old width and the marks stay on them', () => {
     expect(BOARD_COUNTER_WIDTH).toBeCloseTo(HEX_SIZE * 1.28, 6);
-    expect(MARK.charge).toEqual({ x: 9, y: -9 });
-    expect(MARK.charge.x + MARK.radius).toBeLessThanOrEqual(BOARD_COUNTER_WIDTH / 2);
+  });
+
+  it('§119: the charge chevron is centred on the middle of the right edge', () => {
+    expect(MARK.charge).toEqual({ x: BOARD_COUNTER_WIDTH / 2, y: 0 });
   });
 });
