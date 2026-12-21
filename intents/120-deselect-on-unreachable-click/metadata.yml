@@ -2,7 +2,7 @@
 id: 120
 slug: deselect-on-unreachable-click
 type: adjustment
-status: accepted
+status: in-review
 title: Clicking an empty hex the selected unit cannot reach deselects it
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 119 120"
