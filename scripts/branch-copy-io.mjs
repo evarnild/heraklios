@@ -110,14 +110,13 @@ export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floo
   if (!entry || (!entry.local && !entry.remote)) return null;
   if (entry.names.length > 1) return { conflict: true, names: entry.names };
   const { local, remote } = entry;
-  const counted = local && remote && local.sha !== remote.sha ? counts(root, local.name, `origin/${remote.name}`) : { ahead: 0, behind: 0 };
-  const pick = pickCopy({ local: local?.sha ?? null, remote: remote?.sha ?? null, ...counted });
+  const differ = local && remote && local.sha !== remote.sha;
+  const pick = pickCopy({ local: local?.sha ?? null, remote: remote?.sha ?? null, ...(differ ? counts(root, local.name, `origin/${remote.name}`) : {}) });
   const branch = (local ?? remote).name;
   const ref = pick.ref === 'remote' ? `origin/${branch}` : branch;
   const found = metadataAt(root, ref, id);
   const holder = holderFor(root, id, found?.metadata);
   const where = whereOf(holder, me);
-  const tip = (pick.ref === 'remote' ? remote : local) ?? remote ?? local;
   return {
     conflict: false,
     branch,
@@ -129,9 +128,12 @@ export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floo
     where,
     remote: pick.remote,
     remoteTipUnix: remote?.unix ?? null,
-    staleDays: remote ? staleDays({ where, status: found?.metadata?.status, tipUnix: remote.unix, nowUnix }) : null,
-    tip: tip.sha,
+    staleDays: staleOf(remote, where, found, nowUnix),
   };
+}
+
+function staleOf(remote, where, found, nowUnix) {
+  return remote ? staleDays({ where, status: found?.metadata?.status, tipUnix: remote.unix, nowUnix }) : null;
 }
 
 /** The worktree path that has branch `b` checked out, or null. */
