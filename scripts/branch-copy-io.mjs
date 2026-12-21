@@ -88,17 +88,25 @@ export function metadataAt(root, ref, id) {
   return text === null ? null : { dir: `intents/${name}`, metadata: parseMetadata(text), text };
 }
 
-/** B9: this computer's view of the holder, given the speaking copy's metadata. */
-export function holderFor(root, id, copyMetadata) {
-  const main = metadataAt(root, 'main', id)?.metadata;
-  const originMain = metadataAt(root, 'origin/main', id)?.metadata;
-  const mainBehindOrigin = Boolean(originMain) && tryGit(root, 'rev-parse', 'main') !== tryGit(root, 'rev-parse', 'origin/main') && tryGit(root, 'merge-base', '--is-ancestor', 'main', 'origin/main') !== null;
-  return holderHere({
-    copyHolder: heldBy(copyMetadata?.holder),
-    mainHolder: heldBy(main?.holder),
-    originMainHolder: heldBy(originMain?.holder),
-    mainBehindOrigin,
-  });
+/** Whether local main is strictly behind origin/main (B9 then also reads origin/main's holder). */
+export function mainIsBehindOrigin(root) {
+  const main = tryGit(root, 'rev-parse', '--verify', '--quiet', 'refs/heads/main');
+  const origin = tryGit(root, 'rev-parse', '--verify', '--quiet', 'refs/remotes/origin/main');
+  return Boolean(main && origin && main !== origin && tryGit(root, 'merge-base', '--is-ancestor', 'main', 'origin/main') !== null);
+}
+
+/**
+ * B9: this computer's view of the holder, given the speaking copy's metadata.
+ * `ctx` lets a caller that loops over many intents pass what it already has:
+ * `mainMetadata` (main's parsed metadata, or null) and `mainBehindOrigin`.
+ */
+export function holderFor(root, id, copyMetadata, ctx = {}) {
+  const copyHolder = heldBy(copyMetadata?.holder);
+  if (copyHolder) return copyHolder;
+  const main = ctx.mainMetadata !== undefined ? ctx.mainMetadata : metadataAt(root, 'main', id)?.metadata;
+  const behind = ctx.mainBehindOrigin ?? mainIsBehindOrigin(root);
+  const originMain = behind ? metadataAt(root, 'origin/main', id)?.metadata : null;
+  return holderHere({ copyHolder: null, mainHolder: heldBy(main?.holder), originMainHolder: heldBy(originMain?.holder), mainBehindOrigin: behind });
 }
 
 /**
@@ -106,7 +114,7 @@ export function holderFor(root, id, copyMetadata) {
  * (B8), its metadata, the holder here (B9), where, the remote counts and
  * staleness. `me` is this clone's person (or null), `nowUnix` the clock.
  */
-export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floor(Date.now() / 1000) } = {}) {
+export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floor(Date.now() / 1000), ...ctx } = {}) {
   if (!entry || (!entry.local && !entry.remote)) return null;
   if (entry.names.length > 1) return { conflict: true, names: entry.names };
   const { local, remote } = entry;
@@ -114,7 +122,7 @@ export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floo
   const branch = (local ?? remote).name;
   const ref = pick.ref === 'remote' ? `origin/${branch}` : branch;
   const found = metadataAt(root, ref, id);
-  const holder = holderFor(root, id, found?.metadata);
+  const holder = holderFor(root, id, found?.metadata, ctx);
   const where = whereOf(holder, me);
   return {
     conflict: false,

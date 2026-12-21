@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashEmail } from '../maintainers-lib.mjs';
 
@@ -18,7 +18,12 @@ export const GIT_ENV = {
   GIT_COMMITTER_NAME: 't',
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
-export const git = (cwd, ...args) => execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
+// A sandbox git never runs outside the OS temp dir: an undefined or stray cwd would be this repository.
+const inTemp = (cwd) => typeof cwd === 'string' && resolve(cwd).toLowerCase().startsWith(resolve(tmpdir()).toLowerCase());
+export const git = (cwd, ...args) => {
+  if (!inTemp(cwd)) throw new Error(`test git refused to run outside the temp dir (cwd: ${String(cwd)})`);
+  return execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
+};
 export const gitTry = (cwd, ...args) => {
   try {
     return git(cwd, ...args);
@@ -27,8 +32,10 @@ export const gitTry = (cwd, ...args) => {
   }
 };
 /** Runs scripts/<name> in `cwd` with the sandbox environment. */
-export const run = (cwd, script, args = [], env = {}) =>
-  spawnSync(process.execPath, [join(SCRIPTS, script), ...args], { cwd, env: { ...GIT_ENV, ...env }, encoding: 'utf8', timeout: 120_000 });
+export const run = (cwd, script, args = [], env = {}) => {
+  if (!inTemp(cwd)) throw new Error(`test run refused outside the temp dir (cwd: ${String(cwd)})`);
+  return spawnSync(process.execPath, [join(SCRIPTS, script), ...args], { cwd, env: { ...GIT_ENV, ...env }, encoding: 'utf8', timeout: 120_000 });
+};
 
 /** Metadata text of a test intent. */
 export const meta = (id, { holder = '', status = 'draft', type = 'fix' } = {}) =>

@@ -6,10 +6,17 @@ import { join } from 'node:path';
 import { isMerged } from './blockers-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { pickSource } from './queue-lib.mjs';
-import { git, readIntentMetadataFromBranch } from './session-io.mjs';
-import { heldBy } from './holder-lib.mjs';
+import { git } from './session-io.mjs';
+import { describeBranch, holderFor, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
+import { divergedProblem, whereOf } from './branch-copy-lib.mjs';
+import { whoami } from './maintainers-io.mjs';
 
 const MAIN = 'main';
+
+/** What the speaking branch copy adds to an entry: its origin counts, staleness and any Problems line. */
+function branchFacts(id, found) {
+  return { remote: found.remote, staleDays: found.staleDays, problems: found.pick.note === 'diverged' ? [divergedProblem(id, found.branch)] : [] };
+}
 
 export function queueIo(root) {
   /** `git`, or null when it fails (a missing path in a tree, say). */
@@ -37,29 +44,55 @@ export function queueIo(root) {
     };
   }
 
+  /**
+   * One entry per intent main has a folder for, plus every intent that only
+   * origin has (another computer pushed it, ง112 B8). The speaking copy of
+   * the branch is the local one, or origin's when that is ahead (B8); the
+   * holder is what this computer sees (B9).
+   */
   function collectEntries() {
     const rankOf = mergeRankFinder();
+    const refs = intentRefs(root);
+    const me = (() => {
+      const who = whoami(root);
+      return who.ok ? who.who : null;
+    })();
+    const dirs = intentDirs(MAIN);
+    const mainBehindOrigin = mainIsBehindOrigin(root);
+    const ids = new Set(dirs.map((d) => d.slice(0, d.indexOf('-'))));
+    for (const [id, e] of refs) if (e.remote) ids.add(id);
     const entries = [];
-    for (const dir of intentDirs(MAIN)) {
-      const id = dir.slice(0, dir.indexOf('-'));
-      const text = tryGit('show', `${MAIN}:intents/${dir}/metadata.yml`);
-      const mainMeta = text === null ? null : parseMetadata(text);
-      let found = null;
-      let conflict = false;
-      try {
-        found = readIntentMetadataFromBranch(root, id);
-      } catch {
-        conflict = true; // two local branches carry this id: say so, and show what main holds
-      }
-      const merged = found ? tryGit('merge-base', '--is-ancestor', found.branch, MAIN) !== null : false;
-      const picked = pickSource(mainMeta, found?.metadata ?? null, merged);
-      if (!picked) continue;
-      if (conflict) picked.source = 'branch conflict';
-      // ยง110: the holder is what main records, never what a branch says.
-      const holder = heldBy(mainMeta?.holder);
-      entries.push({ id, ...picked, holder, mainMerged: isMerged(mainMeta), mergeRank: picked.metadata.status === 'done' ? rankOf(picked.metadata.merged) : null });
+    for (const id of [...ids].sort((x, y) => Number(x) - Number(y))) {
+      const entry = readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin });
+      if (entry) entries.push(entry);
     }
     return entries;
+  }
+
+  function readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin }) {
+    const dir = dirs.find((d) => d.startsWith(`${id}-`));
+    const text = dir ? tryGit('show', `${MAIN}:intents/${dir}/metadata.yml`) : null;
+    const mainMeta = text === null ? null : parseMetadata(text);
+    const ctx = { mainMetadata: mainMeta, mainBehindOrigin };
+    const seen = describeBranch(root, id, refs.get(id), { me, ...ctx });
+    const conflict = seen?.conflict === true; // two branch names carry this id: say so, and show what main holds
+    const found = seen && !conflict && seen.metadata ? seen : null;
+    const merged = found ? tryGit('merge-base', '--is-ancestor', found.ref, MAIN) !== null : false;
+    const picked = pickSource(mainMeta, found?.metadata ?? null, merged);
+    if (!picked) return null;
+    if (conflict) picked.source = 'branch conflict';
+    else if (picked.source === 'branch' && found.pick.ref === 'remote') picked.source = 'origin';
+    const speaks = picked.source === 'branch' || picked.source === 'origin';
+    const holder = speaks ? found.holder : holderFor(root, id, null, ctx);
+    return {
+      id,
+      ...picked,
+      ...(speaks ? branchFacts(id, found) : { remote: null, staleDays: null, problems: [] }),
+      holder,
+      where: whereOf(holder, me),
+      mainMerged: isMerged(mainMeta),
+      mergeRank: picked.metadata.status === 'done' ? rankOf(picked.metadata.merged) : null,
+    };
   }
 
   function allIntentIds() {
