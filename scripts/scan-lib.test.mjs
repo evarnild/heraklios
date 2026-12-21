@@ -39,6 +39,21 @@ describe('metadataProblems and the maintainers list', () => {
   });
 });
 
+describe('metadataProblems and found: (§125 B10)', () => {
+  const fields = (over) => metadataProblems([intent(over)], () => true).filter((x) => x.field === 'found').length;
+  it('flags a malformed found: on a fix', () => {
+    for (const found of ['2026-12-21T10:00', '2026-13-01', 'yesterday', '2026-12-21T25:00Z', '2026-12-21T10:00Z by-agent x@y']) {
+      expect(fields({ type: 'fix', found }), found).toBe(1);
+    }
+  });
+  it('flags a valid found: on a non-fix', () => {
+    expect(fields({ type: 'feature', found: '2026-12-21' })).toBe(1);
+  });
+  it('lists nothing for absent, empty or valid values on a fix', () => {
+    for (const found of [undefined, '', [], '2026-12-21', '2026-12-21T10:00Z']) expect(fields({ type: 'fix', found }), String(found)).toBe(0);
+  });
+});
+
 describe('gateShares', () => {
   it('counts owner and agent per field, ignoring empty and malformed values', () => {
     const f = 'intent_accepted';

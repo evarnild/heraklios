@@ -135,6 +135,20 @@ export function deliveredProblem(value, people = null) {
 }
 
 /**
+ * `found:` (§125 B10, fix only) is empty, `YYYY-MM-DDTHH:MMZ` (UTC) or `YYYY-MM-DD`.
+ * It is a fact, not a gate: it names no person and has no `by-agent`.
+ */
+export function foundProblem(value, type) {
+  if (isUnset(value)) return null;
+  const m = typeof value === 'string' ? /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}Z)?$/.exec(value) : null;
+  const t = m ? new Date(m[2] ? value.replace('Z', ':00Z') : `${value}T00:00:00Z`) : null;
+  const real = t && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(m[1]) && (!m[2] || t.toISOString().slice(0, 16) + 'Z' === value);
+  if (!real) return 'must be empty, YYYY-MM-DDTHH:MMZ (UTC) or YYYY-MM-DD';
+  if (type !== 'fix') return 'fix only';
+  return null;
+}
+
+/**
  * Auto-mode fields (intents/README.md → "Who edits what", spec §50 B1/B3/B12).
  * `auto_authorized` takes a date, `<date> by-agent`, or a B4 stamp
  * (`YYYY-MM-DDTHH:MMZ by-agent <who>`) and is NOT a gate: nothing waits on it. `auto_round` is the
@@ -275,6 +289,8 @@ function checkNamedFields(metadata, intentDir, errors, maintainers) {
   if (h) errors.push(`${intentDir}/metadata.yml: holder ${h}; got ${JSON.stringify(metadata.holder)}.`);
   const d = deliveredProblem(metadata.delivered, maintainers);
   if (d) errors.push(`${intentDir}/metadata.yml: delivered ${d}; got ${JSON.stringify(metadata.delivered)}.`);
+  const f = foundProblem(metadata.found, metadata.type);
+  if (f) errors.push(`${intentDir}/metadata.yml: found ${f}; got ${JSON.stringify(metadata.found)}.`);
 }
 
 /** Spec §50 AC1: a malformed auto field is an error; a gate's own grammar is untouched. */
