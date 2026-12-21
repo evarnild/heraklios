@@ -83,6 +83,17 @@ describe('nextId', () => {
   it('starts at 1 when there is nothing', () => {
     expect(nextId({})).toBe(1);
   });
+  it('counts the origin/main texts (§111 B2)', () => {
+    expect(nextId({ historyText: '§5', overviewText: '§6', originTexts: ['§140'] })).toBe(141);
+    expect(nextId({ historyText: '§5', originTexts: ['x §6.13'] })).toBe(7);
+  });
+  it('still counts history and overview when the origin texts are empty (B3)', () => {
+    expect(nextId({ historyText: '§30', overviewText: '§12', originTexts: [] })).toBe(31);
+    expect(nextId({ historyText: '§30', overviewText: '§12', originTexts: ['', ''] })).toBe(31);
+  });
+  it('counts a remote-branch id passed in ids', () => {
+    expect(nextId({ ids: ['3', '90'], originTexts: ['§4'] })).toBe(91);
+  });
 });
 
 describe('queueLine and formatQueue', () => {

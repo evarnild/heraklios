@@ -1,12 +1,10 @@
 // The git/fs half of the queue (§47), shared by queue.mjs, inbox.mjs and
 // sessions.mjs: the entries read from main's and the branches' metadata.yml.
 // `queueIo(root)` binds it to a checkout. The pure half is queue-lib.mjs.
-import { existsSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
 import { isMerged } from './blockers-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { pickSource } from './queue-lib.mjs';
-import { git, readIntentMetadataFromBranch } from './session-io.mjs';
+import { git, intentDirsAt, nextIdSources, readIntentMetadataFromBranch } from './session-io.mjs';
 import { heldBy } from './holder-lib.mjs';
 
 const MAIN = 'main';
@@ -19,12 +17,6 @@ export function queueIo(root) {
     } catch {
       return null;
     }
-  }
-
-  /** Intent folder names (`47-slug`) in `ref`'s intents/ directory. */
-  function intentDirs(ref) {
-    const out = tryGit('ls-tree', '--name-only', `${ref}:intents`);
-    return (out ?? '').split(/\r?\n/).filter((d) => /^\d+-/.test(d));
   }
 
   /** Position of the merge commit `hash` on main's first-parent history, 0 = newest; null if not found. */
@@ -40,7 +32,7 @@ export function queueIo(root) {
   function collectEntries() {
     const rankOf = mergeRankFinder();
     const entries = [];
-    for (const dir of intentDirs(MAIN)) {
+    for (const dir of intentDirsAt(root, MAIN)) {
       const id = dir.slice(0, dir.indexOf('-'));
       const text = tryGit('show', `${MAIN}:intents/${dir}/metadata.yml`);
       const mainMeta = text === null ? null : parseMetadata(text);
@@ -62,18 +54,7 @@ export function queueIo(root) {
     return entries;
   }
 
-  function allIntentIds() {
-    const refs = (tryGit('for-each-ref', '--format=%(refname:short)', 'refs/heads') ?? '').split(/\r?\n/).filter(Boolean);
-    const ids = new Set();
-    for (const ref of new Set([MAIN, ...refs])) {
-      for (const dir of intentDirs(ref)) ids.add(dir.slice(0, dir.indexOf('-')));
-    }
-    const onDisk = join(root, 'intents');
-    if (existsSync(onDisk)) {
-      for (const dir of readdirSync(onDisk)) if (/^[0-9]+-/.test(dir)) ids.add(dir.slice(0, dir.indexOf('-')));
-    }
-    return [...ids];
-  }
+  const allIntentIds = () => nextIdSources(root);
 
   return { tryGit, collectEntries, allIntentIds };
 }

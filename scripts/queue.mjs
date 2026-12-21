@@ -9,12 +9,17 @@
 // id `/intent` should take next: one more than the highest §N in
 // plan-history.md, OVERVIEW.md, the intents/ of main and of every local
 // branch, and the intents/ folders on disk here (a draft /intent has not
-// committed yet). The listing shows committed intents only (those on main). The pure half is queue-lib.mjs.
+// committed yet). §111: `--next-id` first fetches origin (never --prune, never
+// a push; `--no-fetch` skips it) and also counts origin/main and the remote
+// intent branches, so two computers do not draft the same id. The warning
+// goes to stderr, stdout stays one number. The listing never fetches.
+// The listing shows committed intents only (those on main). The pure half is queue-lib.mjs.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatQueue, nextId, queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
-import { git } from './session-io.mjs';
+import { git, nextIdSources } from './session-io.mjs';
+import { fetchOrigin } from './main-sync.mjs';
 
 const args = process.argv.slice(2);
 const root = git(process.cwd(), 'rev-parse', '--show-toplevel');
@@ -29,9 +34,16 @@ function textOf(path) {
 }
 
 if (args.includes('--next-id')) {
-  console.log(
-    nextId({ historyText: textOf('plan-history.md'), overviewText: textOf('OVERVIEW.md'), ids: allIntentIds() }),
-  );
+  const fetched = args.includes('--no-fetch') ? { ok: true } : fetchOrigin(root);
+  const originText = (path) => tryGit('show', `origin/${MAIN}:${path}`) ?? '';
+  const id = nextId({
+    historyText: textOf('plan-history.md'),
+    overviewText: textOf('OVERVIEW.md'),
+    originTexts: [originText('plan-history.md'), originText('OVERVIEW.md')],
+    ids: nextIdSources(root, { remote: true }),
+  });
+  if (!fetched.ok) console.error(`not fetched (${fetched.reason}): \u00a7${id} is unclaimed until npm run claim -- ${id} succeeds`);
+  console.log(id);
 } else if (args.includes('--json')) {
   console.log(JSON.stringify(queueData(collectEntries(), { knownIds: allIntentIds() }), null, 2));
 } else {

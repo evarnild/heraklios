@@ -163,12 +163,13 @@ export function queueData(entries, { knownIds = [] } = {}) {
 
 /**
  * One more than the highest `§N` in the given texts (plan-history.md,
- * OVERVIEW.md) and the highest id in `ids` (the intent folders on main and
- * on every local branch, B6). `§6.13` counts as 6.
+ * OVERVIEW.md, and with §111 the same two files on origin/main) and the
+ * highest id in `ids` (the intent folders on main, on every local branch and,
+ * with §111, on origin). `§6.13` counts as 6.
  */
-export function nextId({ historyText = '', overviewText = '', ids = [] }) {
+export function nextId({ historyText = '', overviewText = '', ids = [], originTexts = [] }) {
   let max = 0;
-  for (const text of [historyText, overviewText]) {
+  for (const text of [historyText, overviewText, ...originTexts]) {
     for (const m of text.matchAll(/§(\d+)/g)) max = Math.max(max, Number(m[1]));
   }
   for (const id of ids) max = Math.max(max, Number(id));

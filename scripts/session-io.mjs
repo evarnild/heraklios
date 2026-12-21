@@ -52,6 +52,52 @@ export function findIntentDir(root, id) {
   return dir ? `intents/${dir}` : null;
 }
 
+/** Intent folder names (`47-slug`) in `ref`'s intents/ directory; none when the ref or folder is missing. */
+export function intentDirsAt(root, ref) {
+  try {
+    return git(root, 'ls-tree', '--name-only', `${ref}:intents`).split(/\r?\n/).filter((d) => /^\d+-/.test(d));
+  } catch {
+    return [];
+  }
+}
+
+/** Short names of the remote-tracking intent branches (`feat/90-y`, `origin/` stripped). */
+export function remoteIntentBranches(root) {
+  let out;
+  try {
+    out = git(root, 'for-each-ref', '--format=%(refname:short)', 'refs/remotes/origin');
+  } catch {
+    return [];
+  }
+  return out.split(/\r?\n/).filter((r) => r.startsWith('origin/')).map((r) => r.slice('origin/'.length)).filter((b) => parseBranch(b));
+}
+
+/**
+ * Every intent id in use (§47, §111 B2): the folders on main, on every local
+ * branch and on disk here, and with `remote` also on `origin/main` and every
+ * remote intent branch. Counts a folder whatever its status.
+ */
+export function nextIdSources(root, { remote = false } = {}) {
+  let local = [];
+  try {
+    local = git(root, 'for-each-ref', '--format=%(refname:short)', 'refs/heads').split(/\r?\n/).filter(Boolean);
+  } catch {
+    // no refs yet
+  }
+  const refs = new Set(['main', ...local]);
+  if (remote) {
+    refs.add('origin/main');
+    for (const b of remoteIntentBranches(root)) refs.add(`origin/${b}`);
+  }
+  const ids = new Set();
+  for (const ref of refs) for (const dir of intentDirsAt(root, ref)) ids.add(dir.slice(0, dir.indexOf('-')));
+  const onDisk = join(root, 'intents');
+  if (existsSync(onDisk)) {
+    for (const dir of readdirSync(onDisk)) if (/^[0-9]+-/.test(dir)) ids.add(dir.slice(0, dir.indexOf('-')));
+  }
+  return [...ids];
+}
+
 /**
  * Intent `id` read from git rather than a working tree: from the first local
  * branch whose name carries that id. This is where an intent lives after
