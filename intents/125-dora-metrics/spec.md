@@ -313,6 +313,8 @@ Each becomes a comment where it is implemented.
 
 ## Open questions
 
+**Answered (2026-12-21, eric@new-lenovo: "125 all recommended"):** every recommendation below is taken.
+
 One round. The B rules above take every recommendation.
 
 1. **Which commits are deliveries?** (B1, B2) a) first-parent `Merge §<id>:`
