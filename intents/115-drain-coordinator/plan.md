@@ -183,3 +183,25 @@ Divergences from the plan:
 - Answer words: `live check approved <id>, then /deliver <id>`, `read the diff, then /auto <id>` and `say the cause is cleared, then /drain` are mine where the plan listed none or a shorter form.
 - Two full-verify runs failed once each on a git-sandbox `beforeAll` timeout (queue.test, deliver.test) under load from another worktree; both files pass alone and the rerun was green.
 
+
+### Round 1 rework (2026-12-21)
+
+Commits: the rework commit and "split inboxItems" on `feat/115-drain-coordinator`, on the owner's "/auto 115 all suggested".
+
+- **F1:** `inbox-io.loadInbox` computes `behind` itself (`git rev-list --count <branch>..main` per open intent, through the pure `behindRows` in `inbox-lib.mjs`); the `closed` session filter is gone and `sessions.mjs` calls `loadInbox(root)`. `inbox.mjs` now uses the main checkout like `sessions.mjs`.
+- **F2:** `canMove` never moves `blocked_by record broken` (`isBrokenRecord` in `stops-lib.mjs`); the inbox lists it with "fix `blocked_by` in §<id>'s metadata.yml, then `/drain`" (rank 2).
+- **F3:** `canMove(entry, { dryRun, mainTip })`: a ready intent moves when it has no dry run this drain or `main` moved since; otherwise it stays in the inbox as a delivery. SKILL.md steps 2, 3 and 4 say so.
+- **F4:** "(narrowed to the ids the message names, if any)" in the four copies.
+- **F5:** `gateClearsStop`: `spec drafted` with `spec_accepted`, `live check owed` with `live_checked` move and leave the inbox. The queue JSON gains `live_checked` (boolean).
+- **F6:** `reviewPageLink` takes the last http(s) URL inside `## Live check` (tests: `Evidence page (private): ...`, `page: ...`, a link outside the section).
+- **F7:** the inbox adds `accept <id>` for drafts without `intent_accepted` (rank 7) and `answer the session for §<id>` for sessions in `needs you` (rank 2); `loadInbox` reads the hook event log for it.
+- **F8:** M2 and M11 killed.
+- README "Drain and the inbox" updated.
+
+Mutants (full suite each, restored by copy, `git status --short` clean):
+- M2 (`drain-lib.mjs` draft guard dropped): killed by drain-lib.test "does not move a draft that already has intent_accepted recorded (M2 ...)", and two inbox-lib tests.
+- M11 (`rest[0]`): killed by stops-lib.test "parseAutoColumn > reads the queue column".
+- record broken moves (`isBrokenRecord` line removed): killed by drain-lib.test "does not move a broken blocked_by record ...".
+- `loadInbox` without behind: killed by inbox-io.test "loadInbox > lists a rebase item for a branch behind main ...".
+
+Divergences: the `needs you` and draft items are placed by me (rank 2 and 7). A new warning (`inboxItems` complexity) was removed by splitting it, so the lint cap stays 17.
