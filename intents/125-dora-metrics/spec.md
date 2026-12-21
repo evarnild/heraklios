@@ -149,7 +149,8 @@ No rulebook passage applies (digital-only tooling). No "Known simplification" is
   - date-only gates (B5) give whole days only;
   - fixes before §125 have no `found:`: their restore time is from drafting
     (B8), which misses the time between finding and drafting;
-  - recent deliveries have had less time to show a failure.
+  - recent deliveries have had less time to show a failure (recent: less
+    than 28 days old at the window's "to", *settled G1 a*).
 - **B13 — Window.** The DORA section uses the scan's window (`--since`, default
   365 days) and the same `window.from`/`to` logic, with "from" no earlier than
   the first counted deployment. `--sample-due` does not compute it.
@@ -351,3 +352,7 @@ One round. The B rules above take every recommendation.
    b) also one row of figures measured on the branch.
    Recommend **a**: a branch's figures are stale at merge, and §113 B17 has the
    grid edited on an up-to-date `main` only.
+
+## Amendments
+
+- 2026-12-21, eric@new-lenovo: "125 g1 a" — the plan's gap G1: a "recent" delivery in B12 is one less than 28 days old at the window's "to".
