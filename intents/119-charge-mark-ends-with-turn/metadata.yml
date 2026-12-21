@@ -2,7 +2,7 @@
 id: 119
 slug: charge-mark-ends-with-turn
 type: fix
-status: accepted
+status: in-review
 title: The charge mark ends with the charger's turn, and sits at the middle of the right edge
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 119 120"
