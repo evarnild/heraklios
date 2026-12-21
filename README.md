@@ -1133,6 +1133,19 @@ intent's `live-check/` folder so the other computer can read what it approves.
 `held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
 `whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
 
+Two computers never draft the same id (§111): `npm run queue -- --next-id`
+fetches `origin` first (never pruning; `--no-fetch` skips it) and also counts
+`origin/main` and the remote intent branches. `/intent` then runs `npm run
+claim -- <id>`, which commits the new folder alone on `main` with its holder,
+rebases any unpushed record commits (files under `intents/` only; anything else
+makes it refuse) onto `origin/main`, and pushes `main`, never forced and never
+another ref, at most 3 tries. If the other computer took the id first, the
+draft (only the folder, nothing cites it yet) is renumbered and the report says
+so. Offline, without an `origin`, or with `/intent --no-claim`, the folder stays
+committed and unclaimed and the report says how to claim it later; `npm run
+claim -- <id> --status` reads the last fetch. An abandoned claimed folder stays
+on `main` and its id is never reused.
+
 It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
 every POST (like the save API), runs commands as argument arrays with no
 shell, and writes page text only through `textContent`. It stores nothing:

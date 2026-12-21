@@ -3,7 +3,7 @@ id: 111
 slug: intent-ids-claimed-on-main
 holder: eric@new-lenovo
 type: feature
-status: accepted
+status: in-review
 title: Drafting an intent claims its id on main, so two computers never draft the same id
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"

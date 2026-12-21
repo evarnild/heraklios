@@ -80,6 +80,8 @@ describe('scan', () => {
 });
 
 describe('existing metadata still passes (B5)', () => {
+  // the real list: the recorded gates name real computers, not this file's fixture (a /drain record named eric@new-lenovo)
+  const realPeople = parseMaintainers(readFileSync('maintainers.yml', 'utf8')).people;
   const dirs = readdirSync('intents').filter((d) => /^\d+-/.test(d));
   // Real records name real computers, so parse them against the repository's list, not the fixture.
   const realPeople = parseMaintainers(readFileSync('maintainers.yml', 'utf8')).people;

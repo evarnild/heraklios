@@ -578,3 +578,20 @@ rule changes (spec Non-functional).
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (implementer)
+
+Commits: `§111: main-sync helper, shared with §113`; `§111: --next-id fetches and counts origin`; `§111: claim checks and renumbering`; `§111: npm run claim pushes the draft, renumbering on a race`; `§111: /intent claims its id; the rules name the exception`; `§111: in review`.
+
+- **1 (helper).** `scripts/main-sync-lib.mjs` (`classifyMain`, `syncPlan`, `PUSH_ARGS`, `assertSafePush`, `pushRejection`, `FETCH_TIMEOUT_MS`) and `scripts/main-sync.mjs` (`fetchOrigin`, `hasOrigin`, `aheadBehind`, `unpushedCommits`, `rebaseOntoOrigin`, `pushMain`). Tests: `main-sync-lib.test.mjs` (6 cases).
+- **2 (counting).** `nextId` takes `originTexts`; `intentDirsAt`, `remoteIntentBranches`, `nextIdSources` live in `session-io.mjs`; `queue-io.mjs` gains `nextIdNow()` (the one place the id is computed), `queue.mjs` fetches unless `--no-fetch`. Tests: `queue-lib.test.mjs` (3 new `nextId` cases) and a `--next-id with an origin (§111)` describe in `queue.test.mjs` (7 cases: two-clone count, remote branch, no `--prune`, abandoned folder, listing does not fetch, failing fetch, no origin).
+- **3 (pure checks).** `claim-lib.mjs` with `claim-lib.test.mjs` (14 cases).
+- **4 (`npm run claim`).** `claim.mjs`, `package.json` `claim`; `claim.test.mjs` (12 cases, real git, bare origin, two clones; the race uses a real `pre-push` hook and asserts the reflog only moved forward).
+- **5 (docs).** `claim-docs.test.mjs` (8 cases), the B7 sentence in `CLAUDE.md`, `REVIEW-POLICY.md`, `intents/README.md`; skills (`intent` 0.1.6, `spec`, `build-plan`); `sdlc.md`; `README.md`; pointer line in `hold.mjs` and spawn's first take (one assertion each in `holder.test.mjs`).
+- **Divergences.**
+  - `pushRejection` also counts the server's `cannot lock ref ... is at X but expected Y` (`failed to update ref`) as a non-fast-forward race: that is what git reports when the other push lands between the ref advertisement and the update, which is exactly what a `pre-push` hook can force. A lock held by another process is still `other`.
+  - `pastClaiming` in `claim.mjs` counts local branches and worktrees that carry the id, and the draft folder's files and later commits; it does not count remote branches (the other computer's `feat/<id>-…` would otherwise block every renumber once §112 pushes branches).
+  - `claim.test.mjs` is 12 cases (some of the plan's table rows share a case); the 3-try test uses a hook that pushes a new record from the other clone each time.
+  - `scripts/intent-check-named.test.mjs` (§110's) failed on `main` itself: its "existing metadata" case checked every recorded gate against a fixture list (`desk,laptop`), and `/drain` recorded `auto_authorized` for `eric@new-lenovo`. It now reads the real `maintainers.yml`. Not part of the plan; needed for a green `verify`.
+  - The docs test was written after the doc edits, not first (it passed at once).
+- **Not run:** `npm run e2e` and a live check (not owed, see Validation); no real `github.com` push (AC7 is the owner's step).
