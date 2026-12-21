@@ -164,7 +164,10 @@ questions" is taken. A behaviour that depends on one is marked *(Q<n>)*.
   when all hold, and blocks otherwise:
   - it has exactly two parents;
   - `P2` is an ancestor of the `main` being delivered to (`merge-base
-    --is-ancestor P2 main`);
+    --is-ancestor P2 main`), or, when it is not (§113 B3 rebased this clone's
+    unpushed `main` commits onto `origin/main`, giving them new hashes), no
+    commit in `main..P2` is a merge and each has a patch-equivalent in `main`
+    (`git cherry main P2` prints no `+` line) *(settled G1 b)*;
   - `git merge-tree --write-tree P1 P2` exits 0 and its tree is `M`'s tree.
   The subject is not checked (it is a label, not proof). The non-merge commits
   keep today's rule. A rebase since the review still fails the ancestor check.
@@ -333,7 +336,10 @@ questions" is taken. A behaviour that depends on one is marked *(Q<n>)*.
   the `--first-parent` flag and the call.
 - **Speed:** the update is one verify (minutes) per point; `--check` is a
   `merge-tree` per behind branch (well under a second each), run by `npm run
-  inbox`, never by the 3 s orchestrator poll.
+  inbox`, never by the 3 s orchestrator poll: the poll runs `inbox.mjs
+  --no-merge-check`, which skips the `merge-tree` and reads an unchecked branch
+  as "would update", so only an uncovered branch that conflicts shows
+  `update <id>` there instead of `rebase <id>` *(settled G2 a)*.
 - **Safety:** no force, no reset, no rebase, no push in the script; the only
   writes are a merge commit on the intent's own branch and, on a red, an abort.
 
@@ -448,3 +454,7 @@ round would redo; and at the dry run, `/deliver` would stop at the merge anyway.
 - Written against §112, §113 and §116's accepted specs, not their code:
   `push-branch`, §112 B8's origin reading and §113's `deliver` changes may land
   in other shapes, and B2.4, B8 and B14's placement follow them.
+
+## Amendments
+
+- 2026-12-21, eric@new-lenovo: "123 G1 b G2 a" — the plan's two gaps: B14's patch-equivalence case (G1 b) and the poll's `--no-merge-check` (G2 a).
