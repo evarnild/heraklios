@@ -1,5 +1,200 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §110 review, round 6: two co-owners; each person, gate and delivery is named, and each intent has a holder
+# §110 review, round 7: two co-owners; each person, gate and delivery is named, and each intent has a holder
+
+verdict: rework
+tier: reviewed
+reviewed-commit: fbbb3c5
+round: 7
+sampled: no
+run: by-hand
+live-check: owed
+diff-read: not-needed
+
+- **Round 6 is resolved:**
+  - R6-1, R6-2 and R6-4 are fixed;
+  - R6-3 is built as the owner chose, (b), "110 r6-3 b";
+  - R6-5 is recorded in the spec at 3af1038, "r6-5 yes".
+- **Three LOW "Needs rework:" items remain:**
+  - R7-1: two surviving mutants;
+  - R7-2: the README;
+  - R7-3: wording and test hygiene.
+
+  Nothing needs a decision.
+- **A rebase is needed before delivery.**
+  - `git merge-tree --write-tree main HEAD` conflicts in `.claude/skills/deliver/SKILL.md` and `.claude/skills/live-check/SKILL.md`. Both come from §121, one doc hunk each.
+  - The branch is 66 behind and 34 ahead.
+  - The rebase is the owner's to ask for.
+
+## The change
+
+`git diff 09a06d9..HEAD`, excluding the owner's spec amendment 3af1038: 7bc3e9d and the Progress commit fbbb3c5.
+
+- **R6-1:** a `loadInbox` test with a known clone and intent 9 held by `ana@laptop` (`inbox-io.test.mjs:103-113`).
+- **R6-2:** the `behind` loop skips a held-by-other intent (`inbox-lib.mjs:134`), with a test.
+- **R6-3 (b):** on a failed whoami, `loadInbox` puts one item first (`inbox-io.mjs:66-67`).
+  - The item is `kind: 'whoami'`, `id: 0`, `rank: 0`; its stop is the whoami message, and its answer is `answerWords('whoami', 0)`.
+  - `formatInbox` and the page show `!`.
+- **R6-4:**
+  - "a maintainer" is in `drain-lib.mjs:1`, `inbox-lib.mjs:92` and `state.mjs:73,75`;
+  - `CLAUDE.md:98` gets a parenthetical;
+  - `drain/SKILL.md:47` stops when whoami fails.
+
+## Read before approving
+
+1. `scripts/inbox-io.mjs:65-68`:
+   ```
+   const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
+   // An unknown clone must not look normal (§110 R6-3): one item first, naming what whoami says.
+   if (!who.ok) items.unshift({ id: 0, title: 'This clone has no known person', stop: who.error, kind: 'whoami', answer: answerWords('whoami', 0), rank: RANKS.whoami });
+   return items;
+   ```
+   It is added after sorting, so `id: 0` never reaches the sort or `depth()`.
+2. `scripts/inbox-lib.mjs:134`: `if (!(row.behind > 0) || !e || !inScope(e) || heldByOther(e, me)) continue;`
+3. `inbox-lib.mjs:146` and `tools/orchestrator/public/app.js:156`: `` i.kind === 'whoami' ? '!' : `§${i.id}` ``.
+4. `.claude/skills/drain/SKILL.md:47`: "Find `me` with `npm run whoami` (…; if it fails, stop with its message, as `/auto` step 0)". This matches `auto/SKILL.md:42` and the spec's line 172.
+5. `CLAUDE.md:98`'s tail after the shared sentence: "(Here "the owner" is a maintainer, any person in `maintainers.yml`.)" The four-copy doc test still passes and still pins the shared sentence.
+
+*Second reading:* deferred until after this rework, because R7-3 rewords hunk 5. It is owed before delivery.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Diff against the spec, the plan and round 6 | resolved; amended B10 matches the code |
+| 2 | Tests prove the rule | 6 mutants: 4 killed, 2 survive (R7-1) |
+| 3 | Numbers in prose | pass: 2279 → 2282 tests, lint 17 |
+| 4 | Boundary | no engine, data or scene change |
+| 5 | Docs | R7-2, R7-3 |
+| 6 | `main` and push | on no remote; `main` untouched |
+
+## Type check
+
+```
+type-check: FAIL (intent 110, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/110-two-people-two-computers/review.md → ## Live check, then set live_checked: <stamp> in intents/110-two-people-two-computers/metadata.yml.
+  note:  67 file(s), 2105 line(s) changed outside intents/.
+```
+
+## Findings
+
+- **R7-1, LOW. Two mutants survive on the new lines.**
+  - M10: `inbox-lib.mjs:146`, the `!` marker.
+  - M12: `inbox-lib.mjs:46`, the whoami answer words.
+
+  **Needs rework:** in `inbox-io.test.mjs:96-101`, assert `answer: expect.stringContaining('npm run whoami')` and `formatInbox(items).startsWith('!  This clone has no known person')`, or put an equivalent `formatInbox` case in `inbox-lib.test.mjs`. This must kill M10 and M12.
+- **R7-2, LOW. The README doesn't describe the new inbox and drain behaviour.** The §110 paragraph (`README.md:1106-1116`) and "Drain and the inbox" (`:1126-1156`) don't mention holding.
+
+  **Needs rework:** one sentence in the existing style. `/drain` leaves out an intent another person holds, and the inbox lists it as `held by <who>` / `npm run hold -- <id>`, with no rebase item. On a clone whoami cannot identify, the inbox puts one `!` item first, with whoami's message.
+- **R7-3, LOW. Wording and test hygiene.**
+  - `CLAUDE.md:98`: write "every stop that waits on a maintainer" instead of the gloss. It is outside the pinned sentence.
+  - The name of `inbox-io.test.mjs:96` ends "and judges no holder", but the test asserts nothing about holders. Rename it, or add the assertion.
+  - The test at `:103` relies on the `user.email` that `:96` sets. Make each test set its own.
+
+  **Needs rework:** these three edits.
+
+**`id: 0` is safe wherever inbox items go:**
+- `formatInbox` and the "Waiting on you" section of `npm run sessions` show `!`;
+- `inbox --json` emits it as is;
+- `sessions --json` carries no inbox;
+- the orchestrator passes it through, and `app.js` shows `!`;
+- `waitingOnOwner`, `findIntent` and `stops-lib` never see inbox items.
+
+`answerWords` is used consistently.
+
+## Mutants
+
+Each was applied with a single-match replace, run on the full suite, and restored by copy. `git status --short` was clean.
+
+| Mutant | Target | Result | Killing test |
+| --- | --- | --- | --- |
+| M7 | `inbox-io.mjs:65`, `me: myself` → `me: null` | killed | inbox-io "loadInbox > lists an intent another person holds as held, once this clone is known (§110 R6-1)" |
+| M8 | `inbox-lib.mjs:134`, drop `\|\| heldByOther(e, me)` | killed | inbox-lib "behind and holder (§110 R6-2) > lists only the held item for an intent another person holds that is also behind" |
+| M9 | `inbox-io.mjs:67`, `if (!who.ok)` → `if (false)` | killed | inbox-io "loadInbox > puts one whoami item first when the clone has no computer name, and judges no holder" |
+| M11 | `inbox-io.mjs:67`, `unshift` → `push` | killed | the same test |
+| **M10** | `inbox-lib.mjs:146`, the `!` marker → `false ? '!'` | **survived** | none (R7-1) |
+| **M12** | `inbox-lib.mjs:46`, the whoami answer → `undefined` | **survived** | none (R7-1) |
+
+**The rework must kill:** M10 and M12.
+
+## Not checked
+
+- The second reading of hunks 1-5: deferred, and owed before delivery.
+- `app.js:156` in a browser: the live check, step 4.
+- e2e: not called for, because no `src/ui`, `src/scenes`, `src/main.ts` or `e2e` path changed.
+- The rebase: not attempted. It is the owner's to ask for.
+
+## Live check
+
+**Owed** (the path rule and rule 3). Run it at the reworked and rebased commit, in a disposable clone.
+
+**Setup** [agent]:
+- Run `git remote set-url --push origin DISABLED` first.
+- Check out the commit as the clone's `main`, then run `npm ci`.
+- Set `git config user.email tester@example.com` and `git config heraklios.computer desk`.
+- Make `maintainers.yml` read `tester <hash> desk,laptop`, with the hash from `npm run whoami -- --hash`.
+- Commit two probe intents on `main`:
+  - `990-live-a`: a draft with an empty holder;
+  - `991-live-b`: accepted, with `auto_authorized`, `holder: tester@laptop` and `auto_stopped: live check owed`.
+- Never touch a real `saves/`. Never launch a Claude session. Never press Auto, Implementer or Review.
+
+**Steps:**
+1. **[agent] whoami.**
+   - `npm run whoami` prints `tester@desk`, in the clone and in a linked worktree.
+   - With `heraklios.computer` unset, it prints the no-computer-name message and exits 1. Restore the setting.
+2. **[agent, owner judges] A gate click.**
+   - Run `npm run orchestrator -- --port 5210`.
+   - On §990, "Record intent_accepted" asks for confirmation naming the UTC time and `tester@desk`.
+   - After you accept, `git log -1 -p` shows one commit with `intent_accepted: <YYYY-MM-DDTHH:MMZ> tester@desk` and `status: accepted`.
+   - Take screenshots.
+3. **[agent] §991, held by someone else.**
+   - The row reads "main (held by tester@laptop)".
+   - Auto is disabled, with a reason naming `tester@laptop` and `npm run hold -- 991`.
+   - Spawn is refused, and no branch, worktree or commit is made.
+4. **[agent, owner judges] No computer name (R6-3 b).**
+   - Restart only the orchestrator you started, with `heraklios.computer` unset.
+   - The gate confirm says "(not set up: it will refuse)". Accepting gives HTTP 409, and HEAD and the tree are unchanged.
+   - Every Auto button is disabled.
+   - "Waiting on you" lists **first** one `!` row: "This clone has no known person", with whoami's message and its fix words.
+   - §991 appears below it with its ordinary `live check owed` stop.
+   - `npm run inbox` and `npm run sessions` print the same item first.
+   - Take a screenshot.
+5. **[agent] The page with §115's panel.**
+   - With the computer set back to `desk` and the orchestrator restarted, the page shows no error banner and no `!` row.
+   - "Waiting on you" lists §991 as `held by tester@laptop` / `npm run hold -- 991`.
+   - The table row shows the held-by text and the disabled Auto.
+   - §990 shows its ordinary stop.
+   - Take a screenshot.
+6. **[agent] The CLI.**
+   - `npm run queue -- --json` shows `"holder": "tester@laptop"` for 991 and `null` for 990.
+   - `npm run inbox` exits 0, shows §991 as held with no `rebase 991` item, and `--json` gives `"kind": "held"`.
+   - `npm run sessions` shows the same item.
+   - Stop only the orchestrator you started, and confirm port 5210 is free.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 7) verified**, at fbbb3c5:
+- `npm run verify`: 148 files, 2282 passed and 2 skipped (2284), lint 0 errors and 17 warnings.
+- `check:intent`: the owed live check only, with 67 files and 2105 lines.
+- `merge-tree`: 2 conflicts against `main` 31b5585.
+- No remote branch.
+- The 6 mutants.
+- The `id: 0` consumers.
+- That `heraklios.computer` is not set globally or system-wide.
+- The spec amendment, read against the code.
+
+**Coordinator, re-run:**
+- The implementer's numbers (2282 passed, lint 17, `check:intent` failing only on the live check) match the reviewer's.
+- The reviewer re-ran the three mutants the implementer claimed killed, as M7, M8 and M9, and they match.
+- Not re-run by me: the surviving M10 and M12, because a mutant on a line with no test survives by construction. The rework must kill them, and I will re-run them then.
+
+**Taken on trust:**
+- `drainScope` and `canMove`'s holder behaviour (round 6's M1-M3);
+- the page in a browser (the live check).
+
+---
+
+
+# Round 6 (history) — §110 review, round 6: two co-owners; each person, gate and delivery is named, and each intent has a holder
 
 verdict: rework
 tier: reviewed
@@ -16,7 +211,7 @@ diff-read: not-needed
   - **Needs decision:** R6-3, what the inbox shows on an unknown clone; R6-5, the B10 spec amendment.
 - **The branch** is 27 behind `main`. `git merge-tree --write-tree main HEAD` is clean.
 
-## The change
+### The change
 
 `git diff 218e369..3dedf58`: one commit, 14 files (+118/−35).
 
@@ -29,7 +224,7 @@ diff-read: not-needed
   - `drain/SKILL.md:47-52` says so.
 - **F3.** The doc comments in `state.mjs:72-73` and `intent-check-lib.mjs:139-140`.
 
-## Read before approving
+### Read before approving
 
 1. **The four copies of the authorisation sentence** (`drain/SKILL.md:27`, `CLAUDE.md:98`, `intents/README.md:178`, `sdlc.md:139`):
    > A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`.
@@ -49,7 +244,7 @@ diff-read: not-needed
    - `entry.holder` is what `main` records (`queue-io.mjs:58-59`). That is the same source as `/spawn`, `hold` and the orchestrator.
    - The match is on the whole string, so `eric@old-lenovo` against `eric@new-lenovo` is `other` everywhere (`holder-lib.test.mjs:13`).
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -60,7 +255,7 @@ diff-read: not-needed
 | 5 | Docs | R6-4 |
 | 6 | `main` and push | the branch is on no remote |
 
-## Type check
+### Type check
 
 ```
 type-check: FAIL (intent 110, feature)
@@ -68,7 +263,7 @@ type-check: FAIL (intent 110, feature)
   note:  66 file(s), 2055 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 
 - **R6-1, LOW. `scripts/inbox-io.mjs:65`: `me: myself` → `me: null` survives.**
   - Nothing tests that `npm run inbox`, `npm run sessions` and the panel actually get `me`.
@@ -94,7 +289,7 @@ type-check: FAIL (intent 110, feature)
   - B10 lists `/spawn`, `/auto` and the orchestrator, not `/drain`. Progress notes this, but it isn't recorded.
   - **Needs decision:** amend B10 to "`/spawn <id>`, `/auto <id>`, `/drain` (scope and each run) and the orchestrator's Spawn and Auto buttons refuse…". It is a spec edit, so it is the owner's. The reviewer recommends yes, since it records what "110 F2 a" already chose.
 
-## Mutants
+### Mutants
 
 Each was run on the full suite, applied with a single-match check, and restored by copy. `git status --short` was clean.
 
@@ -111,13 +306,13 @@ Each was run on the full suite, applied with a single-match check, and restored 
 
 **The rework must kill:** M6, and a new mutant on R6-2's guard.
 
-## Not checked
+### Not checked
 
 - The page in a browser with a `held` inbox row: the live check, steps 5 and 6.
 - e2e: not called for, because no `src/ui`, `src/scenes`, `src/main.ts` or `e2e` path changed.
 - The second reading: deferred until after this rework (see `## Read before approving`).
 
-## Live check
+### Live check
 
 **Owed** (the path rule and rule 3). Run it at the reworked commit.
 
@@ -161,7 +356,7 @@ Each was run on the full suite, applied with a single-match check, and restored 
    - `npm run sessions` shows the same item.
    - Stop only the orchestrator you started, and confirm port 5210 is free.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer (round 6) verified**, at HEAD 3dedf58:
 - `npm run verify`: exit 0, 148 files, 2279 passed and 2 skipped (2281), lint 0 errors and 17 warnings.
@@ -176,9 +371,6 @@ Each was run on the full suite, applied with a single-match check, and restored 
 - `npm run verify` and `check:intent` were not re-run here: the reviewer's numbers match the implementer's report (2279 passed, lint 17, the live check only).
 
 **Taken on trust:** how the page renders a `held` row in a browser (the live check).
-
----
-
 
 # Round 5 (history) — §110 review, round 5 (after the rebase): two co-owners; each person, gate and delivery is named, and each intent has a holder
 
