@@ -106,7 +106,11 @@ function pastClaimingFor(dir, claim, commits, cid) {
   const branches = lines(tryGit('for-each-ref', '--format=%(refname:short)', 'refs/heads')).filter((b) => parseBranch(b)?.id === cid);
   const worktrees = (tryGit('worktree', 'list', '--porcelain') ?? '').split(/\r?\n/).filter((l) => l.startsWith('worktree ')).map((l) => l.slice(9)).filter((p) => new RegExp(`[/\\\\]${cid}-[^/\\\\]*$`).test(p));
   const later = commits.slice(commits.indexOf(claim.commit) + 1).filter((c) => c.files.some((f) => f.path.startsWith(`intents/${dir}/`)));
-  return pastClaiming({ files, branches, worktrees, laterCommitsTouching: later.map((c) => c.hash.slice(0, 7)) });
+  // F19 (decided a): "a remote branch" is this draft's own branch on origin (same id, same slug);
+  // the other computer's origin/feat/<id>-<their slug> is what the renumber steps away from, so it never counts.
+  const slug = dir.slice(dir.indexOf('-') + 1);
+  const remotes = remoteIntentBranches(root).filter((b) => parseBranch(b)?.id === cid && parseBranch(b)?.slug === slug).map((b) => `origin/${b}`);
+  return pastClaiming({ files, branches: [...branches, ...remotes], worktrees, laterCommitsTouching: later.map((c) => c.hash.slice(0, 7)) });
 }
 
 /** Rebuilds the claim commit with `newId` using a temporary index, then replays the later commits onto it. Returns the new folder name. */

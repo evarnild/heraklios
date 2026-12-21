@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { claimCommit, draftProblems, pastClaiming, recordOnly, refusalText, renumber, renumberedText, takenElsewhere, unclaimedText } from './claim-lib.mjs';
+import { claimCommit, draftProblems, pastClaiming, recordOnly, refusalText, rejectedText, renumber, renumberedText, takenElsewhere, unclaimedText } from './claim-lib.mjs';
 
 const c = (hash, files, parents = ['p']) => ({ hash, parents, subject: `s ${hash}`, files: files.map(([status, path]) => ({ status, path })) });
 
@@ -89,6 +89,12 @@ describe('texts', () => {
     expect(unclaimedText(7)).toBe('\u00a77 is unclaimed: the other computer may take the same id. Claim it with npm run claim -- 7 before you start its spec or plan.');
     expect(renumberedText(7, 8, 'eric@old-lenovo')).toBe('renumbered \u00a77 \u2192 \u00a78 (\u00a77 was claimed from eric@old-lenovo first)');
     expect(renumberedText(7, 8, null)).toContain('holder unknown');
+  });
+  it('a non-race rejection says it renumbered or rewrote nothing, never the old "Nothing was" (F21)', () => {
+    const t = rejectedText('remote: declined', 7);
+    expect(t).toContain('remote: declined');
+    expect(t).toContain('This rejection renumbered or rewrote nothing.');
+    expect(t).not.toContain('Nothing was renumbered');
   });
   it('the refusal names each commit and points at deliver', () => {
     const t = refusalText([{ hash: 'abcdef123', subject: 'fix x', reason: 'touches a, outside intents/' }]);

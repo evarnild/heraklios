@@ -154,6 +154,8 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     expect(r.status).toBe(1);
     expect(r.out.match(/push rejected/g)).toHaveLength(3);
     expect(r.out).toContain('try 3 of 3');
+    expect(r.out).toContain('no tries left');
+    expect(r.out).not.toContain('try 4 of 3');
     expect(r.err).toContain('npm run claim -- 7');
     expect(git(b.B, 'log', '--format=%s', 'main')).toContain(`${S}7: intent drafted`);
     expect(originFolders(b)).not.toContain('7-b');
@@ -168,6 +170,7 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     const r = claim(b.B, '7');
     expect(r.status).toBe(1);
     expect(r.err).toContain('declined by test');
+    expect(r.err).toContain('This rejection renumbered or rewrote nothing');
     expect(r.err).toContain('npm run claim -- 7');
     expect(git(b.B, 'rev-parse', 'main')).toBe(before);
     expect(existsSync(join(b.B, 'intents', '7-b'))).toBe(true);
@@ -351,6 +354,10 @@ describe('npm run claim', { timeout: 60_000 }, () => {
         expect(claim(b.B, '7', '--commit-only').status).toBe(0);
         git(b.B, 'branch', 'feat/7-b');
       },
+      'this draft\'s own branch on origin (F19)': (b) => {
+        expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+        git(b.B, 'push', '-q', 'origin', 'main:refs/heads/feat/7-b');
+      },
       'a worktree carrying the id': (b) => {
         expect(claim(b.B, '7', '--commit-only').status).toBe(0);
         git(b.B, 'worktree', 'add', '-q', '-b', 'side', join(b.root, 'wt', '7-b'));
@@ -381,6 +388,20 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     }
   });
 
+  it('another slug on origin with the id, or this slug with another id, is no past claiming: the draft is renumbered (F19)', () => {
+    const b = makeBox();
+    draft(b.A, 7, 'a', 'eric@old-lenovo');
+    expect(claim(b.A, '7').status).toBe(0);
+    draft(b.B, 7, 'b', 'eric@new-lenovo');
+    expect(claim(b.B, '7', '--commit-only').status).toBe(0);
+    git(b.A, 'push', '-q', 'origin', 'main:refs/heads/feat/7-other');
+    git(b.A, 'push', '-q', 'origin', 'main:refs/heads/feat/3-b');
+    const r = claim(b.B, '7');
+    expect(r.status, r.all).toBe(0);
+    expect(r.out).toContain(`renumbered ${S}7 \u2192 ${S}8`);
+    expect(originFolders(b).sort()).toEqual(['1-seed', '7-a', '8-b']);
+  });
+
   it('refuses a claim commit that also adds a file in another intents/ folder (F7)', () => {
     const b = makeBox();
     draft(b.A, 7, 'a', 'eric@old-lenovo');
@@ -401,15 +422,20 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     commitAll(b.B, `${S}1: later record`);
     draft(b.A, 7, 'a', 'eric@old-lenovo');
     expect(claim(b.A, '7').status).toBe(0);
-    hook(join(b.B, '.git'), 'pre-rebase', 'echo "declined rebase" >&2\nexit 1');
+    // a reference-transaction hook declines, once, the prepared update of refs/heads/main: git stops
+    // mid-rebase (.git/rebase-merge exists), so only `rebase --abort` can leave the clone clean
+    const marker = sh(join(b.root, 'declined'));
+    hook(join(b.B, '.git'), 'reference-transaction', `[ "$1" = prepared ] || exit 0\ngrep -q " refs/heads/main$" || exit 0\n[ -e "${marker}" ] && exit 0\ntouch "${marker}"\nexit 1`);
     const before = git(b.B, 'rev-parse', 'main');
     const r = claim(b.B, '7');
     expect(r.status, r.all).toBe(1);
     expect(r.err).toContain('main is where it was');
+    expect(r.err).toContain('is unclaimed: the other computer may take the same id');
+    expect(r.err).not.toMatch(/\n\s+at /);
     expect(git(b.B, 'rev-parse', 'main')).toBe(before);
     expect(existsSync(join(b.B, '.git', 'rebase-merge'))).toBe(false);
     expect(existsSync(join(b.B, '.git', 'rebase-apply'))).toBe(false);
-    rmSync(join(b.B, '.git', 'hooks', 'pre-rebase'));
+    rmSync(join(b.B, '.git', 'hooks', 'reference-transaction'));
     const again = claim(b.B, '7');
     expect(again.status, again.all).toBe(0);
     expect(originFolders(b).sort()).toEqual(['1-seed', '7-a', '8-b']);

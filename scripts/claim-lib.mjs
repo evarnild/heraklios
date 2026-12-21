@@ -92,7 +92,7 @@ export const renumberedText = (oldId, newId, otherHolder) =>
 
 /** B10: git's own words, then the state of the draft and the retry command. */
 export const rejectedText = (stderr, id) =>
-  `The push was rejected, and not as a race:\n${String(stderr).trim()}\n${S}${id} is committed on main here and unclaimed. Nothing was renumbered or rewritten. Retry with: npm run claim -- ${id}`;
+  `The push was rejected, and not as a race:\n${String(stderr).trim()}\n${S}${id} is committed on main here and unclaimed. This rejection renumbered or rewrote nothing. Retry with: npm run claim -- ${id}`;
 
 /** B6 step 2: every commit that is not a record, and where code on main goes. */
 export const refusalText = (refused) =>

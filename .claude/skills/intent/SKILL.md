@@ -59,6 +59,9 @@ If the user says "just draft it", fill gaps with your best reading.
 
 ## 4. Write the artefacts
 
+First run `npm run whoami`: if it fails, stop and report its message without
+writing anything (§111 B5). Its result is this clone's `<handle>@<computer>`.
+
 1. **Id:** the next `§` number, from `npm run queue -- --next-id` (it fetches
    `origin` first and counts `origin/main` and the remote intent branches as
    well as `plan-history.md`, `OVERVIEW.md` and the `intents/` folders on
@@ -79,9 +82,7 @@ If the user says "just draft it", fill gaps with your best reading.
    intent whose change introduced the defect when you can tell (check
    `git log -S` / `git blame` on the faulty line). That key, not `links:`, is
    how the scan counts follow-ups per review tier, so only set it for a real
-   cause. **Leave every gate empty.** Set `holder:` to this clone's
-   `<handle>@<computer>`: run `npm run whoami` before you write the folder, and
-   if it fails, stop and report its message without writing anything (§111 B5).
+   cause. **Leave every gate empty.** Set `holder:` to the `whoami` result.
    The holder is written on `main` with the drafting commit, never by a branch.
    The draft (`intent.md` and `metadata.yml`, with `holder:`) is committed on
    `main` by step 4's claim, so spawn never has to carry it into a branch;
@@ -95,8 +96,8 @@ If the user says "just draft it", fill gaps with your best reading.
    committed and not pushed. Do not run `git commit` yourself. If the claim
    call is rejected for a reason other than a race (a hook, a permission), report
    claim's own output as it printed it (git's message and the retry command)
-   and stop. If the claim call is denied, fails or the
-   machine is offline, report `§<id> is unclaimed: the other computer may take
+   and stop. If claim refuses or fails, report its own output, then the unclaimed
+   sentence: `§<id> is unclaimed: the other computer may take
    the same id. Claim it with npm run claim -- <id> before you start its spec or
    plan.` and stop there: look for no other route (another tool, a script, a
    subagent). The claim may renumber the draft; use the id it reports from here on.
