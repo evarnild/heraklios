@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { hashEmail } from './maintainers-lib.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SHIP = join(here, 'deliver.mjs');
@@ -102,6 +103,9 @@ beforeAll(() => {
   git(repo, 'init', '-q', '-b', 'main');
   git(repo, 'config', 'core.autocrlf', 'false'); // byte-exact whatever the machine's global setting
   writeFileSync(join(repo, 'README.md'), 'probe\n');
+  writeFileSync(join(repo, 'maintainers.yml'), `maintainers:\n  - tester  ${hashEmail('t@example.com')}  desk\n`);
+  git(repo, 'config', 'user.email', 't@example.com');
+  git(repo, 'config', 'heraklios.computer', 'desk'); // worktrees share it
   git(repo, 'add', '.');
   git(repo, 'commit', '-q', '-m', 'init');
   git(repo, 'remote', 'add', 'origin', origin);
@@ -129,6 +133,25 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     expect(r.stderr).toMatch(/usage/);
   });
 
+  it('stops at start, writing nothing, when this clone has no computer name', () => {
+    const w = makeIntent(10, { liveCheck: 'owed' });
+    const before = git(repo, 'rev-parse', 'main');
+    git(repo, 'config', '--unset', 'heraklios.computer');
+    try {
+      const r = ship(['10', '--live-checked', 'fine']);
+      expect(r.status).toBe(1);
+      expect(out(r)).toMatch(/STOPPED\s+start\s+This clone has no computer name/);
+    } finally {
+      git(repo, 'config', 'heraklios.computer', 'desk');
+    }
+    expect(git(repo, 'rev-parse', 'main')).toBe(before);
+    expect(git(w.path, 'status', '--porcelain')).toBe('');
+    expect(git(repo, 'log', '-1', '--format=%s', w.branch)).toBe('§10: review');
+    expect(branchExists(w.branch)).toBe(true);
+    git(repo, 'worktree', 'remove', '--force', w.path);
+    git(repo, 'branch', '-D', w.branch);
+  });
+
   it('records the live check, merges, verifies, books, pushes and removes worktree and branch', () => {
     const w = makeIntent(11, { liveCheck: 'owed', eol: '\r\n' });
     const r = ship(['11', '--live-checked', 'it looks "right"', '--trailer', TRAILER]);
@@ -144,7 +167,9 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     const meta = read('intents', '11-t11', 'metadata.yml');
     expect(meta).toContain('status: done\r\n');
     expect(meta).toContain(`merged: ${merge}    # `);
-    expect(meta).toContain(`by-agent    # owner: "it looks 'right'"\r\n`);
+    expect(meta).toMatch(/live_checked: \d{4}-\d\d-\d\dT\d\d:\d\dZ by-agent tester@desk {4}# tester@desk: "it looks 'right'"\r\n/);
+    expect(meta).toMatch(/merged: \w+ {4}# merged on tester@desk's explicit request\r\ndelivered: \d{4}-\d\d-\d\dT\d\d:\d\dZ tester@desk\r\n/);
+    expect(git(repo, 'log', '-1', '--format=%s', 'main')).toBe(`§11: merged (${merge}); status done; delivered by tester@desk`);
     expect(meta.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/); // every line ending stayed CRLF
     expect(git(repo, 'status', '--porcelain')).toBe('');
     expect(git(repo, 'log', '-1', '--format=%B')).toContain(TRAILER);
@@ -508,7 +533,7 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
     for (const words of ['', '   ']) {
       const r = ship(['11', '--live-checked', words]);
       expect(r.status).toBe(1);
-      expect(r.stderr).toMatch(/--live-checked needs the owner/);
+      expect(r.stderr).toMatch(/--live-checked needs the maintainer/);
     }
   });
 

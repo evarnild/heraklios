@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   checkPreconditions,
   commitMessage,
+  insertAfterKey,
   isBookkept,
   konmariCommits,
   konmariLine,
@@ -9,9 +10,14 @@ import {
   markLiveChecked,
   markMerged,
   mergeMessage,
+  parseShipArgs,
   planSteps,
   routeReasonStated,
 } from './deliver-lib.mjs';
+import { parseGate } from './intent-check-lib.mjs';
+import { hashEmail, parseMaintainers } from './maintainers-lib.mjs';
+
+const people = parseMaintainers(`maintainers:\n  - eric  ${hashEmail('a@x.org')}  desk\n`).people;
 
 const dir = 'intents/9-thing';
 const good = {
@@ -185,37 +191,39 @@ describe('markMerged / markLiveChecked', () => {
   for (const [name, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
     it(`sets merged and status, keeping every other line and the ${name} endings`, () => {
       const text = META.join(eol) + eol;
-      const out = markMerged(text, 'deadbee', '2026-10-22');
+      const out = markMerged(text, 'deadbee', '2026-10-22T09:05Z', 'eric@desk');
       expect(out).toBe(
         [
           '# generated-by: x',
           'id: 9',
           'status: done',
           'live_checked:',
-          "merged: deadbee    # 2026-10-22, merged by Claude on the owner's explicit request in chat",
+          "merged: deadbee    # merged on eric@desk's explicit request",
+          'delivered: 2026-10-22T09:05Z eric@desk',
           'links:',
           '  - a    # keep',
         ].join(eol) + eol,
       );
-      expect(out.split(eol).length).toBe(text.split(eol).length);
+      expect(out.split(eol).length).toBe(text.split(eol).length + 1); // the delivered: line
       expect(out.replace(/\r\n/g, '').includes('\n')).toBe(false === (eol === '\r\n') ? true : out.replace(/\r\n/g, '').includes('\n'));
     });
 
     it(`records the live check with the owner's words (${name})`, () => {
-      const out = markLiveChecked(META.join(eol), '2026-10-22', 'live "checked"');
-      expect(out).toContain(`live_checked: 2026-10-22 by-agent    # owner: "live 'checked'"${eol}`);
+      const out = markLiveChecked(META.join(eol), '2026-10-22T09:05Z', 'eric@desk', 'live "checked"');
+      expect(out).toContain(`live_checked: 2026-10-22T09:05Z by-agent eric@desk    # eric@desk: "live 'checked'"${eol}`);
+      expect(parseGate(out.split(eol).find((l) => l.startsWith('live_checked:')).slice(13).replace(/ {4}#.*/, '').trim(), people)).toMatchObject({ state: 'recorded', by: 'agent', who: 'eric@desk' });
       expect(out.endsWith(`  - a    # keep`)).toBe(true); // no final newline added
     });
   }
 
   it('does not create a line the file lacks', () => {
-    expect(() => markMerged('id: 9\n', 'a', '2026-10-22')).toThrow(/no merged, status/);
+    expect(() => markMerged('id: 9\n', 'a', '2026-10-22T09:05Z', 'eric@desk')).toThrow(/no merged, status/);
   });
 
   it('leaves mixed endings as they were', () => {
-    const out = markMerged('status: x\r\nmerged:\nnote: y\r\n', 'h', 'd');
+    const out = markMerged('status: x\r\nmerged:\nnote: y\r\n', 'h', 'd', 'w');
     expect(out.startsWith('status: done\r\nmerged: h')).toBe(true);
-    expect(out.includes('chat\nnote: y\r\n')).toBe(true);
+    expect(out.includes("request\ndelivered: d w\nnote: y\r\n")).toBe(true);
   });
 });
 
@@ -317,5 +325,42 @@ describe('liveCheckFolders', () => {
     expect(liveCheckFolders('10', names)).toEqual(['10-r1']);
     expect(liveCheckFolders(7, names)).toEqual([]);
     expect(liveCheckFolders('1.0', ['10-r1', '1.0-r1'])).toEqual([]);
+  });
+});
+
+describe('insertAfterKey (§110)', () => {
+  it('inserts after the anchor, or replaces an existing line, keeping endings', () => {
+    expect(insertAfterKey('a: 1\r\nmerged:\r\nb: 2\r\n', 'merged', 'delivered', 'x')).toBe('a: 1\r\nmerged:\r\ndelivered: x\r\nb: 2\r\n');
+    expect(insertAfterKey('merged:\ndelivered:\nb: 2\n', 'merged', 'delivered', 'x')).toBe('merged:\ndelivered: x\nb: 2\n');
+    expect(insertAfterKey('b: 2\nmerged:', 'merged', 'delivered', 'x')).toBe('b: 2\nmerged:\ndelivered: x');
+    expect(() => insertAfterKey('b: 2\n', 'merged', 'delivered', 'x')).toThrow(/no merged line/);
+  });
+  it('markMerged on text with an empty delivered line fills it, no other line changes', () => {
+    const out = markMerged('status: x\nmerged:\ndelivered:\nz: 1\n', 'h', '2026-10-22T09:05Z', 'eric@desk');
+    expect(out).toBe("status: done\nmerged: h    # merged on eric@desk's explicit request\ndelivered: 2026-10-22T09:05Z eric@desk\nz: 1\n");
+  });
+});
+
+describe('live-check/ files after the review (§110 B14)', () => {
+  const live = { ...good, commits: [{ hash: 'cccccc01', files: [`${dir}/live-check/result.md`, `${dir}/live-check/step-1-board.png`, `${dir}/review.md`] }] };
+  it('accepts a commit touching only this intents live-check/ (and review.md)', () => {
+    expect(checkPreconditions(live).ok).toBe(true);
+  });
+  it.each([
+    [`${dir}/plan.md`],
+    ['src/x.ts'],
+    ['intents/8-other/live-check/x.png'],
+    [`${dir}/live-check-notes.md`],
+  ])('refuses one that also touches %s', (extra) => {
+    const bad = { ...live, commits: [{ hash: 'cccccc01', files: [...live.commits[0].files, extra] }] };
+    expect(checkPreconditions(bad).ok).toBe(false);
+  });
+});
+
+describe('parseShipArgs', () => {
+  it('reads the flags and refuses an empty --live-checked', () => {
+    expect(parseShipArgs(['7', '--dry-run', '--trailer', 't'])).toMatchObject({ id: '7', dryRun: true, trailers: ['t'] });
+    expect(() => parseShipArgs(['7', '--live-checked', ' '])).toThrow(/maintainer words/);
+    expect(() => parseShipArgs(['7', 'x'])).toThrow(/unexpected/);
   });
 });

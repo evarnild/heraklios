@@ -495,3 +495,90 @@ Each line names the test that fails if the behaviour is mutated.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-19, implementation (one session, branch `feat/110-two-people-two-computers`)
+
+Commits: b820c79 (maintainers list and `npm run whoami`), 0d809f4 (check:intent
+reads the named stamp), 2529f33 (deliver names who delivered; `live-check/` copies
+accepted), 32c920c (holder and `npm run hold`), fee550f (orchestrator), 41abd18
+(docs, skills, agents), plus this closing commit.
+
+Shipped: all six subtasks as planned. `maintainers.yml` holds `eric` with one email
+hash and `old-lenovo,new-lenovo` (no address anywhere); `heraklios.computer` was NOT
+set on this clone. Tests: 134 files, 2122 passed, 2 skipped (was 130 files, 2070
+before). New test files: `maintainers-lib`, `maintainers-io`, `intent-check-named`
+(incl. the AC7 fixture: `checkChange` over a copy of this metadata with B4 gates has no
+errors, and an unknown computer fails), `holder-lib`, `holder` (spawn, hold and the
+clean merge), `gate-forms-docs`. Lint stays at 17 warnings (cap unchanged).
+Line counts: `deliver.mjs` 460 (471 before, no growth), `intent-check-lib.mjs` 460
+(428), `orchestrator-lib.mjs` 299 (295). Mutants run (all killed): UTC stamp seconds,
+no lowercase on the email hash, person-not-in-list check removed, `live-check/`
+prefix widened, holder check treats any holder as mine, holder inserted after the
+wrong key, `autoLaunch` ignoring `holding`, gate write without whoami, `delivered:`
+inserted after the wrong key, spawn without the holder refusal.
+
+Divergences from the plan:
+- `parseGate` old forms return `{state, date, by}` only (no `time: null`, `who: null`
+  keys), so existing tests stay unchanged; the named forms add `time` and `who`.
+- The plan's "more than 100 metadata.yml files" is 86 in this checkout; the test asserts
+  more than 50.
+- Holder tests are in a new `scripts/holder.test.mjs` (spawn, hold, merge) rather than
+  in `spawn-intent.test.mjs`; the latter only gained a `maintainers.yml` and git config in
+  its throwaway repo.
+- `queue.mjs` puts `holder` (from `main`'s copy) on each entry; `state.mjs` adds `me`
+  to `/api/state` and a `holding` text per row; `session-routes.mjs` passes it to
+  `autoLaunch`.
+- `npm run hold` and `spawn` accept `--trailer` for the commit's attribution lines.
+- Root `README.md` (the orchestrator section) is also updated and is in the docs test's
+  file list.
+- `createActions` kept under the 80-line warning by moving the commit step into a
+  top-level `commitFile` helper.
+
+### Rework round 1 (2026-12-20)
+
+Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7c (a), H11 (a).
+
+- Shipped: F1 (contradicting sentence deleted from `/auto`); F2 (queue test: `main` and the branch disagree, the row shows `main`'s holder); F3 (`unionPeople` unit test plus `scripts/check-intent-union.test.mjs`, a throwaway repo where `main` and the branch list different people, branch and working-tree mode); F4 (one line each in `intents/README.md` "The marker", `/auto` and `/live-check`: rebase first, or write the old form `YYYY-MM-DD by-agent`); F5 (`bob@desk` gate, holder and delivered in the `metadataProblems` test); F6 (`hold` without `heraklios.computer`: exit 1, message, `main` unchanged); F7 (`hold --check` on an intent `main` has no folder for is free, with a warning, tested); F8 (`<date>` to `<stamp>` in spec, build-plan, CLAUDE.md, sdlc.md); F9 (spawn claims the holder after the "path exists" refusal, tested); F10 (live-check precondition accepts files under `live-check/`); F11 (deliver step renumbered, "owner" to "maintainer" in the touched hunks, REVIEW-POLICY wording, `/auto` precondition split); H7c (`/auto` takes an empty holder on resume with `npm run hold`); H11 (`/intent` always commits the draft on `main`).
+- Divergences: the new doc lines say `YYYY-MM-DD by-agent`, not `<date> by-agent`, because `gate-forms-docs.test.mjs`'s `OLD_FORM` rejects the latter; `OLD_FORM` itself is unchanged. Not rebased on `main`, as instructed.
+- Tests: 135 files, 2131 passed, 2 skipped (was 2122).
+- Mutants (full `npx vitest run` each, restored by copy): M28 killed (queue.test.mjs), M6 killed (maintainers-lib.test.mjs, check-intent-union.test.mjs), M14 killed (maintainers-lib.test.mjs), M58 killed (check-intent-union.test.mjs, tree-only and main-only variants), M26 and M27 killed (scan-lib.test.mjs), M46 killed (holder.test.mjs). Survives: dropping `people` in `sdlc-scan.mjs`'s call (glue, not unit-tested).
+
+### Rework round 2
+
+- Shipped: R2-1 ("owner" to "maintainer" in `/auto` resume table and plan-approved subject, `/deliver`, both reviewer agents, the metadata template, `CLAUDE.md`); R2-2 (`live_checked: <stamp>` in the `check:intent` message and its doc comment); R2-3 (one sentence on a held intent and a confirming yes, in `/live-check` step 6, `/deliver` step 1 and `REVIEW-POLICY.md` "Who records it"); R2-5 (the rebase-means-a-new-round note after the F4 line in `/live-check` and `/auto`; the fallback page named in rule 1; "rule 1" in `/live-check` step 5; `<worktrees>` replaced before `<home>`; `/intent` among the holder's writers); the step 6 heading; R2-4 (`scripts/sdlc-scan-people.test.mjs`, a throwaway repo with a `bob@desk` gate; dropping `people` in `sdlc-scan.mjs` now fails it, restored by copy).
+- Divergences: none. `metadata.yml` untouched.
+
+### Rework round 3 (by hand, 2026-12-20)
+
+- Shipped: R3-1 ("owner" to "maintainer" in every line the finding lists, plus the borderline `/live-check` 90, `/auto` 352 and `/deliver` 62, 72, 76; step tags, frontmatter `owner:` fields and the `auto_stopped` reason strings unchanged); R3-2 (the maintainer chose (a): "past a review, writing the old form avoids that" in `/auto` and `/live-check`); Mmsg (`check-intent.test.mjs` pins `set live_checked: <stamp> in`; the `<date>` mutant at `intent-check-lib.mjs:307` now fails "reads a committed review.md in branch mode, from another checkout", restored by copy).
+- Divergences: none. `metadata.yml` untouched.
+- Follow-up commit: CLAUDE.md lines 86 and 182 were missed above and are fixed here ("The maintainer's `/auto <id>`", "A maintainer merges").
+
+### Rework round 5 (2026-12-21)
+
+- Shipped: F1 (the `/drain` authorisation sentence is now "A maintainer's `/drain` ... recorded as `# <who>: "<the message>"`", byte-identical in `drain/SKILL.md`, `CLAUDE.md`, `intents/README.md` and `sdlc.md`; owner to maintainer in `drain/SKILL.md`, `inbox-lib.mjs` and `inbox.mjs`; doc test in `scripts/gate-forms-docs.test.mjs` that the four copies are equal). F2 (the owner chose option (a), "110 F2 a"): `/drain` honours `holder:`. `drain-lib.mjs` gains `heldByOther` (via `holderVerdict`); `drainScope(entries, namedIds, me)` and `canMove(entry, { me })` skip an intent another person holds; unheld or held by `me` moves as before, and with no `me` nothing is judged held. `inbox-lib.mjs` lists such an intent as `held by <who>` with `npm run hold -- <id>` (kind `held`, rank 9); `inbox-io.mjs` passes `me` from `whoami` (no person: no holder judged). `drain/SKILL.md` step 0 says so. F3 (`state.mjs` payload doc lists `me`; `intent-check-lib.mjs` says `auto_authorized` takes a date, `<date> by-agent` or a B4 stamp).
+- Tests added: drain-lib "the drain honours holder:" (3), inbox-lib "inboxItems and holder:" (3), gate-forms-docs "the /drain authorisation sentence is identical in four files" (1).
+- Divergences: none from the plan. Spec amendment for the owner: B10's list of commands that check the holder should name `/drain` (it now does, as `/auto` per intent plus the scope filter); the spec was not edited.
+
+### Rework round 6 (2026-12-21)
+
+- Owner's decisions: "110 r6-3 b r6-5 yes" (R6-3 option b: an unknown clone gets a top inbox item; R6-5: B10 names `/drain` and the inbox, already amended in spec.md).
+- R6-1: `inbox-io.test.mjs` loadInbox case (email, `heraklios.computer`, a `maintainers.yml` line, intent 9 held by another person on main) expects `kind: 'held'`. Mutant `me: myself` -> `me: null` killed by that test.
+- R6-2: `inboxItems`' behind loop skips an intent another person holds. `inbox-lib.test.mjs` "behind and holder" (held + behind -> only `held`; no `me` -> `behind` still listed). Mutant dropping the `heldByOther` guard killed by that test.
+- R6-3 (b): `loadInbox` unshifts one `whoami` item (rank 0, `RANKS.whoami`, stop = whoami's message, answer names `npm run whoami`) when whoami fails; no `me` still judges no holder. `formatInbox` and the page's inbox row show `!` instead of `§0` for it; the page already rendered items generically. Test in `inbox-io.test.mjs` (no computer name -> that item first, once). Mutant disabling it killed by that test.
+- R6-4: "a maintainer" in `drain-lib.mjs:1`, `inbox-lib.mjs:89`, `state.mjs:73,75`, and a CLAUDE.md sentence after the shared one (the shared sentence is unchanged); `/drain` step 0 says "if it fails, stop with its message, as `/auto` step 0".
+- Tests added: 3 (two in inbox-io, one in inbox-lib). Divergences: none.
+
+### Rework round 7 (2026-12-21)
+
+- R7-1: the whoami test in `inbox-io.test.mjs` now asserts the answer contains `npm run whoami` and that `formatInbox(items)` starts with `!  This clone has no known person`. Mutants M10 (`false ? '!'`) and M12 (whoami answer `undefined`) are each killed by that test ("puts one whoami item first when the clone has no computer name").
+- R7-2: README sentence: `/drain` leaves out an intent another person holds, the inbox lists it as `held by <who>` (no rebase item); an unidentified clone gets one `!` item first.
+- R7-3: CLAUDE.md:98 now ends "every stop that waits on a maintainer, with the words that move it." (pinned sentence unchanged); the whoami test was renamed; the held test sets its own `user.email`.
+- Divergences: none; no rebase done.
+
+### Rework round 8 (2026-12-21)
+
+- SR-1: `drain/SKILL.md` step 0 now says `npm run hold -- <id>` is run "on this computer, on the explicit request of the maintainer taking it over".
+- SR-2: step 1.1 says the scope is the accepted, unmerged intents (or the named subset), "minus those another person holds".
+- SR-3: `CLAUDE.md:98` adds "It leaves out an intent another person holds (§110 B10)." after the pinned sentence (unchanged). No `.codex/` twin mirrors these lines.
+- Divergences: none; no rebase done by me.

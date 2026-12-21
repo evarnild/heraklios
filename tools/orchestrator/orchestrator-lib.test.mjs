@@ -274,6 +274,7 @@ describe('gateAllowed (spec B8)', () => {
   });
 });
 
+const STAMP = '2026-10-24T09:05Z eric@desk';
 describe('gateWrite (spec B8)', () => {
   const text = [
     '# generated-by: heraklios/intent@0.1.5',
@@ -288,7 +289,7 @@ describe('gateWrite (spec B8)', () => {
 
   it('sets status: accepted with intent_accepted on a draft, and only then (§58)', () => {
     const draft = text.replace('status: accepted', 'status: draft');
-    const has = (t, gate, line) => gateWrite(t, gate, '2026-10-24').split('\n').includes(line);
+    const has = (t, gate, line) => gateWrite(t, gate, STAMP).split('\n').includes(line);
     expect(has(draft, 'intent_accepted', 'status: accepted')).toBe(true);
     expect(has(draft, 'spec_accepted', 'status: draft')).toBe(true);
     const review = text.replace('status: accepted', 'status: in-review');
@@ -297,31 +298,33 @@ describe('gateWrite (spec B8)', () => {
   });
   it('sets status on a CRLF draft and on a draft with a comment, and reads a comment on another status as that status', () => {
     const crlf = text.replace('status: accepted', 'status: draft').replace(/\n/g, '\r\n');
-    expect(gateWrite(crlf, 'intent_accepted', '2026-10-24')).toContain('status: accepted\r\n');
+    expect(gateWrite(crlf, 'intent_accepted', STAMP)).toContain('status: accepted\r\n');
     const commented = text.replace('status: accepted', 'status: draft    # x');
-    expect(gateWrite(commented, 'intent_accepted', '2026-10-24').split('\n')).toContain('status: accepted');
+    expect(gateWrite(commented, 'intent_accepted', STAMP).split('\n')).toContain('status: accepted');
     const other = text.replace('status: accepted', 'status: in-review    # was draft');
-    expect(gateWrite(other, 'intent_accepted', '2026-10-24').split('\n')).toContain('status: in-review    # was draft');
+    expect(gateWrite(other, 'intent_accepted', STAMP).split('\n')).toContain('status: in-review    # was draft');
   });
-  it('replaces only that line with a bare date', () => {
-    expect(gateWrite(text, 'spec_accepted', '2026-10-24')).toBe(
-      text.replace('spec_accepted:\n', 'spec_accepted: 2026-10-24\n'),
+  it('replaces only that line with the person\'s stamp', () => {
+    expect(gateWrite(text, 'spec_accepted', STAMP)).toBe(
+      text.replace('spec_accepted:\n', `spec_accepted: ${STAMP}\n`),
     );
   });
   it('never writes by-agent, and drops the old comment of that line only', () => {
-    const out = gateWrite(text, 'plan_approved', '2026-10-24');
-    expect(out).toContain('plan_approved: 2026-10-24\n');
+    const out = gateWrite(text, 'plan_approved', STAMP);
+    expect(out).toContain(`plan_approved: ${STAMP}\n`);
     expect(out).not.toContain('by-agent    # later');
     expect(out).toContain('intent_accepted: 2026-10-23 by-agent    # owner: "accept"');
   });
   it('keeps CRLF endings', () => {
     const crlf = text.replace(/\n/g, '\r\n');
-    expect(gateWrite(crlf, 'live_checked', '2026-10-24')).toBe(crlf.replace('live_checked:\r\n', 'live_checked: 2026-10-24\r\n'));
+    expect(gateWrite(crlf, 'live_checked', STAMP)).toBe(crlf.replace('live_checked:\r\n', `live_checked: ${STAMP}\r\n`));
   });
-  it('refuses a non-gate key, a bad date and a missing line', () => {
-    expect(() => gateWrite(text, 'status', '2026-10-24')).toThrow(/not a gate/);
-    expect(() => gateWrite(text, 'spec_accepted', '2026-10-24 by-agent')).toThrow(/YYYY-MM-DD/);
-    expect(() => gateWrite('id: 1\n', 'spec_accepted', '2026-10-24')).toThrow(/no spec_accepted line/);
+  it('refuses a non-gate key, a bare date, a by-agent value, a stamp without a person and a missing line', () => {
+    expect(() => gateWrite(text, 'status', STAMP)).toThrow(/not a gate/);
+    for (const bad of ['2026-10-24', '2026-10-24 by-agent', '2026-10-24T09:05Z by-agent eric@desk', '2026-10-24T09:05Z', '2026-10-24T09:05 eric@desk']) {
+      expect(() => gateWrite(text, 'spec_accepted', bad), bad).toThrow(/YYYY-MM-DDTHH:MMZ <handle>@<computer>/);
+    }
+    expect(() => gateWrite('id: 1\n', 'spec_accepted', STAMP)).toThrow(/no spec_accepted line/);
   });
 });
 
@@ -375,6 +378,16 @@ describe('parseCliArgs (spec B1)', () => {
     for (const argv of [['--port'], ['--port', 'x'], ['--port', '0'], ['--port', '70000'], ['--port=1e3'], ['--host', '0.0.0.0'], ['5299']]) {
       expect(() => parseCliArgs(argv), argv.join(' ')).toThrow();
     }
+  });
+});
+
+describe('autoLaunch and the holder (§110 B10)', () => {
+  it('is refused with the holder text, whatever the stop, and unchanged without one', () => {
+    const reason = '§52 is held by eric@laptop. To take it over: npm run hold -- 52';
+    expect(autoLaunch(null, '52', reason)).toEqual({ allowed: false, reason });
+    expect(autoLaunch('spec drafted', '52', reason).allowed).toBe(false);
+    expect(autoLaunch(null, '52', null).allowed).toBe(true);
+    expect(autoLaunch(null, '52').allowed).toBe(true);
   });
 });
 

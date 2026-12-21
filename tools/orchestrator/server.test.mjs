@@ -78,7 +78,11 @@ const scriptsAnswer = (queue = QUEUE, sessions = SESSIONS, inbox = INBOX) => (fi
   return { code: 0, stdout: 'ok-out', stderr: '' };
 };
 
-function setup({ files, answer, sessions, today } = {}) {
+const NOW = () => new Date('2026-10-24T09:05:41Z');
+const ME = { ok: true, who: 'eric@desk' };
+const STAMP = '2026-10-24T09:05Z eric@desk';
+
+function setup({ files, answer, sessions, now, whoami } = {}) {
   const runner = fakeRunner(answer ?? scriptsAnswer());
   const fs = fakeFs({
     [`${WT}/intents/52-orch/metadata.yml`]: metaText(),
@@ -89,7 +93,7 @@ function setup({ files, answer, sessions, today } = {}) {
     'C:/pub/style.css': 'y',
     ...files,
   });
-  const handle = createHandler({ runner, fs, sessions, root: ROOT, port: PORT, publicDir: 'C:/pub', today: today ?? (() => '2026-10-24') });
+  const handle = createHandler({ runner, fs, sessions, root: ROOT, port: PORT, publicDir: 'C:/pub', now: now ?? NOW, whoami: whoami ?? (() => ME) });
   return { runner, fs, handle };
 }
 
@@ -276,11 +280,11 @@ describe('GET /api/state (spec B3)', () => {
 });
 
 describe('gate buttons (spec B8)', () => {
-  it('writes a bare date on the worktree metadata.yml and commits only that file', async () => {
+  it('writes the stamp on the worktree metadata.yml and commits only that file', async () => {
     const { runner, fs, handle } = setup();
     const res = await handle(post('/api/gate/52/spec_accepted'));
     expect(payload(res)).toEqual({ ok: true, output: '§52: spec_accepted recorded (orchestrator)' });
-    expect(fs.writes).toEqual([[`${WT}/intents/52-orch/metadata.yml`, metaText({ spec_accepted: '2026-10-24' })]]);
+    expect(fs.writes).toEqual([[`${WT}/intents/52-orch/metadata.yml`, metaText({ spec_accepted: STAMP })]]);
     const rel = 'intents/52-orch/metadata.yml';
     const gitCalls = runner.calls.filter((c) => c.cmd[0] === 'git');
     expect(gitCalls).toEqual([
@@ -289,10 +293,18 @@ describe('gate buttons (spec B8)', () => {
     ]);
     expect(gitCalls.some((c) => c.cmd.includes('--author') || c.cmd.some((a) => /Co-Authored/.test(a)))).toBe(false);
   });
+  it('refuses with whoami\'s message, writing and committing nothing, when this clone is unknown', async () => {
+    const { runner, fs, handle } = setup({ whoami: () => ({ ok: false, error: 'This clone has no computer name.' }) });
+    const res = await handle(post('/api/gate/52/spec_accepted'));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toBe('This clone has no computer name.');
+    expect(fs.writes).toEqual([]);
+    expect(runner.calls.filter((c) => c.cmd[0] === 'git')).toEqual([]);
+  });
   it('writes on main, in the main checkout, for an intent without a branch', async () => {
     const { runner, fs, handle } = setup();
     await handle(post('/api/gate/29/intent_accepted'));
-    expect(fs.writes).toEqual([[`${ROOT}/intents/29-grid/metadata.yml`, metaText({ id: '29', slug: 'grid', status: 'accepted', intent_accepted: '2026-10-24' })]]);
+    expect(fs.writes).toEqual([[`${ROOT}/intents/29-grid/metadata.yml`, metaText({ id: '29', slug: 'grid', status: 'accepted', intent_accepted: STAMP })]]);
     expect(runner.calls.filter((c) => c.cmd[0] === 'git').map((c) => c.cwd)).toEqual([ROOT, ROOT]);
   });
   it('refuses a gate whose precondition fails, writing and committing nothing', async () => {
@@ -312,7 +324,7 @@ describe('gate buttons (spec B8)', () => {
     const files = { [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n- result: pass\n' };
     const { fs, handle } = setup({ files });
     expect((await handle(post('/api/gate/52/live_checked'))).status).toBe(200);
-    expect(fs.writes[0][1]).toContain('live_checked: 2026-10-24\n');
+    expect(fs.writes[0][1]).toContain(`live_checked: ${STAMP}\n`);
     const plain = setup();
     expect((await plain.handle(post('/api/gate/52/live_checked'))).status).toBe(409);
   });
@@ -492,6 +504,35 @@ describe('session routes (spec B5, B6)', () => {
     expect(payload(res).error).toContain('coordinator terminal');
     expect(sessions.calls).toEqual([]);
     expect((await handle(post('/api/sessions', { role: 'reviewer', id: '52' }))).status).toBe(200);
+  });
+  it('refuses an Auto launch for an intent another person holds, launching nothing, and disables the button (§110)', async () => {
+    const held = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], holder: 'eric@laptop' }] };
+    const sessions = fakeSessions();
+    const { handle } = setup({ sessions, answer: scriptsAnswer(held) });
+    const res = await handle(post('/api/sessions', { role: 'auto', id: '52' }));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toContain('held by eric@laptop');
+    expect(payload(res).error).toContain('npm run hold -- 52');
+    expect(sessions.calls).toEqual([]);
+    const state = payload(await handle(get('/api/state')));
+    expect(state.me).toEqual({ who: 'eric@desk' });
+    expect(state.intents.find((i) => i.id === 52).autoLaunch.allowed).toBe(false);
+    // my own holder, or none, launches
+    const mine = setup({ sessions, answer: scriptsAnswer({ ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], holder: 'eric@desk' }] }) });
+    expect((await mine.handle(post('/api/sessions', { role: 'auto', id: '52' }))).status).toBe(200);
+  });
+  it('disables Auto, with whoami\'s message, when this clone is unknown', async () => {
+    const { handle } = setup({ whoami: () => ({ ok: false, error: 'no computer name' }) });
+    const state = payload(await handle(get('/api/state')));
+    expect(state.me).toEqual({ error: 'no computer name' });
+    expect(state.intents.find((i) => i.id === 52).autoLaunch).toEqual({ allowed: false, reason: 'no computer name' });
+  });
+  it('relays the spawn script\'s holder refusal and creates nothing itself (§110)', async () => {
+    const answer = (file, args) => (args[0].endsWith('spawn-intent.mjs') ? { code: 1, stdout: '', stderr: 'spawn: §52 is held by eric@laptop. To take it over: npm run hold -- 52' } : scriptsAnswer()(file, args));
+    const { handle } = setup({ answer });
+    const res = await handle(post('/api/spawn/52'));
+    expect(payload(res)).toMatchObject({ ok: false, code: 1 });
+    expect(payload(res).output).toContain('held by eric@laptop');
   });
   it('launches an Auto session on an escalate stop (F13)', async () => {
     const sessions = fakeSessions();

@@ -506,7 +506,7 @@ describe('auto fields (spec §50 B1, B3, B12)', () => {
 
   it('T2: a malformed auto_authorized is an error naming the field', () => {
     const r = withAuto({ auto_authorized: 'yes' });
-    expect(r.errors.join('\n')).toMatch(/auto_authorized must be empty, a YYYY-MM-DD date/);
+    expect(r.errors.join('\n')).toMatch(/auto_authorized must be empty, YYYY-MM-DDTHH:MMZ <handle>@<computer>/);
     expect(withAuto({ auto_authorized: '2026-10-24 by-agent' }).errors).toEqual([]);
   });
 

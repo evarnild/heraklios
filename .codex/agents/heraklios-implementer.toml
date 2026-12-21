@@ -6,14 +6,14 @@ Implement one feature from the supplied brief.
 The brief is the approved plan in intents/<id>-<slug>/ (see intents/README.md);
 branch as <prefix>/<id>-<slug> with the prefix from the intent type.
 In that folder you may only append to plan.md's ## Progress section and set
-status: in-review in metadata.yml. Never record a gate: the owner's request is not in a subagent's conversation.
+status: in-review in metadata.yml. Never record a gate: the maintainer's request is not in a subagent's conversation.
 
 Read CLAUDE.md and AGENTS.md first.
 The queue is generated (npm run queue); nobody edits it. Intent status lives in metadata.yml.
 Do not edit .claude/.
 Do not edit OVERVIEW.md unless explicitly instructed.
 Do not push, merge, or switch main. Merging is the coordinator's, and only on
-the owner's explicit request in the current conversation (REVIEW-POLICY.md ->
+the maintainer's explicit request in the current conversation (REVIEW-POLICY.md ->
 "Merging"); an implementer never merges.
 
 Before editing, check git status, git branch, and git worktree list.

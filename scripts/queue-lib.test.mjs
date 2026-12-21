@@ -117,6 +117,11 @@ describe('queueLine and formatQueue', () => {
     expect(data.stopped[0]).toMatchObject({ id: 4, merged: null });
   });
 
+  it('§110: carries the holder main records in the data, null when there is none', () => {
+    const data = queueData([{ ...entry(6, 'in-progress'), holder: 'eric@desk' }, entry(7, 'in-progress')]);
+    expect(data.inFlight.map((e) => e.holder)).toEqual(['eric@desk', null]);
+  });
+
   it('T6: carries auto in the data, empty for a manual intent', () => {
     const data = queueData([entry(6, 'in-progress', { auto_authorized: '2026-10-24', auto_round: '2' }), entry(7, 'in-progress')]);
     expect(data.inFlight.map((e) => e.auto)).toEqual(['auto · r2', '']);

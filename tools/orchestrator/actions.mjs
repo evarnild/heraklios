@@ -3,16 +3,22 @@
 // stays small. Everything runs through the injected runner and file system.
 import { join } from 'node:path';
 import { GATE_FIELDS, liveCheckResult, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
+import { stampNow, selfValue } from '../../scripts/maintainers-lib.mjs';
 import { gateAllowed, gateWrite } from './orchestrator-lib.mjs';
 import { findIntent, loadState, scriptCall } from './state.mjs';
 
 const MAX_WORDS = 500;
 
-/** `refuse`, `json`, `output`, `parseBody` and `today` come from server.mjs. */
-export function createActions({ deps, sessions, today, json, refuse, output, parseBody }) {
+/** `git add` then `git commit` of one file; the first failure's result, or the commit's. */
+async function commitFile(runner, base, rel, message) {
+  const add = await runner.run('git', ['add', '--', rel], { cwd: base });
+  return add.code === 0 ? runner.run('git', ['commit', '-m', message, '--', rel], { cwd: base }) : add;
+}
+
+/** `refuse`, `json`, `output` and `parseBody` come from server.mjs; `deps.now` and `deps.whoami` are its seams (§110). */
+export function createActions({ deps, sessions, json, refuse, output, parseBody }) {
   const { runner, fs, root } = deps;
-  const busy = new Set();
-  const dryRuns = new Set();
+  const [busy, dryRuns] = [new Set(), new Set()];
 
   /** Runs `fn` holding one write lock per key; a key already held gives 409 and runs nothing. */
   async function exclusive(keys, fn) {
@@ -75,6 +81,8 @@ export function createActions({ deps, sessions, today, json, refuse, output, par
   }
 
   async function writeGate({ id, gate, base, rel }) {
+    const me = await deps.whoami(); // §110 B7: no person, no write (never a bare date)
+    if (!me.ok) return refuse(409, me.error);
     const dir = rel.slice(0, rel.lastIndexOf('/'));
     const original = await fs.readFile(join(base, rel));
     if (original === null) return refuse(404, 'metadata.yml not found');
@@ -87,10 +95,9 @@ export function createActions({ deps, sessions, today, json, refuse, output, par
       liveResult: review === null ? null : liveCheckResult(review),
     });
     if (!verdict.ok) return refuse(409, verdict.reason);
-    await fs.writeFile(join(base, rel), gateWrite(original, gate, today()));
+    await fs.writeFile(join(base, rel), gateWrite(original, gate, selfValue(stampNow(deps.now), me.who)));
     const message = `§${id}: ${gate} recorded (orchestrator)`;
-    const add = await runner.run('git', ['add', '--', rel], { cwd: base });
-    const commit = add.code === 0 ? await runner.run('git', ['commit', '-m', message, '--', rel], { cwd: base }) : add;
+    const commit = await commitFile(runner, base, rel, message);
     if (commit.code === 0) return json(200, { ok: true, output: message });
     await fs.writeFile(join(base, rel), original);
     await runner.run('git', ['reset', '-q', '--', rel], { cwd: base });

@@ -12,6 +12,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
+import { readMaintainersText } from './maintainers-io.mjs';
+import { parseMaintainers } from './maintainers-lib.mjs';
 import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
@@ -22,6 +24,7 @@ const flag = (name) => {
 const since = flag('--since') ?? isoDaysAgo(365);
 const asJson = args.includes('--json');
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
+const people = parseMaintainers(readMaintainersText(process.cwd())).people;
 
 function isoDaysAgo(n) {
   return new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -59,7 +62,7 @@ if (existsSync('intents')) {
     const followsUp = typeof meta.follows_up === 'string' ? meta.follows_up : null;
     const merged = typeof meta.merged === 'string' ? meta.merged : null;
     const gates = Object.fromEntries(GATE_FIELDS.map((k) => [k, meta[k]]));
-    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates });
+    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates, holder: meta.holder, delivered: meta.delivered });
   }
 }
 // --- `--sample-due`: the sampling rule, nothing else -----------------------
@@ -103,7 +106,7 @@ const isCommit = (hash) => {
     return false; // hash not in this clone
   }
 };
-const problems = metadataProblems(intents, isCommit);
+const problems = metadataProblems(intents, isCommit, people);
 const mergedInWindow = (i) => {
   if (!i.merged || !isCommit(i.merged)) return false;
   return git('show', '-s', '--format=%as', i.merged) >= since;

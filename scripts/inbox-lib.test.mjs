@@ -117,6 +117,14 @@ describe('inboxItems after the review round (F2, F5, F7)', () => {
   });
 });
 
+describe('behind and holder (§110 R6-2)', () => {
+  it('lists only the held item for an intent another person holds that is also behind', () => {
+    const e = [entry(5, { holder: 'ana@laptop' })];
+    expect(inboxItems(e, { me: 'eric@new-lenovo', behind: [{ id: 5, behind: 3 }] }).map((i) => i.kind)).toEqual(['held']);
+    expect(inboxItems(e, { behind: [{ id: 5, behind: 3 }] }).map((i) => i.kind)).toContain('behind');
+  });
+});
+
 describe('behindRows', () => {
   const e = (id, over = {}) => ({ ...entry(id, { auto: 'auto · r1' }), type: 'feature', slug: `s${id}`, ...over });
   it('counts each open intent against its branch, skipping missing branches and closed intents', () => {
@@ -150,5 +158,22 @@ describe('waitingSection (npm run sessions)', () => {
   it('has a heading, then the same list as the inbox', () => {
     const items = inboxItems([at(4, 'live check owed')]);
     expect(waitingSection(items)).toBe(`Waiting on you\n${formatInbox(items)}`);
+  });
+});
+
+describe('inboxItems and holder: (\u00a7110 F2)', () => {
+  const me = 'eric@desk';
+  it('lists an intent another person holds as held, with the hold command, instead of its stop', () => {
+    const got = inboxItems([at(4, 'live check owed', { holder: 'ana@laptop' })], { me });
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ id: 4, kind: 'held', stop: 'held by ana@laptop', answer: 'npm run hold -- 4' });
+  });
+  it('keeps the stop of an intent held by me, or unheld', () => {
+    const got = inboxItems([at(4, 'live check owed', { holder: me }), at(5, 'live check owed', { holder: null })], { me });
+    expect(got.map((i) => `${i.id}:${i.kind}`)).toEqual(['4:live-check', '5:live-check']);
+  });
+  it('lists an unstopped held intent too (the drain would otherwise move it)', () => {
+    expect(inboxItems([entry(6, { holder: 'ana@laptop' })], { me }).map((i) => i.kind)).toEqual(['held']);
+    expect(inboxItems([entry(6, { holder: 'ana@laptop' })]).map((i) => i.kind)).toEqual(['uncovered']);
   });
 });

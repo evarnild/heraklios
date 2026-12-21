@@ -31,14 +31,20 @@ You are the **coordinator** (the main checkout). This skill wraps
 4. **Spawn.** `npm run spawn -- <id>`. The script refuses an intent with an
    open `blocked_by` blocker (or a broken record) before creating anything;
    relay its message and stop. There is no override: editing `blocked_by` is
-   the override. A dependency is never a reason for `--base`: add `--base
+   the override. It also refuses an intent another `<handle>@<computer>` holds
+   (`npm run whoami` is this clone's person): relay its message, which names
+   the holder and the handover command, and stop; `npm run hold -- <id>` is run
+   only on the maintainer's explicit request. An empty holder is taken by this clone
+   with a commit on `main` before the branch is created. A dependency is never a reason for `--base`: add `--base
    <ref>` only when the owner asks for a stacked branch, and say so. If the intent folder was
    uncommitted here, the script moves it into the worktree. Tell the owner
    that.
 5. **Launch or hand over.** Read the worktree's `metadata.yml`. The gate the
    type needs is `plan_approved` for a feature, fix or refactor, and
-   `intent_accepted` for an adjustment or experiment. A bare date and
-   `<date> by-agent` both count as recorded; anything else does not.
+   `intent_accepted` for an adjustment or experiment. The four forms
+   (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`, the same with `by-agent`, and the
+   old `YYYY-MM-DD` and `YYYY-MM-DD by-agent`) count as recorded; anything else
+   does not.
    - **Recorded:** launch `heraklios-implementer` with the `Agent` tool and
      `run_in_background: true`, working in the spawned worktree (not
      `isolation: "worktree"`). The brief carries the worktree path, branch,

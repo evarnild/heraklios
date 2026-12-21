@@ -9,12 +9,12 @@ metadata:
   review-tier: reviewed
 ---
 
-# /live-check — the agent runs the owed live check, the owner approves it
+# /live-check — the agent runs the owed live check, the maintainer approves it
 
 You are the **coordinator** (the main checkout). The policy is
 `REVIEW-POLICY.md` → "Live checks"; read it first, every time. The design is
 `intents/104-report-first-review-agent-live-check/spec.md` (B10 to B21).
-`live_checked:` is **not** yours to record: it is the owner's approval of the
+`live_checked:` is **not** yours to record: it is the maintainer's approval of the
 page this skill publishes (policy → "Who records it"), and you write it only
 on their words, as `/deliver` and `intents/README.md` say.
 
@@ -31,6 +31,8 @@ on their words, as `/deliver` and `intents/README.md` say.
   `live-check/` folder, or the tidy-up commits.
 - Nothing heavy is running (an e2e or mutation run in any worktree): this
   skill runs alone (`CLAUDE.md`: heavy steps are staggered).
+- On a branch cut before §110, rebase it first, or write the old gate form
+  (`YYYY-MM-DD by-agent`), before recording a stamp-form gate (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, writing the old form avoids that).
 - Chromium is installed (`npx playwright install chromium`, once per
   machine); if not, say so, do not install it silently on the owner's behalf
   beyond that one documented command.
@@ -38,7 +40,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 ## 1. Brief and launch
 
 Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
-(create it; it is outside every repo and never committed. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then). Launch one
+(create it; it is outside every repo, and its files are not committed as they are: step 5 commits a copy. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then). Launch one
 `heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
 with a brief holding only (it can point the agent to `docs/runbook.md` section 7: what the agent can and cannot do when driving the game):
 
@@ -88,7 +90,7 @@ Publish a **private** page through the artifacts server's `publish_files`
 (`claude-artifacts`): HTML with the intent and title, the commit checked,
 one block per step (tag, who did it, what was done, what was seen, result,
 the screenshots inline, the recordings as files), and the owner-only steps
-with their instructions, so the owner can run them. Keep it to the steps and
+with their instructions, so a maintainer can run them. Keep it to the steps and
 the game's screenshots: no prompt text, no personal data. If that server is
 unavailable, write the page as a local HTML file in the repo, under
 `intents/<id>-<slug>/live-check/`, with the screenshots it shows (reduced, at
@@ -105,17 +107,31 @@ In `review.md`'s `## Live check` (keep the steps), add:
 - one line per step: its tag and its result;
 - the page link.
 
-Commit only `review.md` and, when step 4 wrote the fallback page, the files
-under `intents/<id>-<slug>/live-check/`, in one commit on the branch, on top of
-the reviewed commit (`REVIEW-POLICY.md` → "Merging", rule 1):
+Also commit a **copy of the evidence** in the intent folder, so a maintainer on
+another computer can read what they approve (§110 B13):
+
+- `live-check/result.md`: the agent's `result.md` with local paths replaced,
+  the worktrees folder by `<worktrees>` first, then `C:/Users/<name>/...` by `<home>`;
+- the fewest screenshots that show each judged step, scaled to at most 1280 px
+  wide, as `live-check/step-<n>-<what>.png`, at most 3 MB in all (drop the
+  rest; keep only game or orchestrator pages, nothing private on screen);
+- no recordings.
+
+Link them from `## Live check` by relative path (`live-check/result.md`,
+`live-check/step-1-board.png`) beside the page's link. Commit `review.md`, these
+`live-check/` files and, when step 4 wrote the fallback page, that page, in one
+commit on the branch, on top of the reviewed commit
+(`REVIEW-POLICY.md` → "Merging", rule 1):
 `§<id>: live check result`. Do not touch `metadata.yml`.
 
-## 6. Tell the owner
+## 6. Tell the maintainer
 
 One block: the `result:` line, the page link, the owner-only steps (and the
 `agent, owner judges` steps whose evidence they must judge), and "approve it
 or tell me what is wrong". If the evidence for a judged step is not enough,
-the owner says so and that step becomes `owner only`. Do not record
-`live_checked:` until the owner approves in the conversation (`by-agent`,
-with their words and the page link), or they click the orchestrator's gate
-button (a bare date).
+the maintainer says so and that step becomes `owner only`. Do not record
+`live_checked:` until the maintainer approves in the conversation (`by-agent`,
+as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`, with their words and the
+page link; the person is `npm run whoami`'s, never taken from a message), or
+they click the orchestrator's gate button (`YYYY-MM-DDTHH:MMZ
+<handle>@<computer>`). Any maintainer may approve it, reading the committed copy. When another person holds the intent, say so and get a confirming yes before recording (`intents/README.md` → "Any maintainer, any gate").

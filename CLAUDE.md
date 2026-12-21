@@ -26,6 +26,8 @@ npm run verify     # build + lint + test — THE check before a change is done
 npm run check:intent  # does this branch's change match its intent? (intents/README.md)
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
+npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
+npm run hold -- <id>   # take an intent over: sets its holder on main (-- --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
@@ -78,27 +80,30 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   plan, `/review` runs `REVIEW-POLICY.md` and writes
   `review.md`, `/live-check` runs an owed live check with a fresh agent, `/grid` refreshes `docs/sdlc-grid.md`, `/spawn` and
   `/sessions` run parallel work (below), `/drain` (coordinator only) runs `/auto`'s steps for every intent that can move, and `/deliver <id>` merges a reviewed
-  intent when the owner asks (`REVIEW-POLICY.md` → "Merging").
+  intent when the maintainer asks (`REVIEW-POLICY.md` → "Merging").
 - `/auto <id>` (coordinator only) carries one accepted intent through the
-  steps above: spec (a feature stops once, for the owner's `spec_accepted`),
+  steps above: spec (a feature stops once, for the maintainer's `spec_accepted`),
   plan, spawn, implement, review, and rework, for at most three review
-  rounds. The owner's `/auto <id>` is a request to record that intent's
+  rounds. The maintainer's `/auto <id>` is a request to record that intent's
   `plan_approved` and nothing else (`intents/README.md` → "Who edits what").
-  It stops for the owner's questions, a "Needs decision:" finding, an
-  `escalate` verdict whose report says `diff-read: needed` (the owner reads
+  It stops for the maintainer's questions, a "Needs decision:" finding, an
+  `escalate` verdict whose report says `diff-read: needed` (the maintainer reads
   the diff; the next `/auto <id>` goes on), a spec or plan amendment, running out of rounds, the live check, a
   CRITICAL finding, any red it cannot trace, a re-check mismatch or a live check mismatch, a plan that exists unapproved, an open `blocked_by`
   blocker or a broken record (before it spawns), a ship dry-run that
   is blocked, a worktree held by another session, a sixth open session or an
   agent error, and ends at "ready:
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
-  `live_checked` without the owner's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
-  The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on the owner, with the words that move it.
-- An agent records a gate (`metadata.yml`) only on the owner's request in
-  the current conversation, with `by-agent` after the date; a subagent never
-  does (`intents/README.md` → "Who edits what").
+  `live_checked` without the maintainer's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
+  A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on a maintainer, with the words that move it. It leaves out an intent another person holds (§110 B10).
+- An agent records a gate (`metadata.yml`) only on a maintainer's request in
+  the current conversation, as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`
+  (the person is `npm run whoami`, never taken from a message); a subagent never
+  does (`intents/README.md` → "Who edits what"). Old `YYYY-MM-DD` and
+  `YYYY-MM-DD by-agent` values stay valid. Each intent has a `holder:` on
+  `main`; `/spawn` and `/auto` refuse one another person holds (`npm run hold`).
 - Merges into `main` are local. An agent merges, pushes, deletes a branch
-  or removes a worktree only when the owner explicitly asks for that action
+  or removes a worktree only when a maintainer explicitly asks for that action
   in the current conversation, never on its own initiative, and only after
   the preconditions in `REVIEW-POLICY.md` → "Merging".
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
@@ -106,11 +111,11 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   `.claude/settings.json` owes a **live check**, and so does any other
   change whose "Not checked" list holds behaviour only a live run can show.
   A fresh `heraklios-live-checker` agent runs the steps (`/live-check <id>`,
-  which `/auto` calls) and records evidence on a private page; the owner
-  approves it. `live_checked: <date>` means "I read the live-check result,
-  did the owner-only steps, and approve it", and is recorded, by the owner or
+  which `/auto` calls) and records evidence on a private page; a maintainer
+  approves it. `live_checked: <stamp>` means "I read the live-check result,
+  did the owner-only steps, and approve it", and is recorded, by that maintainer or
   by an agent on their request, before the merge (`REVIEW-POLICY.md` → "Live
-  checks"). The agent's run is the check's evidence; the owner's approval is
+  checks"). The agent's run is the check's evidence; the maintainer's approval is
   the gate. The only exception, when all of these
   hold (`REVIEW-POLICY.md` → "When the smoke suite stands in"): the check
   is owed by the path rule alone; a named `npm run e2e` scenario already
@@ -152,13 +157,14 @@ npm run sessions -- --log 30    # the raw event tail
   sessions through the Agent SDK. A reviewer or `/auto` session it launches
   in the main checkout **is** the coordinator for that run, so "only the
   coordinator" below holds unchanged. A click on one of its gate buttons is
-  the owner writing the gate directly: a bare date (plus `status: accepted`
+  a maintainer writing the gate directly: the current UTC time and this clone's
+  `<handle>@<computer>` (plus `status: accepted`
   for `intent_accepted` on a draft), a commit under the
-  owner's git identity (`intents/README.md` → "Who edits what"). It stores
+  maintainer's git identity (`intents/README.md` → "Who edits what"). It stores
   nothing of its own, listens on 127.0.0.1 only and checks Host and Origin
   like the save API. Its sessions have terminal parity: what your settings
   allow, or auto mode approves, runs without a prompt, and only what would
-  prompt reaches the page. Its Auto button's click **counts as the owner's
+  prompt reaches the page. Its Auto button's click **counts as the maintainer's
   `/auto <id>` message** (its confirm says so): it authorises
   `plan_approved` and `auto_authorized` for that one intent and nothing wider.
   An Auto click is a bare `/auto <id>`, so it resumes only stops that need no
@@ -175,7 +181,7 @@ npm run sessions -- --log 30    # the raw event tail
   button or POSTs to `/api/sessions`. Its interactive terminal is a later
   intent.
 - **Only the coordinator** runs `/spawn`, `/sessions`, `/review` and
-  `/auto`, and sends "main moved, rebase" notices. The owner merges (or
+  `/auto`, and sends "main moved, rebase" notices. A maintainer merges (or
   asks the coordinator to, per "Merging"), one branch at a time, running
   `npm run verify` on `main` after each merge.
 - **A spawned session** works only on its branch and its intent. Its

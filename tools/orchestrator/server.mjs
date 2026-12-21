@@ -10,6 +10,7 @@
 // on POST). Commands are `{file, args}` arrays handed to execFile-style
 // runners: no shell ever sees an id or the owner's words.
 import { join } from 'node:path';
+import { whoami as cloneWhoami } from '../../scripts/maintainers-io.mjs';
 import { createActions } from './actions.mjs';
 import { foreignHost, foreignOrigin, validId } from './orchestrator-lib.mjs';
 import { sessionRoutes } from './session-routes.mjs';
@@ -36,11 +37,6 @@ export const json = (status, value) => ({
 const refuse = (status, error) => json(status, { ok: false, error });
 const output = (out) => `${out.stdout}${out.stderr}`.trim();
 
-function localDate(now = new Date()) {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
-}
-
 /** The checks every route passes before anything else; null when the request may go on. */
 export function guard(request, port) {
   if (foreignHost(request, port)) return refuse(403, 'Foreign Host');
@@ -63,12 +59,13 @@ function parseBody(request) {
   }
 }
 
-export function createHandler(deps) {
+export function createHandler(given) {
+  // §110: a clock and this clone's person, both injectable; resolved per request so a changed git config applies without a restart.
+  const deps = { ...given, now: given.now ?? (() => new Date()), whoami: given.whoami ?? (() => cloneWhoami(given.root)) };
   const { fs, port, publicDir } = deps;
   const sessions = deps.sessions ?? null;
-  const today = deps.today ?? localDate;
 
-  const actions = createActions({ deps, sessions, today, json, refuse, output, parseBody });
+  const actions = createActions({ deps, sessions, json, refuse, output, parseBody });
   const { exclusive, running, spawnRoute, shipRoute, gateRoute } = actions;
 
   async function staticFile(pathname) {

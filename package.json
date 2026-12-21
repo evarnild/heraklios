@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "whoami": "node scripts/whoami.mjs",
+    "hold": "node scripts/hold.mjs",
     "lint": "eslint . --max-warnings 17",
     "check:intent": "node scripts/check-intent.mjs",
     "size:baseline": "node scripts/size-budget.mjs",
