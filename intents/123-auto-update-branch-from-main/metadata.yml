@@ -3,17 +3,17 @@ id: 123
 slug: auto-update-branch-from-main
 holder:
 type: feature
-status: draft
+status: accepted
 title: The coordinator brings a clean, locally held intent branch up to date with main by merging main into it
 review_tier: reviewed
-intent_accepted:
+intent_accepted: 2026-12-21T14:51Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 123 /auto 123"
 spec_accepted:
 plan_approved:
 live_checked:
 merged:
 delivered:
 konmari:
-auto_authorized:
+auto_authorized: 2026-12-21T14:51Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 123 /auto 123"
 auto_round:
 auto_stopped:
 follows_up:
