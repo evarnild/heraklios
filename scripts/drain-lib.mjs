@@ -8,7 +8,8 @@ import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 /** At most this many open runs, counting runs the drain did not start (B7). */
 export const RUN_LIMIT = 5;
 
-const idKey = (id) => String(Number(id));
+/** An id as a lookup key: `'07'`, `7` and `'7'` are one intent. */
+export const idKey = (id) => String(Number(id));
 
 /** `gates` reads `I·S·P`, with `-` for a gate not recorded: the first letter is `intent_accepted`. */
 const isAccepted = (entry) => entry.status !== 'draft' && String(entry.gates ?? '').startsWith('I');

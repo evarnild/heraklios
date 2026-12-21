@@ -1,8 +1,8 @@
 // What waits on the owner (§115 B8), one generated list: `npm run inbox`,
 // the "Waiting on you" section of `npm run sessions` and the orchestrator
 // page's panel all print this, none keeps its own copy. Pure: the queue's
-// `--json` rows in, ranked items out. The git half is inbox.mjs.
-import { blockerIds, gateClearsStop, inScope } from './drain-lib.mjs';
+// `--json` rows in, ranked items out. The git half is inbox-io.mjs.
+import { blockerIds, gateClearsStop, idKey, inScope } from './drain-lib.mjs';
 import { branchFor } from './session-lib.mjs';
 import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
@@ -83,7 +83,7 @@ function stopItem(e, blockers, reviewLinks) {
   if (kind === 'none' || kind === 'blocker') return null; // the drain moves it, or it waits for a merge, not the owner
   if (gateClearsStop(e, kind)) return null; // the gate is recorded: the drain moves it
   const stop = auto.authorized ? auto.stopped : 'no run yet';
-  const rank = blockers.has(String(Number(e.id))) ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
+  const rank = blockers.has(idKey(e.id)) ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
   const item = { id: Number(e.id), title: e.title ?? '', stop, kind, answer: answerWords(kind, e.id, e), rank };
   if (kind === 'live-check' && reviewLinks[e.id]) item.link = reviewLinks[e.id];
   return item;
@@ -108,7 +108,7 @@ function sessionItem(row, e) {
 export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = [] } = {}) {
   const blockers = blockerIds(entries);
   const items = [];
-  const byId = new Map(entries.map((e) => [String(Number(e.id)), e]));
+  const byId = new Map(entries.map((e) => [idKey(e.id), e]));
   for (const e of entries) {
     if (awaitsAcceptance(e)) {
       items.push({ id: Number(e.id), title: e.title ?? '', stop: 'draft, waiting for intent_accepted', kind: 'draft', answer: answerWords('draft', e.id), rank: RANKS.draft });
@@ -117,12 +117,12 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
     }
   }
   for (const row of behind) {
-    const e = byId.get(String(Number(row.id)));
+    const e = byId.get(idKey(row.id));
     if (!(row.behind > 0) || !e || !inScope(e)) continue;
     items.push({ id: Number(row.id), title: e.title ?? '', stop: `behind main by ${row.behind}`, kind: 'behind', answer: answerWords('behind', row.id), rank: RANKS.behind });
   }
-  for (const row of sessions) items.push(sessionItem(row, byId.get(String(Number(row.id)))));
-  const depth = (item) => (byId.get(String(item.id))?.blocked_by_open ?? []).length;
+  for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
+  const depth = (item) => (byId.get(idKey(item.id))?.blocked_by_open ?? []).length;
   return items.filter(Boolean).sort((a, b) => a.rank - b.rank || depth(a) - depth(b) || a.id - b.id);
 }
 
