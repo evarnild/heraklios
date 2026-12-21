@@ -10,7 +10,7 @@ import { git } from './session-io.mjs';
 import { ageText, FETCH_ARGS, FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
 import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
 import { TERMINAL_STATUSES } from './queue-lib.mjs';
-import { elsewhereRow } from './session-lib.mjs';
+import { elsewhereRow, parseWorktreeList } from './session-lib.mjs';
 
 /** `git`, or null when it fails. */
 export function tryGit(cwd, ...args) {
@@ -178,11 +178,7 @@ function staleOf(remote, where, found, nowUnix) {
 
 /** The worktree path that has branch `b` checked out, or null. */
 export function worktreeOf(root, b) {
-  const blocks = (tryGit(root, 'worktree', 'list', '--porcelain') ?? '').split(/\r?\n\r?\n/);
-  for (const block of blocks) {
-    if (block.split(/\r?\n/).includes(`branch refs/heads/${b}`)) return block.split(/\r?\n/)[0].slice('worktree '.length);
-  }
-  return null;
+  return parseWorktreeList(tryGit(root, 'worktree', 'list', '--porcelain') ?? '').find((w) => w.branch === b)?.path ?? null;
 }
 
 /**
