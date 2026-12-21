@@ -1,5 +1,161 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §117 review, round 2: the activity dot inside the bottom edge, three quarters from the left
+# §117 review, round 3: the activity dot as far right as it goes without covering the movement value
+
+verdict: attest
+tier: attested
+reviewed-commit: e2723fa
+round: 3
+sampled: yes
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **Tier: Attested.** Outside `intents/`, only `src/ui/unitMarkSpec.ts`, its test, `src/ui/counterArt/counterLayout.ts` (one constant and two helpers added) and the README's wording changed. There is no Reviewed path, and no HIGH or CRITICAL finding.
+- **Verdict: `attest`.** The rework (ac73756) matches the newest amendment (c059524, owner: "the icon is too much to the right, the number on the lower right corner should be readable. make sure it is as right as possible but do not overlap the number.").
+  - `y` is unchanged.
+  - `x` comes from the counter layout: the right-aligned movement value's advance box, Arial Black's 0.667 em digit advance, the dot's half outline, and 0.25 px of slack for antialiasing.
+  - The dot is clear of the widest defence value (two digits) and wholly inside the counter.
+  - The charge and the look are unchanged, and the README is updated.
+  - 4 files and 56 lines outside `intents/`, no rule code, no import cycle.
+- **One MEDIUM finding, not rework (finding 1):** the test checks the dot against the same layout helpers the code uses, so four mutants inside those helpers survive. The reviewer checked the helpers by hand against the renderer and the font file. This is the run's last round, and a stronger test is a cheap follow-up.
+- **KonMari:** not run, because §117 is an adjustment.
+- **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 117` printed "nth approved auto change = 45, every 3, sampled: yes".
+
+## The change
+
+- **`src/ui/counterArt/counterLayout.ts`:**
+  - `DIGIT_ADVANCE_PER_EM = 0.667`, exported.
+  - `movementLeftEdge(digits)` = `COUNTER_WIDTH − marginRight − digits × 0.667 × COUNTER_FONT_SIZE`, the left edge of the right-aligned movement value's box.
+  - `defenseRightEdge(digits)` = `marginLeft + digits × 0.667 × COUNTER_FONT_SIZE`.
+- **`src/ui/unitMarkSpec.ts`:**
+  - `MARK.activity.x` = (`movementLeftEdge(widest movement)` − 50) × W/100 − r − outline/2 − 0.25.
+  - `y` is unchanged, and `MARK.outlineWidth: 1` is new.
+  - At W = 28.16 the centre is (3.834, 9.652). The outline's right edge is at 8.334 px, and the movement box starts at 8.584 px.
+- **`src/ui/unitMarkSpec.test.ts`:**
+  - The gap to the widest movement value is between 0 and 0.5 px.
+  - `outlineWidth` is pinned at 1, and the advance at `'0.667'`.
+  - The dot clears the widest defence value.
+  - The y, radius, inside-the-counter and charge checks are kept.
+- **`README.md:203`:** "Inside the counter's bottom edge, just left of the movement value".
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: the newest amendment point by point; 4 files and 56 lines (≤5 / ≤60); no rule code |
+| 2 | Type check | FAIL on the owed live check alone (below) |
+| 3 | Rulebook fidelity | not run: presentation only |
+| 4 | Tests prove the behaviour | 7 of 11 mutants killed. The 4 survivors are all inside the layout helpers (finding 1) |
+| 5 | Boundary and conventions | pass: ui → ui/data imports only |
+| 6 | Numbers in prose | pass: 0.667 em = 1366/2048, confirmed from the font file |
+| 7 | Documentation | pass, with LOW nits (findings 3, 4) |
+| 8 | Guardrails and hygiene | pass: lint 0 errors and 17 warnings (cap 17) |
+| 9 | Repository footguns | pass: all 7 changed files are strict UTF-8; no import cycle |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+type-check: FAIL (intent 117, adjustment)
+  error: A live check is owed and not recorded. Do the steps in intents/117-activity-dot-bottom-centre/review.md → ## Live check, then set live_checked: <date> in intents/117-activity-dot-bottom-centre/metadata.yml.
+  note:  4 file(s), 56 line(s) changed outside intents/.
+```
+
+The only error is the owed live check, the owner's gate.
+
+## Findings
+
+1. **MEDIUM, `src/ui/unitMarkSpec.test.ts:33-41`: the derivation is checked against itself.**
+   - The test computes the expected gap with the same `movementLeftEdge` and `defenseRightEdge` the code uses, so mutants inside those helpers survive:
+     - M5c: `digits` → `digits − 1`;
+     - M5d: `digits` → `digits + 1`;
+     - M6: `defenseRightEdge`'s `digits` → `digits − 1`;
+     - M7: `marginRight` → `marginLeft`.
+   - Nothing ties the helpers to where `counterTexts` places the movement and defence text.
+   - The code is correct today: the reviewer checked the helpers against the renderer (`textAlign = 'right'` at x 92.92) and the font file. Only the proof is weak.
+   - Worth a look, not rework, because this is the last round. The fix is a test in `counterLayout.test.ts`. It asserts that the movement text is right-aligned and that `movementLeftEdge(n)` equals its `x − n × DIGIT_ADVANCE_PER_EM × COUNTER_FONT_SIZE`, and the same for the defence text. That would kill all four mutants.
+2. **LOW, `src/ui/unitMarkGraphics.ts:28,44`: the drawn outline width is still the literal `1`, not `MARK.outlineWidth`.** The test pins `outlineWidth` at 1, so the two can't drift silently today. Worth a look.
+3. **LOW nit, `README.md:203`: the line is 119 characters long** (carried from round 2).
+4. **LOW nit, `intent.md`: the title and the older Outcome bullets still describe round 1's position.** The amendments say they replace them (carried).
+5. **Informative, for the live check: the facing arrow.** With x moved from 7.04 to 3.83, the dot now covers about 21% of the facing-5 (straight down) arrowhead, which was 2.4% in round 2. It covers 1.6% of the facing-0 one, which was 19.6%. Owner judges (step 4).
+6. **Informative: the Drawn view.** The dot reaches 14.39 px from the centre, inside the 17.16 px base. It sits on the base, lower centre (step 6).
+7. **Informative: Scanned counters don't follow the layout.**
+   - The derivation uses the Vector counter's typeset Arial Black digits, but a Scanned counter shows the scan's own lettering.
+   - The reviewer overlaid the dot's outline on 8× blow-ups of 8 scans. The outline comes within about 0 to 1 px of the scanned movement digit's left edge, and on yellow archers' "3" it may touch by a pixel.
+   - Owner judges (step 3). If it touches, the fix is a decision (a Scanned-specific x, or more slack).
+
+## Mutants
+
+Each was run on the full suite, with the file backed up by copy, the change confirmed applied, and the file restored by copy.
+
+| Mutant | Target | Result |
+| --- | --- | --- |
+| M1: x 1 px further right | `DIGIT_GAP_PX = 0.25` → `−0.75` | killed by "the activity dot is inside the bottom edge just left of the movement value, the charge stays top right" |
+| M2: x 1 px further left | `DIGIT_GAP_PX` → `1.25` | killed, same test |
+| M3: `DIGIT_ADVANCE_PER_EM` +10% | `0.667` → `0.7337` | killed, same test (the `'0.667'` pin) |
+| M4: half-outline term dropped | `− OUTLINE_PX / 2` removed | killed, same test |
+| M5a, M5b: one digit fewer or more at the call site | `movementLeftEdge(MOVE_DIGITS ∓ 1)` | killed, same test |
+| M5c, M5d: one digit fewer or more inside the helper | `movementLeftEdge` body | **survived** |
+| M6: defence helper one digit fewer | `defenseRightEdge` body | **survived** |
+| M7: wrong margin | `marginRight` → `marginLeft` | **survived** |
+| M8: y without the border | `y: COUNTER_HALF_HEIGHT − DOT_RADIUS` | killed, same test |
+
+## Not checked
+
+- How it renders on screen: that is the live check.
+- Chromium's actual canvas text metrics. The review relied on the font file's hmtx and on `textAlign = 'right'`.
+- The scanned digits' exact pixel edges. Finding 7 comes from a visual overlay.
+- The Drawn view's base radius (17.16 px), taken from round 1.
+
+## Live check
+
+**Owed** by rule 1 (`src/ui/unitMarkSpec.ts`, `src/ui/counterArt/counterLayout.ts`). The change is new and visual, so the smoke suite cannot stand in.
+
+**Setup:** in `C:/Users/eric/src/heraklios-wt/117-activity-dot-bottom-centre`, run `npm run dev -- --port 5217 --strictPort --host 127.0.0.1` and open `http://127.0.0.1:5217/`. Use a temporary `HERAKLIOS_SAVES_DIR`, never the real `saves/`.
+
+**Expected at zoom 1** (board px from the counter's centre, W = 28.16, H = 29.19):
+- the dot's centre is at (3.83, 9.65), with radius 4 and a 1 px outline;
+- the outline's right edge is at 8.33 px, and a one-digit movement value's box starts at 8.58 px, with its ink at about 8.7 to 8.8 px;
+- the dot's left outline is at −0.67 px, and a two-digit defence value ends at −5.29 px.
+
+**Steps:**
+1. **[agent, owner judges]** Menu → "Test mode (2 players, armies ready)" → Board, movement phase, zoom 1, counters **Vector**.
+   - On each of the active player's counters, a solid green dot sits wholly inside the counter, its bottom on the inner edge of the bottom border (y unchanged from round 2).
+   - It sits directly left of the movement value. Its outline doesn't touch the movement digit, with only a hairline of background between them (under 1 screen px at zoom 1).
+   - It is well clear of the defence value, including a two-digit one (10, 15, 20 or 25).
+   - **Crops:** for at least three counters with different movement digits (for example fantassins "3", one "4" and one "6" or "8"), save a crop of the bottom-right quarter at zoom 1 and at zoom 2.5 **with** the dot. Save the same crops **without** the dot, from the inactive player's counter of the same type, which has no dot. Blow both up 8×, side by side. The owner judges that the whole digit is readable and that the dot is as far right as it can go.
+   - The charge chevron, if any, is still at the top right.
+   - Move a unit part of its allowance: a half-filled amber dot appears in the same place. Move one fully: an empty grey ring appears in the same place.
+2. **[agent, owner judges]** Step 1 at zoom 2.5: crisp, in the same relative place, with a thin gap to the movement digit, inside the border.
+3. **[agent, owner judges]** Counters **Scanned**: steps 1 and 2 again, **with the same with/without-dot crops** of the movement digit. Scanned counters use the scan's own lettering (finding 7). The outline may come within a pixel of the digit, and could touch it on some, yellow archers' "3" in particular. The owner judges whether that is acceptable.
+4. **[agent, owner judges]** Ships at zoom 1 and 2.5, one facing straight down (facing 5; Combat test mode's ships start facing south) and one facing down-right (facing 0). The dot now covers about a fifth of the facing-5 arrowhead and almost none of the facing-0 one (finding 5). The owner judges whether the facing is still readable.
+5. **[agent, owner judges]** Menu → "Combat test mode" → combat phase, Vector and Scanned. Green dots with a sword appear at the new place. Attack once: the attacker shows a grey tick and the defender a red cross. The glyphs are readable, and the movement digit is still readable beside them.
+6. **[agent, owner judges]** "Drawn view", movement and combat, at zoom 1 and 2.5. The dot sits on the figure's round base, lower centre and slightly right (finding 6), and stays upright while a ship's figure turns.
+7. **[agent]** Slide a unit, then watch a combat lunge, and a fade if a unit is destroyed. The dot moves with its counter, with a largest gap of 0.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 3) verified:**
+- HEAD e2723fa, with `git diff main...HEAD` read in full: 56 lines outside `intents/`.
+- `npm run verify`: 136 files, 2113 passed and 2 skipped, lint 17.
+- `check:intent`: the owed live check only.
+- The digit advance, read from `C:/Windows/Fonts/ariblk.ttf`: unitsPerEm 2048, every digit 1366.
+- The renderer's placement: `textAlign = 'right'` at x 92.92.
+- The hand computation, the unit values, the facing-arrow and Scanned overlays, the UTF-8 encoding and the absence of an import cycle.
+- 11 mutants, each restored by copy.
+
+**Coordinator, re-run:**
+- `npm run verify`: 136 files, 2113 passed and 2 skipped (2115), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: the same single error, with 4 files and 56 lines. This matches.
+- M5c, M5d, M6 and M7: all four **survived** (2113 passed each). This matches. Each was restored by copy, and `git status --short` was clean.
+- `npm run e2e`: 87 passed (2.4 min).
+
+**Taken on trust:** that Chromium's canvas uses the installed Arial Black (the live check's crops show it), and the Drawn view's base radius.
+
+---
+
+
+# Round 2 (history) — §117 review, round 2: the activity dot inside the bottom edge, three quarters from the left
 
 verdict: attest
 tier: attested
@@ -16,7 +172,7 @@ diff-read: not-needed
 - **KonMari:** not run, because §117 is an adjustment (`/auto` step 5a).
 - **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 117` printed "nth approved auto change = 45, every 3, sampled: yes". A full read after the merge is due.
 
-## The change
+### The change
 
 - **`src/ui/unitMarkSpec.ts`:**
   - `MARK.activity` is now `{ x: BOARD_COUNTER_WIDTH / 4, y: COUNTER_HALF_HEIGHT - DOT_RADIUS - BORDER_PX }`.
@@ -34,7 +190,7 @@ diff-read: not-needed
   - It dropped §118's assertion of the old `activity` value. §118's test still pins the charge.
   - It also fixed one Latin-1 `§` in a test comment, which the rework had written and which stopped the file from loading.
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -49,7 +205,7 @@ diff-read: not-needed
 | 9 | Repository footguns | pass: every changed file is strict UTF-8 |
 | 10 | Architecture | pass |
 
-## Type check
+### Type check
 
 ```
 type-check: FAIL (intent 117, adjustment)
@@ -59,7 +215,7 @@ type-check: FAIL (intent 117, adjustment)
 
 The only error is the owed live check, the owner's gate.
 
-## Findings
+### Findings
 
 1. **LOW, for the live check (owner judges): the dot covers most of the movement digit on the Vector counter.**
    - In counter units (100 × 103.64), the dot spans x 60.8–89.2 and y 71.9–100.3.
@@ -73,13 +229,13 @@ The only error is the owed live check, the owner's gate.
 5. **LOW nit: `intent.md`'s title and Outcome bullets 1 and 4 still describe round 1's position.** The amendment says it replaces them, so this reads correctly but is stale.
 6. **Informative: Scanned counters.** The border term is measured on the Vector print. On Scanned counters, where the dot sits relative to the printed border depends on the scan (step 3).
 
-## Not checked
+### Not checked
 
 - How it renders on screen: that is the live check.
 - The Arial Black digit width (about 0.667 em) behind finding 1's estimate.
 - The Drawn view's base radius (17.16 px), taken from round 1.
 
-## Live check
+### Live check
 
 **Owed** by rule 1 (`src/ui/unitMarkSpec.ts`). The change is new and visual, so the smoke suite cannot stand in.
 
@@ -120,7 +276,7 @@ The only error is the owed live check, the owner's gate.
 
 **Page (private):** https://claude.ai/artifact/94xEFsYxVsMeUaVhjNuXYN
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer (round 2), verified:**
 - `git diff main...HEAD`, read in full.
