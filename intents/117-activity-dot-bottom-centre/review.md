@@ -133,6 +133,18 @@ Each was run on the full suite, with the file backed up by copy, the change conf
 6. **[agent, owner judges]** "Drawn view", movement and combat, at zoom 1 and 2.5. The dot sits on the figure's round base, lower centre and slightly right (finding 6), and stays upright while a ship's figure turns.
 7. **[agent]** Slide a unit, then watch a combat lunge, and a fade if a unit is destroyed. The dot moves with its counter, with a largest gap of 0.
 
+
+### Result (round 3)
+
+- result: pass pending owner — 6 steps done for the owner to judge, step 7 pass, nothing failed.
+- Evidence page (private): https://claude.ai/artifact/AHtpBC6wwuFPCBnQ8hCadC
+- Run by a fresh `heraklios-live-checker` at ddef2c5. Evidence: `C:/Users/eric/src/heraklios-wt/live-checks/117-r3/` (`result.md`, 279 files).
+- **Step 1, Vector at zoom 1:** dot centre (3.82, 9.67) on every counter. Gap from the outline to the movement digit's ink is 0.64–0.68 screen px; clearance to a two-digit defence value is 4.8–4.9 px. Amber and grey marks sit in the same place. The charge chevron sub-check was not done: no charge is reachable from the test starts.
+- **Step 2, Vector at zoom 2.5:** gap 0.89–1.24 screen px.
+- **Step 3, Scanned: the outline touches the movement digit** on yellow archers "3" (at zoom 1 and 2.5), on fantassins "3" and light cavalry "6" (at 2.5), and on heavy cavalry's "4" (which the scan already cuts). This is finding 7, for the owner to judge.
+- **Step 4:** at facing 5 the dot covers the right part of the arrowhead's base; at facing 0 it touches the arrowhead's corner only.
+- **Steps 5 and 6:** the glyphs and the Drawn view are in place. Step 7: largest drift 0.
+- **Coordinator, re-run:** steps 1 and 7 run with the checker's script into `live-checks/117-r3-coord/`. Step 1 is identical: (3.82, 9.67) and a gap of 0.64–0.68 px. Step 7 is identical: largest drift 0. Port 5217 was free afterwards.
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 3) verified:**
