@@ -249,7 +249,9 @@ points to this section and adds only what is its own.
    what you use.
 2. **Ask at most one batched round**, only for what the material leaves
    open. If you skip a question, decide and list the decision, with its
-   reason, under "Assumptions I made".
+   reason, under "Assumptions I made". A spec or plan writes its round, weak
+   points, answers and amendments in `## Decisions`, its first heading, in
+   the template's form.
 3. **Quote sources at their wording.** A rule, a line of code or an earlier
    decision is cited with its path and the passage as written, not
    paraphrased.
