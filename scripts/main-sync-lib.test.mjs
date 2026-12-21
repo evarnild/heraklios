@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   PUSH_ARGS,
@@ -195,5 +198,23 @@ describe('sharedFilesCheck (B17, B18)', () => {
     expect(r.routes).toHaveLength(2);
     expect(r.routes[0]).toMatch(/main only|up-to-date main only/);
     expect(r.errors).toEqual([]);
+  });
+});
+
+describe('the docs say it (B17, B19)', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  const doc = (p) => readFileSync(join(root, p), 'utf8');
+  it('/grid fetches, stops when main is behind, and edits on main only', () => {
+    const t = doc('.claude/skills/grid/SKILL.md');
+    expect(t).toMatch(/git fetch -q origin/);
+    expect(t).toMatch(/stop if `main` is behind/);
+    expect(t).toMatch(/on `main` only/);
+  });
+  it('REVIEW-POLICY.md describes the fetch, the fast-forward, the retry and what the request covers', () => {
+    const t = doc('REVIEW-POLICY.md');
+    for (const needle of ['git merge --ff-only origin/main', 'merged **as reviewed**', 'Resolved the shared counts', 'at most three times', 'covers these moves of `main`']) expect(t).toContain(needle);
+  });
+  it('the spawned brief says to rebase only before a review is committed', () => {
+    expect(doc('scripts/session-lib.mjs')).toMatch(/no review is committed yet, rebase/);
   });
 });

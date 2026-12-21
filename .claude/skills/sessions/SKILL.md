@@ -31,11 +31,17 @@ Run from the main checkout. This skill reads; it changes nothing.
    for each. When several are ready, suggest merging in this order: fewest
    files touched first, then the lower review tier. Each merge makes the
    others rebase, so the cheap ones go first.
-3. **Behind main.** Rows with `-N` in `±main` and an open session. Write the
-   rebase notice: *"main moved (§<merged id> merged). Rebase `<branch>` on
-   main and re-run `npm run verify`."* If your harness can message other
+3. **Behind main.** Two lines (§113): `Behind main (rebase before review)` is
+   for rows with no committed review. Write the rebase notice only for those:
+   *"main moved (§<merged id> delivered by <who>). Rebase `<branch>` on main
+   and re-run `npm run verify`."* (`<who>` is in the `origin/main moved:` line
+   above the table when the other computer delivered; leave it out when
+   unknown.) `Behind main, reviewed (deliver merges it as is; do not rebase)`
+   is for rows with a committed attest or escalate review: send nothing,
+   because a rebase would void the review. If your harness can message other
    local sessions (ListAgents / SendMessage), send it to that session.
-   Otherwise give the owner the text to paste.
+   Otherwise give the owner the text to paste. `npm run sessions -- --fetch`
+   refreshes `origin/main` first (a fetch only).
 4. **Stale.** Sessions idle or closed for more than a day with work not
    `in-review`, and worktrees whose branch is merged (suggest
    `/spawn <id> --remove`).

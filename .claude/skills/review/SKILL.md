@@ -129,8 +129,10 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
   A failing scenario is a finding.
 - `run:` — `auto` when `/auto` called this review (its brief says so),
   otherwise `manual` (spec B14).
-- `sampled:` — run `npm run sdlc:scan -- --sample-due <run> --exclude <id>`
-  (this review's run kind and intent id). It counts the approved reviews
+- `sampled:` — run `git fetch -q origin` (a fetch only, never a push), then
+  `npm run sdlc:scan -- --sample-due <run> --exclude <id>`
+  (this review's run kind and intent id; the answer is a forecast, because
+  delivery recounts on the merged `main`, §113 B9). It counts the approved reviews
   (`attest` and `escalate`, both tiers) of that run kind in
   `intents/*/review.md`, leaving this intent out and skipping any with
   `diff-read: needed`: every 5th manual change and every 3rd auto-run change

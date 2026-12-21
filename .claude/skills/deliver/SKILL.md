@@ -59,6 +59,18 @@ another.
 
 ## Relay the report
 
+When `main` moved on the other computer (§113), the report says so in its own
+lines. Relay them as they are: `fast-forwarded main <old>..<new> (§<ids>
+delivered by <who>)` (B2), `carried N local commit(s) over origin/main` (B3),
+`merging <branch> as reviewed (-N behind main …)` (a behind branch is merged,
+never rebased), `Resolved the shared counts: …` (B6), the `lint cap 17 -> 15`,
+`size-baseline … -> …` and `sampled: no -> yes (nth approved …)` lines that
+joined the bookkeeping commit (B8, B9), and `pushed … (after merging
+origin/main Nx)` (B11). A stop at `start` for `package-lock.json` changed
+means: tell the maintainer to run `npm ci` and re-run. A stop at `merge` with
+paths carries the worktree commands: relay them, and the new `/review` round
+they end in. Never run those commands from the main checkout.
+
 Give the maintainer the script's report as it is: one line per step (commit
 hashes, the push range, removed paths), or the step it stopped at and why.
 Then:

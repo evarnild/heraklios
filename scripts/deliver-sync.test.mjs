@@ -360,6 +360,17 @@ describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { 
     expect(git(a, 'status', '--porcelain')).toBe('');
   });
 
+  it('check:intent fails a branch that raises the lint cap, so delivery stops at the preconditions (B18)', () => {
+    reset(a);
+    makeIntent(a, 251, { files: { 'package.json': PKG(19) } });
+    const before = stateOf(a);
+    const r = ship(a, ['251']);
+    expect(r.status, out(r)).toBe(1);
+    expect(r.stdout).toMatch(/STOPPED\s+preconditions\s+check-intent/);
+    expect(r.stdout).toMatch(/never raise it/);
+    expect(stateOf(a)).toEqual(before);
+  });
+
   it('never raises the cap and leaves it alone when the verify output cannot be read (B8)', () => {
     reset(a);
     makeIntent(a, 241);

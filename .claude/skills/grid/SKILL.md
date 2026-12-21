@@ -67,7 +67,10 @@ why, and the concrete first step. Record them in "The two we move".
 
 ## 5. Write and report
 
-Update `docs/sdlc-grid.md` in place: the grid table, evidence column, a new
+Edit on `main` only, never on an intent branch, and only on an up-to-date
+`main` (§113 B17): run `git fetch -q origin` first, and stop if `main` is behind
+`origin/main` (tell the owner to bring it up to date: `npm run deliver` does, or
+`git merge --ff-only origin/main`). Then update `docs/sdlc-grid.md` in place: the grid table, evidence column, a new
 dated row in the measures table, the two moves, and a dated changelog line.
 Tell the user what moved since last time, what you could not verify, and
 which levels you scored lower than they might expect, and why.

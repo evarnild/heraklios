@@ -70,8 +70,12 @@ show that it runs, so moving them to Reviewed would not close the gap.
   falls, not the rate (1 in 5 — volume here is low, so
   1 in 20 would never fire; 1 in 3 for auto, which has no owner prompt
   between its steps). `npm run sdlc:scan -- --sample-due <auto|manual>
-  --exclude <id>` says whether the change under review is the one. Mark it
-  `sampled: yes` in its `review.md`. Anything you find that the checker
+  --exclude <id>` says whether the change under review is the one (it counts
+  the reviews on `origin/main` as last fetched too, so run `git fetch -q origin`
+  first; the answer is a forecast). Mark it
+  `sampled: yes` in its `review.md`. Delivery records the slot: it recounts on
+  the merged `main` and sets `sampled:` in the bookkeeping commit (§113 B9),
+  because two computers deliver in an order only `main` knows. Anything you find that the checker
   missed is a defect in the checker: add a pass or a rule here, or move the
   path to Reviewed.
 - **A sampled read records what it found (§104 B9).** When you report a
@@ -249,6 +253,51 @@ bookkeeping: `merged:`, `delivered: <stamp>` (the person who asked, on the next
 line) and `status: done` in `metadata.yml`; the bookkeeping commit's subject
 names the same person. There is no queue row to move:
 `npm run queue` is generated.
+
+**When `main` moves on the other computer (§113).** A delivery fetches
+`origin` first (a failed fetch stops it at `start`), and then brings `main`
+up to date before it merges anything:
+
+- `main` behind `origin/main`: `git merge --ff-only origin/main`, reporting
+  the deliveries it brought in. A dirty file in the way stops it, naming the
+  file. A changed `package-lock.json` stops it too (`run npm ci, then
+  re-run`; deliver never runs `npm ci`).
+- `main` diverged: the never-pushed local commits (non-merge) are carried
+  over `origin/main` with `git rebase origin/main`, the same helper
+  `npm run claim` uses; a conflict aborts the rebase and stops with the files.
+  A local merge commit of another delivery stops with
+  `npm run deliver -- <that id>`; this delivery's own unpushed merge resumes.
+  Nothing on `origin/main` is ever rewritten.
+- An intent branch that is behind `main` is merged **as reviewed**, never
+  rebased: `reviewed-commit` stays an ancestor, so rule 1 holds, and verify
+  runs on the merge result. A merge that conflicts is aborted (`main` stays
+  as it was) and stops with the paths, the `§<id>`s that touched them and the
+  commands to run in the worktree (`git fetch origin && git rebase
+  origin/main`, resolve, `npm run verify`, then `/review <branch>`: a new
+  round). The one conflict deliver settles itself is the shared counts:
+  `package.json` differing only in `--max-warnings` and
+  `scripts/size-baseline.json` take the higher number, recorded in the merge
+  message (`Resolved the shared counts: ...`).
+- After the merge, verify runs, then the size budget's rules 1 and 2 on the
+  merged tree (a file two branches pushed past 500 stops at `verify`, nothing
+  pushed). The bookkeeping commit then lowers (never raises) the lint cap to
+  the warning count verify printed and each baseline entry to what its file
+  measures, and sets the review's `sampled:` to the slot the delivery order
+  gives it (see "Sampling"); a verify output it cannot read leaves the cap alone.
+- A push that is rejected because `origin/main` moved is retried: fetch,
+  `git merge --no-ff origin/main` (`Merge origin/main into main (§<id>
+  delivery, <stamp>)`), verify and the same checks again, a
+  `shared counts re-checked` commit only if something changed, then the push,
+  at most three times; then it stops at `push` and a re-run resumes. Every
+  push is `git push origin main`: never forced, and no commit already made is
+  rewritten.
+
+A delivery request covers these moves of `main` (fast-forward, carrying local
+commits, merging `origin/main`) and nothing wider; `--dry-run` still fetches
+nothing and says how stale `origin/main` is. `OVERVIEW.md` and
+`docs/sdlc-grid.md` are edited on an up-to-date `main` only, never on an intent
+branch; `check:intent` routes a branch that touches either, and fails a branch
+that raises the lint cap.
 
 ## Passes
 
