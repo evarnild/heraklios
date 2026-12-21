@@ -11,7 +11,7 @@ plan_approved:
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-20 by-agent    # owner: "accept 117 /auto 117"
+auto_authorized: 2026-12-21 by-agent    # owner: "117 lt's move the mark to inside the marker, at the bottom side, at 3 quarters starting from left"
 auto_round: 1
 auto_stopped: live check owed
 follows_up:
