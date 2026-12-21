@@ -216,7 +216,7 @@ describe('GET /api/state (spec B3)', () => {
   it('runs queue --json and sessions --json and derives each next step, the owner first', async () => {
     const { runner, handle } = setup();
     const res = await handle(get('/api/state'));
-    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json', '--no-fetch'), script('sessions.mjs', '--json', '--no-fetch'), script('inbox.mjs', '--json')].sort());
+    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json', '--no-fetch'), script('sessions.mjs', '--json', '--no-fetch'), script('inbox.mjs', '--json', '--no-merge-check')].sort());
     const body = payload(res);
     expect(body.inbox).toEqual(INBOX); // the page shows what inbox.mjs says, not a copy of its own (§115 B9)
     expect(body.intents.map((i) => [i.id, i.next.step, i.next.owner])).toEqual([
