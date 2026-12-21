@@ -226,9 +226,10 @@ change(s) this plan needs" ×2, …). All 82 `review.md` files have `verdict:`,
      on);
   10. a line `---`, then `Evidence: what the verdict rests on.`, then `##
       Passes`, `## Type check`, `## Mutants` (one table row per mutant,
-      survivors first), `## KonMari check` (appended by `/konmari`, unchanged),
-      `## Verified myself vs. taken on trust` (re-runs marked **Coordinator,
-      re-run**, unchanged).
+      survivors first), `## Verified myself vs. taken on trust` (re-runs
+      marked **Coordinator, re-run**, unchanged), then `## KonMari check`
+      last, appended by `/konmari` (unchanged); `/review` never writes that
+      heading (*amended, review F1 a*).
 - **B16 — Verdict words.** `attest`: "attest — no finding needs rework;
   approve if you agree (Attested tier: this report is the review)."
   `escalate`, `diff-read: not-needed`: "escalate — no finding needs rework;
@@ -380,3 +381,4 @@ change(s) this plan needs" ×2, …). All 82 `review.md` files have `verdict:`,
 ## Amendments
 
 - 2026-12-21, eric@new-lenovo: "124 G1 b" — the plan's gap G1: B23 gives a `plan exists unapproved` stop its own words (approve plan.md or say redraft).
+- 2026-12-21, eric@new-lenovo: "124 F1 a" — review round 1, F1: in B15 item 10, `## KonMari check` moves after `## Verified myself vs. taken on trust`, last in the file, where `/konmari`'s append lands; `/review` never writes that heading.

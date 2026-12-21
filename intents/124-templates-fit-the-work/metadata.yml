@@ -21,7 +21,7 @@ delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <hand
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-21T16:01Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 124 /auto 124"
 auto_round: 1
-auto_stopped: decision needed
+auto_stopped:
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 links:
   - intents/26-ai-sdlc-kit    the templates' origin

@@ -32,6 +32,7 @@ Lines that depend on G1 are marked *(G1)* and written as if b is taken.
 ### Answers and amendments
 
 - G1 → taken: b (eric@new-lenovo, 2026-12-21: "124 G1 b"); now in `spec.md` B23. The *(G1)* lines stand as written.
+- Review round 1, F1 → taken: a (eric@new-lenovo, 2026-12-21: "124 F1 a"); now in `spec.md` B15 item 10: `## KonMari check` last, after `## Verified myself…`; the template keeps only a comment for it.
 
 ## Goal
 
