@@ -14,7 +14,7 @@ import { whoami } from './maintainers-io.mjs';
 import { setHolder } from './holder-lib.mjs';
 import { commitHolder, mainIntent } from './holder-io.mjs';
 import { mainCheckout } from './session-io.mjs';
-import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, holderFor, intentRefs, metadataAt, runPushBranch, verdictFor } from './branch-copy-io.mjs';
+import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, intentRefs, metadataAt, runPushBranch, verdictHere } from './branch-copy-io.mjs';
 import { commitFileOnBranch } from './branch-commit-io.mjs';
 import { ageText } from './branch-copy-lib.mjs';
 
@@ -45,8 +45,7 @@ if (!intent && !seen && check) {
 }
 if (!intent && !seen) fail(`main has no intents/${id}-*/ folder, so there is nothing to hold. Commit the intent on main first.`);
 
-const view = seen ?? { holder: holderFor(root, id, null), remoteTipUnix: null, branch: null };
-const verdict = verdictFor(id, view, me.who);
+const verdict = verdictHere(root, id, seen, me.who);
 if (check) {
   console.log(verdict.state === 'other' ? verdict.message : `\u00a7${id} is ${verdict.state === 'mine' ? `held by you (${me.who})` : 'free (no holder yet)'}.`);
   process.exit(verdict.state === 'other' ? 1 : 0);

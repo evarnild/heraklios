@@ -15,7 +15,7 @@ import { appendEvent, git, mainCheckout, readBlockers, readIntentMetadata, readI
 import { branchFor, parseWorktreeList, pathKey, portFor, sessionBrief, worktreePathFor } from './session-lib.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
 import { commitHolder, mainIntent } from './holder-io.mjs';
-import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, holderFor, intentRefs, runPushBranch, verdictFor } from './branch-copy-io.mjs';
+import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, intentRefs, runPushBranch, verdictHere } from './branch-copy-io.mjs';
 import { whoami } from './maintainers-io.mjs';
 
 const args = process.argv.slice(2);
@@ -111,8 +111,7 @@ function claimHolder(root, seen, branch) {
   if (!intent && !seen) return console.warn(`spawn: main has no intents/${id}-*/ folder, so the holder is not recorded. Commit the intent on main first.`);
   const me = whoami(root);
   if (!me.ok) fail(me.error);
-  const view = seen ?? { holder: holderFor(root, id, null), remoteTipUnix: null, branch: null };
-  const verdict = verdictFor(id, view, me.who);
+  const verdict = verdictHere(root, id, seen, me.who);
   if (verdict.state === 'other') fail(verdict.message);
   if (seen?.pick?.note === 'diverged') {
     fail(`${branch} and origin/${branch} have diverged; nothing was created or changed. Look: git log ${branch}..origin/${branch} and git log origin/${branch}..${branch}; decide which to keep (nothing is forced).`);

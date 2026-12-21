@@ -246,6 +246,11 @@ export function verdictFor(id, seen, me, nowUnix = Math.floor(Date.now() / 1000)
   });
 }
 
+/** `verdictFor` with no branch to describe falling back to main's holder (B9), as spawn and hold read it. */
+export function verdictHere(root, id, seen, me) {
+  return verdictFor(id, seen ?? { holder: holderFor(root, id, null), remoteTipUnix: null, branch: null }, me);
+}
+
 /** Runs `npm run push-branch -- <id>` as a child (spawn and hold push through it, B15 and B10): spawnSync's result. */
 export function runPushBranch(root, id) {
   return spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'push-branch.mjs'), id], { cwd: root, encoding: 'utf8' });
