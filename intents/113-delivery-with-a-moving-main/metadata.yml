@@ -1,6 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 113
 slug: delivery-with-a-moving-main
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: Delivery copes with main moving on the other computer, and the shared counts stay right
