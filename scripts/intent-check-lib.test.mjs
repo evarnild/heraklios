@@ -578,3 +578,11 @@ describe('liveCheckResult (§107)', () => {
     expect(liveCheckResult(doc(['result: fail'], history))).toBe('fail');
   });
 });
+
+describe('formatResult with the update note (\u00a7123 B18)', () => {
+  it('prints the note and keeps PASS', () => {
+    const { verdict, text } = formatResult({ errors: [], routes: [], notes: ['updates from main: 1'], type: 'feature', id: '5' });
+    expect(verdict).toBe('PASS');
+    expect(text).toContain('  note:  updates from main: 1');
+  });
+});

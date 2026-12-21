@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand } from './scan-lib.mjs';
+import { outcomeChanges, updateMergeCounts, artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand } from './scan-lib.mjs';
 
 const intent = (over = {}) => ({ id: '1', merged: null, gates: {}, ...over });
 
@@ -306,5 +306,17 @@ describe('sampleDueCommand', () => {
       expect(r.stderr).toMatch(/usage: sdlc:scan -- --sample-due <auto\|manual>/);
       expect(r.stdout).toBeUndefined();
     }
+  });
+});
+
+describe('branch updates from main, counted apart (\u00a7123 B18)', () => {
+  const subjects = ['\u00a75: update from main (abc1234)', '\u00a75: update from main (def5678)', '\u00a79: update from main (a)', 'Merge \u00a75: t', '\u00a75: work'];
+  it('counts only the update subjects, per intent', () => {
+    expect(updateMergeCounts(subjects)).toEqual({ total: 3, byId: { 5: 2, 9: 1 } });
+    expect(updateMergeCounts(['\u00a75: update from main'])).toEqual({ total: 0, byId: {} });
+  });
+  it('never counts them, or a plan-only commit, as a change', () => {
+    const log = subjects.map((subject) => ({ subject })).concat([{ subject: 'Plan: x' }]);
+    expect(outcomeChanges(log).map((c) => c.subject)).toEqual(['Merge \u00a75: t', '\u00a75: work']);
   });
 });

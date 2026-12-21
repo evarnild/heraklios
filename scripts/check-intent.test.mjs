@@ -374,3 +374,48 @@ describe('check:intent and the size budget, end to end', { timeout: 120_000 }, (
     expect(r2.stdout).toMatch(/scripts\/fresh\.mjs has 530 lines, over 500, and is not in scripts\/size-baseline\.json/);
   });
 });
+
+// §123 B18: an update merge from main is information on the branch, never part of the verdict.
+describe('check:intent and update merges from main (§123 B18)', { timeout: 60_000 }, () => {
+  let box;
+  let r;
+  const sh = (...args) => execFileSync('git', args, { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' }).trim();
+  const put = (rel, text) => {
+    mkdirSync(dirname(join(r, rel)), { recursive: true });
+    writeFileSync(join(r, rel), text);
+  };
+  afterEach(() => rmSync(box, { recursive: true, force: true }));
+
+  it('prints updates from main: <n> and keeps the same verdict as without the update', () => {
+    box = mkdtempSync(join(tmpdir(), 'h123-check-'));
+    r = join(box, 'repo');
+    mkdirSync(r);
+    sh('init', '-q', '-b', 'main');
+    sh('config', 'core.autocrlf', 'false');
+    put('README.md', 'probe\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', 'init');
+    sh('checkout', '-q', '-b', 'feat/95-upd');
+    put('intents/95-upd/intent.md', '# 95\n');
+    put('intents/95-upd/spec.md', '# 95\n');
+    put('intents/95-upd/plan.md', '# 95\n');
+    put('intents/95-upd/metadata.yml', ['id: 95', 'slug: upd', 'type: feature', 'status: in-review', 'intent_accepted: 2026-10-08', 'spec_accepted: 2026-10-08', 'plan_approved: 2026-10-08', 'live_checked: ', ''].join('\n'));
+    put('intents/95-upd/review.md', 'verdict: attest\ntier: attested\nlive-check: not-needed\n');
+    put('docs/own.md', 'own\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', '\u00a795: work');
+    const run = () => spawnSync(process.execPath, [CHECK, 'feat/95-upd'], { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' });
+    const before = run();
+    expect(before.stdout).not.toContain('updates from main');
+    sh('checkout', '-q', 'main');
+    put('docs/main.md', 'main\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', '\u00a79: main moves');
+    sh('checkout', '-q', 'feat/95-upd');
+    sh('merge', '-q', '--no-ff', '-m', '\u00a795: update from main (abc1234)', 'main');
+    const after = run();
+    expect(after.stdout).toContain('  note:  updates from main: 1');
+    expect(after.status).toBe(before.status);
+    expect(after.stdout.split('\n')[0]).toBe(before.stdout.split('\n')[0]);
+  });
+});
