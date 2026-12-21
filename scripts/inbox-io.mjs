@@ -9,7 +9,7 @@ import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
 import { eventLogPath, git } from './session-io.mjs';
 import { branchFor, latestEventByWorktree, parseEvents, parseWorktreeList, pathKey, sessionState } from './session-lib.mjs';
-import { parseAutoColumn } from './stops-lib.mjs';
+import { parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 /** The text of review.md's `## Live check` section (up to the next `## ` heading), or ''. */
 function liveCheckSection(text) {
@@ -56,7 +56,7 @@ export function loadInbox(root) {
   });
   const reviewLinks = {};
   for (const e of entries) {
-    if (!parseAutoColumn(e.auto).stopped?.startsWith('live check owed')) continue;
+    if (stopKind(parseAutoColumn(e.auto).stopped) !== 'live-check') continue;
     const path = `intents/${e.id}-${e.slug}/review.md`;
     const text = io.tryGit('show', `${branchFor(e)}:${path}`) ?? io.tryGit('show', `main:${path}`);
     const link = reviewPageLink(text);
