@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { UnitActivity } from '../engine/unitStatus';
-import { COUNTER_ASPECT } from './counterArt/silhouettes';
+import { COUNTER_ASPECT, PRINT_METRICS } from './counterArt/silhouettes';
+import { COUNTER_WIDTH } from './counterArt/counterLayout';
 import { BOARD_COUNTER_WIDTH, HEX_SIZE } from './hexRender';
 import { MARK, markSpec } from './unitMarkSpec';
 
@@ -24,9 +25,19 @@ describe('markSpec (§82 B7)', () => {
     expect(markSpec('canAttack', false).dot!.glyph).toBeDefined();
   });
 
-  it('the activity dot is at the middle of the bottom edge, the charge stays top right', () => {
-    expect(MARK.activity.x).toBe(0);
-    expect(Math.abs(MARK.activity.y - (BOARD_COUNTER_WIDTH * COUNTER_ASPECT) / 2)).toBeLessThan(0.5);
+  it('the activity dot is inside the bottom edge at three quarters from the left, the charge stays top right', () => {
+    const w = BOARD_COUNTER_WIDTH;
+    const h = w * COUNTER_ASPECT;
+    const border = (PRINT_METRICS.borderWidth * w) / COUNTER_WIDTH;
+    expect(MARK.activity.x).toBeCloseTo(w / 4);
+    expect(MARK.activity.y).toBeCloseTo(h / 2 - MARK.radius - border);
+    // §117 leaves the dot's size alone: about 8 px across.
+    expect(MARK.radius).toBe(4);
+    // The whole dot lies within the counter's rectangle (centred on the origin).
+    expect(MARK.activity.x - MARK.radius).toBeGreaterThanOrEqual(-w / 2);
+    expect(MARK.activity.x + MARK.radius).toBeLessThanOrEqual(w / 2);
+    expect(MARK.activity.y - MARK.radius).toBeGreaterThanOrEqual(-h / 2);
+    expect(MARK.activity.y + MARK.radius).toBeLessThanOrEqual(h / 2 - border);
     expect(MARK.charge.x).toBeGreaterThan(0);
     expect(MARK.charge.y).toBeLessThan(0);
     expect(markSpec(undefined, true)).toEqual({ dot: null, charge: true });
