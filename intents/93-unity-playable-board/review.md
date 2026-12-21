@@ -1,5 +1,161 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §93 review: A whole hotseat game is playable on the Unity shell's flat board, with a setup panel and save/load
+# §93 review, round 2: A whole hotseat game is playable on the Unity shell's flat board, with a setup panel and save/load
+
+verdict: attest
+tier: reviewed
+reviewed-commit: eb782b9
+round: 2
+sampled: no
+run: auto
+live-check: owed
+diff-read: not-needed
+
+- **All four round-1 findings are resolved** by the rework b10b4b9. The HIGH one followed the owner's decision (b), "93 b".
+- **The tests prove the fix.**
+  - The new test over seeds 1-300 fails on b282037 and passes now.
+  - 6 of 7 new mutants are killed. M27 survives on the "all 50 draws failed" path, which nothing reaches: across seeds 1-1000 the highest attempt needed was 6.
+- **No finding needs rework or a decision.** Four LOW notes follow.
+- **Second reading** (launched by the coordinator for round 2): agrees on all five hunks.
+- **Merge:** `merge-tree` against `main` 00a239c is clean.
+- **Live check:** owed, mostly by the owner on the computer with Unity 6000.6.12f1.
+
+## The change (b10b4b9 against b282037)
+
+- **`src/engine/hostSetup.ts`:**
+  - `setupConfig` draws edges with `drawConfig(n, edgeSeed)` and test-deploys each draw with `newGame(config, seed)`.
+  - On a throw it redraws from `(seed + attempt * 0x9e3779b1) >>> 0`. Attempt 0 uses the seed itself and attempts 1-49 use derived seeds, so there are 50 draws.
+  - After that it throws the last deploy error. The interpretation comment is at `:22-28`.
+- **`src/engine/hostSetup.test.ts`:** the test over seeds 1-300 for 2, 3 and 4 players, and a determinism test.
+- **`src/engine/hostJson.ts:41, 205`:** `HostError.unitId?` is set from the refusal, and `hostJsonPlay.test.ts` asserts it.
+- **Unity:**
+  - `HostDtos.g.cs` gains `UnitId`, and the protocol hash changed.
+  - `PlayLog.Refusal` reads `error["unitId"]`, and `UnitIdFromMessage` is removed.
+  - `PlayPanel.cs:65-66`: left = +1, right = -1.
+  - `SavePanel.cs:110`: the I2 comment.
+
+## Read before approving
+
+1. `src/engine/hostSetup.ts:29-41`:
+   ```ts
+   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+     const config = drawConfig(playerCount, attempt === 0 ? seed : (seed + attempt * 0x9e3779b1) >>> 0);
+     try { newGame(config, seed); return config; } catch (e) { last = e; }
+   }
+   throw last;
+   ```
+   - The check runs on a throwaway host, so no live rng stream draws anything.
+   - Names and options cannot change the deploy, because `deployAll` reads only edges, armies and placements. So Start, with the same seed, deploys exactly as the check did.
+   - *Second reading: agrees.*
+2. `src/engine/hostJson.ts` `landAttackText`: `checkAttackGroup` runs before `h.apply`. The refusal `{ok:false, error}` now carries `unitId`, and the revision is bumped only on success. *Second reading: agrees.*
+3. `src/engine/combatGroup.ts`: `eligibleDefenders` and `checkAttackGroup`. They compute what `main`'s inline expression did, and restate no rule. *Second reading: agrees.*
+4. `src/scenes/BoardScene.ts:1934-1937`: `eligibleDefenders(state, this.attackGroup, state.combatMode)`, a one-line swap with the same result. *Second reading: agrees.*
+5. `EngineWorker.cs:216-230`: `save` goes through `ErrorOf`, and `applyLandAttack` is counted only on success. `PlayPanel.cs:65-66`: left = +1. These match `BoardScene.ts:547/561` and `hexRender.ts:56`. *Second reading: agrees.*
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: AC1 holds for seeds 1-1000 with 2, 3 and 4 players; (b) as decided |
+| 2 | Type check | pass |
+| 3 | Rulebook fidelity | pass: digital-only, recorded as an interpretation |
+| 4 | Tests prove the rule | pass; M27 survives on a path never reached |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass (LOW 4) |
+| 7 | Documentation | pass (LOW 2) |
+| 8 | Guardrails | pass: lint 17, cap 17 |
+| 9 | Footguns | pass: parity unchanged; DTOs and bundle fresh |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+type-check: FAIL (intent 93, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/93-unity-playable-board/review.md → ## Live check, then set live_checked: <date> in intents/93-unity-playable-board/metadata.yml.
+  note:  37 file(s), 2556 line(s) changed outside intents/.
+```
+
+The only error is the owed live check, which is a maintainer's.
+
+## Findings
+
+All are LOW, and none blocks the merge.
+
+1. **`hostSetup.ts:39`, `throw last` is untested**, so M27 survives. Across seeds 1-1000, the attempt that first deploys is:
+   - 2 players: {0: 979, 1: 19, 2: 2};
+   - 3 players: {0: 930, 1: 60, 2: 8, 3: 2};
+   - 4 players: {0: 863, 1: 102, 2: 21, 3: 10, 4: 2, 6: 2}.
+
+   Worth a look: inject the attempt count, or test with a config that can never deploy.
+2. **`README.md` (the §93 paragraph, about line 1170)** doesn't mention the redraw. Worth a look: add "and redrawn from a seed derived from it when those edges cannot all deploy".
+3. **Seeds of 2^53 or more** lose the attempt term. The shell's seed is a C# `int`, so only a direct facade caller could hit this. Worth a look: `((seed >>> 0) + attempt * 0x9e3779b1) >>> 0`.
+4. **Two smaller points:**
+   - the determinism test also passes on b282037, so only the 300-seed test pins the fix;
+   - `plan.md` says "up to 50" attempts, but the code does attempts 1-49, 50 draws in all.
+
+**On `newGame`'s own path.**
+- A config not built by `setupConfig` still throws on a layout that cannot deploy. The only such edge pair is N then E, which fails for 61 of 300 seeds.
+- That is consistent with the decision: the caller chose those edges, and `autoDeploy` is untouched.
+- Whether the web game's computer seats can hit it (`ui/aiSetup.ts:47-67`) is unchanged on `main`; see Not checked.
+
+**Cost:** Start now deploys twice. `setupConfig` takes 3.2, 7.8 and 34.4 ms for 2, 3 and 4 players, on the worker thread.
+
+## Mutants (this round)
+
+| Mutant | Target | Result | Killed by |
+| --- | --- | --- | --- |
+| M21 | `hostSetup.ts:29`, no retry | killed | "every seed from 1 to 300 …" |
+| M22 | `MAX_ATTEMPTS = 1` | killed | "every seed …", "gives n distinct edges …", "is still deterministic …" |
+| M23 | derived seed = `seed` | killed | the same three |
+| M24 | derived seed ignores `attempt` | killed | "every seed …", "is still deterministic …" |
+| M25 | `hostJson.ts:205`, `unitId` not set | killed | `hostJsonPlay` "refuses each kind of illegal group …" |
+| M26 | the check deploys with seed 1 | killed | "every seed …" |
+| M27 | `hostSetup.ts:39`, `throw last` → return a config | **survived** | none (finding 1) |
+
+Round 1's M20 (`BoardScene.ts:1937`) still survives. Its line is unchanged, and the web live check covers it.
+
+## Not checked
+
+- Unity's compile, Play in the Editor, and `unity:parity -- --unity` (this computer has 6000.6.10f1; the project pins 6000.6.12f1).
+- The shell's runtime: AC9, AC10, B15, IMGUI layout, and the file exchange.
+- The web combat highlight (M20).
+- The web game's computer-seat deploy on N-then-E edges. This is on `main` already, outside §93.
+
+## Live check
+
+**Owed:** rule 1 (`BoardScene.ts`) and rule 3 (the Unity runtime). Run round 1's steps 1-16 (see `# Round 1 (history)` → `### Live check`), with two updates:
+- **Step 2:** 4 players and seed 10 now **starts** a game (Turn 1, movement, four players). On b282037 it showed an `autoDeploy` error.
+- **Step 5:** "Turn left" logs facing **(f+1) mod 6**, counterclockwise on screen, and "Turn right" brings it back to f.
+- **Step 6:** the refusal's "(unit)" now comes from the engine's `unitId`.
+
+Steps 1-12 are owner only, on the computer with Unity 6000.6.12f1. Steps 13 and 16 are agent; 14 and 15 are agent, owner judges.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 2) verified**, at eb782b9:
+- verify: 147 files, 2285 passed and 2 skipped (2287), lint 17;
+- check:intent: only the live check is owed;
+- `unity:bundle -- --check`: fresh;
+- `unity:parity`: `PARITY OK (.NET)`, main thread 0 of 109 calls;
+- `unity:dtos`: regenerated with no diff;
+- the new test failing on b282037's `hostSetup.ts`;
+- M21-M27;
+- the seed measurements;
+- merge-tree against 00a239c;
+- no remote branch.
+
+**Coordinator, re-run:**
+- `npm run verify` at eb782b9: 147 files, 2285 passed and 2 skipped (2287), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: only the live check is owed, with 37 files and 2556 lines. This matches.
+- b282037's `hostSetup.ts` copied in: `hostSetup.test.ts` gives 1 failed ("every seed from 1 to 300 …") and 7 passed. This matches; restored by copy.
+- M27 (`throw last;` → `return drawConfig(playerCount, seed);`) on the full suite: **survives**, 2285 passed. This matches; restored by copy, `git status --short` clean.
+- The second reading: a fresh reviewer, given hunks 1-5, the spec and the plan only. It agrees on all five.
+
+**Taken on trust:** the C# compiling under Unity (parity's .NET build compiles `Host/`, not `Shell/`); the shell's runtime behaviour.
+
+---
+
+
+# Round 1 (history) — §93 review: A whole hotseat game is playable on the Unity shell's flat board, with a setup panel and save/load
 
 verdict: rework
 tier: reviewed
@@ -19,7 +175,7 @@ diff-read: not-needed
   - The live check is mostly owner only, on the computer that has the pinned version.
 - **Merge:** `merge-tree` against `main` 7b61c8b is clean, and the merged `BoardScene.ts` is 2815 lines, at its ceiling.
 
-## The change
+### The change
 
 - **`src/engine/hostSetup.ts`** (new): `setupConfig(n, seed)` builds a 2-4 seat config with the default army. The edges are the first n of a seeded shuffle of W/E/N/S, and I1 is commented. B2, I1, AC1.
 - **`src/engine/combatGroup.ts`** (new):
@@ -39,7 +195,7 @@ diff-read: not-needed
 - **`unity/.../Shell/`:** `SetupPanel`, `PlayPanel`, `SavePanel`, `CombatGroup`, and the five highlight layers. B1, B3-B10, B15.
 - **Docs:** README, runbook §5, CLAUDE.md.
 
-## Read before approving
+### Read before approving
 
 1. `src/engine/hostJson.ts`, `landAttackText`:
    ```ts
@@ -57,7 +213,7 @@ diff-read: not-needed
 
 *Second reading:* deferred to round 2, so that it reads the reworked hunks (`hostSetup.ts` changes with the owner's (b)). It is owed before the round's verdict.
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -72,14 +228,14 @@ diff-read: not-needed
 | 9 | Footguns | pass: drift, `combatResolution` and `gameSession` untouched; parity unchanged |
 | 10 | Architecture | pass: one shared highlight rule |
 
-## Type check
+### Type check
 
 ```
 type-check: PASS (intent 93, feature)
   note:  37 file(s), 2521 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 
 1. **HIGH: `src/engine/hostSetup.ts:18-31` with `deployment.ts:382-400`. AC1 fails for some seeds.**
    - `newGame(setupConfig(n, s), s)` throws `autoDeploy: seat k has no legal hex left to deploy on` for some seeds 1-300:
@@ -104,7 +260,7 @@ type-check: PASS (intent 93, feature)
    - `PlayLog.cs:213-218`: `UnitIdFromMessage` parses the engine's message text. Adding `unitId` to the refusal's error data in `landAttackText` would remove that.
    - `SetupPanel.cs:81, 90`: the shell refuses a seed below 1 and a round limit below 1, which is stricter than `requireSeed`. This is input validation only.
 
-## Mutants
+### Mutants
 
 20 were run, each on the full suite, and restored by copy.
 
@@ -133,14 +289,14 @@ type-check: PASS (intent 93, feature)
 
 **The rework must add:** a many-seed deploy test that fails on b282037.
 
-## Not checked
+### Not checked
 
 - Unity's own compile, Play in the Editor, and `unity:parity -- --unity`. This computer has Unity 6000.6.10f1, and the project pins 6000.6.12f1.
 - All shell runtime behaviour: AC9, AC10, B15's autosave timing, IMGUI layout, and the save exchange through real files.
 - The web combat highlight (M20).
 - Whether the web game's computer seats hit the same deploy failure on `main`.
 
-## Live check
+### Live check
 
 **Owed:** rule 1 (`BoardScene.ts`) and rule 3 (the Unity runtime). The smoke suite cannot stand in, because the shell is new and M20 survives.
 
@@ -186,7 +342,7 @@ type-check: PASS (intent 93, feature)
 15. **[agent, owner judges]** "several units vs. one unit (rulebook)": with two attackers, only the common targets show orange, and a second target is refused.
 16. **[agent]** Save to slot 1, for step 10. Once the owner has copied it, load the shell's `slot-4.json`. Stop the server; `git status --short` is clean.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer (round 1) verified**, at b282037:
 - `npm run verify`: 147 files, 2283 passed and 2 skipped, lint 17.
@@ -209,5 +365,3 @@ type-check: PASS (intent 93, feature)
 - the implementer's scratch compile of `Shell/` against a hand-written UnityEngine stub;
 - its console run of `EngineWorker`;
 - the C# shell's runtime behaviour.
-
----
