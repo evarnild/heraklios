@@ -232,7 +232,7 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
   it("deletes the intent's live-check evidence folders and no other, and a dry run only says so (§109)", () => {
     const w = makeIntent(51);
     const live = join(sandbox, 'heraklios-wt', 'live-checks');
-    for (const d of ['51-r1', '5-r1', '510-r1']) {
+    for (const d of ['51-r1', '51-r1-coord', '151-r1-coord', '5-r1', '510-r1']) {
       mkdirSync(join(live, d), { recursive: true });
       writeFileSync(join(live, d, 'result.md'), 'evidence\n');
     }
@@ -241,11 +241,15 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     const dry = ship(['51', '--dry-run']);
     expect(dry.status, out(dry)).toBe(0);
     expect(dry.stdout).toContain('would delete live-check evidence 51-r1');
+    expect(dry.stdout).toContain('51-r1-coord');
     expect(existsSync(join(live, '51-r1', 'result.md'))).toBe(true);
 
     const r = ship(['51']);
     expect(r.status, out(r)).toBe(0);
     expect(r.stdout).toContain('deleted live-check evidence 51-r1');
+    expect(r.stdout).toContain('51-r1-coord');
+    expect(existsSync(join(live, '51-r1-coord'))).toBe(false);
+    expect(existsSync(join(live, '151-r1-coord', 'result.md'))).toBe(true);
     expect(existsSync(join(live, '51-r1'))).toBe(false);
     expect(existsSync(join(live, '5-r1', 'result.md'))).toBe(true);
     expect(existsSync(join(live, '510-r1', 'result.md'))).toBe(true);

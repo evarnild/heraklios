@@ -38,7 +38,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 ## 1. Brief and launch
 
 Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
-(create it; it is outside every repo and never committed). Launch one
+(your own re-run of step 2 goes to its sibling `<id>-r<round>-coord/`; create it; it is outside every repo and never committed). Launch one
 `heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
 with a brief holding only (it can point the agent to `docs/runbook.md` section 7: what the agent can and cannot do when driving the game):
 
@@ -46,7 +46,7 @@ with a brief holding only (it can point the agent to `docs/runbook.md` section 7
   outcome (a fix, refactor, adjustment or experiment has no spec), pasted;
 - `review.md`'s `## Live check` section, pasted (steps with their tags);
 - the worktree path, its dev port (`CLAUDE.local.md`), the commit to check;
-- the evidence folder (`npm run deliver` deletes it on delivery: copy
+- the evidence folder (`npm run deliver` deletes it, and the `-coord` sibling, on delivery: copy
   anything worth keeping into the repo first, as `docs/live-check-examples/`;
   the fallback page of step 4 is the exception, it lives in the repo);
 - the safety rules of `/auto` step 10, plus those of the agent's own file
@@ -63,7 +63,7 @@ Do not paste the findings, the verdict or anything else from the review.
 Read `result.md` and the evidence. Then **re-run, yourself, at least one
 `fail` step and one `pass` step** (all of them when there are only a few).
 Re-run with the agent's setup: its script, and `HERAKLIOS_SAVES_DIR` set to
-a temporary folder under the evidence folder, never the worktree's `saves/`
+a temporary folder under your own `../heraklios-wt/live-checks/<id>-r<round>-coord/`, never the worktree's `saves/`
 (`/auto` step 10). A step's re-run that disagrees with the agent's account is
 a **live check mismatch**: stop (`/auto` reason `live check mismatch`, which
 is not the review's `re-check mismatch`), name the step, and do not publish. With no `fail` step, re-run two `pass` steps.
