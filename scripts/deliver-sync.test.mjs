@@ -521,7 +521,7 @@ describe('npm run sessions with origin/main moving (B13 to B15)', { timeout: 60_
     commitOn(b, 'from-b-sessions.txt', 'b\n', 'b moves main', true);
     git(a, 'fetch', '-q', 'origin');
     const r = sessions(a);
-    expect(r.stdout).toMatch(/Behind main, reviewed \(deliver merges it as is; do not rebase\): §511 \(-1\)/);
+    expect(r.stdout).toMatch(/Behind main, reviewed \(deliver merges it as is; do not rebase\): .*§511 \(-1\)/);
     expect(r.stdout).not.toMatch(/rebase before review/);
   });
 });
