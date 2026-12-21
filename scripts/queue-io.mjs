@@ -46,7 +46,7 @@ export function queueIo(root) {
 
   /**
    * One entry per intent main has a folder for, plus every intent that only
-   * origin has (another computer pushed it, ง112 B8). The speaking copy of
+   * origin has (another computer pushed it, ยง112 B8). The speaking copy of
    * the branch is the local one, or origin's when that is ahead (B8); the
    * holder is what this computer sees (B9).
    */

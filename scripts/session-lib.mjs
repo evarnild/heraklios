@@ -208,6 +208,7 @@ const STATE_ORDER = ['needs you', 'idle', 'working', 'started', 'not started', '
 
 export function sortRows(rows) {
   const rank = (r) => {
+    if (r.kind === 'elsewhere') return STATE_ORDER.length + 1; // the other computer's intents come last (\u00a7112 B13)
     const i = STATE_ORDER.indexOf(r.session.state);
     return i < 0 ? STATE_ORDER.length : i;
   };
@@ -215,11 +216,35 @@ export function sortRows(rows) {
 }
 
 /**
+ * The row for an intent whose holder is the other computer and that has no
+ * worktree here (\u00a7112 B13): read from `origin/<b>` alone. It has no path,
+ * port or dirty count, and no session detail: nothing of the other computer's
+ * event log is ever known here.
+ */
+export function elsewhereRow({ id, branch, metadata, ahead, behind, holder, staleDays }) {
+  return {
+    kind: 'elsewhere',
+    id,
+    branch: `origin/${branch}`,
+    path: null,
+    ...metadataColumns(metadata),
+    ahead,
+    behind,
+    dirty: null,
+    port: null,
+    pushed: null,
+    holder,
+    staleDays: staleDays ?? null,
+    session: { state: `elsewhere (${holder})`, since: null, detail: '' },
+  };
+}
+
+/**
  * Renders the coordinator's table. Each row:
- * `{id, branch, path, status, gates, auto, ahead, behind, dirty, session:{state,since,detail}, port}`.
+ * `{id, branch, path, status, gates, auto, ahead, behind, pushed, holder, dirty, session:{state,since,detail}, port}`.
  */
 export function formatStatusTable(rows, now) {
-  const header = ['§', 'branch', 'status', 'gates', 'auto', '±main', 'dirty', 'session', 'port'];
+  const header = ['§', 'branch', 'status', 'gates', 'auto', '±main', 'pushed', 'dirty', 'session', 'holder', 'port'];
   const body = sortRows(rows).map((r) => [
     r.id ? `§${r.id}` : '—',
     r.branch ?? '(detached)',
@@ -227,8 +252,10 @@ export function formatStatusTable(rows, now) {
     r.gates ?? '',
     r.auto ?? '',
     r.ahead == null ? '' : `+${r.ahead}/-${r.behind}`,
+    r.pushed ?? '',
     r.dirty ? String(r.dirty) : '',
-    describeSession(r.session, now),
+    describeSession(r.session, now) + (r.staleDays ? ` stale ${r.staleDays}d` : ''),
+    r.holder ?? '',
     r.port ? String(r.port) : '',
   ]);
   const widths = header.map((h, i) => Math.max(h.length, ...body.map((row) => row[i].length)));
@@ -248,6 +275,7 @@ export function formatStatusTable(rows, now) {
  */
 export function sessionsData(rows, now) {
   return sortRows(rows).map((r) => ({
+    kind: r.kind ?? 'worktree',
     id: r.id ?? null,
     branch: r.branch ?? null,
     path: r.path ?? null,
@@ -256,6 +284,9 @@ export function sessionsData(rows, now) {
     auto: r.auto ?? '',
     ahead: r.ahead ?? null,
     behind: r.behind ?? null,
+    pushed: r.pushed ?? null,
+    holder: r.holder ?? null,
+    staleDays: r.staleDays ?? null,
     dirty: r.dirty ?? null,
     port: r.port ?? null,
     session: {

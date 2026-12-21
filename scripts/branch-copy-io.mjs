@@ -9,6 +9,8 @@ import { heldBy } from './holder-lib.mjs';
 import { git } from './session-io.mjs';
 import { FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
 import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
+import { TERMINAL_STATUSES } from './queue-lib.mjs';
+import { elsewhereRow } from './session-lib.mjs';
 
 /** `git`, or null when it fails. */
 export function tryGit(cwd, ...args) {
@@ -186,4 +188,22 @@ export function bringToOrigin(root, b) {
     git(root, 'update-ref', `refs/heads/${b}`, remote, local);
   }
   return { state: 'fast-forwarded' };
+}
+
+/**
+ * B13: one `elsewhere` row per intent branch on origin whose holder is the
+ * other computer, that no worktree here carries and that is not finished or
+ * merged. `worktreeIds` are the intent ids that have a worktree here.
+ */
+export function elsewhereRows(root, refs, { worktreeIds, me, mainBehindOrigin }) {
+  const rows = [];
+  for (const [id, entry] of refs) {
+    if (!entry.remote || worktreeIds.has(id)) continue;
+    const d = describeBranch(root, id, entry, { me, mainBehindOrigin });
+    if (!d || d.conflict || d.where !== 'elsewhere' || !d.metadata) continue;
+    if (TERMINAL_STATUSES.includes(d.metadata.status) || tryGit(root, 'merge-base', '--is-ancestor', `origin/${d.branch}`, 'main') !== null) continue;
+    const { ahead, behind } = counts(root, `origin/${d.branch}`, 'main');
+    rows.push(elsewhereRow({ id, branch: d.branch, metadata: d.metadata, ahead, behind: behind, holder: d.holder, staleDays: d.staleDays }));
+  }
+  return rows;
 }

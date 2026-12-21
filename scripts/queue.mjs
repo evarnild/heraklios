@@ -10,7 +10,7 @@
 // plan-history.md, OVERVIEW.md, the intents/ of main and of every local
 // branch, and the intents/ folders on disk here (a draft /intent has not
 // committed yet). The listing shows committed intents only (those on main,
-// plus those another computer pushed, ง112); it fetches origin first (15 s cap, `--no-fetch` skips). The pure half is queue-lib.mjs.
+// plus those another computer pushed, ยง112); it fetches origin first (15 s cap, `--no-fetch` skips). The pure half is queue-lib.mjs.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatQueue, nextId, queueData } from './queue-lib.mjs';
@@ -23,7 +23,7 @@ const root = git(process.cwd(), 'rev-parse', '--show-toplevel');
 const MAIN = 'main';
 const { tryGit, collectEntries, allIntentIds } = queueIo(root);
 
-// B7: fetch first (not for --next-id, which is ง111's), the failure line to stderr so --json stays JSON
+// B7: fetch first (not for --next-id, which is ยง111's), the failure line to stderr so --json stays JSON
 if (!args.includes('--next-id')) {
   const fetched = fetchOrigin(root, { noFetch: args.includes('--no-fetch') });
   if (fetched.line) console.error(fetched.line);
