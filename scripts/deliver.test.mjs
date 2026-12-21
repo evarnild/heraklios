@@ -785,7 +785,7 @@ describe('npm run deliver: KonMari commits after the review (§61 F1)', { timeou
     git(w.path, 'merge', '-q', '--no-ff', 'side', '-m', 'merge side');
     const merged = ship(['61', '--dry-run']);
     expect(merged.stdout).toMatch(/WOULD STOP\s+preconditions\s+unreviewed-changes/);
-    expect(merged.stdout).not.toContain(sideHash);
+    expect(merged.stdout).toContain('not a clean merge of main');
     git(w.path, 'reset', '-q', '--hard', 'HEAD~1');
     commitFile(w.path, 'docs/unlisted.md', 'not listed\n', 'unlisted');
     const stray = ship(['61', '--dry-run']);

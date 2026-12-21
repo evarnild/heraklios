@@ -24,10 +24,12 @@ import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
+import { cleanUpdateMerge } from './update-branch-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, pathKey } from './session-lib.mjs';
 import {
+  acceptedUpdateLines,
   checkPreconditions,
   commitMessage,
   isBookkept,
@@ -151,12 +153,15 @@ function readReview(root, branch, dir) {
   }
 }
 
-/** The commits after `rc` on `branch`, oldest first, each with the files it changes (a merge commit is flagged: never accepted). */
+/**
+ * The commits after `rc` on the branch's first-parent line, oldest first, each with the files it
+ * changes. A merge commit is flagged, and accepted only when it is a clean update from main (§123 B14).
+ */
 function commitsAfter(root, rc, branch) {
-  const lines = git(root, 'log', '--reverse', '--format=%H %P', `${rc}..${branch}`).split(/\r?\n/).filter(Boolean);
+  const lines = git(root, 'log', '--first-parent', '--reverse', '--format=%H %P', `${rc}..${branch}`).split(/\r?\n/).filter(Boolean);
   return lines.map((line) => {
     const [hash, ...parents] = line.split(' ');
-    if (parents.length > 1) return { hash, files: [], merge: true };
+    if (parents.length > 1) return { hash, files: [], merge: true, ...cleanUpdateMerge(root, hash, parents) };
     const files = git(root, 'diff-tree', '--root', '-r', '--no-commit-id', '--name-only', hash).split(/\r?\n/).filter(Boolean);
     return { hash, files };
   });
@@ -181,7 +186,7 @@ function evaluatePreconditions(root, loc, withCheck) {
   const input = preconditionInputs(root, loc);
   const checkIntent = withCheck ? runCheckIntent(root, loc.branch, input.reviewText) : undefined;
   const result = checkPreconditions({ ...input, checkIntent });
-  return { result, checkIntent };
+  return { result, checkIntent, commits: input.commits };
 }
 
 // ---- steps --------------------------------------------------------------------
@@ -300,7 +305,8 @@ function dryRun(root, loc, steps) {
   if (loc.state.merged) return;
   // check:intent would fail only because the live check is not recorded yet; the run records it first.
   const pending = loc.state.liveCheckRequested && !loc.state.liveCheckRecorded;
-  const { result, checkIntent } = evaluatePreconditions(root, loc, !pending);
+  const { result, checkIntent, commits } = evaluatePreconditions(root, loc, !pending);
+  for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
   const note = pending ? ' (review only; check:intent runs after the live check is recorded)' : ` (check:intent ${checkIntent.verdict})`;
   if (result.ok) say('ok', 'preconditions', `hold${note}`);
   else say('WOULD STOP', 'preconditions', `${result.failed}: ${result.message}`);
@@ -326,8 +332,9 @@ function beforeMerge(root, loc, opts, wt) {
   if (opts.liveChecked !== null && !loc.state.liveCheckRecorded) {
     say('done', 'live-check', recordLiveCheck(root, loc, wt, opts, opts.trailers));
   }
-  const { result, checkIntent } = evaluatePreconditions(root, loc, true);
+  const { result, checkIntent, commits } = evaluatePreconditions(root, loc, true);
   if (!result.ok) throw new Stop('preconditions', `${result.failed}: ${result.message}\n${checkIntent?.output ?? ''}${priorMergeHint(root, id)}`);
+  for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
   say('done', 'preconditions', `hold (check:intent ${checkIntent.verdict})`);
   say('done', 'merge', `merged ${loc.branch} into main (${mergeBranch(root, loc, opts.trailers).slice(0, 7)})`);
 }

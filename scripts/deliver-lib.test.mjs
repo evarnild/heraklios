@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acceptedUpdateLines,
   checkPreconditions,
   commitMessage,
   insertAfterKey,
@@ -123,9 +124,27 @@ describe('checkPreconditions', () => {
       expect(run({ commits: [withRecord], konmariText: list('- c0ffee0 — x') }).ok).toBe(true);
     });
 
-    it('a merge commit is never accepted, even listed', () => {
+    it('a merge not marked clean is never accepted, even listed', () => {
       const merge = { hash: 'c0ffee01234567', files: [], merge: true };
       expect(run({ commits: [merge], konmariText: list('- c0ffee0 — x') }).ok).toBe(false);
+      expect(run({ commits: [{ ...merge, clean: false, why: 'x' }], konmariText: list('- c0ffee0 — x') }).ok).toBe(false);
+    });
+
+    it('a merge marked clean (an update from main, B14) is accepted, and the stop names why a blocked one is not', () => {
+      const clean = { hash: 'abcdef0123', files: [], merge: true, clean: true, p2: '1234567890' };
+      expect(run({ commits: [...good.commits, clean] })).toEqual({ ok: true });
+      const blocked = { hash: 'fedcba9876', files: [], merge: true, clean: false, why: "its tree is not git's merge of its parents" };
+      const r = run({ commits: [clean, blocked] });
+      expect(r).toMatchObject({ ok: false, failed: 'unreviewed-changes' });
+      expect(r.message).toContain("fedcba9 merge (not a clean merge of main: its tree is not git's merge of its parents)");
+      expect(r.message).not.toContain('abcdef0');
+    });
+
+    it('acceptedUpdateLines prints one line per accepted update merge (B15)', () => {
+      const clean = { hash: 'abcdef0123', files: [], merge: true, clean: true, p2: '1234567890' };
+      expect(acceptedUpdateLines([{ hash: 'aaa', files: [] }, clean, { hash: 'b', merge: true, files: [], clean: false }])).toEqual([
+        'accepted after reviewed-commit: abcdef0 update from main (clean merge of 1234567)',
+      ]);
     });
 
     it('lists hashes only from bullets under Tidied and Reverted', () => {

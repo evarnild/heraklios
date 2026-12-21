@@ -107,11 +107,13 @@ export function konmariCommits(konmariText) {
  *  - its hash is listed in konmari.md (a tidy-up commit or its revert) and it
  *    touches nothing else inside the intent's folder than konmari.md: a
  *    listed commit may change code, never the intent, spec, plan or gates.
- * A merge commit (`merge: true`) is never accepted: its file list would hide
- * what it brings in.
+ * A merge commit (`merge: true`) is accepted only when deliver.mjs marked it
+ * `clean: true` (§123 B14: an update from main whose tree is exactly git's merge
+ * of its two parents, deliver.mjs → commitsAfter); otherwise its file list would
+ * hide what it brings in.
  */
 function commitAccepted(commit, listed, intentDir) {
-  if (commit.merge) return false;
+  if (commit.merge) return commit.clean === true;
   const own = new Set([
     `${intentDir}/review.md`,
     `${intentDir}/review-history.md`,
@@ -123,6 +125,13 @@ function commitAccepted(commit, listed, intentDir) {
   if (!listed.some((h) => hash.startsWith(h))) return false;
   return commit.files.every((f) => !f.startsWith(`${intentDir}/`) || f === `${intentDir}/konmari.md`);
 }
+
+/** B15: how a commit that blocks the delivery reads in the stop. */
+const strayText = (c) => (c.merge ? `${c.hash.slice(0, 7)} merge (not a clean merge of main: ${c.why ?? 'unknown'})` : `${c.hash.slice(0, 7)} (${c.files.join(', ') || 'no files'})`);
+
+/** B15: one line per update merge deliver accepted after reviewed-commit (`commits` as commitsAfter lists them). */
+export const acceptedUpdateLines = (commits) =>
+  commits.filter((c) => c.merge && c.clean === true).map((c) => `accepted after reviewed-commit: ${c.hash.slice(0, 7)} update from main (clean merge of ${String(c.p2).slice(0, 7)})`);
 
 /**
  * REVIEW-POLICY.md → "Merging", preconditions 1 to 3, from values the caller
@@ -152,7 +161,7 @@ export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariT
   const listed = konmariCommits(konmariText);
   const stray = commits.filter((c) => !commitAccepted(c, listed, intentDir));
   if (stray.length) {
-    const what = stray.map((c) => `${c.hash.slice(0, 7)} (${c.files.join(', ') || 'no files'})`).join('; ');
+    const what = stray.map(strayText).join('; ');
     return fail(
       'unreviewed-changes',
       `changed since the reviewed commit besides review.md, review-history.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
