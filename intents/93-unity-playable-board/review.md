@@ -152,6 +152,17 @@ Steps 1-12 are owner only, on the computer with Unity 6000.6.12f1. Steps 13 and 
 
 **Taken on trust:** the C# compiling under Unity (parity's .NET build compiles `Host/`, not `Shell/`); the shell's runtime behaviour.
 
+## KonMari check
+
+outcome: kept (3 tidy-ups: 6dc00b8 one `shuffled` in `rng.ts`, bcb9f21 one `livingUnitById` in `state.ts`, 71a475f one `changed()` in `hostJson.ts`; record 92ee441). `reviewed-commit` stays 01b44b7.
+
+- **Coordinator, re-run** `npm run verify` at 92ee441: 147 files, 2285 passed, 2 skipped (2287); lint 17 warnings (cap 17). Same counts as round 2: the test count did not fall, the warning count did not rise.
+- **Coordinator, re-run** `npm run check:intent`: `type-check: FAIL (intent 93, feature)`, only for the owed live check, as in round 2 (now 42 files, 2619 lines changed outside `intents/`).
+- **Coordinator, re-run**: the 13 killed mutants whose target files the tidy-up changed, at their moved lines, full suite each, restored by copy, `git status --short` clean. All still killed: M14 (`rng.ts` `shuffled`; hostSetup.test.ts "can give a two-player game a north or south edge"), M18 (`state.ts` `livingUnitById`; combatGroup.test.ts "unknownUnit (absent and destroyed)"), M10 (`changed()` without the bump; hostJson.test.ts "refuses a stale listing id…"), M11 (a bump on a refusal; hostJsonPlay.test.ts "refuses each kind of illegal group"), M9, M8, M25 (hostJsonPlay.test.ts), M1, M2, M7 (combatGroup.test.ts), M21, M24, M26 (hostSetup.test.ts).
+- **Coordinator, re-run** `npm run size:baseline`: `scripts/size-baseline.json` unchanged; touched files rng.ts 76, state.ts 262, hostJson.ts 302, hostSetup.ts 49, combatGroup.ts 94, turnManager.ts 259, randomAgent.ts 108, actionCue.ts 156 lines.
+- No e2e: the tidy-up touches only `src/engine/` (plus `konmari.md`).
+- A fresh reviewer read only `git diff 01b44b7..HEAD`: pass on reach (the reach into `turnManager.ts`, `randomAgent.ts` and `actionCue.ts` is token-for-token duplication of the diff's code), behaviour (the shuffle draws the rng the same number of times in the same order at all three sites; `shuffleSeatOrder`'s signature and `Math.random` default kept; `livingUnitById` equals each replaced lookup; `changed()` sits exactly at the three old sites), tests (none touched, no dependency, no `eslint-disable`) and principles 5-12.
+
 ---
 
 
