@@ -1,5 +1,103 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §110 review, round 8: two co-owners; each person, gate and delivery is named, and each intent has a holder
+# §110 review, round 9: two co-owners; each person, gate and delivery is named, and each intent has a holder
+
+verdict: escalate
+tier: reviewed
+reviewed-commit: f3883cc
+round: 9
+sampled: no
+run: by-hand
+live-check: owed
+diff-read: not-needed
+
+- SR-1, SR-2 and SR-3 are resolved as worded, in f3883cc. It is a docs-only change: 3 files, +11/−4.
+- The pinned `/drain` sentence is unchanged in all four copies (`gate-forms-docs.test.mjs`, 6 passed).
+- No finding needs rework or a decision. The verdict is `escalate` because the tier is Reviewed, and `diff-read: not-needed`.
+- The branch merges cleanly into `main` dcc6e1a (`merge-tree` exits 0). Before the merge, the live check is owed, and so is the owner's approval.
+
+## The change
+
+`git diff ec5e97d f3883cc`:
+- **SR-1:** `.claude/skills/drain/SKILL.md:50-51`. `npm run hold -- <id>` is now "run on this computer, on the explicit request of the maintainer taking it over".
+- **SR-2:** `drain/SKILL.md:57-59`. The scope is now "…(or the named subset), minus those another person holds."
+- **SR-3:** `CLAUDE.md:98` gets "It leaves out an intent another person holds (§110 B10).", after the pinned sentence and outside it.
+- `plan.md` gets a Progress entry, "Rework round 8".
+
+## Read before approving
+
+1. `drain/SKILL.md:50-51`, step 0's hold wording. It agrees with B11 and with `holderVerdict` (`holder-lib.mjs:22`). *Second reading: agrees.*
+2. `drain/SKILL.md:57-59`, step 1.1's scope. It matches `drainScope` (`drain-lib.mjs:43`, `inScope && !heldByOther`) and B10. *Second reading: agrees.*
+3. `CLAUDE.md:98`, the new sentence. It sits outside the pinned regex, and the test passes. *Second reading: agrees.*
+4. `.claude/skills/live-check/SKILL.md:43`, the rebase resolution. It keeps §110's "step 5 commits a copy" and §121's `-coord` sibling. *Second reading: agrees.* It is consistent with steps 2 and 5.
+5. `.claude/skills/deliver/SKILL.md:74-76`, the rebase resolution. It keeps §121's pair of folder names and §110's "maintainer". *Second reading: agrees.* It is consistent with `liveCheckFolders` and `removeEvidence`.
+   - Optional wording: the sentence sits in the "Left for you" bullet, so "The same step" can read as conditional, but the cleanup step always deletes the folders.
+   - This is older than §110 (§121's placement), so it is not a finding here.
+
+The second reading of the round-7 hunks (1-5 of round 8) agreed, with the objections fixed in this round. Together the two readings cover every hunk of §110's rework since round 5.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Diff against the spec (B10, B11), Progress and round 8 | pass |
+| 2 | Tests prove the rule | n/a: docs only. The four-copy test guards the sentence |
+| 3 | Numbers in prose | pass: 2112 → 2114 lines (step 1.1's line now differs from `main`) |
+| 4 | Boundary | pass |
+| 5 | Docs | pass: no `.codex/` twin of the drain skill |
+| 6 | `main` and push | pass: on no remote; `origin/main` = `main` = dcc6e1a |
+| — | Merge with `main` | pass: merge-tree clean |
+
+## Type check
+
+```
+type-check: FAIL (intent 110, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/110-two-people-two-computers/review.md → ## Live check, then set live_checked: <stamp> in intents/110-two-people-two-computers/metadata.yml.
+  note:  67 file(s), 2114 line(s) changed outside intents/.
+```
+
+## Findings
+
+None needing rework or a decision.
+
+- **INFO, older than §110:** step 1.1's "exactly" also leaves out abandoned and deferred intents (`inScope`'s `isStopped`, from §115).
+- **INFO, KonMari:** `konmari.md` covers the rounds up to 3. Rounds 4-8 added code in `drain-lib`, `inbox-lib` and `inbox-io`, and KonMari has not covered it. §110 is out of `/auto` rounds, so a second KonMari pass is the owner's choice (`/konmari 110`). It is not a gate.
+
+## Mutants
+
+None run: no `scripts/` or `tools/` line changed since round 8, where M7, M10 and M12 were killed.
+
+## Not checked
+
+- e2e: not called for.
+- `app.js:156` in a browser: the live check.
+
+## Live check
+
+**Owed.** Round 7's setup and steps 1-6, unchanged, at this commit, in a disposable clone (see `# Round 7 (history)` → `### Live check`). Steps 2 and 4 are "agent, owner judges"; the rest are "agent".
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 9) verified**, at f3883cc:
+- verify: 150 files, 2325 passed and 2 skipped, lint 0 errors and 17 warnings.
+- check:intent: only the live check is owed, with 67 files and 2114 lines.
+- The four-copy test: 6 passed.
+- The full diff, read against B10, B11, `holderVerdict` and `drainScope`.
+- Hunks 4-5 against `main`.
+- merge-tree: clean. No remote branch.
+
+**Coordinator, re-run:**
+- `npm run check:intent` at f3883cc: 67 files and 2114 lines, with only the live check owed. This matches.
+- `vitest run scripts/gate-forms-docs.test.mjs`: 6 passed. This matches.
+- The diff, read myself: 3 files, docs and Progress only.
+- Not re-run: `npm run verify`, because no code line changed since my post-rebase verify (2325 passed, lint 17). A heavy job also runs on this machine.
+- The second reading: a fresh reviewer, given the five hunks, the spec and the plan only.
+
+**Taken on trust:** round 8's mutants, whose lines are unchanged.
+
+---
+
+
+# Round 8 (history) — §110 review, round 8: two co-owners; each person, gate and delivery is named, and each intent has a holder
 
 verdict: rework
 tier: reviewed
@@ -17,7 +115,7 @@ diff-read: not-needed
 - **The coordinator's second reading** agrees on every hunk but raised wording objections. An objection is a finding, so this round is **rework** on SR-1 and SR-2, which are mechanical.
 - **`main` moved to dcc6e1a during the review** (§120 was merged). `git merge-tree --write-tree main HEAD` exits 0, so no rebase is needed.
 
-## The change
+### The change
 
 - R7-1: the whoami test asserts the answer words and that `formatInbox` starts with `!  This clone has no known person` (`inbox-io.test.mjs:97-104`).
 - R7-2: a README sentence (`README.md:1129-1131`).
@@ -29,7 +127,7 @@ diff-read: not-needed
   - `.claude/skills/live-check/SKILL.md:43`: keeps §110's "step 5 commits a copy" and §121's `-coord` sibling;
   - `.claude/skills/deliver/SKILL.md:74-76`: keeps §121's `<id>-r<n>` and `<id>-r<n>-coord`, and §110's "maintainer".
 
-## Read before approving
+### Read before approving
 
 1. `scripts/inbox-io.mjs:65-68`: on a failed whoami, one `whoami` item is put first, after sorting. *Second reading: agrees.*
 2. `scripts/inbox-lib.mjs:134`, the `behind` loop's `heldByOther` skip. *Second reading: agrees.*
@@ -38,7 +136,7 @@ diff-read: not-needed
 5. `CLAUDE.md:98`, the shared `/drain` sentence and its tail. *Second reading: agrees; one optional LOW (SR-3).*
 6. `live-check/SKILL.md:43` and 7. `deliver/SKILL.md:74-76`, the rebase resolutions. *Read by the round-8 reviewer: correct. The second reading of the next round covers them.*
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -50,7 +148,7 @@ diff-read: not-needed
 | 6 | `main` and push | pass: on no remote |
 | — | Rebase fidelity | pass |
 
-## Type check
+### Type check
 
 ```
 type-check: FAIL (intent 110, feature)
@@ -58,7 +156,7 @@ type-check: FAIL (intent 110, feature)
   note:  67 file(s), 2112 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 
 - **SR-1, LOW (second reading).** `.claude/skills/drain/SKILL.md` step 0 says "`npm run hold -- <id>` (run on that person's explicit request)".
   - "That person" refers back to the holder.
@@ -73,7 +171,7 @@ type-check: FAIL (intent 110, feature)
   Worth a look: one sentence after the pinned sentence, outside it, such as "It leaves out an intent another person holds (§110 B10)." Leave the shared sentence unchanged.
 - **INFO.** `main` moved to dcc6e1a. `merge-tree` is clean, and `deliver` re-verifies after the merge.
 
-## Mutants
+### Mutants
 
 | Mutant | Target | Result | Killing test |
 | --- | --- | --- | --- |
@@ -81,18 +179,18 @@ type-check: FAIL (intent 110, feature)
 | M12 | `inbox-lib.mjs:46`, the whoami answer → `return undefined;` | killed | the same test |
 | M7 | `inbox-io.mjs:65`, `me: myself` → `me: null` | killed | inbox-io "loadInbox > lists an intent another person holds as held, once this clone is known (§110 R6-1)" |
 
-## Not checked
+### Not checked
 
 - The second reading of hunks 6-7: the next round's.
 - `app.js:156` in a browser: the live check.
 - e2e: not called for.
 - Mutants M1-M3, M8, M9 and M11 were not re-run. The rebase left their lines identical.
 
-## Live check
+### Live check
 
 **Owed.** Round 7's setup and steps 1-6 are unchanged (tags: setup, 1, 3, 5 and 6 are agent; 2 and 4 are agent, owner judges). Run them at the reworked commit, in a disposable clone.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer (round 8) verified**, at c700ae3:
 - verify: 150 files, 2325 passed and 2 skipped, lint 17.
@@ -110,9 +208,6 @@ type-check: FAIL (intent 110, feature)
 - The second reading: a fresh reviewer, given hunks 1-5, the spec and the plan only.
 
 **Taken on trust:** the mutants not re-run (listed above).
-
----
-
 
 # Round 7 (history) — §110 review, round 7: two co-owners; each person, gate and delivery is named, and each intent has a holder
 
