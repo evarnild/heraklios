@@ -535,3 +535,102 @@ sandbox.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (one implementer pass), built on `main` at `00a239c`
+
+Commits: `ffd1769` (1: helpers move), the WIP and two-clone test commits for
+2 to 5, the sessions/scan/check:intent commit (6 to 8), the docs commit (9),
+then this entry (10). `git log feat/113-delivery-with-a-moving-main` has them
+all, each `§113: …`.
+
+- **1. Helpers.** `Stop` is in `deliver-lib.mjs`; `gitOk`, `errText`,
+  `withMessageFile`, `commitPaths` are in `session-io.mjs`. `deliver.test.mjs`
+  stayed green. `deliver.mjs` 468 -> 432.
+- **2. Up to date at start (B1 to B3, G1 (a)).** `main-sync-lib.mjs` and
+  `main-sync.mjs` are new on this branch: they carry §111's names verbatim
+  (`classifyMain`, `syncPlan(kind, commits, accept)`, `PUSH_ARGS`,
+  `assertSafePush`, `pushRejection`, `fetchOrigin`, `aheadBehind`,
+  `unpushedCommits`, `rebaseOntoOrigin`, `pushMain`) so the merge with §111 is
+  a resolve-by-keeping-both of two files, not a rename. On top: `deliveriesIn`,
+  `deliverSyncPlan` (none/ff/carry/resume/stop), `syncMain`, `LOCK_CHANGED`
+  (the G1 (a) stop at `start`, after a fast-forward or a carry, before any
+  merge, and appended to a red verify after B11's merge). Tests:
+  `main-sync-lib.test.mjs` (29), `deliver-sync.test.mjs` cases "a failed fetch
+  stops at start", "fast-forwards a behind main … (AC2a)", "stops at start,
+  naming the file, when the fast-forward would overwrite a dirty one", "G1 (a)",
+  "carries a local record commit (AC3)", "stops at start on a local merge commit
+  of another delivery", "aborts a carry that conflicts".
+- **3. Conflicts (B5, B6).** `resolveSharedCounts`, `conflictStop`, `idsIn`,
+  `onMergeConflict` (completes the merge with the `Resolved the shared counts:`
+  note, else `git merge --abort` and the stop). Tests: resolver cases in
+  `main-sync-lib.test.mjs`; "a real conflict aborts … (AC4)" and "two
+  branches that lower the cap deliver back to back (AC5)" in
+  `deliver-sync.test.mjs`. The existing conflict test stayed green.
+- **4. After the merge (B7, B8, B9).** `warningCount`, `ratchetEdits`,
+  `setSampled` in `deliver-lib.mjs`; `runVerify` (now returning
+  `{text, output}`, and running `checkMergedBudget`), `measureRef`,
+  `sharedCountEdits`, `commitEdits` in `main-sync.mjs`; `check-intent.mjs`
+  uses `measureRef`. Tests: `deliver-lib.test.mjs` (+13), "stops at verify,
+  nothing pushed … passes 500 (AC6)", "the bookkeeping commit holds exactly
+  metadata.yml, the lowered cap and the lowered baseline (AC7)", "never raises
+  the cap and leaves it alone", the AC8 sampling case.
+- **5. Push race and dry run (B11, B12).** `pushWithRetry` (3 pushes, a merge
+  of `origin/main` and a re-check between), `pushOutcome`, `stalenessLine`.
+  Tests: "a lost push race … (AC2b)", "three lost races stop at push, and a
+  re-run resumes", "a conflict while merging origin/main is aborted", "--dry-run
+  fetches nothing … (AC9)", and the source scan (no force string). The two
+  existing tests the plan named were rewritten: the `origin/main has commits
+  main lacks` stop became a fast-forward case, and "resumes a push that was
+  rejected" breaks only the push URL.
+- **6. Sample-due (B10).** `unionReviews`, `sampleDueCommand(args, intents,
+  remoteReviews)`, `reviewsOnRef` in `main-sync.mjs`, read in `sdlc-scan.mjs`
+  for `--sample-due` only. Tests in `scan-lib.test.mjs` (+2).
+- **7. Sessions and the orchestrator (B13 to B16).** `originMovedLine`,
+  `behindLines`, `sessionsData` gains `reviewed` and `originMain` (main row
+  only); `sessions.mjs` gains `--fetch` and `reviewed`, counts behind against
+  `origin/main` when it contains `main`; `state.mjs` carries `originMain` and
+  `originMainLine` (worded by the same `originMovedLine`), `app.js` shows it
+  above the worktree table. Tests: `session-lib.test.mjs`, `server.test.mjs`
+  (still three script calls: queue, sessions, inbox), and two sessions cases
+  in `deliver-sync.test.mjs` (no `--fetch` leaves the tracking ref alone).
+- **8. check:intent (B17, B18).** `sharedFilesCheck` in `main-sync-lib.mjs`,
+  called from `check-intent.mjs`; `intent-check-lib.mjs` untouched. Tests in
+  `main-sync-lib.test.mjs` and "check:intent fails a branch that raises the
+  lint cap" (delivery stops at the preconditions).
+- **9. Docs.** `REVIEW-POLICY.md` Merging and Sampling, `CLAUDE.md` lint
+  paragraph, the spawned brief (`session-lib.mjs`), the deliver, sessions,
+  review and grid skills, and `README.md` (the two-people paragraph). Docs
+  tests in `main-sync-lib.test.mjs`.
+- **10. Close.** Lint cap unchanged at 17 (no warning added or removed).
+  Line counts: `deliver.mjs` 409, `main-sync.mjs` 356, `main-sync-lib.mjs`
+  286, `deliver-lib.mjs` 345, `session-lib.mjs` 338, `check-intent.mjs` 190;
+  no new file nears 500. Mutation spot checks (restored by copy) on the
+  higher-cap and higher-ceiling choice, `pushOutcome`, the resume test, the
+  cap-raise check, the ratchet comparisons and the echo-line rule: all
+  killed.
+
+Divergences from the plan:
+
+- **`OVERVIEW.md:3` was not edited** (subtask 9): the implementer rules keep
+  that file human-owned. B17's header line is still to add by the owner; the
+  branch's `check:intent` therefore does not ROUTE on it.
+- **The two-clone tests are a new file, `scripts/deliver-sync.test.mjs`**, not
+  a block in `deliver.test.mjs` (that file is 789 lines already). Its helpers
+  refuse any working directory outside their temp sandbox. `deliver.test.mjs`
+  reviews gained `diff-read: needed - sandbox` so its many manual reviews do
+  not hit the B9 counter in unrelated assertions.
+- **`fetchOrigin` is §111's** (`{ok, reason}`, last stderr line); `syncMain`
+  runs its own `git fetch` so a stop at `start` shows git's whole message.
+- **`pushOutcome` takes `originInMain`** (origin/main is an ancestor of main:
+  `stop`), a clearer name than the plan's `originContainsMain`.
+- **`dryRun`'s first line** moved into `syncMain`'s dry-run note (keeps the
+  words "does not fetch"), rather than an edit inside `dryRun`.
+- **Meeting §111 and §112.** §111's `main-sync-lib.mjs`, `main-sync.mjs` and
+  `main-sync-lib.test.mjs` also exist on its branch: the second to merge gets
+  an add/add conflict on those three files; keep both sets (this branch is a
+  superset in the first two, and `pushMain(root)` is the same function). §112
+  moves deliver's remove step to `deliver-cleanup.mjs`: the conflict is in
+  `cleanup`/the imports of `deliver.mjs`, which this branch does not edit
+  there. `deliver.test.mjs` is touched at the four places named in the plan.
+- **Not run:** the live check of the orchestrator line (AC11's manual look);
+  `npm run e2e` (no path changed that it covers).
