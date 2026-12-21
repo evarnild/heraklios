@@ -61,8 +61,10 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
 1. Read `npm run queue -- --json` and `npm run sessions -- --json`.
 2. `canMove` for each covered intent (accepted, unmerged, no open blocker, no
    stop that needs an answer, no session you did not start holding its
-   worktree), with `options.dryRun` (`{ id: main's tip at that intent's dry
-   run this drain }`) and `options.mainTip` (`git rev-parse main`) so a ready
+   worktree), with `options.heldBy` (the ids whose worktree a session you did
+   not start holds, from `npm run sessions -- --json`), `options.dryRun`
+   (`{ [id]: main's tip at that intent's dry run }`) and `options.mainTip`
+   (`git rev-parse main`) so a ready
    intent moves once per drain and again after `main` moves. `nextLaunches(movable, { openRuns, heavyRunning, blockers })`
    says which start now: at most five open runs (counting sessions you did not
    start), blockers before the intents they block, then by id. The sixth waits

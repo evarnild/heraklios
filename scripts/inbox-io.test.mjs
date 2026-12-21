@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadInbox, reviewPageLink } from './inbox-io.mjs';
+import { eventLogPath } from './session-io.mjs';
 
 describe('reviewPageLink (F6)', () => {
   it('reads the last URL in the Live check section, in either form', () => {
@@ -61,6 +62,9 @@ describe('loadInbox', () => {
     git('commit', '-q', '-m', 'init');
     git('branch', 'adjust/7-probe');
     write('other.txt', 'x\n');
+    // An intent with no branch whose review.md is only on main: its link comes from the main fallback.
+    write('intents/8-mainonly/metadata.yml', meta('auto_stopped: live check owed\n').replace('id: 7\nslug: probe', 'id: 8\nslug: mainonly'));
+    write('intents/8-mainonly/review.md', '## Live check\n\nEvidence page (private): https://claude.ai/artifact/p8\n');
     git('add', '.');
     git('commit', '-q', '-m', 'main moves');
     git('checkout', '-q', 'adjust/7-probe');
@@ -70,6 +74,17 @@ describe('loadInbox', () => {
     git('checkout', '-q', 'main');
   });
   afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
+
+  it('lists a session in needs you from the hook log, and a link found only on main', () => {
+    const wt = join(sandbox, 'wt7');
+    git('worktree', 'add', '-q', wt, 'adjust/7-probe');
+    const listed = git('worktree', 'list', '--porcelain').split(/\r?\n/).find((l) => l.startsWith('worktree ') && l.toLowerCase().endsWith('wt7'));
+    const line = { ts: '2026-12-01T00:00:00Z', worktree: listed.slice('worktree '.length), event: 'Notification', kind: 'permission_prompt', detail: 'Claude needs your permission' };
+    writeFileSync(eventLogPath(repo), `${JSON.stringify(line)}\n`);
+    const items = loadInbox(repo);
+    expect(items.find((i) => i.kind === 'needs-you')).toMatchObject({ id: 7, answer: 'answer the session for §7' });
+    expect(items.find((i) => i.kind === 'live-check' && i.id === 8)).toMatchObject({ link: 'https://claude.ai/artifact/p8' });
+  });
 
   it('lists a rebase item for a branch behind main, and the live-check link from the branch', () => {
     const items = loadInbox(repo);

@@ -1132,10 +1132,10 @@ the owner ("fix `blocked_by` in §<id>'s metadata.yml, then `/drain`").
 
 `npm run inbox` (`-- --json` for data) lists every intent that waits on the
 owner, in this order: an intent that blocks another open one, answers that
-unblock a run, `spec_accepted`, live-check approvals, `out of rounds`,
-deliveries (blockers before what they block, then by id), accepted intents the
-drain does not cover, drafts waiting for `accept <id>`, sessions in `needs you`
-(rank 2), and branches behind `main` (computed by the script itself, so
+unblock a run (sessions in `needs you` rank here too), `spec_accepted`,
+live-check approvals, `out of rounds`, deliveries (blockers before what they
+block, then by id), accepted intents the drain does not cover (drafts waiting
+for `accept <id>` rank with them), and branches behind `main` (computed by the script itself, so
 `npm run sessions` lists the same). Each item shows the stop and
 the words to type (for example `spec accepted 115`, `/deliver 109`), and a
 live-check stop its evidence page (the last link in review.md's `## Live check`). `npm run sessions` prints the same list
