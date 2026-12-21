@@ -2,7 +2,8 @@
 // sessions.mjs and session-event.mjs. Logic that can be tested without a
 // repository lives in session-lib.mjs.
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
 import { blockerState, parseBlockers } from './blockers-lib.mjs';
@@ -116,4 +117,36 @@ export function readBlockers(root, id, metadata) {
   };
   const blockers = parsed.items.map((b) => ({ ...b, state: blockerState(b.id, mainMetaOf, exists) }));
   return { blockers, problems: parsed.problems };
+}
+
+/** Whether git `args` succeed in `cwd`. */
+export function gitOk(cwd, ...args) {
+  try {
+    git(cwd, ...args);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** What a failed git call said: stderr, else stdout, else the error's message. */
+export const errText = (e) => (e.stderr?.toString().trim() || e.stdout?.toString().trim() || e.message).trim();
+
+/** Runs `fn(path)` with `text` in a temporary file (messages go by -F, never by stdin: the §35 slip). */
+export function withMessageFile(text, fn) {
+  const dir = mkdtempSync(join(tmpdir(), 'ship-msg-'));
+  const file = join(dir, 'message.txt');
+  writeFileSync(file, text);
+  try {
+    return fn(file);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** Commits exactly `paths` (pathspec form: anything else staged by another session stays out). */
+export function commitPaths(cwd, paths, message) {
+  git(cwd, 'add', '--', ...paths);
+  withMessageFile(message, (file) => git(cwd, 'commit', '-q', '-F', file, '--', ...paths));
+  return git(cwd, 'rev-parse', '--short', 'HEAD');
 }

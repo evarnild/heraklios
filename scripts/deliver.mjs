@@ -16,17 +16,17 @@
 // Test seam, not an option: HERAKLIOS_SHIP_VERIFY, a command line that runs in
 // place of `npm run verify` (deliver.test.mjs sets it in a throwaway repository).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders, removeEvidence } from './deliver-evidence.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
-import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
+import { appendEvent, commitPaths, errText, findIntentDir, git, gitOk, mainCheckout, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
 import { branchFor, parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
 import {
+  Stop,
   checkPreconditions,
   commitMessage,
   isBookkept,
@@ -45,42 +45,6 @@ const SPAWN = join(here, 'spawn-intent.mjs');
 
 // Who is delivering (§110): resolved once, in checkStart, from this clone's git config.
 let me = null;
-
-class Stop extends Error {
-  constructor(step, message) {
-    super(message);
-    this.step = step;
-  }
-}
-
-const gitOk = (cwd, ...args) => {
-  try {
-    git(cwd, ...args);
-    return true;
-  } catch {
-    return false;
-  }
-};
-const errText = (e) => (e.stderr?.toString().trim() || e.stdout?.toString().trim() || e.message).trim();
-
-/** Runs `fn(path)` with `text` in a temporary file (messages go by -F, never by stdin: the §35 slip). */
-function withMessageFile(text, fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'ship-msg-'));
-  const file = join(dir, 'message.txt');
-  writeFileSync(file, text);
-  try {
-    return fn(file);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-/** Commits exactly `paths` (pathspec form: anything else staged by another session stays out). */
-function commitPaths(cwd, paths, message) {
-  git(cwd, 'add', '--', ...paths);
-  withMessageFile(message, (file) => git(cwd, 'commit', '-q', '-F', file, '--', ...paths));
-  return git(cwd, 'rev-parse', '--short', 'HEAD');
-}
 
 // ---- inspecting the repository ------------------------------------------------
 

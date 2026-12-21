@@ -277,3 +277,11 @@ export function liveCheckFolders(id, names) {
   const own = new RegExp(`^${id}-r\\d+(-coord)?$`);
   return names.filter((n) => own.test(n));
 }
+
+/** A step that cannot go on: `step` names it in the report (deliver.mjs, main-sync.mjs). */
+export class Stop extends Error {
+  constructor(step, message) {
+    super(message);
+    this.step = step;
+  }
+}
