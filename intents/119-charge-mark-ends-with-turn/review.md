@@ -138,6 +138,25 @@ Round 1's "next" and "all" mutants are killed by tests unchanged since round 1.
 3. **[agent]** The doubling. With a charged light cavalry in its own combat phase, select it to attack an adjacent enemy that is not a phalanx. The attack total before the roll, or the Tables panel's highlighted odds, counts the cavalry at 6, not 3.
 4. **[agent]** A full round: let it pass, back to the charging player's next movement phase. The cavalry still has no chevron.
 
+
+### Result (round 2)
+
+- **result: pass pending owner.** Step 1 is for the owner to judge, and steps 2–4 pass.
+- Evidence page (private): https://claude.ai/artifact/B6wZuqU2c9xWk76ecPpe1e
+- Run by a fresh `heraklios-live-checker` at 96af28c. Evidence: `C:/Users/eric/src/heraklios-wt/live-checks/119-r2/`.
+- **How the charge was reached, with legal clicks only:**
+  - Turn 1: light cavalry test-u10 moves from (15,3) to (15,-1).
+  - Turn 2: a straight move to (10,4) costing 6, ending next to the Persian archers. The log says "Light cavalry charges!".
+- **Step 1, Vector and Scanned.** The chevron sits at the middle of the right edge, straddling the border.
+  - Its left arm is very close to the horse's muzzle, but not over it.
+  - It covers neither digit, and does not reach the neighbouring counter.
+- **Step 1, Drawn view.** The chevron sits on the disc's right edge.
+  - Its left arm touches or slightly overlaps the horse's neck.
+  - Yellow on yellow: mostly its outline stands out.
+- **Step 2.** In combat the tooltip reads "attack 6 (3) … charged". In the next player's phase there is no chevron, `charged: false`, and attack 3.
+- **Step 3.** The log reads "Light cavalry (6) → Archers (1)", and the Tables panel highlights 6–1. It was cleared without a roll.
+- **Step 4.** A full round later: no chevron, and attack 3.
+- **Coordinator, re-run:** the Vector run (steps 1–4) with the checker's script into `live-checks/119-r2-coord/`. The readings are identical, with no page errors. Port 5219 was free afterwards.
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 2) verified:**
