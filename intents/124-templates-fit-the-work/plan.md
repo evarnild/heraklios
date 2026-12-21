@@ -23,7 +23,7 @@ Lines that depend on G1 are marked *(G1)* and written as if b is taken.
 ### Weak points
 
 - AC1's test checks that heading names agree, not that a skill writes good content under them (spec, Weak points).
-- The spec's Sources row says `/konmari` §5 is touched, but B15 item 10 and B20 say its append is unchanged. This plan leaves `.claude/skills/konmari/SKILL.md` unedited (S0 confirms the append still lands at the file's end, in the evidence part).
+- The spec's Sources row says `/konmari` §5 is touched, but B15 item 10 and B20 say its append is unchanged. This plan leaves `/konmari`'s append rule unedited (S0 confirms the append still lands at the file's end, in the evidence part); one sentence of §5 is edited and the skill bumped (*amended, review round 3 F2 a*).
 - The B18 and B22 doc lines are checked by phrase (`templates-docs.test.mjs`), not by an agent following them.
 - `.claude/agents/heraklios-reviewer.md:154` tells a second reading not to read `review.md`. It does not name `review-history.md`. Agents are out of scope, and the coordinator's brief already restricts the second reading to the hunks, the spec and the plan.
 - Three likely rebases, settled by whichever merges second. §111 also bumps the intent skill and rewrites its step 4. §123 edits `commitAccepted:111`, next to this plan's `:112`. §116 adds cases to the same `answerWords` switch.
@@ -33,6 +33,7 @@ Lines that depend on G1 are marked *(G1)* and written as if b is taken.
 
 - G1 → taken: b (eric@new-lenovo, 2026-12-21: "124 G1 b"); now in `spec.md` B23. The *(G1)* lines stand as written.
 - Review round 1, F1 → taken: a (eric@new-lenovo, 2026-12-21: "124 F1 a"); now in `spec.md` B15 item 10: `## KonMari check` last, after `## Verified myself…`; the template keeps only a comment for it.
+- Review round 3, F2 → taken: a, F3 → taken: a (eric@new-lenovo, 2026-12-21: "124 F2 a F3 a"): the `/konmari` sentence and bump stay and the plan says so (`:26`, the Weak point on `/konmari`); the record stamp follows the skill, `heraklios/konmari@0.1.1`.
 
 ## Goal
 
@@ -215,7 +216,7 @@ Re-read on `main` at `cd686da`.
 - "A skill names a heading" means a backticked `` `## X` `` in its `## 4. Write …` step, the section all four skills share.
 - `answerWords` takes the stop as a fourth argument; `makeItem` already has it.
 - The spec's "`/live-check` §1's precondition" is its §0.
-- `/konmari` is not edited (B15 item 10, B20). Its "the usual `review.md` and `metadata.yml` commits" (:84) stays loose wording.
+- `/konmari`'s append is not edited (B15 item 10, B20). One sentence is: §5 `:84-85`, the list of what `deliver` accepts after the KonMari step, names `review-history.md` (B18), and the skill goes to 0.1.1, its record stamp in `.claude/agents/heraklios-konmari.md` and `.codex/agents/heraklios-konmari.toml` with it (*amended, review round 3 F2 a, F3 a*).
 - Implied by B17 and B18, not listed there: `intents/README.md:227` and `/review` §0 and :144 also name `review-history.md`.
 - The verdict-words table sits in an HTML comment in the template, so filled reports don't carry it.
 - `/auto` and `/live-check` get patch bumps (B22: "Each edited `SKILL.md` bumps `metadata.version`").
