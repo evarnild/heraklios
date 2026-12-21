@@ -13,6 +13,11 @@ On the Board, the dot that says what a unit has done this phase sits in the coun
 
 ## Outcome
 
+> **Amended again 2026-12-21 after the round-2 live check** (owner: "117: the icon is too much to the right, the number on the lower right corner should be readable. make sure it is as right as possible but do not overlap the number."). The dot stays inside the counter against its bottom edge (`y` unchanged), but its `x` is the largest value at which the dot, its outline included, does not overlap the movement digit at the bottom right, for every unit's movement value (all are one digit today), derived from the counter layout's digit position and font metrics, not a literal. It must still not touch the defence digit at the bottom left. This replaces "three quarters of the counter's width from the left" below; the README wording follows.
+
+> **Amended 2026-12-21 after the live check** (owner: "117 lt's move the mark to inside the marker, at the bottom side, at 3 quarters starting from left"). The activity dot sits **inside** the counter, against its bottom edge, its centre three quarters of the counter's width from the left edge: `x = +W/4`, `y = H/2 − r` minus the border, with `W` = `BOARD_COUNTER_WIDTH`, `H` = `W × COUNTER_ASPECT` and `r` the dot radius, so the whole dot is inside and it follows the counter size. The README says "inside the bottom edge, three quarters of the way from the left". This replaces the first and fourth bullets below; the others stand. The constraint on the bottom values is now the owner's to judge in the live check: the movement value sits at the bottom right.
+
+
 - The activity dot is drawn centred horizontally on the counter, on its bottom edge, for every activity. That is one position, the same in the movement and combat phases and in the Standard and Drawn views, since `unitMarkGraphics.ts` draws both from `MARK.activity`.
 - The charge chevron stays in the top-right corner.
 - The dot's look, colours, shapes, glyphs and size are unchanged.

@@ -20,6 +20,8 @@ export const COUNTER_FONT_FAMILY = '"Arial Black", "Arial", sans-serif';
 export const COUNTER_FONT_WEIGHT = '900';
 /** The height of a digit as a share of its font size (Arial Black's figures). */
 const DIGIT_HEIGHT_PER_EM = 0.716;
+/** Arial Black's figures are tabular: every digit advances 0.667 em (1366/2048 in the hmtx table of C:/Windows/Fonts/ariblk.ttf, read §117). */
+export const DIGIT_ADVANCE_PER_EM = 0.667;
 
 export type TextAlign = 'left' | 'center' | 'right';
 
@@ -66,6 +68,10 @@ export function topRowText(type: UnitType): string {
 
 /** Font size in counter units: the digit height measured on the print divided by the font's digit height per em. */
 export const COUNTER_FONT_SIZE = PRINT_METRICS.digitHeight / DIGIT_HEIGHT_PER_EM;
+
+/** Left edge (counter units) of a right-aligned movement value of `digits` digits, and right edge of a left-aligned defence value (advance boxes). */
+export const movementLeftEdge = (digits: number): number => COUNTER_WIDTH - PRINT_METRICS.marginRight - digits * DIGIT_ADVANCE_PER_EM * COUNTER_FONT_SIZE;
+export const defenseRightEdge = (digits: number): number => PRINT_METRICS.marginLeft + digits * DIGIT_ADVANCE_PER_EM * COUNTER_FONT_SIZE;
 
 /** Where each value goes, by the print's layout (measured on the scan). */
 export function counterTexts(type: UnitType): CounterText[] {
