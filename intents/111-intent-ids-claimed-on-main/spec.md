@@ -32,9 +32,10 @@ claim push.
 
 **Counting ids across both computers**
 
-- **B1 — `--next-id` fetches first.** `npm run queue -- --next-id` runs
-  `git fetch origin` (never `--prune`, never a push) before counting, unless
-  given `--no-fetch`. stdout stays one bare number; every warning goes to stderr.
+- **B1 — `--next-id` fetches first** (*amended, fetch a*). `npm run queue -- --next-id`
+  fetches through §112's fetch (B7 of §112: `git fetch --prune --quiet origin`,
+  15 s cap, never a push) before counting, unless given `--no-fetch`; §111 has no
+  fetch of its own. stdout stays one bare number; every warning goes to stderr.
 - **B2 — It counts the remote.** On top of today's sources it counts the
   `intents/` folders on `origin/main` and on every remote intent branch
   (`refs/remotes/origin/feat/*`, `fix/*`, `refactor/*`, `adjust/*`, `exp/*`),
@@ -217,3 +218,7 @@ claim push.
   refuses elsewhere rather than committing to `main` from a worktree.
 - The fetch is `git fetch origin` with git's own credentials; no token or
   `gh` call is added.
+
+## Amendments
+
+- 2026-12-21, eric@new-lenovo: "111 fetch a, merge main into 111 and 113" — with §112 on `main`, B1 uses §112's single fetch (with `--prune`) instead of its own fetch without `--prune`. An id only on a remote branch deleted from origin is no longer counted; `deliver` deletes a branch only after merging it, so its folder is on `main` and still counted. `main` is merged into the branch (not rebased).

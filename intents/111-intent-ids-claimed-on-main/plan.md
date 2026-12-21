@@ -575,6 +575,8 @@ rule changes (spec Non-functional).
 
 ## Amendments
 
+- 2026-12-21, eric@new-lenovo: "111 fetch a, merge main into 111 and 113": spec B1 now uses §112's fetch (`branch-copy-io.mjs` `fetchOrigin`, with `--prune`); §111's own `fetchOrigin` in `main-sync.mjs` goes, and `main` is merged into the branch, conflicts resolved to §112's homes.
+
 - Review round 2, F19 → taken: a (eric@new-lenovo, 2026-12-21: "111 F19 a"). "A local or remote branch" (subtask 3, the B9 Tests row) means this draft's own branch: an `origin/` intent branch counts as past claiming only when its id is the draft's current id and its slug is the draft's slug. The other computer's `origin/feat/<id>-<their slug>` never counts; it is what the renumber steps away from.
 
 ## Progress
