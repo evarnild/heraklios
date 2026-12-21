@@ -12,8 +12,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-21 by-agent    # owner: "117: the icon is too much to the right, the number on the lower right corner should be readable. make sure it is as right as possible but do not overlap the number."
-auto_round: 2
-auto_stopped: live check owed
+auto_round: 3
+auto_stopped:
 follows_up:
 links:
   - intents/82-unit-status-markers
