@@ -106,6 +106,23 @@ No CRITICAL, HIGH or MEDIUM findings, and no "Needs rework:" or "Needs decision:
    - Click an enemy ship: nothing changes.
    - End the movement phase. In combat, click an empty hex: unchanged.
 
+
+### Result (round 1)
+
+result: pass, owner judges step 5
+page: https://claude.ai/artifact/8WXTDVd5LgiZUvRusjeRGR (private)
+checker: fresh `heraklios-live-checker` at 51148a3, evidence `../heraklios-wt/live-checks/120-r1/`; no page errors
+
+| Step | Tag | Result |
+| --- | --- | --- |
+| 1 | agent | pass: deselected, unit unmoved, state unchanged, no undo step |
+| 2 | agent | pass: move, enemy click, friend swap, part-moved reselect all as before |
+| 3 | agent | pass: inland and far-sea clicks deselect the ship, Turn buttons go |
+| 4 | agent | pass (0 MP forward hex; part-moved galley). "Facing the coast" not run: no legal setup; the 0 MP case covers the same line |
+| 5 | agent, owner judges | ram prompt and Hold off unchanged; **a click on a dim contact hint that is not the forward hex deselects the ship** (finding 1); enemy ship and combat phase unchanged |
+
+**Coordinator, re-run:** steps 1 and 3 into `live-checks/120-r1-coord/` with the checker's script: the same results. Dev servers stopped by their own PIDs; port 5220 free.
+
 ## Verified myself vs. taken on trust
 
 **The reviewer verified**, at 9737cac:
