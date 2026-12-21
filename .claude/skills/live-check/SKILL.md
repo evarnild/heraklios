@@ -38,7 +38,7 @@ on their words, as `/deliver` and `intents/README.md` say.
 ## 1. Brief and launch
 
 Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
-(your own re-run of step 2 goes to its sibling `<id>-r<round>-coord/`; create it; it is outside every repo and never committed). Launch one
+(create it; it is outside every repo and never committed. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then). Launch one
 `heraklios-live-checker` (Claude agent; `.codex/agents/` twin for Codex)
 with a brief holding only (it can point the agent to `docs/runbook.md` section 7: what the agent can and cannot do when driving the game):
 
@@ -62,8 +62,11 @@ Do not paste the findings, the verdict or anything else from the review.
 
 Read `result.md` and the evidence. Then **re-run, yourself, at least one
 `fail` step and one `pass` step** (all of them when there are only a few).
-Re-run with the agent's setup: its script, and `HERAKLIOS_SAVES_DIR` set to
-a temporary folder under your own `../heraklios-wt/live-checks/<id>-r<round>-coord/`, never the worktree's `saves/`
+Re-run with the agent's setup: its script. Everything the re-run writes
+(screenshots, script output, its `HERAKLIOS_SAVES_DIR`) goes under
+`../heraklios-wt/live-checks/<id>-r<round>-coord/` (create it); where the
+checker's script takes an output folder argument, pass the `-coord` folder;
+still never the worktree's `saves/`
 (`/auto` step 10). A step's re-run that disagrees with the agent's account is
 a **live check mismatch**: stop (`/auto` reason `live check mismatch`, which
 is not the review's `re-check mismatch`), name the step, and do not publish. With no `fail` step, re-run two `pass` steps.

@@ -243,6 +243,7 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     expect(dry.stdout).toContain('would delete live-check evidence 51-r1');
     expect(dry.stdout).toContain('51-r1-coord');
     expect(existsSync(join(live, '51-r1', 'result.md'))).toBe(true);
+    expect(existsSync(join(live, '51-r1-coord', 'result.md'))).toBe(true);
 
     const r = ship(['51']);
     expect(r.status, out(r)).toBe(0);

@@ -97,3 +97,8 @@ this line is the implementer's to edit. -->
 - `npm run verify` green: 140 files, 2200 passed, 2 skipped; lint cap 17 unchanged. `npm run check:intent` PASS.
 - Mutants (run on the two script test files): `(-coord)?` dropped, killed by both tests; `$` dropped, by the unit test; `-coord` to `-\w+`, by the unit test; `\d+` to `\d*`, by the unit test; `^` dropped, by both tests.
 - Divergence: none.
+
+### 2026-12-21 — round-1 rework
+
+- F1 and F2: `live-check/SKILL.md` steps 1 and 2 reworded (the `-coord` folder is created in step 2 and holds everything the re-run writes). F3: `deliver/SKILL.md` names `<id>-r<n>` and `<id>-r<n>-coord`. F4: the §109 test asserts `51-r1-coord` survives the dry run. F5 left alone.
+- `npm run verify` green: 140 files, 2200 passed, 2 skipped; lint 17 warnings (cap 17). `npm run check:intent` PASS.
