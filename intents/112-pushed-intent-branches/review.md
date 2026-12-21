@@ -144,3 +144,12 @@ type-check: FAIL (intent 112, feature)
 - **Coordinator, re-run:** `npm run verify` exit 0, 161 files, 2427 passed, 2 skipped, 17 warnings; `npm run check:intent` FAIL only on the live check, 60 files, 2719 lines; NOW, FAILREC, NOSEP killed by one test each and OWN5 by two, the same tests as the reviewer's; OWN4 survives (2427 passed); `git status --short` clean. Matches the reviewer and the implementer's Progress entry.
 - **Coordinator:** the second reading (a fresh reviewer given the five hunks, the spec and the plan, reading `git show c828fc4:`): agrees on all five, with LOW notes (F22, F23, F27).
 - **Taken on trust:** rounds 1 and 2's reading of the unchanged code; no e2e (no e2e path changed).
+
+## KonMari check
+
+- Record: `konmari.md` (1818cf3), `outcome: kept`, base 9118f07, five tidy-ups: 533daaf (one home for B7's fetch arguments and cap, shared with the orchestrator's timer), 0a34b0d (`worktreeOf` through `parseWorktreeList`), 9b25fe6 (`runPushBranch`), c28cc6b (`verdictHere`), d126141 (small rewrites). Proposed refactor: one `myself(root)` helper (code from before §112).
+- **Coordinator, re-run** `npm run verify`: 161 files, 2427 passed, 2 skipped, 17 warnings — the review's counts, neither fallen nor risen.
+- **Coordinator, re-run** `npm run check:intent`: FAIL only on the owed live check, 60 files, 2719 lines.
+- **Coordinator, re-run** the killed mutants in the files the tidy-up changed (`branch-copy-io.mjs`, `spawn-intent.mjs`), on the full suite, restored by copy, `git status --short` clean: NOW, FAILREC killed by "--no-fetch skips; a fetch records its time; …"; OWN5 by that test and `queue-two-clones` "an unreachable origin …"; M16 by `hold.test.mjs` "spawn refuses a diverged branch that nobody else holds …". A first run was stopped by the system for low memory mid-mutant; `branch-copy-io.mjs` was restored from its backup after checking the backup against HEAD, then the mutants were re-run.
+- **Coordinator, re-run** `npm run size:baseline`: `scripts/size-baseline.json` unchanged (no budgeted file touched).
+- **Reviewer's read** of `git diff 9118f07..HEAD` only: within reach, no behaviour change (same fetch arguments, cap and environment on both sides; `worktreeOf` the same for detached, bare and prunable entries; same child arguments, cwd and exit handling; the same fallback), no test, dependency or `eslint-disable` changed, principles 5-12 respected (6 improved), `konmari.md` accurate. One optional LOW: `Object.freeze` on `FETCH_ARGS`.
