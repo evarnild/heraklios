@@ -1,8 +1,8 @@
 // The git half of syncing local `main` with `origin/main` (§111). Shared with
 // §113's delivery, which adds a fast-forward and its own commit filter. Works
-// on one checkout (`root`). Fetch and push never prompt for credentials.
+// on one checkout (`root`). The fetch is branch-copy-io.mjs's `fetchOrigin` (§112). Push never prompts for credentials.
 import { spawnSync } from 'node:child_process';
-import { FETCH_TIMEOUT_MS, PUSH_ARGS, assertSafePush } from './main-sync-lib.mjs';
+import { PUSH_ARGS, assertSafePush } from './main-sync-lib.mjs';
 
 const ENV = { ...process.env, GIT_TERMINAL_PROMPT: '0' };
 
@@ -13,15 +13,6 @@ function run(root, args, opts = {}) {
 
 /** Whether an `origin` remote exists. */
 export const hasOrigin = (root) => run(root, ['remote', 'get-url', 'origin']).ok;
-
-/** `git fetch origin` (no --prune). Returns `{ok:true}` or `{ok:false, reason}`. */
-export function fetchOrigin(root) {
-  if (!hasOrigin(root)) return { ok: false, reason: 'no origin remote' };
-  const r = run(root, ['fetch', '-q', 'origin'], { timeout: FETCH_TIMEOUT_MS });
-  if (r.ok) return { ok: true };
-  const reason = r.err.split(/\r?\n/).filter(Boolean).pop() ?? 'fetch failed';
-  return { ok: false, reason };
-}
 
 /** `{ahead, behind}` of local main against origin/main, or null when origin/main is unknown. */
 export function aheadBehind(root) {

@@ -20,7 +20,8 @@ intents/
     intent.md      what we want and why — the problem, in the originator's words
     spec.md        what we will build (feature only)
     plan.md        how we will build it, approved before code; ends with ## Progress
-    review.md      the review report (written by /review, updated in place)
+    review.md      the review report (written by /review, updated in place; layout: _templates/review.md)
+    review-history.md  earlier review rounds, newest first (written by /review from round 2)
     metadata.yml   id, type, status, gates, links, blocked_by
   _templates/      what the skills fill in; usable raw by hand
 ```
@@ -138,9 +139,14 @@ type needs were recorded.
   intent drafted before this) is held by nobody: the first `/spawn` or `/auto`
   sets it to this clone with a commit on `main`. `npm run hold -- <id>` takes an
   intent over (commit `§<id>: held by <who>`), only on the person's explicit
-  request; it warns that work not pushed from the old computer stays there, and
-  never pushes. `npm run hold -- <id> --check` only reports. A branch never
-  writes `holder:`.
+  request; it says how long ago the branch was last pushed (work not pushed from the old
+  computer stays there), and pushes the branch through `npm run push-branch` (§112 B10). `npm run hold -- <id>
+  --check` only reports. The branch carries the same `holder:` line as `main`: `hold`
+  writes it on both (and pushes the branch), and a branch `/spawn` creates inherits
+  `main`'s (§112 B9). For an intent held elsewhere and not stale (last pushed 7 days
+  ago or less), an agent first runs `npm run hold -- <id> --check`, says the holder
+  and the last-push age, and asks for a confirming "yes" before it runs `hold`
+  (§112 B11).
 - **The claim push** (§111 B7). `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). Any later `npm run claim` by an agent needs a request that names it, and so does a hold or abandon
   record push (B13, B14). A subagent never runs `claim`; the implementer never
   pushes.
@@ -232,7 +238,7 @@ type needs were recorded.
   sessions") is the implementer for its intent, with one addition: if the
   gates its type needs are not recorded yet, it may draft the missing
   `spec.md` (`/spec`) or `plan.md` (`/build-plan`) with the skills, then stops for you to accept it.
-- **The reviewer / `/review`** writes `review.md` and nothing else here.
+- **The reviewer / `/review`** writes `review.md` and `review-history.md` and nothing else here.
 - **The KonMari agent** (`heraklios-konmari`, Opus, launched by `/konmari` or
   `/auto`) writes `konmari.md` and tidies code: only the lines the intent
   added or changed and existing code they duplicate, with no test assertion
@@ -257,7 +263,9 @@ points to this section and adds only what is its own.
    what you use.
 2. **Ask at most one batched round**, only for what the material leaves
    open. If you skip a question, decide and list the decision, with its
-   reason, under "Assumptions I made".
+   reason, under "Assumptions I made". A spec or plan writes its round, weak
+   points, answers and amendments in `## Decisions`, its first heading, in
+   the template's form.
 3. **Quote sources at their wording.** A rule, a line of code or an earlier
    decision is cited with its path and the passage as written, not
    paraphrased.

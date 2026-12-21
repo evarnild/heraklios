@@ -172,7 +172,7 @@ describe('npm run queue', { timeout: 60_000 }, () => {
 });
 
 describe('npm run queue and the holder', { timeout: 60_000 }, () => {
-  it('shows the holder main records, not the one the branch says', () => {
+  it('shows the holder the speaking copy says (B9 supersedes \u00a7110: the branch carries it too)', () => {
     write('intents/80-held/metadata.yml', meta(80, 'held', 'accepted', 'holder: eric@desk\n'));
     commit('\u00a780 held on main');
     git('checkout', '-q', '-b', 'fix/80-held');
@@ -180,7 +180,7 @@ describe('npm run queue and the holder', { timeout: 60_000 }, () => {
     commit('\u00a780 branch disagrees');
     git('checkout', '-q', 'main');
     const entry = JSON.parse(queue('--json').stdout).inFlight.find((e) => e.id === 80);
-    expect(entry).toMatchObject({ status: 'in-review', source: 'branch', holder: 'eric@desk' });
+    expect(entry).toMatchObject({ status: 'in-review', source: 'branch', holder: 'bob@laptop' });
   });
 });
 
@@ -277,7 +277,7 @@ describe('--next-id with an origin (§111)', () => {
     expect(run('--next-id').stdout.trim()).toBe('81');
   });
 
-  it('counts a remote intent branch, and keeps it after origin deletes it (no --prune)', () => {
+  it('counts a remote intent branch, and stops counting it once origin deletes it (the fetch prunes, §112)', () => {
     g(other, 'checkout', '-q', '-b', 'feat/90-y');
     put(other, 'intents/90-y/metadata.yml', meta(90, 'y', 'draft'));
     commitIn(other, 'y');
@@ -285,7 +285,7 @@ describe('--next-id with an origin (§111)', () => {
     g(other, 'checkout', '-q', 'main');
     expect(run('--next-id').stdout.trim()).toBe('91');
     g(other, 'push', '-q', 'origin', '--delete', 'feat/90-y');
-    expect(run('--next-id').stdout.trim()).toBe('91');
+    expect(run('--next-id').stdout.trim()).toBe('81');
   });
 
   it('counts an abandoned folder (B14)', () => {
@@ -302,14 +302,15 @@ describe('--next-id with an origin (§111)', () => {
     expect(run('--next-id').stdout.trim()).toBe('121');
   });
 
-  it('the listing does not fetch (B4)', () => {
+  it('the listing fetches like --next-id, and --no-fetch skips it (B1, §112 B7)', () => {
     put(other, 'intents/99-late/metadata.yml', meta(99, 'late', 'draft'));
     commitIn(other, 'late');
     g(other, 'push', '-q', 'origin', 'main');
     const before = g(here, 'rev-parse', 'origin/main');
-    run();
-    run('--json');
+    run('--no-fetch');
     expect(g(here, 'rev-parse', 'origin/main')).toBe(before);
+    run('--json');
+    expect(g(here, 'rev-parse', 'origin/main')).not.toBe(before);
   });
 
   it('a failing fetch still prints one number; the warning is on stderr (B4)', () => {

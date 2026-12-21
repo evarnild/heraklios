@@ -11,6 +11,7 @@ import { git, mainCheckout } from '../../scripts/session-io.mjs';
 import { realFs, realRunner, serve } from './node-io.mjs';
 import { parseCliArgs } from './orchestrator-lib.mjs';
 import { createSessionManager } from './sdk-sessions.mjs';
+import { createFetchTimer } from './fetch-timer.mjs';
 import { createHandler } from './server.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -44,7 +45,13 @@ async function main() {
   if (branch !== 'main') fail(`the main checkout is on "${branch}", not main.`);
 
   const sessions = await loadSessions();
+  // §112 B7: this timer is the only thing that fetches; the page's poll never does.
+  const fetcher = createFetchTimer({ runner: realRunner, root });
+  fetcher.tick();
+  const fetchEvery = setInterval(() => fetcher.tick(), 60_000);
+  fetchEvery.unref();
   const handler = createHandler({
+    fetcher,
     runner: realRunner,
     fs: realFs,
     sessions,

@@ -22,6 +22,9 @@ import {
   sessionsData,
 } from './session-lib.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
+import { describeBranch, elsewhereRows, fetchOrigin, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
+import { pushedColumn } from './branch-copy-lib.mjs';
+import { whoami } from './maintainers-io.mjs';
 import { loadInbox } from './inbox-io.mjs';
 import { waitingSection } from './inbox-lib.mjs';
 
@@ -29,6 +32,14 @@ const args = process.argv.slice(2);
 const root = mainCheckout(process.cwd());
 const logFile = eventLogPath(root);
 const events = readEvents(root);
+
+// B7: fetch first (the failure line goes to stderr); the orchestrator calls with --no-fetch.
+const fetched = fetchOrigin(root, { noFetch: args.includes('--no-fetch') });
+if (fetched.line) console.error(fetched.line);
+const who = whoami(root);
+const me = who.ok ? who.who : null;
+const refs = intentRefs(root);
+const mainBehindOrigin = mainIsBehindOrigin(root);
 
 function aheadBehind(branch) {
   if (!branch || branch === 'main') return { ahead: null, behind: null };
@@ -47,7 +58,12 @@ function dirtyCount(path) {
 function rowFor(wt, latest) {
   const parsed = wt.branch ? parseBranch(wt.branch) : null;
   const intent = parsed && existsSync(wt.path) ? readIntentMetadata(wt.path, parsed.id) : null;
+  const seen = parsed ? describeBranch(root, parsed.id, refs.get(parsed.id), { me, mainBehindOrigin }) : null;
   return {
+    kind: 'worktree',
+    pushed: seen && !seen.conflict ? pushedColumn(seen.remote) : null,
+    holder: seen?.holder ?? null,
+    staleDays: seen?.staleDays ?? null,
     id: parsed?.id ?? null,
     branch: wt.branch,
     path: wt.path,
@@ -81,6 +97,8 @@ if (args.includes('--log')) {
 } else {
   const latest = latestEventByWorktree(events);
   const rows = parseWorktreeList(git(root, 'worktree', 'list', '--porcelain')).map((wt) => rowFor(wt, latest));
+  const worktreeIds = new Set(rows.filter((r) => r.id).map((r) => r.id));
+  rows.push(...elsewhereRows(root, refs, { worktreeIds, me, mainBehindOrigin }));
   if (args.includes('--json')) {
     console.log(JSON.stringify(sessionsData(rows, Date.now()), null, 2));
   } else {

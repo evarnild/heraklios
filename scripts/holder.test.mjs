@@ -118,14 +118,14 @@ describe('npm run spawn and the holder', { timeout: 60_000 }, () => {
 });
 
 describe('npm run hold', { timeout: 60_000 }, () => {
-  it('rewrites only the holder line, commits that file alone, and warns it never pushes', () => {
+  it('rewrites only the holder line, commits that file alone, and says main is not pushed', () => {
     commitIntent(60, 'tester@laptop');
     const before = metaOnMain(60);
     const r = run(HOLD, ['60']);
     expect(r.status, r.stderr).toBe(0);
     expect(r.stdout).toMatch(/held by tester@desk/);
-    expect(r.stdout).toContain('npm run claim -- 60');
-    expect(r.stdout).toMatch(/never pushed|never pushes/);
+    expect(r.stdout).toMatch(/not pushed/);
+    expect(r.stdout).toMatch(/once main is pushed/);
     expect(metaOnMain(60)).toBe(before.replace('holder: tester@laptop', 'holder: tester@desk'));
     expect(git(repo, 'log', '-1', '--format=%s', 'main')).toBe('\u00a760: held by tester@desk');
     expect(git(repo, 'show', '--name-only', '--format=', 'main')).toBe('intents/60-s60/metadata.yml');

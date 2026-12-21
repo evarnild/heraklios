@@ -22,7 +22,8 @@ import { queueIo } from './queue-io.mjs';
 import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
 import { pathKey } from './session-lib.mjs';
 import { findIntentDir, git, intentDirsAt, mainCheckout, remoteIntentBranches } from './session-io.mjs';
-import { aheadBehind, fetchOrigin, hasOrigin, pushMain, rebaseOntoOrigin, unpushedCommits } from './main-sync.mjs';
+import { fetchOrigin } from './branch-copy-io.mjs';
+import { aheadBehind, hasOrigin, pushMain, rebaseOntoOrigin, unpushedCommits } from './main-sync.mjs';
 import { classifyMain, pushRejection, syncPlan } from './main-sync-lib.mjs';
 import { claimCommit, draftProblems, pastClaiming, recordOnly, refusalText, rejectedText, renumber, renumberedText, takenElsewhere, unclaimedText } from './claim-lib.mjs';
 
@@ -169,7 +170,7 @@ let currentId = id;
 let renumberedLine = null;
 for (let n = 1; n <= TRIES; n += 1) {
   const fetched = fetchOrigin(root);
-  if (!fetched.ok) fail(`could not fetch origin (${fetched.reason}).\n${unclaimedText(currentId)}`);
+  if (!fetched.ok) fail(`could not fetch origin (${fetched.line}).\n${unclaimedText(currentId)}`);
   const counts = aheadBehind(root);
   if (!counts) fail('origin/main is not known after the fetch (an empty remote?), so there is nothing to check against.');
   const kind = classifyMain(counts);

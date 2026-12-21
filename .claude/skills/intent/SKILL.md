@@ -68,8 +68,9 @@ writing anything (§111 B5). Its result is this clone's `<handle>@<computer>`.
    `main`, on every local branch and on disk here, so an id taken on another
    computer, on an unmerged branch or in an uncommitted draft is not taken
    twice). Slug: short kebab-case.
-2. Create `intents/<id>-<slug>/intent.md` from the template, keeping only
-   this type's question block.
+2. Create `intents/<id>-<slug>/intent.md` from the template with its headings
+   `## Problem`, `## Outcome`, `## Constraints`, `## Type-specific questions`
+   and `## Assumptions I made`, keeping only this type's question block.
 3. Create `metadata.yml` from `intents/_templates/metadata.yml`: id, slug,
    type, `status: draft`, title, `review_tier` from `REVIEW-POLICY.md`'s path
    table for the files the work will likely touch (raise to `reviewed` for a
