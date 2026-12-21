@@ -11,6 +11,14 @@
     "simplify": 0.3,
     "corner": 70,
     "minArea": 12,
+    "ridgeReach": 7,
+    "maxStroke": 5,
+    "ridgeContrast": 0.12,
+    "minStroke": 10,
+    "strokeSimplify": 0.8,
+    "hullClose": 4,
+    "presentMinOars": 0.7,
+    "presentMin": 0.8,
     "zones": [
       {
         "x0": 0,
@@ -104,8 +112,16 @@
   "types": {
     "archers": {
       "copies": 10,
+      "strokesSha256": "7d261533744d1a45fb4d25f7448cd0a396b81cc70ccf4552f640c57e1c28eaf9",
       "score": 0.9501,
       "scoreAgainstTracedField": 0.9425,
+      "details": [
+        {
+          "name": "bow string",
+          "kind": "line",
+          "present": 0.978
+        }
+      ],
       "copyCorrelationMin": 0.974,
       "shifts": [
         [
@@ -152,6 +168,7 @@
     },
     "fantassins": {
       "copies": 10,
+      "strokesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "score": 0.9715,
       "scoreAgainstTracedField": 0.9683,
       "copyCorrelationMin": 0.993,
@@ -200,8 +217,16 @@
     },
     "fantassins-archers": {
       "copies": 8,
+      "strokesSha256": "ef012d94126bde2394e475f90347a08723e6b28205248d6393660b7e2f6fc610",
       "score": 0.9644,
       "scoreAgainstTracedField": 0.9589,
+      "details": [
+        {
+          "name": "bow string",
+          "kind": "line",
+          "present": 0.866
+        }
+      ],
       "copyCorrelationMin": 0.987,
       "shifts": [
         [
@@ -240,6 +265,7 @@
     },
     "fantassins-lourds": {
       "copies": 8,
+      "strokesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "score": 0.962,
       "scoreAgainstTracedField": 0.9596,
       "copyCorrelationMin": 0.987,
@@ -280,6 +306,7 @@
     },
     "phalanges": {
       "copies": 5,
+      "strokesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "score": 0.9268,
       "scoreAgainstTracedField": 0.9237,
       "copyCorrelationMin": 0.983,
@@ -308,8 +335,16 @@
     },
     "cavalerie-legere": {
       "copies": 10,
+      "strokesSha256": "5179dfc99e9ff833e72a14baf5b0176737e874507db4567707105f7353ae3814",
       "score": 0.9587,
       "scoreAgainstTracedField": 0.9459,
+      "details": [
+        {
+          "name": "reins",
+          "kind": "line",
+          "present": 0.962
+        }
+      ],
       "copyCorrelationMin": 0.975,
       "shifts": [
         [
@@ -356,6 +391,7 @@
     },
     "cavalerie-lourde": {
       "copies": 8,
+      "strokesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "score": 0.9335,
       "scoreAgainstTracedField": 0.9283,
       "copyCorrelationMin": 0.973,
@@ -396,8 +432,17 @@
     },
     "elephants": {
       "copies": 10,
+      "strokesSha256": "c93cae9b4a14bcd283fe68c037f185d9de78060decd2700ed966d28dbf647c91",
       "score": 0.9784,
       "scoreAgainstTracedField": 0.9784,
+      "details": [
+        {
+          "name": "tusk",
+          "kind": "outline",
+          "present": 0.945,
+          "closed": true
+        }
+      ],
       "copyCorrelationMin": 0.986,
       "shifts": [
         [
@@ -444,6 +489,7 @@
     },
     "chars-legers": {
       "copies": 8,
+      "strokesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "score": 0.9655,
       "scoreAgainstTracedField": 0.9589,
       "copyCorrelationMin": 0.975,
@@ -484,6 +530,7 @@
     },
     "chars-lourds": {
       "copies": 8,
+      "strokesSha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "score": 0.9684,
       "scoreAgainstTracedField": 0.9651,
       "copyCorrelationMin": 0.989,
@@ -524,8 +571,24 @@
     },
     "galeres": {
       "copies": 6,
+      "strokesSha256": "ddccad22b4cdb1fef75a2241406166b205171a77232a66790493ef2e9ecffea8",
       "score": 0.9546,
       "scoreAgainstTracedField": 0.9291,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.996,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.764,
+          "banks": 1,
+          "oars": 4
+        }
+      ],
       "copyCorrelationMin": 0.991,
       "shifts": [
         [
@@ -556,8 +619,24 @@
     },
     "biremes": {
       "copies": 5,
+      "strokesSha256": "5a6e4e276b563abb339c125d43bf5e343e2c2a0a7c30563174b03826e013cd8c",
       "score": 0.9457,
       "scoreAgainstTracedField": 0.9287,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.991,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.818,
+          "banks": 1,
+          "oars": 8
+        }
+      ],
       "copyCorrelationMin": 0.988,
       "shifts": [
         [
@@ -584,8 +663,24 @@
     },
     "triremes": {
       "copies": 3,
+      "strokesSha256": "5f3b81d76f37e78295476eb95b2de2735a25423569736d21d3c93673660a124b",
       "score": 0.9425,
       "scoreAgainstTracedField": 0.9341,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.894,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.734,
+          "banks": 3,
+          "oars": 8
+        }
+      ],
       "copyCorrelationMin": 0.995,
       "shifts": [
         [
@@ -604,8 +699,24 @@
     },
     "quintiremes": {
       "copies": 1,
+      "strokesSha256": "975e5dc7b189a82f3b5ced99223d091ee074f8bb5bf7a019547242d94689149e",
       "score": 0.9277,
       "scoreAgainstTracedField": 0.9123,
+      "details": [
+        {
+          "name": "hull",
+          "kind": "hull",
+          "present": 0.905,
+          "closed": true
+        },
+        {
+          "name": "oars",
+          "kind": "oars",
+          "present": 0.784,
+          "banks": 2,
+          "oars": 9
+        }
+      ],
       "copyCorrelationMin": 1,
       "shifts": [
         [

@@ -93,7 +93,7 @@ Re-read on `main` at `43170af`.
    - `thin(mask)`: Zhang–Suen thinning.
    - `tracePolylines(skeleton)`: walk from the endpoints, then the loops, in fixed scan order.
    - `simplify`: open Douglas–Peucker, reusing `contour.mjs`'s logic; export `dpOpen` if needed.
-   - `strokeWidth(field, polyline)`: the median full width at half depth across the line.
+   - `strokeWidth(field, polyline)`: the median ink-integral width across the line (the ink above the profile's base, integrated). *Amended 2026-12-21 (owner: "114 1a 2a", MEDIUM-5 (a)); it was "the median full width at half depth".*
    - `toStrokePath`, in counter units through `toCounterUnits`.
    - Drop pieces shorter than `PARAMS.minStroke`. Add the new keys to `PARAMS` with a comment each (`maxStroke`, `ridgeContrast`, `minStroke`, `presentMin`).
    - Unit tests on synthetic lines: a straight line, an arc and a T-junction.
@@ -106,7 +106,7 @@ Re-read on `main` at `43170af`.
    - `trace.mjs` runs the stroke pass for each type with details. Strokes are rasterised in `browser.mjs` with the fill, at `cropTransform`, `lineWidth = width × k`, round caps.
    - `score` becomes the IoU of the fill and the strokes against `halfMask(aligned.mean)`, so the six types' scores stay identical, because they have no strokes.
    - The report's `types[t].details` lists `{ name, kind, present, closed?, banks?, oars? }`, with `present` as the covered share of the region's ridge pixels on the plain average.
-   - The run exits 1, like the 0.90 floor, if a detail is below `presentMin`, a hull is not closed, or a count differs from `details.mjs`.
+   - The run exits 1, like the 0.90 floor, if a detail is below its `present` threshold (oars: 0.7, decision 2a), a hull is not closed, or a ship's `banks` differs from `details.mjs`. `score` stays the fill-only overlap (decision 1a).
    - The sheet tiles draw the strokes. Labels get a short detail summary (for example `strings ✓`, `banks 3/3`).
    - Run the trace and commit its output.
 6. **Tests on the committed data, and the docs** (AC1 to AC6).
@@ -126,11 +126,12 @@ The mutant to run follows each behavioural line, after the →.
 - **`counterLayout.test.ts`:**
   - `STROKE_PATHS` keys equal the 14 type ids. The 8 types are non-empty, and the 6 (fantassins, fantassins-lourds, phalanges, cavalerie-lourde, chars-legers, chars-lourds) are empty. → Emptying any of the 8 fails.
   - Every width is 0 (filled) or in `(0, maxStroke]` in counter units. → A width of 5 fails.
+    Widths are not clamped to `maxStroke`: `detailProblems` rejects a width over the bound. *Amended 2026-12-21 (owner: "114 1a 2a", LOW-2 (a)).*
   - The six types' `SILHOUETTE_PATHS` equal a sha256 pinned at `7738eea`: compute the hashes in subtask 1 and pin them in the test. → Any change to `PARAMS.level` or `blurSigma` fails.
   - The report: for each of the 8 types, each `details.mjs` detail is in `report.types[t].details`, with `present ≥ presentMin`. → Deleting the elephant's tusk stroke from the generated file, without re-running, fails, because report and data no longer agree and `present` is recomputed in the test from the committed strokes. If that recomputation needs Chromium, the test instead checks report = data by hash, and the tool's own exit enforces `present`.
   - Each ship has `closed: true`, and its hull entry is one closed path (a single `M`, ending in `Z`). → A hull path with two `M`s fails.
-  - Each ship's `banks` and `oars` equal `details.mjs`, and the trireme's `banks` is 3 (pinned literally). → Changing the trireme's expected banks in `details.mjs` to 2 fails.
-  - The existing AC8 tests stand, and each type's score is at least its `7738eea` score − 0.01 (pin the 14 values). → A stroke drawn off the line, lowering a score, fails.
+  - Each ship's `banks` equal `details.mjs`, and the trireme's `banks` is 3 (pinned literally); `oars` is reported, not compared (decision 2a). → Changing the trireme's expected banks in `details.mjs` to 2 fails.
+  - The existing AC8 tests stand on the fill-only score, and the 14 scores equal their `7738eea` values (pinned), since no fill changes (decision 1a). → Scoring fill and strokes together fails.
 - **`strokes.test.mjs` and `details.test.mjs`:** synthetic fields, as in subtasks 2 to 4.
   - Every region is inside the counter and clear of `PARAMS.zones`. → A region overlapping the top digit row fails.
 - **Coordinator mutants for the review:**
@@ -158,8 +159,38 @@ The mutant to run follows each behavioural line, after the →.
 - **`present` is enforced by the tool's exit, and mirrored in the tests by report-equals-data,** if recomputing coverage in vitest would need Chromium.
 - **The live-check sheet is built by the checker at check time**, not committed, as for §108.
 
+## Amendment (2026-12-20)
+
+The owner settled the two points the implementer stopped on: "/auto 114 1a 2a".
+- **1a:** the overlap score stays on the fill only (spec AC6); strokes are judged by `present` and the live check.
+- **2a:** only the number of oar banks is checked (the trireme's 3 pinned); oars per bank are reported and judged at the live check; the oars' `present` threshold is 0.7.
+Subtask 5 and Tests above are amended to match.
+
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-20 — subtasks 1 to 5 built, STOPPED before the output run is committed
+
+- Commit 1 (`§114: stroke record and renderer, empty`): `STROKE_PATHS`, `StrokePath`, `drawVectorCounter` strokes after the fill, tests (recorder order, width 0 filled, sha256 pin of the six unchanged types). Verify green.
+- Commit 2 (tool code, not yet wired to committed outputs): `strokes.mjs`, `details.mjs`, `detailPass.mjs`, their tests, the wiring in `trace.mjs`/`browser.mjs`. Verify green (138 files, 2135 tests, lint 17).
+- The regenerated `silhouettes.ts`, `report.json` and `sheet.png` are NOT committed: the plan's AC6 cannot hold (see below), so `--check` on this commit reports them as different on purpose.
+- **Plan problem.** Scored against the plain average thresholded at half ink, a thin line (peak ink under 0.5 on the average) is by construction "Vector only", so every stroke lowers the overlap. Fill+strokes vs `halfMask(mean)`: archers 0.9501 to 0.8968, fantassins-archers 0.9644 to 0.9428, cavalerie-legere 0.9587 to 0.9520, elephants 0.9784 to 0.9693, galeres 0.9546 to 0.8147, biremes 0.9457 to 0.8904, triremes 0.9425 to 0.8559, quintiremes 0.9277 to 0.8585. The 0.90 floor and the 0.01 drop bound cannot both hold. A decision is needed on the score's target for the 8 types.
+- **Oar counts are at the limit of the scan.** Banks are clear (trireme 3, quinquereme 2, galley and bireme 1 by the gap rule); the number of hatch lines per bank is the tool's reading and moves by one or two with the ridge parameters.
+
+### 2026-12-20 — finished with the amendment (decisions 1a, 2a)
+
+- Commits: `b71f27e`, `b2539f7` (earlier), then `§114: fill-only score, banks checked, regenerated outputs, report tests, docs`.
+- Shipped: `score` is the fill alone, so all 14 scores equal their `7738eea` values (pinned in a test). Strokes are judged by `present` (0.8; oars 0.7, `PARAMS.presentMinOars`, decision 2a), hulls and the tusk by `closed`, ships by `banks` against `details.mjs` (trireme 3 pinned). `oars` per bank are reported only (galeres 4, biremes 8, triremes 8, quintiremes 9). Outputs regenerated; `--check` says "files on disk match a fresh run". Tests added in `counterLayout.test.ts`, `strokes.test.mjs`, `details.test.mjs`, `vectorCounters.test.ts`.
+- Counts: verify 138 files, 2141 tests passed (2 skipped), lint 17 warnings. `check:intent` PASS. e2e: 86 passed, 1 timed out (`board-view.spec.ts:95`, Drawn-view ghost) and passed on its own re-run.
+- Divergences: new `outline` kind for the tusk; width is the ink a profile holds; `detailPass.mjs` added; hulls are all `outline` form.
+
+### 2026-12-21 — round-1 rework
+
+- Decisions applied (owner: "114 1a 2a"): MEDIUM-5 (a), the ink-integral width is kept (no code change); LOW-2 (a), `widthUnits` no longer clamps to `PARAMS.maxStroke`, and `detailProblems` takes the detail's strokes and rejects a width over the bound. `trace.mjs` (a fresh run) reports no width over the bound and no DETAIL problem; the 14 scores and `silhouettes.ts` are unchanged, so `PARAMS` is untouched.
+- Findings reworked: MEDIUM-1 (spec strokes equal `STROKE_PATHS` for the eight types, empty for the six, in `counterLayout.test.ts`); MEDIUM-2 (the gapped-outline test now asserts the loop encloses the ring's centre and the point under the gap, and covers over 85% of the rectangle; its gap is 3 px wide, because the old 6 px gap was wider than the closing could bridge, so that test never had a closed hull); MEDIUM-3 (`report.json` carries `strokesSha256` per type, written by `trace.mjs`, compared in `counterLayout.test.ts`); MEDIUM-4 (`detailProblems` tests: floors, oars' lower floor, `closed: false`, banks, width); LOW-1 (recorder test: `stroke` between `clip` and the following `restore`, `strokeStyle` is `colors.ink`); LOW-3 (`details.mjs` named in the README's licence paragraph).
+- Commit: `e7dba96`. Only `report.json` changed in the outputs (the hashes).
+- The width test uses a width of 6 as the failing one and 5 (`maxStroke`) as passing, since the bound is `(0, maxStroke]`.
+- Divergences omitted from the first entry (LOW-4): the tuning of the ridge search is per detail in `details.mjs` (the plan had it in `PARAMS` and a fixed oar slant tolerance of 35 degrees); and a hull's `present` counts the fill as coverage (`fillCounts`), since the hull's outline lies on the fill's edge.

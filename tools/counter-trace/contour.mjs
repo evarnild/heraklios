@@ -228,7 +228,7 @@ function segDistance(p, a, b) {
   return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
 }
 
-function dpOpen(pts, lo, hi, eps, keep) {
+export function dpOpen(pts, lo, hi, eps, keep) {
   let worst = -1;
   let wi = -1;
   for (let i = lo + 1; i < hi; i++) {

@@ -41,10 +41,24 @@ unit tests (`*.test.mjs`, run by `npm test`). No tracing library is used.
    (Douglas-Peucker) and written as quadratic curves, with sharp corners kept.
    The path is in counter units (100 wide) and runs a little past the counter's
    edge where the print's ink reaches its border (the game clips it).
+4b. **Strokes** (`strokes.mjs`, `detailPass.mjs`, `details.mjs`, §114). Thin
+   lines the half-ink outline loses (bow strings, reins, the tusk's outline, hulls, oars)
+   are found in the regions `details.mjs` names: a ridge (darker than both sides) on the
+   plain average, thinned to a centreline, simplified, and written as a stroke whose width
+   is the ink the blurred line holds. A hull or the tusk is one closed outline round the
+   fill and the ridge (gaps closed, enclosed area filled, shrunk by half the line width).
+   Oars are the lines along the slant; banks are groups of them along the hull by gap.
+   The strokes go to `STROKE_PATHS`; the report lists each detail's `present` (share of
+   the owed ridge covered, floors in `PARAMS`: 0.8, oars 0.7), `closed`, and for oars
+   `banks` (checked against the table) and `oars` (reported only). A stroke wider than
+   `PARAMS.maxStroke` (5 counter units, the thin-line bound; widths are not clamped)
+   fails its detail, and the run exits 1 on a failing detail. Each type's
+   `strokesSha256` in the report is the sha256 of its `STROKE_PATHS` list as JSON, so
+   `counterLayout.test.ts` ties the game's strokes to the run that reported them.
 5. **Measure.** Each path is rasterised by Chromium and compared with the
    **plain** averaged scan thresholded at half ink: intersection over union of
    the inked areas, digits excluded (owner decision "108 b"). That is `score` in
-   the report and the figure the repo tests, at least 0.90 per type. The trace
+   the report (the fill alone: strokes are not in it, §114) and the figure the repo tests, at least 0.90 per type. The trace
    itself follows a lightly deblurred copy of the average (Richardson-Lucy, sigma
    1.5) so its thin lines are found; `scoreAgainstTracedField` is the overlap
    with that copy, for information.
@@ -56,7 +70,7 @@ unit tests (`*.test.mjs`, run by `npm test`). No tracing library is used.
 
 - `src/ui/counterArt/silhouettes.ts` (generated, imported by the game)
 - `docs/counter-trace/report.json` (grid, crops, colours, print metrics, per-type scores)
-- `docs/counter-trace/sheet.png` (per type: scan average | Vector | overlap, where
+- `docs/counter-trace/sheet.png` (per type: scan average | Vector, with strokes | overlap, where
   black is both, red scan only, blue Vector only, pale blue the digits left out)
 
 - `docs/counter-trace/crops.jpg` (the four colour blocks at half scale, each cell's four

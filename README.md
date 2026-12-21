@@ -13,7 +13,8 @@ The source code is released under the [MIT License](LICENSE).
 *Héraklios* itself, including its rules text, tables, map, and unit-counter
 artwork (`docs/research/`, `docs/markers_cells/`, `public/markers/`,
 `src/data/map.ts`), and what is derived from that artwork, the silhouettes traced
-from the scanned counters (`src/ui/counterArt/silhouettes.ts`) and the sheets
+from the scanned counters (`src/ui/counterArt/silhouettes.ts`), the readings of
+its details by hand (`tools/counter-trace/details.mjs`) and the sheets
 built from them (`docs/counter-trace/sheet.png`, `docs/counter-trace/crops.jpg`),
 comes from a 1980 magazine insert in *Jeux & Stratégie*
 and belongs to its original authors and publisher. That material is **not**
@@ -770,6 +771,16 @@ found cell lines drawn on them, failed cells in red). Each silhouette's overlap 
 fails if a committed score falls below that or a type is missing; the tool
 refuses to write anything unless all 400 crops of the four blocks are whole
 cells. The numbers are in `docs/counter-trace/report.json`.
+
+Thin printed lines that the half-ink trace drops are drawn as strokes over the
+silhouette (§114): the bow strings of the archers and the foot archers, the
+light cavalry's reins, the elephant's tusk outline, and on each of the four
+ships a whole closed hull and its oars as separate strokes, so the banks of
+oars can be counted (a trireme shows three). A second pass of the tool finds
+them in regions named in `tools/counter-trace/details.mjs`; the report says,
+per detail, how much of the scan's line the stroke covers (`present`) and, for
+ships, the banks counted. The overlap score above stays that of the silhouette
+alone.
 
 ### Ending the game
 

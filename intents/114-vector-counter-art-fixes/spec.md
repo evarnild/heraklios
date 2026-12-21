@@ -55,7 +55,7 @@ The rule stays §108's: the art comes from the scan by the repeatable script `to
 - **T9 — Measured beyond overlap.** The tool's report gains, per detail:
   - `present`: the share of the scan's ridge pixels in the detail's region that the drawn stroke covers, against a threshold set in `PARAMS`;
   - for hulls, `closed`: one closed loop;
-  - for oars, `banks` and `oars`, counted on the rendered strokes and compared with `details.mjs`.
+  - for oars, `banks` (checked against `details.mjs`) and `oars` (reported only; decision 2a), counted on the rendered strokes.
 
   The sheet marks each detail. Overlap (AC8) is computed on fill and strokes rendered together.
 
@@ -71,13 +71,13 @@ The rule stays §108's: the art comes from the scan by the repeatable script `to
 
 - **AC1 (B1, T9)** — the tool's report: each detail of the 8 types is `present`, at or above the threshold. A unit test in `src/ui/counterArt/counterLayout.test.ts` fails if the committed report lacks one or has one below it. The reviewer re-runs the tool and gets the same report.
 - **AC2 (B3, T7)** — the report: each ship's hull is `closed`. The unit test fails if a ship's hull is not one closed loop, checked on the committed stroke and fill data.
-- **AC3 (B4)** — the report: each ship's counted `banks` and `oars` equal `details.mjs`, and the trireme's `banks` is 3. The test pins the trireme's 3 and checks every ship's counts against the table.
+- **AC3 (B4)** — the report: each ship's counted `banks` equal `details.mjs`, and the trireme's `banks` is 3. The test pins the trireme's 3 and checks every ship's banks against the table. Oars per bank are reported but not pinned: the owner judges them at the live check (amended 2026-12-20, owner: "/auto 114 1a 2a", decision 2a).
 - **AC4 (B2, T8)** — unit tests:
   - `STROKE_PATHS` has an entry for each of the 14 types: non-empty for the 8, empty for the 6.
   - Every width is positive and within the thin-line bound.
   - `drawVectorCounter` strokes after the fill and before the values (a recording fake 2D context in `vectorCounters.test.ts`).
 - **AC5 (B5)** — for the six unchanged types, `SILHOUETTE_PATHS` equals its value at `7738eea`, string for string, pinned in a test. `npm run e2e` passes unchanged, including the §108 scenarios for counter size and display on the Board, the army builder and Placement.
-- **AC6 (§108 AC8)** — overlap with the plain averaged scan, fill and strokes together, is at least 0.90 for each of the 14 types. The existing test holds, and no type's score drops below its `7738eea` value by more than 0.01, or the report says why.
+- **AC6 (§108 AC8)** — the overlap score stays on the **fill only**, against the plain averaged scan at half ink, as §108 measured it: at least 0.90 for each of the 14 types, and unchanged from `7738eea` for every type whose fill did not change. The strokes are judged by `present` (AC1) and the owner's live check (AC7), not by the overlap, because a thin line is fainter than half ink on the average and would count against it by construction (amended 2026-12-20, owner: "/auto 114 1a 2a", decision 1a).
 - **AC7 (B1 to B4, I1, I5)** — live check, `agent, owner judges`: a side-by-side sheet of the scan crop and the Vector counter, at 1× and at `MAX_ZOOM`, for each of the 8 types in each colour. It also shows the Board at zoom 0.4 and 2.5 with one of each changed type. The owner judges the strings, the reins, the tusk, the hulls and the oar count.
 - **AC8 (T5, T6)** — `node tools/counter-trace/trace.mjs --check` matches the committed `silhouettes.ts`, report and sheet, after the run that writes them.
 
@@ -105,4 +105,4 @@ The rule stays §108's: the art comes from the scan by the repeatable script `to
 - **The outline-or-solid choice for hulls (T7)** is made per ship by what the average shows. I did not pre-decide it from the sheet's small tiles.
 - **Oar counts other than the trireme's (B4)** are read from the scan while building, not given here. I could not count them reliably at the sheet's size. The owner sees them on the live-check sheet.
 - **The thin-line bound** (AC4) and the `present` threshold (T9) are tool parameters in `PARAMS`, chosen while building and recorded there with a comment. The spec fixes their purpose, not their values.
-- **The score tolerance of 0.01 (AC6)** guards against strokes making a type's overlap worse. Strokes add ink where the scan has ink, so the overlap should rise.
+- **The score tolerance of 0.01 (AC6)** was dropped by the amendment: the fill score is unchanged by construction (decision 1a). The oars' `present` threshold is 0.7 (decision 2a); the other details keep the threshold chosen while building.
