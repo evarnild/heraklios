@@ -1,6 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 112
 slug: pushed-intent-branches
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: Intent branches are pushed while in progress, and queue, sessions and the orchestrator show the other computer's work
