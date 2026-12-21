@@ -1,5 +1,5 @@
 <!-- generated-by: heraklios/intent@0.1.5 -->
-# §124 — The intent, spec and plan templates fit the work as it is done now
+# §124 — The intent, spec, plan and review templates fit the work as it is done now
 
 **Type:** feature
 **Originator:** the owner, after the coordinator's read of the whole history ("do you think the templates for intent, spec and plan are still good looking at the whole history?")
@@ -30,6 +30,15 @@
   asked to decide. The plan's "Verified against the codebase" is the largest
   and the fastest to go stale (§123's plan needs a subtask to re-read every
   citation before building).
+- **`review.md` has no template and is hard to read.** Its format is a
+  fenced example in `REVIEW-POLICY.md` → "The report" (written by `/review`
+  step 4). It opens with eight header fields kept for counting (`verdict`,
+  `tier`, `diff-read`, …) before any plain sentence; every round stays in the
+  same file (§110's is 1604 lines, §93's 378); the findings come after The
+  change, Read before approving, Passes and Type check; mutants, the KonMari
+  check and the coordinator's re-runs are long dense lists; and words like
+  "attest", "escalate", "Reviewed tier" go unexplained. The owner: "I do not
+  find them very readable".
 - **The plan's "Validation" still says "Manual browser check"**, which the
   live check (§104: a fresh checker agent, owner-only steps, an evidence
   page) has replaced.
@@ -50,7 +59,13 @@ Tests table with its "fails if mutated" column.
 - The plan's "Verified against the codebase" is bounded to what the subtasks
   cite, and "Validation" names the live-check steps (or "not owed", with the
   reason) instead of a manual browser check.
-- `/intent`, `/spec` and `/build-plan` follow the new templates (their stamp
+- `review.md` opens with two or three plain lines (what changed, the
+  verdict in words, what the maintainer does next), then the findings, then
+  the hunks to read; the evidence (commands, mutants, type check, KonMari,
+  re-runs) comes last or in its own file, and earlier rounds no longer bury
+  the current one. The header fields the scan, `check:intent` and `deliver`
+  read keep working.
+- `/intent`, `/spec`, `/build-plan` and `/review` follow the new templates (their stamp
   versions bumped), and a test fails if a template and its skill disagree on
   the required headings.
 
@@ -59,6 +74,10 @@ Tests table with its "fails if mutated" column.
 - Templates and skills only; no game code, no `src/` change. Existing
   intents are not rewritten: old specs and plans stay valid as written
   (`check:intent` and `/review` must not start failing on them).
+- Every reader of `review.md` keeps working: `sdlc:scan` (verdicts, tiers,
+  `sampled:`), `check:intent`, `deliver` (`reviewed-commit`, `live-check:`,
+  the KonMari exception), `inbox`/`sessions`, and the `/auto`, `/live-check`
+  and `/konmari` skills that append to it; old reports stay readable by them.
 - `/auto` and `/drain` stop reasons, gates and `metadata.yml` fields do not
   change.
 - `gate-forms-docs.test.mjs`'s identical sentences stay untouched.
@@ -83,11 +102,16 @@ Tests table with its "fails if mutated" column.
      `blocked_by` prompts), or stay as is?
   5. Whether a size guideline (target lines) goes into the templates, and
      whether anything checks it.
-  6. Does the `new-sdlc-project` kit follow in the same intent, or later?
+  6. `review.md`: does the evidence move to a separate file (e.g.
+     `review-evidence.md`), and do earlier rounds move to `review-history.md`
+     or stay below the current one? Does the format get a file in
+     `intents/_templates/` (with `REVIEW-POLICY.md` pointing to it) or stay
+     in the policy?
+  7. Does the `new-sdlc-project` kit follow in the same intent, or later?
 
 ## Assumptions I made
 
-- Feature, not adjustment: it touches three templates, three skills and a
+- Feature, not adjustment: it touches four templates, four skills and a
   new test, past an adjustment's 5 files / 60 lines.
 - Reviewed tier is likely by the path table (it touches `.claude/skills/**`);
   left empty for the table to decide.
