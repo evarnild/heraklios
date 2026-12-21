@@ -93,6 +93,16 @@ type-check: PASS (intent 124, feature)
 - **Coordinator** the second reading (a fresh reviewer given the hunks above, the spec and the plan, reading `git show 0ad1db6:`): agrees on hunk 2 and on hunk 1's sentence and bump; objections F2 and F3.
 - **Taken on trust:** rounds 1 and 2's checks on the parts this round did not change (the reader comparison across 83 reports; the plan's citations).
 
+
+## KonMari check
+- base 527a649; one tidy-up kept (0825c7c: `routeReasonStated`'s flag `inTypeCheck` → `skipped`, since it skips `## Type check` and `## Earlier rounds`); record 1863c2e, `outcome: kept`.
+- **Coordinator, re-run** `npm run verify`: the first run failed only `scripts/deliver.test.mjs` as a whole file ("Hook timed out in 10000ms", 2325 passed, 36 skipped) while §111's and §112's reworks ran mutants on this machine; §124 does not touch that file, and three full-suite mutant runs right after failed only their target tests. Re-run alone: exit 0, 152 files, 2359 passed, 2 skipped (2361); lint 17 warnings (cap 17). Test and warning counts as the review's. The hook timeout is §112 F3's class (fixed on §112's branch).
+- **Coordinator, re-run** `npm run check:intent`: PASS, 18 files, 722 lines outside `intents/`.
+- **Coordinator, re-run** the killed mutants of the changed file (`scripts/deliver-lib.mjs`), at their moved lines, full suite each, restored by copy, `git status --short` clean: M4 (no `Earlier rounds` skip; killed by `deliver-lib.test.mjs` "ignores a reason under ## Earlier rounds…" and `review-layout.test.mjs` "a reason stated only in an earlier round does not count in either"), M5 (`break` at `## Earlier rounds`; killed by the `deliver-lib.test.mjs` test), M1 (`review-history.md` dropped from `own`; killed by "accepts review-history.md after the review (§124 B18), and no lookalike"). All still killed.
+- **Coordinator, re-run** `npm run size:baseline`: unchanged; the tidy-up shrank no budgeted file.
+- No e2e: no scene, UI, `main.ts` or e2e path changed.
+- A fresh reviewer read only `git diff 527a649..HEAD`: within the reach (lines §124 added), no test touched, no dependency or `eslint-disable`, principles 5-12 respected, behaviour byte-identical apart from the local name; `konmari.md` in the agent's format. One LOW: `konmari.md:8` cites an "architecture principle on names matching their neighbours", which is the KonMari reach rule, not a numbered principle (wording; no effect on `deliver`).
+
 ---
 
 
