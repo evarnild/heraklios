@@ -1109,7 +1109,39 @@ shell, and writes page text only through `textContent`. It stores nothing:
 `metadata.yml`, git and the session log stay the owners of the data, and its
 list of launched sessions lives in memory until it stops. The interactive
 terminal (the real `claude` command line in the page) is not built yet.
-`npm run sessions -- --json` and `npm run queue -- --json` feed the page.
+`npm run sessions -- --json`, `npm run queue -- --json` and `npm run inbox -- --json` feed the page; its "Waiting on you" panel is the inbox (below), read-only.
+
+## Drain and the inbox
+
+`/drain` (a coordinator skill, `.claude/skills/drain/SKILL.md`) runs `/auto`'s
+steps for every accepted, unmerged intent that can move, several at once, and
+ends with the inbox. It stops for the same reasons `/auto` does, and it records
+only `auto_authorized` and `plan_approved`, for the intents the owner's
+`/drain` message covers (`/drain <id> ...` narrows it), that run only: an
+intent accepted later needs a new `/drain`. `intent_accepted`, `spec_accepted`,
+`live_checked` and every `/deliver`, merge, push, rebase and branch or worktree
+removal stay the owner's. It keeps at most five runs open and one heavy step
+(`verify`, mutants, e2e, a live check) at a time, waits for background agents
+instead of polling, and writes no ledger: each run's state is its
+`metadata.yml`. After a merge it starts what the merge unblocked and lists the
+open branches now behind `main` as `rebase <id>` for the owner to ask for.
+A `ready for /deliver` intent gets its dry run once per drain and again after
+`main` moves, then waits in the inbox as a delivery; a recorded `spec_accepted`
+or `live_checked` clears its stop; a `blocked_by record broken` stop stays with
+the owner ("fix `blocked_by` in §<id>'s metadata.yml, then `/drain`").
+
+`npm run inbox` (`-- --json` for data) lists every intent that waits on the
+owner, in this order: an intent that blocks another open one, answers that
+unblock a run (sessions in `needs you` rank here too), `spec_accepted`,
+live-check approvals, `out of rounds`, deliveries (blockers before what they
+block, then by id), accepted intents the drain does not cover (drafts waiting
+for `accept <id>` rank with them), and branches behind `main` (computed by the script itself, so
+`npm run sessions` lists the same). Each item shows the stop and
+the words to type (for example `spec accepted 115`, `/deliver 109`), and a
+live-check stop its evidence page (the last link in review.md's `## Live check`). `npm run sessions` prints the same list
+under "Waiting on you"; the ranking is `scripts/inbox-lib.mjs`, and none of the
+three places keeps its own copy. The stop lists it shares with the
+orchestrator's Auto button are `scripts/stops-lib.mjs`.
 
 ## Unity shell (experimental)
 

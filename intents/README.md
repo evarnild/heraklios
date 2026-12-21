@@ -134,6 +134,7 @@ type needs were recorded.
   stay yours, and so does `/ship` (`REVIEW-POLICY.md` → "Merging"). A
   subagent still never records a gate; the coordinator writes this one, in
   the conversation that holds your message.
+  The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`.
 - **The decision stays yours.** `live_checked:` means "I read the live-check
   result, did the owner-only steps, and approve it". The agent's run (the
   live checker's, or a passing `npm run e2e`) is the check's evidence; your

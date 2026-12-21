@@ -6,15 +6,15 @@
 // commits ahead/behind main, uncommitted files, and what its Claude Code
 // session last did (from the hook-written event log). Sessions waiting on
 // the owner sort first. `--log` tails the event log instead; `--json` prints
-// the rows as data (the orchestrator's input, §52).
-import { existsSync, readFileSync } from 'node:fs';
-import { eventLogPath, git, mainCheckout, readIntentMetadata } from './session-io.mjs';
+// the rows as data (the orchestrator's input, §52). The "Waiting on you"
+// section (§115) is the inbox, `npm run inbox`; `--json` stays the rows.
+import { existsSync } from 'node:fs';
+import { eventLogPath, git, mainCheckout, readEvents, readIntentMetadata } from './session-io.mjs';
 import {
   formatEvent,
   formatStatusTable,
   latestEventByWorktree,
   metadataColumns,
-  parseEvents,
   parseWorktreeList,
   pathKey,
   portFor,
@@ -22,11 +22,13 @@ import {
   sessionsData,
 } from './session-lib.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
+import { loadInbox } from './inbox-io.mjs';
+import { waitingSection } from './inbox-lib.mjs';
 
 const args = process.argv.slice(2);
 const root = mainCheckout(process.cwd());
 const logFile = eventLogPath(root);
-const events = existsSync(logFile) ? parseEvents(readFileSync(logFile, 'utf8')) : [];
+const events = readEvents(root);
 
 function aheadBehind(branch) {
   if (!branch || branch === 'main') return { ahead: null, behind: null };
@@ -66,6 +68,9 @@ Behind main (rebase before review): ${behind.map((r) => `§${r.id} (-${r.behind}
   }
   const ready = rows.filter((r) => r.status === 'in-review');
   if (ready.length) console.log(`Ready for /review: ${ready.map((r) => `§${r.id} ${r.branch}`).join(', ')}`);
+  // What waits on the owner (§115 B9), from the same library as `npm run inbox`.
+  const waiting = waitingSection(loadInbox(root));
+  if (waiting) console.log(`\n${waiting}`);
   console.log(`
 Event log: ${logFile}`);
 }

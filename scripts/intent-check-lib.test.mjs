@@ -493,6 +493,12 @@ describe('auto fields (spec §50 B1, B3, B12)', () => {
     expect(parseAuto({ auto_authorized: value }).authorized.state).toBe('malformed');
   });
 
+  it("§115 AC2: auto_authorized recorded by a /drain carries its comment and parses as recorded", () => {
+    const text = 'id: 9\nauto_authorized: 2026-12-20 by-agent    # owner: "/drain"\nauto_round: 1\nauto_stopped: live check owed\n';
+    expect(parseAuto(parseMetadata(text))).toMatchObject({ authorized: { state: 'recorded', date: '2026-12-20', by: 'agent' }, round: 1, stopped: 'live check owed' });
+    expect(parseMetadata('plan_approved: 2026-12-20 by-agent    # owner: "/drain 9"\n').plan_approved).toBe('2026-12-20 by-agent');
+  });
+
   it('T1: parseAuto reads the round and the reason', () => {
     expect(parseAuto({ auto_round: '2', auto_stopped: 'live check owed' })).toMatchObject({ round: 2, stopped: 'live check owed' });
     expect(parseAuto({ auto_round: [], auto_stopped: [] })).toMatchObject({ round: null, stopped: null });

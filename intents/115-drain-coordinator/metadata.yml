@@ -2,18 +2,18 @@
 id: 115
 slug: drain-coordinator
 type: feature
-status: accepted
+status: in-review
 title: A drain coordinator carries every open intent as far as it can, and gathers what needs the owner in one place
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
 spec_accepted: 2026-12-20 by-agent    # owner: "spec accepted 115"
 plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 115" (auto_authorized 2026-12-20)
-live_checked:
+live_checked: 2026-12-21 by-agent    # owner: "115 live checked and approved"
 merged:
 konmari:
-auto_authorized: 2026-12-20 by-agent    # owner: "/auto 115"
-auto_round:
-auto_stopped:
+auto_authorized: 2026-12-21 by-agent    # owner: "/auto 115 all suggested"
+auto_round: 3
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/50-sdlc-auto-mode

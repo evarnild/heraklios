@@ -68,15 +68,17 @@ async function readOpenIntent({ runner, fs, root }, intent, source, branch) {
 }
 
 /**
- * The whole dashboard payload: `{ root, intents, worktrees, problems }`. Each intent is
+ * The whole dashboard payload: `{ root, intents, worktrees, problems, inbox }`
+ * (`inbox`: what `npm run inbox -- --json` says waits on the owner, §115 B9, shown as is). Each intent is
  * the queue's row plus `group`, `next` (`nextStep`), `worktree`, `location`
  * and `session`, with what waits on the owner first.
  */
 export async function loadState(deps) {
   const { runner, root } = deps;
-  const [queue, worktrees] = await Promise.all([
+  const [queue, worktrees, inbox] = await Promise.all([
     runJson(runner, scriptCall(root, 'queue.mjs', ['--json']), 'npm run queue'),
     runJson(runner, scriptCall(root, 'sessions.mjs', ['--json']), 'npm run sessions'),
+    runJson(runner, scriptCall(root, 'inbox.mjs', ['--json']), 'npm run inbox'),
   ]);
   const byId = new Map(worktrees.filter((w) => w.id).map((w) => [String(w.id), w]));
   // `problems` (spec B12) is a list of text lines, not a group of rows: it goes on the state (B13).
@@ -97,7 +99,7 @@ export async function loadState(deps) {
       return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, autoLaunch: autoLaunch(autoStopped, intent.id), blocked: blockedRow(intent) };
     }),
   );
-  return { root, intents: waitingOnOwner(intents), worktrees, problems };
+  return { root, intents: waitingOnOwner(intents), worktrees, problems, inbox };
 }
 
 /** Finds one intent in a loaded state, or null. */

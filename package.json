@@ -17,6 +17,7 @@
     "deliver": "node scripts/deliver.mjs",
     "sessions": "node scripts/sessions.mjs",
     "queue": "node scripts/queue.mjs",
+    "inbox": "node scripts/inbox.mjs",
     "orchestrator": "node tools/orchestrator/orchestrator.mjs",
     "e2e": "playwright test",
     "unity:setup": "node scripts/unity-setup.mjs",

@@ -100,7 +100,7 @@ budget: tools/orchestrator/server.test.mjs +20: the state endpoint's inbox test
    - `renderState` shows it in the "Waiting on you" panel as a table (intent, stop, what to say, link), replacing today's filter, with "Nothing waits on you." when it is empty;
    - add a test in `server.test.mjs` that `/api/state` carries the runner's inbox.
 6. **The authorisation text** (B3, B4, I1, AC7).
-   - Amend `intents/README.md`'s `/auto <id>` bullet with one sentence, the same in `CLAUDE.md:84` and in `sdlc.md`: "The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (or each named one): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`."
+   - Amend `intents/README.md`'s `/auto <id>` bullet with one sentence, the same in `CLAUDE.md:84` and in `sdlc.md`: "The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`."
    - Add a check-intent test with that comment form (AC2).
 7. **`.claude/skills/drain/SKILL.md`** (B1 to B12, AC6). Keep it short, and point to `/auto`'s steps instead of copying them.
    - Precondition, as `/auto` step 0.
@@ -165,3 +165,51 @@ The mutant to run follows each behavioural line, after the →.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-20: subtasks 1 to 8
+
+Commits: 9e9ed8b (1), 2c459e1 (2), a3b8186 (3), 90fc037 (4), a735dbc (5), b392fbc (6), 744dbbd (7), 8d24ec2 (8).
+
+Shipped: `scripts/stops-lib.mjs` (the stop lists moved out of orchestrator-lib, `stopKind`, `parseAutoColumn`); `scripts/drain-lib.mjs`; `scripts/inbox-lib.mjs`, `inbox-io.mjs`, `inbox.mjs` and `npm run inbox`; the "Waiting on you" section of `npm run sessions`; the orchestrator state's `inbox` and the page panel; the authorisation sentence in `intents/README.md`, `CLAUDE.md`, `sdlc.md` and the skill; `.claude/skills/drain/SKILL.md`; README.
+
+Tests: `npm run verify` green, 140 files, 2179 passed, 2 skipped; lint within its cap (17). New test files: stops-lib, drain-lib, inbox-lib, inbox-io; plus one intent-check-lib test and the server test's inbox assertion.
+
+Divergences from the plan:
+- `collectEntries` is not exported from `queue.mjs` (importing a script runs it). The git half moved to `scripts/queue-io.mjs` (`queueIo(root)`), which queue.mjs, inbox-io.mjs and sessions.mjs share.
+- `npm run sessions -- --json` keeps its array shape (the orchestrator and its tests read it), so it gains no `inbox` field; the inbox is `inbox.mjs --json`.
+- The AC2 comment-form test is in `intent-check-lib.test.mjs` (where `parseMetadata` and `parseAuto` are tested), not `check-intent.test.mjs`.
+- `inboxItems` takes `{ behind, reviewLinks }`, no `covered`: an intent counts as covered when its `auto` column shows `auto_authorized`. `blockers` is an option of `nextLaunches` (from `blockerIds`).
+- `server.test.mjs` and `concurrency.test.mjs` fakes now answer `inbox.mjs`; the state test's expected call list gains it. No assertion of `orchestrator-lib.test.mjs` changed.
+- Answer words: `live check approved <id>, then /deliver <id>`, `read the diff, then /auto <id>` and `say the cause is cleared, then /drain` are mine where the plan listed none or a shorter form.
+- Two full-verify runs failed once each on a git-sandbox `beforeAll` timeout (queue.test, deliver.test) under load from another worktree; both files pass alone and the rerun was green.
+
+
+### Round 1 rework (2026-12-21)
+
+Commits: the rework commit and "split inboxItems" on `feat/115-drain-coordinator`, on the owner's "/auto 115 all suggested".
+
+- **F1:** `inbox-io.loadInbox` computes `behind` itself (`git rev-list --count <branch>..main` per open intent, through the pure `behindRows` in `inbox-lib.mjs`); the `closed` session filter is gone and `sessions.mjs` calls `loadInbox(root)`. `inbox.mjs` now uses the main checkout like `sessions.mjs`.
+- **F2:** `canMove` never moves `blocked_by record broken` (`isBrokenRecord` in `stops-lib.mjs`); the inbox lists it with "fix `blocked_by` in §<id>'s metadata.yml, then `/drain`" (rank 2).
+- **F3:** `canMove(entry, { dryRun, mainTip })`: a ready intent moves when it has no dry run this drain or `main` moved since; otherwise it stays in the inbox as a delivery. SKILL.md steps 2, 3 and 4 say so.
+- **F4:** "(narrowed to the ids the message names, if any)" in the four copies.
+- **F5:** `gateClearsStop`: `spec drafted` with `spec_accepted`, `live check owed` with `live_checked` move and leave the inbox. The queue JSON gains `live_checked` (boolean).
+- **F6:** `reviewPageLink` takes the last http(s) URL inside `## Live check` (tests: `Evidence page (private): ...`, `page: ...`, a link outside the section).
+- **F7:** the inbox adds `accept <id>` for drafts without `intent_accepted` (rank 7) and `answer the session for §<id>` for sessions in `needs you` (rank 2); `loadInbox` reads the hook event log for it.
+- **F8:** M2 and M11 killed.
+- README "Drain and the inbox" updated.
+
+Mutants (full suite each, restored by copy, `git status --short` clean):
+- M2 (`drain-lib.mjs` draft guard dropped): killed by drain-lib.test "does not move a draft that already has intent_accepted recorded (M2 ...)", and two inbox-lib tests.
+- M11 (`rest[0]`): killed by stops-lib.test "parseAutoColumn > reads the queue column".
+- record broken moves (`isBrokenRecord` line removed): killed by drain-lib.test "does not move a broken blocked_by record ...".
+- `loadInbox` without behind: killed by inbox-io.test "loadInbox > lists a rebase item for a branch behind main ...".
+
+Divergences: the `needs you` and draft items are placed by me (rank 2 and 7). A new warning (`inboxItems` complexity) was removed by splitting it, so the lint cap stays 17.
+
+### Round-2 rework (2026-12-21)
+
+Commit 9cc50b9 (`§115: round-2 rework: SKILL heldBy, README order, loadInbox sandbox test (X9, X10)`).
+- **G1:** `.claude/skills/drain/SKILL.md` step 2 names `options.heldBy` (from `npm run sessions -- --json`) and writes `dryRun` as `{ [id]: main's tip at that intent's dry run }`.
+- **N1:** README "Drain and the inbox" gives the order as `scripts/inbox-lib.mjs` ranks it (sessions in `needs you` with the answers that unblock a run, drafts with the uncovered accepted intents).
+- **N2:** `scripts/inbox-io.test.mjs` adds a test in the sandbox repo: a hook-log line (a `Notification` event for a `wt7` worktree on `adjust/7-probe`) puts §7 in `needs you`, and intent 8's review.md exists only on `main`, so its link comes from the fallback.
+- Mutants (full suite each, restored by copy, `git status --short` clean): X9 (`sessions: []`) and X10 (the `main:` fallback removed) both killed by inbox-io.test "loadInbox > lists a session in needs you from the hook log, and a link found only on main". M2 killed by drain-lib.test (M2: the draft guard) and two inbox-lib tests; M11 by stops-lib.test "parseAutoColumn > reads the queue column"; BROKEN by drain-lib.test "does not move a broken blocked_by record ... (F2)"; NOBEHIND by inbox-io.test "lists a rebase item for a branch behind main ...".

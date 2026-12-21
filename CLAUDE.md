@@ -29,6 +29,7 @@ npm run size:baseline  # measure the size budget; --write rewrites scripts/size-
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
+npm run inbox      # everything that waits on the owner, ranked, with the words that move it (--json); §115
 npm run sessions   # what every worktree/session is doing (--json for data, --log for the event tail)
 npm run orchestrator  # local page (127.0.0.1:5299, --port): intents, worktrees, headless Claude sessions, gate and ship buttons (§52)
 npm run unity:setup    # the Unity shell (§85): restore NuGet DLLs into unity/, then bundle
@@ -76,7 +77,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
 - `/intent` drafts an intent, `/spec` a feature's spec, `/build-plan` a
   plan, `/review` runs `REVIEW-POLICY.md` and writes
   `review.md`, `/live-check` runs an owed live check with a fresh agent, `/grid` refreshes `docs/sdlc-grid.md`, `/spawn` and
-  `/sessions` run parallel work (below), and `/deliver <id>` merges a reviewed
+  `/sessions` run parallel work (below), `/drain` (coordinator only) runs `/auto`'s steps for every intent that can move, and `/deliver <id>` merges a reviewed
   intent when the owner asks (`REVIEW-POLICY.md` → "Merging").
 - `/auto <id>` (coordinator only) carries one accepted intent through the
   steps above: spec (a feature stops once, for the owner's `spec_accepted`),
@@ -92,6 +93,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   agent error, and ends at "ready:
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
   `live_checked` without the owner's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
+  The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on the owner, with the words that move it.
 - An agent records a gate (`metadata.yml`) only on the owner's request in
   the current conversation, with `by-agent` after the date; a subagent never
   does (`intents/README.md` → "Who edits what").

@@ -136,6 +136,7 @@ to 5 without a prompt between them, and ends at step 6's door:
 - **Your message is a request to record one gate.** `/auto <id>` is your
   request to record that intent's `plan_approved` (as `by-agent`, with a
   comment naming it). `spec_accepted`, `live_checked` and `/deliver` stay yours.
+- **`/drain` is that request for several intents.** The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. It runs the same steps and stops for the same reasons, and ends with `npm run inbox`.
 - **A feature stops once, at the spec**, for your `spec_accepted`; a yes
   continues the run. A fix or refactor has no spec; an adjustment or
   experiment has no plan.

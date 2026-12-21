@@ -7,6 +7,7 @@
 import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
 import { setKeys } from '../../scripts/deliver-lib.mjs';
+import { BLOCKER_STOPS, BY_HAND, DIFF_READ, LIVE_CHECK, NEEDS_ANSWER, READY, SPEC_GATE, startsWithAny } from '../../scripts/stops-lib.mjs';
 
 /** The roles a session can be launched in (spec B5). Anything else is refused. */
 export const ROLES = ['implementer', 'reviewer', 'auto'];
@@ -221,25 +222,6 @@ export function roleLaunch(role, { id, slug, worktreePath, mainPath, brief, bran
 // --- What an Auto click can resume (spec B5, review F13) -------------------
 
 const IN_TERMINAL = 'answered in a coordinator terminal with `/auto <id>` plus the answer';
-/**
- * Stops whose resume needs the owner's *answer*, which an Auto click (it sends
- * only `/auto <id>`, to a headless session) cannot carry. The strings are the
- * ones .claude/skills/auto/SKILL.md writes, matched as prefixes (a stop may add detail).
- */
-const NEEDS_ANSWER = [
-  'spec questions',
-  'decision needed',
-  'spec or plan amendment needed',
-  'critical finding',
-  'plan exists unapproved',
-  'plan found the spec incomplete',
-];
-/** Stops the skill does not resume at all: the intent continues by hand. */
-const BY_HAND = ['out of rounds'];
-/** Stops /auto writes at step 4 for an unmerged prerequisite or a broken blocked_by record (§71 B8, B16). */
-const BLOCKER_STOPS = ['blocked by', 'blocked_by record broken'];
-
-const startsWithAny = (text, list) => list.some((p) => text.startsWith(p));
 
 const AUTO_BASE = (id) =>
   `This click is your /auto ${id}. It authorises the session to record plan_approved (and auto_authorized) for §${id}, only for §${id} and only for this run. It runs Claude Code and may use your quota.`;
@@ -263,11 +245,11 @@ export function autoLaunch(autoStopped, id = '<id>') {
   }
   let tail = '';
   if (stop === '') tail = 'It starts a run, or resumes one a closed session left.';
-  else if (stop.startsWith('spec drafted')) tail = 'Record spec_accepted with its button first: this resumes the run from the accepted spec.';
-  else if (stop.startsWith('live check owed')) tail = 'Record live_checked with its button first, once you have approved the live-check result.';
-  else if (stop.startsWith('escalate')) tail = 'It ALSO means "I have read the report (and the diff, if it asks for one)": the run goes on to the live-check or ship stop with no further review. Click only if you have read it.';
+  else if (startsWithAny(stop, SPEC_GATE)) tail = 'Record spec_accepted with its button first: this resumes the run from the accepted spec.';
+  else if (startsWithAny(stop, LIVE_CHECK)) tail = 'Record live_checked with its button first, once you have approved the live-check result.';
+  else if (startsWithAny(stop, DIFF_READ)) tail = 'It ALSO means "I have read the report (and the diff, if it asks for one)": the run goes on to the live-check or ship stop with no further review. Click only if you have read it.';
   else if (startsWithAny(stop, BLOCKER_STOPS)) tail = 'The run spawns only if every blocked_by intent is merged into main, or the blocked_by record is fixed; otherwise it stops again at the same place. It starts no new round.';
-  else if (/^ready for \/(deliver|ship)/.test(stop)) tail = 'It re-runs the ship dry-run and reports; it never ships.';
+  else if (startsWithAny(stop, READY)) tail = 'It re-runs the ship dry-run and reports; it never ships.';
   else tail = `The run stopped at "${stop}". Click only if you have cleared that cause: the run redoes the step that stopped.`;
   return { allowed: true, confirmText: `${base} ${tail} Launch it?` };
 }
