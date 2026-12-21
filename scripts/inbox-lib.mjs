@@ -8,6 +8,7 @@ import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 /** B8's order: a blocker of another open intent first, then answers that unblock a run, spec_accepted, live checks, out of rounds, deliveries, uncovered intents, rebases. */
 export const RANKS = {
+  whoami: 0,
   blocker: 1,
   unblock: 2,
   'spec-gate': 3,
@@ -21,7 +22,7 @@ export const RANKS = {
 };
 
 /** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
-function answerWords(kind, id, entry) {
+export function answerWords(kind, id, entry) {
   switch (kind) {
     case 'spec-gate':
       return `spec accepted ${id}`;
@@ -41,6 +42,8 @@ function answerWords(kind, id, entry) {
       return `rebase ${id}`;
     case 'broken-record':
       return `fix \`blocked_by\` in §${id}'s metadata.yml, then \`/drain\``;
+    case 'whoami':
+      return 'fix it as the message says (`npm run whoami` prints this clone\'s person)';
     case 'held':
       return `npm run hold -- ${id}`;
     case 'draft':
@@ -86,7 +89,7 @@ function stopItem(e, blockers, reviewLinks) {
   const auto = parseAutoColumn(e.auto);
   let kind = auto.authorized ? stopKind(auto.stopped) : 'uncovered';
   if (kind === 'blocker' && isBrokenRecord(auto.stopped)) kind = 'broken-record'; // only a maintainer's fix clears it
-  if (kind === 'none' || kind === 'blocker') return null; // the drain moves it, or it waits for a merge, not the owner
+  if (kind === 'none' || kind === 'blocker') return null; // the drain moves it, or it waits for a merge, not a maintainer
   if (gateClearsStop(e, kind)) return null; // the gate is recorded: the drain moves it
   const stop = auto.authorized ? auto.stopped : 'no run yet';
   const rank = blockers.has(idKey(e.id)) ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
@@ -128,7 +131,7 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
   }
   for (const row of behind) {
     const e = byId.get(idKey(row.id));
-    if (!(row.behind > 0) || !e || !inScope(e)) continue;
+    if (!(row.behind > 0) || !e || !inScope(e) || heldByOther(e, me)) continue;
     items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
   }
   for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
@@ -140,7 +143,7 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
 export function formatInbox(items) {
   if (!items.length) return 'Nothing waits on you.';
   return items
-    .map((i) => [`§${i.id}  ${i.title}`, `    stop:  ${i.stop}`, `    say:   ${i.answer}`, ...(i.link ? [`    page:  ${i.link}`] : [])].join('\n'))
+    .map((i) => [`${i.kind === 'whoami' ? '!' : `§${i.id}`}  ${i.title}`, `    stop:  ${i.stop}`, `    say:   ${i.answer}`, ...(i.link ? [`    page:  ${i.link}`] : [])].join('\n'))
     .join('\n');
 }
 

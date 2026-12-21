@@ -117,6 +117,14 @@ describe('inboxItems after the review round (F2, F5, F7)', () => {
   });
 });
 
+describe('behind and holder (§110 R6-2)', () => {
+  it('lists only the held item for an intent another person holds that is also behind', () => {
+    const e = [entry(5, { holder: 'ana@laptop' })];
+    expect(inboxItems(e, { me: 'eric@new-lenovo', behind: [{ id: 5, behind: 3 }] }).map((i) => i.kind)).toEqual(['held']);
+    expect(inboxItems(e, { behind: [{ id: 5, behind: 3 }] }).map((i) => i.kind)).toContain('behind');
+  });
+});
+
 describe('behindRows', () => {
   const e = (id, over = {}) => ({ ...entry(id, { auto: 'auto · r1' }), type: 'feature', slug: `s${id}`, ...over });
   it('counts each open intent against its branch, skipping missing branches and closed intents', () => {

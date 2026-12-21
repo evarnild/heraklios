@@ -1,4 +1,4 @@
-// The drain's decisions (§115 B2, B3, B7), pure: which intents the owner's
+// The drain's decisions (§115 B2, B3, B7), pure: which intents a maintainer's
 // `/drain` covers, which of them can move now, and which runs start in this
 // pass. The loop itself is .claude/skills/drain/SKILL.md; this only decides.
 // Entries are the rows of `npm run queue -- --json` (queue-lib's queueData):

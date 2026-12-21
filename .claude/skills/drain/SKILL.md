@@ -44,7 +44,7 @@ allows, in this conversation. A feature's run still stops once for
 As `/auto` step 0, without the id: you are the coordinator (the first entry of
 `git worktree list`) and on `main`. Stop and say so if not.
 
-Find `me` with `npm run whoami` (this clone's `<handle>@<computer>`) and pass it
+Find `me` with `npm run whoami` (this clone's `<handle>@<computer>`; if it fails, stop with its message, as `/auto` step 0) and pass it
 to `drainScope` and `canMove`. The drain honours `holder:` (§110): an intent
 another person holds is not in the scope, is never authorised or moved, and the
 inbox lists it as `held by <who>` with `npm run hold -- <id>` (run on that

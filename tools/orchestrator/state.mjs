@@ -70,9 +70,9 @@ async function readOpenIntent({ runner, fs, root }, intent, source, branch) {
 
 /**
  * The whole dashboard payload: `{ root, me, intents, worktrees, problems, inbox }`
- * (`me`: this clone's person from `whoami`; `inbox`: what `npm run inbox -- --json` says waits on the owner, §115 B9, shown as is). Each intent is
+ * (`me`: this clone's person from `whoami`; `inbox`: what `npm run inbox -- --json` says waits on a maintainer, §115 B9, shown as is). Each intent is
  * the queue's row plus `group`, `next` (`nextStep`), `worktree`, `location`
- * and `session`, with what waits on the owner first.
+ * and `session`, with what waits on a maintainer first.
  */
 export async function loadState(deps) {
   const { runner, root } = deps;

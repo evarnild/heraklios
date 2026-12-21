@@ -3,7 +3,7 @@
 // links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
 // both list the same items (B9).
 import { parseBranch } from './intent-check-lib.mjs';
-import { behindRows, inboxItems } from './inbox-lib.mjs';
+import { RANKS, answerWords, behindRows, inboxItems } from './inbox-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
@@ -62,5 +62,8 @@ export function loadInbox(root) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  return inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
+  const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
+  // An unknown clone must not look normal (§110 R6-3): one item first, naming what whoami says.
+  if (!who.ok) items.unshift({ id: 0, title: 'This clone has no known person', stop: who.error, kind: 'whoami', answer: answerWords('whoami', 0), rank: RANKS.whoami });
+  return items;
 }
