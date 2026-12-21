@@ -13,7 +13,7 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-21T15:07Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 113"
-auto_round:
+auto_round: 1
 auto_stopped:
 follows_up:
 links:
