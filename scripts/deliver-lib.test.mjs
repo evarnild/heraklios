@@ -312,8 +312,8 @@ describe('konmariLine (§61 AC9)', () => {
 
 describe('liveCheckFolders', () => {
   it('picks only the folders the id owns', () => {
-    const names = ['100-r1', '100-r2', '10-r1', '1000-r1', '100-notes', '100-r', '100-rx', '100', '110-r1', '100-r1x', '100-r2-old'];
-    expect(liveCheckFolders(100, names)).toEqual(['100-r1', '100-r2']);
+    const names = ['100-r1', '100-r2', '10-r1', '1000-r1', '100-notes', '100-r', '100-rx', '100', '110-r1', '100-r1x', '100-r2-old', '100-r1-coord', '100-r2-coord', '1100-r1-coord', '100-r-coord', '100-rx-coord', '100-r1-coordx', '100-r1-notes'];
+    expect(liveCheckFolders(100, names)).toEqual(['100-r1', '100-r2', '100-r1-coord', '100-r2-coord']);
     expect(liveCheckFolders('10', names)).toEqual(['10-r1']);
     expect(liveCheckFolders(7, names)).toEqual([]);
     expect(liveCheckFolders('1.0', ['10-r1', '1.0-r1'])).toEqual([]);

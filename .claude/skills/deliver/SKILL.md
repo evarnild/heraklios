@@ -64,8 +64,8 @@ Then:
 - **"Left for you":** the worktree folder is held open by a session or an
   editor. Tell the owner to close it, then run
   `npm run deliver -- <id> --cleanup`. Don't stop processes.
-  The same step deletes the intent's `../heraklios-wt/live-checks/<id>-r*`
-  evidence folders; one it cannot delete shows as "delete … by hand", for
+  The same step deletes the intent's `../heraklios-wt/live-checks/<id>-r<n>` and
+  `<id>-r<n>-coord` evidence folders; one it cannot delete shows as "delete … by hand", for
   the owner to remove.
 - **Re-running** `/deliver <id>` after fixing what stopped a run resumes where
   it stopped; only on the owner's request.

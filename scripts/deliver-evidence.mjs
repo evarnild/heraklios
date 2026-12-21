@@ -1,5 +1,5 @@
 // The intent's live-check evidence folders (§109), beside the worktrees and never
-// inside the repo: `<parent of the repo>/heraklios-wt/live-checks/<id>-r<n>`.
+// inside the repo: `<parent of the repo>/heraklios-wt/live-checks/<id>-r<n>` and the coordinator's `<id>-r<n>-coord`.
 // The choice of names is deliver-lib.mjs's liveCheckFolders; this is the I/O.
 import { readdirSync, rmSync } from 'node:fs';
 import { dirname } from 'node:path';
