@@ -63,13 +63,13 @@ const NO_REASON = [
  */
 export function routeReasonStated(reviewText) {
   const negated = (line) => NO_REASON.some((re) => re.test(line));
-  let inTypeCheck = false;
+  let skipped = false;
   for (const line of reviewText.split(/\r?\n/)) {
     if (/^# Round\b/.test(line)) break;
     // `## Earlier rounds` is skipped like `## Type check` (§124 B19): a reason
     // stated about a previous round is not this round's.
-    if (/^## /.test(line)) inTypeCheck = /^## (?:Type check|Earlier rounds)\b/.test(line);
-    if (inTypeCheck) continue;
+    if (/^## /.test(line)) skipped = /^## (?:Type check|Earlier rounds)\b/.test(line);
+    if (skipped) continue;
     if (/\bROUTE\b/.test(line) && /\breason\b/i.test(line) && !negated(line)) return true;
   }
   return false;
