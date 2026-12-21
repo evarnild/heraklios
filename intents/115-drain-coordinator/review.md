@@ -137,6 +137,19 @@ M2, M11, BROKEN and NOBEHIND: killed in round 2 and by the implementer's round-2
    - it runs 903's dry run once and does not repeat it in the next pass;
    - nothing is pushed or merged.
 
+
+### Result (round 3)
+
+- **result: pass pending owner.** Steps 1–3 are as expected (the owner judges), step 4 passes, and step 5 is owner only, not done.
+- Evidence page (private): https://claude.ai/artifact/Ub9Ce7tEcyUb6u6WcMDTAd
+- Run by a fresh `heraklios-live-checker` at e2252a4 in a disposable clone, `live-checks/115-r3/clone`, with push DISABLED and probes 901–908 committed on its main. Evidence: `C:/Users/eric/src/heraklios-wt/live-checks/115-r3/`.
+- **Step 1.** The inbox lists 903, 906, 901, 902 (link `p902`, not `/old`), 905 and 907, in that order; 904 and 908 are absent; `rebase 115` comes last. The JSON has the same 14 items.
+- **Step 2.** The "Waiting on you" block in sessions is byte-identical (1954 bytes).
+- **Step 3.** The orchestrator refuses to start while the main checkout is on a feature branch. That guard already exists; this change didn't add it. So the clone was put on main with the branch's `scripts/` and `tools/orchestrator/` laid over it, uncommitted. The panel then showed the same 14 items in order, with 902's link. Nothing was clicked or POSTed.
+- **Step 4.** `drainScope` gives 901–906 and 908. `canMove` is true for 903, 905 and 908 only, and false for 903 after its dry run at the current tip. `check:intent` raises no `auto_authorized` error, and a negative control shows it is flagged.
+- **Step 5.** Owner only, not done.
+- **Note.** The checker's grep showed a few lines of `plan.md` it hadn't meant to read. It changed nothing it ran.
+- **Coordinator, re-run:** steps 1 and 4 in the same clone, into `live-checks/115-r3-coord/`. The inbox text, the JSON and the drain output are identical. The real repo's `git status` is unchanged.
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 3) verified:**
