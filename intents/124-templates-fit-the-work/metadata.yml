@@ -5,7 +5,7 @@ id: 124
 slug: templates-fit-the-work
 holder: eric@new-lenovo
 type: feature            # feature | fix | refactor | adjustment | experiment
-status: in-review           # draft | accepted | in-progress | in-review | done | abandoned | deferred
+status: done
 title: The intent, spec, plan and review templates fit the work as it is done now
 review_tier:             # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
@@ -16,8 +16,8 @@ intent_accepted: 2026-12-21T16:01Z by-agent eric@new-lenovo    # eric@new-lenovo
 spec_accepted: 2026-12-21T16:16Z by-agent eric@new-lenovo    # eric@new-lenovo: "spec accepted 124"
 plan_approved: 2026-12-21T16:27Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 124" (auto_authorized 2026-12-21T16:01Z); gap settled: "124 G1 b"
 live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
-merged:                  # merge commit hash
-delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
+merged: 53df67a    # merged on eric@new-lenovo's explicit request
+delivered: 2026-12-21T20:21Z eric@new-lenovo
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-21T16:01Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 124 /auto 124"
 auto_round: 3
