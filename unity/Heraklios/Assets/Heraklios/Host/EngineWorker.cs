@@ -215,7 +215,8 @@ namespace Heraklios.Host
 
     private void Fill(EngineResult result, string json)
     {
-      if (result.Method == "parity" || result.Method == "save") { result.Value = json; return; }
+      if (result.Method == "parity") { result.Value = json; return; }
+      // `save` too goes through ErrorOf: with a question open it returns { ok: false }, which must never be written to a slot (§93).
       string error = ErrorOf(json);
       if (error != null) { result.Error = error; return; }
       result.Value = Parse(result.Method, json);
@@ -223,7 +224,7 @@ namespace Heraklios.Host
       {
         Interlocked.Increment(ref gamesStarted);
       }
-      else if (result.Method == "applyLegal")
+      else if (result.Method == "applyLegal" || result.Method == "applyLandAttack")
       {
         Interlocked.Increment(ref applied);
       }
@@ -251,9 +252,13 @@ namespace Heraklios.Host
         case "board": return JsonHelper.Read<BoardJson>(json);
         case "stamp": return JsonHelper.Read<StampJson>(json);
         case "defaultConfig": return JsonHelper.Read<HostConfig>(json);
+        case "setupConfig": return JsonHelper.Read<HostConfig>(json);
+        case "attackTargets": return JsonHelper.Read<AttackTargetsJson>(json);
+        case "describeSave": return JsonHelper.Read<SaveSummaryJson>(json);
         case "newGame":
         case "load":
-        case "applyLegal": return JsonHelper.Read<ReplyJson>(json);
+        case "applyLegal":
+        case "applyLandAttack": return JsonHelper.Read<ReplyJson>(json);
         default: return json;
       }
     }
