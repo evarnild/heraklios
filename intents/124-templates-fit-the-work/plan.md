@@ -225,3 +225,17 @@ Re-read on `main` at `cd686da`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (0-6), one phase
+
+Commits: `cb0bb3f` (S1 readers, inbox, guard, tests), `7b7b8f0` (S2 spec template, /spec 0.2.0), `e70365a` (S3 plan template, /build-plan 0.3.0), `9865f41` (S4 intent template, /intent 0.1.6), `108f113` (S5 review template, policy, /review 0.4.0, /auto 0.3.1, /live-check 0.1.1, README).
+
+Shipped: as planned. `review-history.md` is allowed after `reviewed-commit` (deliver, check-intent, policy rule 1, /live-check, README); `routeReasonStated` skips `## Earlier rounds`; `answerWords` names the file by stop (G1 b words for `plan exists unapproved`); `check-intent.test.mjs` has the sandbox guard on both its sandboxes; new `templates-docs.test.mjs` and `review-layout.test.mjs`.
+
+Tests: `npm run verify` green, 152 files, 2354 passed, 2 skipped; lint 17 warnings (cap unchanged).
+
+S0: Verified lines had moved by a few lines only (`deliver-lib.mjs` `commitAccepted` is now at :112-121 after my edit, `inbox-lib.mjs` `answerWords` at :24-30, `check-intent.mjs` pending check at :179-182); no meaning changed. `/konmari` §5's append lands at the end of a new-layout report (the evidence part). `/intent` is 0.1.6 (main has 0.1.5).
+
+S6 sweep: the `review §` lines of `sdlc:scan` are identical before and after. `npm run inbox` differs in `behind main` counts (main moved), a new §125 item, and the new §124 `behind` item; the only answer-words change is the intended one (§125's `plan found the spec incomplete` now says "answer in plan.md → Decisions"). Captures were kept outside the repo.
+
+Divergences: (1) the verdict-words table is HTML-comment rows starting with `|`, so a header reader can never take one for a field. (2) `check-intent.test.mjs`: the review-history test sits after the review.md test (it relies on that test's committed date) and its guard takes a root argument because the file has two sandboxes. (3) AC10 (a maintainer reads §122's report and §110's round 9 rewritten in the new layout, and a `## Decisions` filled from §123's questions) is not done: it is owed at review. (4) "Manual browser check" planted case in the test is a string check, not a template mutation.
