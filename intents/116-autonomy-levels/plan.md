@@ -15,7 +15,7 @@ needs nothing beyond `main`.
 ## Spec gaps
 
 Six open points the spec leaves to a maintainer. This plan is written in the
-recommended answer for each one, marked *(G<n>)*. Settle them before `plan_approved`.
+recommended answer for each one, marked *(G<n>)*. **Settled (2026-12-21, eric@new-lenovo: "take all recommendations for 116"):** every recommendation is taken: G1 (a), G2 (a), G3 (a), G4 (a), G5 (b), G6 (a).
 
 I found six. In each one the spec leaves a design point open, or two of its parts disagree once they meet the code. I have not decided any of them. The plan below is written in the recommended answers and marks each affected step "(G<n>)". `plan_approved` should wait until a maintainer settles them.
 

@@ -294,6 +294,16 @@ Each becomes a code comment (or a policy sentence) where it is implemented.
   in `autonomy-lib.mjs` and a `deliver-push.mjs` if a file would pass 500
   lines.
 
+
+### Amendment: the plan's gaps G1-G6 (2026-12-21, eric@new-lenovo: "take all recommendations for 116")
+
+- **G1:** an undo (`deliver -- <id> --undo`) writes `auto_stopped: undone, rebase needed`. A maintainer's "rebase <id>" replays the branch onto `main`. Then a new review round and a normal delivery follow.
+- **G2:** a real `deliver <id>` stops at `start` while auto-delivered merges wait to be pushed ("say `push main` first"). The dry run shows this only as a note.
+- **G3:** `--push` empties `auto_stopped` for each id in the batch, in one record commit made before its push.
+- **G4:** `--auto` does not fetch or check origin. It changes only local `main`, and `--push` does the one sync.
+- **G5:** owed-read inbox items only for intents merged after §116's merge. `sdlc:scan` counts the older ones under "Sampled reads".
+- **G6:** an orchestrator Auto click counts for B6/B8. For an intent at `deliver`, its confirm says the run may record the live check and merge into local `main`, never push.
+
 ## Out of scope
 
 - `full` (automatic `spec_accepted`) *(Q1)*.

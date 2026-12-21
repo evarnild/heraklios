@@ -7,13 +7,13 @@ title: An autonomy level, chosen when an intent is accepted, lets low-risk inten
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
 spec_accepted: 2026-12-21T14:10Z by-agent eric@new-lenovo    # eric@new-lenovo: "116 all recommended, spec accepted 116"
-plan_approved:
+plan_approved: 2026-12-21T14:46Z by-agent eric@new-lenovo    # drain: eric@new-lenovo "/drain" (auto_authorized 2026-12-21T13:55Z); gaps settled: "take all recommendations for 116"
 live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-21T13:55Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
 auto_round:
-auto_stopped: plan found the spec incomplete
+auto_stopped: blocked by 112
 follows_up:
 links:
   - intents/104-report-first-review-agent-live-check
