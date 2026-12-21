@@ -179,14 +179,14 @@ async function finish({ args, browser, results, runs, masks, fills, strokeMasks,
     colors,
     metrics,
     types: Object.fromEntries(
-      results.map((r) => [
+      results.map((r, i) => [
         r.type,
         {
           copies: r.copies,
           strokesSha256: createHash('sha256').update(JSON.stringify(strokes[r.type])).digest('hex'),
           score: scores[r.type],
           scoreAgainstTracedField: sharpScores[r.type],
-          ...(detailReports[results.indexOf(r)].length > 0 ? { details: detailReports[results.indexOf(r)] } : {}),
+          ...(detailReports[i].length > 0 ? { details: detailReports[i] } : {}),
           copyCorrelationMin: round(Math.min(...r.aligned.scores), 3),
           shifts: r.aligned.shifts.map((s) => [s.dx, s.dy]),
         },
