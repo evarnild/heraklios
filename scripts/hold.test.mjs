@@ -148,9 +148,12 @@ describe('spawn and the branch on origin', { timeout: 180_000 }, () => {
     git(t.b, 'fetch', '-q', 'origin');
     const localBefore = git(t.b, 'rev-parse', b);
     const remoteBefore = git(t.origin, 'rev-parse', `refs/heads/${b}`);
+    const mainBefore = git(t.b, 'rev-parse', 'main');
     const r = run(t.b, 'spawn-intent.mjs', [String(id), '--no-install']);
     expect(r.status, r.stdout).toBe(1);
     expect(r.stderr).toContain('have diverged');
+    expect(r.stderr).toContain(`git log ${b}..origin/${b}`);
+    expect(git(t.b, 'rev-parse', 'main')).toBe(mainBefore); // nothing created before the refusal (B15)
     expect(existsSync(wtOf('b', id))).toBe(false);
     expect(git(t.b, 'rev-parse', b)).toBe(localBefore);
     expect(git(t.origin, 'rev-parse', `refs/heads/${b}`)).toBe(remoteBefore);

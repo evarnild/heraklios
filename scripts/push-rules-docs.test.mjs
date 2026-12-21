@@ -84,6 +84,14 @@ describe('the push rules (§112 B5, AC9)', () => {
     }
   });
 
+  it('every caller file that states the exception names its limits, including never another branch (F15)', () => {
+    const stating = CALLERS.filter((f) => /never forced, never (\\)?`?main/i.test(read(f).replace(/\s+/g, ' ')));
+    for (const f of ['CLAUDE.md', 'REVIEW-POLICY.md', '.claude/skills/auto/SKILL.md', '.claude/skills/drain/SKILL.md', '.claude/skills/konmari/SKILL.md', '.codex/agents/heraklios-implementer.toml']) {
+      expect(stating, f).toContain(f);
+    }
+    for (const f of stating) expect(read(f).replace(/\s+/g, ' '), f).toMatch(/never (\\)?`?another branch/);
+  });
+
   it('no file allows a git push other than deliver, push-branch and the throwaway test remotes', () => {
     for (const f of [...CALLERS, ...NEVER, '.claude/skills/deliver/SKILL.md']) {
       const text = read(f);

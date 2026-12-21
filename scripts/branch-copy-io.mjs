@@ -2,7 +2,7 @@
 // prompt-free fetch, the intent branches on both sides, which copy speaks, and
 // bringing a local branch to origin's. The rules are in branch-copy-lib.mjs.
 import { spawnSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
 import { heldBy, holderVerdict } from './holder-lib.mjs';
@@ -24,14 +24,36 @@ export function tryGit(cwd, ...args) {
 /** Whether this clone has a remote named origin. */
 export const hasOrigin = (root) => (tryGit(root, 'remote') ?? '').split(/\r?\n/).includes('origin');
 
-/** When `git fetch` last succeeded here (mtime of FETCH_HEAD in the git common dir), as `YYYY-MM-DDTHH:MMZ`, or null. */
-export function lastFetch(root) {
+// F13 (§112 review round 2): FETCH_HEAD's mtime is not the last successful fetch's time (a
+// failed or killed fetch truncates it and sets it to now), so a fetch that succeeds writes
+// its time to this file of the clone's own, in the git common dir and never committed.
+const LAST_FETCH_FILE = 'heraklios-last-fetch';
+
+function lastFetchPath(root) {
   const common = tryGit(root, 'rev-parse', '--path-format=absolute', '--git-common-dir');
-  if (!common) return null;
+  return common ? join(resolve(root, common), LAST_FETCH_FILE) : null;
+}
+
+/** When `git fetch` last succeeded here (the time `fetchOrigin` recorded), as `YYYY-MM-DDTHH:MMZ`, or null. */
+export function lastFetch(root) {
+  const file = lastFetchPath(root);
+  if (!file) return null;
   try {
-    return stamp(statSync(join(resolve(root, common), 'FETCH_HEAD')).mtimeMs);
+    const ms = Date.parse(readFileSync(file, 'utf8').trim());
+    return Number.isNaN(ms) ? null : stamp(ms);
   } catch {
     return null;
+  }
+}
+
+/** Records a successful fetch's time; a clone that cannot be written to just has no time. */
+function recordFetch(root) {
+  const file = lastFetchPath(root);
+  if (!file) return;
+  try {
+    writeFileSync(file, `${new Date().toISOString()}\n`);
+  } catch {
+    // no time recorded: lastFetch says "never"
   }
 }
 
@@ -48,7 +70,10 @@ export function fetchOrigin(root, { noFetch = false } = {}) {
     env: { ...process.env, ...PROMPT_FREE_ENV },
     timeout: FETCH_TIMEOUT_MS,
   });
-  if (!r.error && r.status === 0) return { ok: true, skipped: false, line: null };
+  if (!r.error && r.status === 0) {
+    recordFetch(root);
+    return { ok: true, skipped: false, line: null };
+  }
   const why = r.error ? (r.error.code === 'ETIMEDOUT' ? 'timed out' : r.error.message) : (r.stderr.trim().split(/\r?\n/).pop() || `exit ${r.status}`);
   return { ok: false, skipped: false, line: notReachedLine(why, lastFetch(root)) };
 }

@@ -75,7 +75,8 @@ function removeRemoteBranch(root, b) {
   // F12 (§112 review): a push from the other computer landing between this fetch and the
   // delete below would be deleted unchecked. Closing that needs a leased delete
   // (`--force-with-lease`), which the rule "never forced" does not allow, and the window is
-  // a few milliseconds on a branch whose work is already merged; so it is recorded, not closed.
+  // the time between this fetch and the push (about one round trip to origin) on a branch
+  // whose work is already merged; so it is recorded, not closed.
   const fetched = run('fetch', '-q', '--prune', 'origin').status === 0;
   const remoteExists = fetched && remoteTip(root, b) !== null;
   const remoteInMain = remoteExists && gitOk(root, 'merge-base', '--is-ancestor', `origin/${b}`, 'main');

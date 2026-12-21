@@ -3,7 +3,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashEmail } from '../maintainers-lib.mjs';
 
@@ -19,7 +19,12 @@ export const GIT_ENV = {
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
 // A sandbox git never runs outside the OS temp dir: an undefined or stray cwd would be this repository.
-const inTemp = (cwd) => typeof cwd === 'string' && resolve(cwd).toLowerCase().startsWith(resolve(tmpdir()).toLowerCase());
+export const inTemp = (cwd) => {
+  if (typeof cwd !== 'string') return false;
+  const dir = resolve(cwd).toLowerCase();
+  const tmp = resolve(tmpdir()).toLowerCase();
+  return dir === tmp || dir.startsWith(tmp.endsWith(sep) ? tmp : tmp + sep); // the separator: a sibling `<tmp>2` is not inside
+};
 export const assertInTemp = (cwd) => {
   if (!inTemp(cwd)) throw new Error(`test git refused to run outside the temp dir (cwd: ${String(cwd)})`);
 };

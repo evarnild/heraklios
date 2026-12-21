@@ -27,9 +27,9 @@ npm run check:intent  # does this branch's change match its intent? (intents/REA
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
 npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
-npm run hold -- <id>   # take an intent over: writes its holder on main and on the intent's branch and pushes the branch (-- --check only reports)
+npm run hold -- <id>   # take an intent over: writes its holder on main and on the intent's branch and pushes the branch (when the branch exists); for an intent held elsewhere and not stale, first run -- --check, say the holder and last-push age, and ask for a confirming "yes" (intents/README.md, "The holder") (-- --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
-npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main; the one push an agent may make
+npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
 npm run inbox      # everything that waits on the owner, ranked, with the words that move it (--json); §115

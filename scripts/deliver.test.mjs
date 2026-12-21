@@ -4,10 +4,11 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashEmail } from './maintainers-lib.mjs';
+import { assertInTemp } from './test-support/two-clones.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SHIP = join(here, 'deliver.mjs');
@@ -29,16 +30,12 @@ let repo;
 let origin;
 const wt = (name) => join(sandbox, 'heraklios-wt', name);
 // A sandbox git or script never runs outside the OS temp dir: a stray cwd would be the real repository (§112 F8).
-const inTemp = (cwd) => typeof cwd === 'string' && resolve(cwd).toLowerCase().startsWith(resolve(tmpdir()).toLowerCase());
-const guard = (cwd) => {
-  if (!inTemp(cwd)) throw new Error(`test refused to run outside the temp dir (cwd: ${String(cwd)})`);
-};
 const git = (cwd, ...args) => {
-  guard(cwd);
+  assertInTemp(cwd);
   return execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
 };
 const ship = (args, verify = VERIFY_OK, opts = {}) => {
-  guard(opts.cwd ?? repo);
+  assertInTemp(opts.cwd ?? repo);
   return spawnSync(process.execPath, [SHIP, ...args], {
     cwd: opts.cwd ?? repo,
     env: { ...GIT_ENV, HERAKLIOS_SHIP_VERIFY: verify },

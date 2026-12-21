@@ -34,18 +34,35 @@ describe('fetchOrigin (B7)', { timeout: 60_000 }, () => {
     expect(fetchOrigin(dir)).toEqual({ ok: true, skipped: true, line: null });
     rmSync(dir, { recursive: true, force: true });
   });
-  it('--no-fetch skips; a fetch records its time; an unreachable origin gives B7 line and leaves the time unchanged', async () => {
+  it('--no-fetch skips; a fetch records its time; an unreachable origin gives B7 line and keeps the recorded time', () => {
     expect(fetchOrigin(t.b, { noFetch: true }).skipped).toBe(true);
     expect(fetchOrigin(t.b)).toMatchObject({ ok: true, skipped: false });
-    const when = lastFetch(t.b);
-    expect(when).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/);
+    expect(lastFetch(t.b)).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/);
+    // the recorded time is set to a fixed past instant, so the check cannot pass by the clock
+    const file = join(git(t.b, 'rev-parse', '--path-format=absolute', '--git-common-dir'), 'heraklios-last-fetch');
+    writeFileSync(file, '2020-01-01T00:00:00.000Z\n');
+    expect(lastFetch(t.b)).toBe('2020-01-01T00:00Z');
     git(t.b, 'remote', 'set-url', 'origin', join(t.sandbox, 'missing.git'));
-    await new Promise((r) => setTimeout(r, 1100));
-    const failed = fetchOrigin(t.b);
-    expect(failed.ok).toBe(false);
-    expect(failed.line).toBe(`origin not reached (${failed.line.match(/\((.*?)\);/)[1]}); remote branches as last fetched ${when}`);
-    expect(lastFetch(t.b)).toBe(when);
-    git(t.b, 'remote', 'set-url', 'origin', t.origin);
+    try {
+      const failed = fetchOrigin(t.b);
+      expect(failed.ok).toBe(false);
+      expect(failed.line).toMatch(/^origin not reached \(.+\); remote branches as last fetched 2020-01-01T00:00Z$/);
+      expect(lastFetch(t.b)).toBe('2020-01-01T00:00Z');
+    } finally {
+      git(t.b, 'remote', 'set-url', 'origin', t.origin);
+    }
+    // a successful fetch after that records the new time
+    expect(fetchOrigin(t.b).ok).toBe(true);
+    expect(lastFetch(t.b)).not.toBe('2020-01-01T00:00Z');
+  });
+  it('says never when no fetch was recorded', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'h112-nofetch-'));
+    try {
+      git(dir, 'init', '-q', '-b', 'main');
+      expect(lastFetch(dir)).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
