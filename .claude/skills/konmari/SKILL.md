@@ -110,7 +110,7 @@ Nothing here sends the run back to rework or stops it.
 ## Safety
 
 Never run `npm run deliver`; never merge, rebase or delete a branch or
-worktree; never push, except the intent's own branch through `npm run push-branch -- <id>`: never forced, never `main`, never another branch, never a raw `git push` (only the coordinator pushes, at the end; the konmari agent itself pushes nothing); never record a gate; never write `konmari: skip` (only the owner, or
+worktree; never push (the coordinator alone runs `npm run push-branch -- <id>` at the end: never forced, never `main`, never another branch); never record a gate; never write `konmari: skip` (only the owner, or
 an agent on the owner's words in a comment); never touch a real `saves/`
 folder; never raise the lint warning cap; restore mutants by copy; finish with
 `git status --short` clean.

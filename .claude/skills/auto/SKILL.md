@@ -42,7 +42,7 @@ this skill allows, in this conversation.
 - `npm run whoami` prints this clone's `<handle>@<computer>`. If it fails, stop
   with its message (never fall back to a bare date).
 - `npm run hold -- <id> --check` exits 0 (the intent is yours or free; it
-  reads the holder through the branch on origin, §112 B9). If
+  reads the holder through the intent's branch, local or origin, §112 B9). If
   another person holds the intent, stop and say who and `npm run hold -- <id>`
   (a handover is only on the person's explicit request).
 - `intents/<id>-*/metadata.yml` exists (on `main`, or on the intent's
@@ -319,7 +319,7 @@ is fixing (`red verify` or `red check:intent`); an agent error or a stopped
 agent (`agent error`); a worktree held by a session you didn't start
 (`worktree held by another session`); a sixth open intent session or run
 (`too many sessions`); a `rejected` or `refused` `npm run push-branch` (§112 B4:
-`branch push rejected` or `branch push refused`, written in a local commit that
+`auto_stopped: branch push rejected` or `auto_stopped: branch push refused`, written in a local commit that
 is not pushed, with `push-branch`'s text in the report). `origin not reached`
 is not a stop: the run goes on and the next push carries the commits.
 
@@ -354,7 +354,9 @@ On each stop, before you report:
    finished, never above 3) and `auto_stopped: <reason>` into the branch's
    `metadata.yml` (on `main` before the branch exists) and commit it,
    subject `§<id>: auto stopped: <reason>`, then `npm run push-branch -- <id>`
-   (on a branch; a stop before the branch exists is not pushed). **No `#` in the reason**: a `#`
+   (on a branch, and not for `branch push rejected` or `branch push refused`,
+   whose stop is a local commit that is not pushed; a stop before the branch
+   exists is not pushed). **No `#` in the reason**: a `#`
    starts a comment in `metadata.yml` and would cut the reason short. Keep it
    short; the stop report carries the detail.
 2. If your session has a push-notification tool, send one naming the intent

@@ -21,7 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
-import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeOf } from './deliver-cleanup.mjs';
+import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
@@ -113,7 +113,7 @@ function checkStart(root, loc, dryRun) {
 
 function readState(root, id, loc, opts) {
   const merged = !loc.branchExists || gitOk(root, 'merge-base', '--is-ancestor', loc.branch, 'main');
-  const wt = loc.branchExists ? worktreeOf(root, loc.branch) : undefined;
+  const wt = loc.branchExists ? worktreeRowOf(root, loc.branch) : undefined;
   let bookkept = false;
   if (merged && existsSync(join(root, loc.dir, 'metadata.yml'))) {
     const meta = parseMetadata(readFileSync(join(root, loc.dir, 'metadata.yml'), 'utf8'));

@@ -6,18 +6,11 @@
 // push-branch-lib.mjs; this file only reads facts from git and runs the push.
 import { spawnSync } from 'node:child_process';
 import { whoami } from './maintainers-io.mjs';
-import { mainCheckout, readIntentMetadataFromBranch, git } from './session-io.mjs';
+import { mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor } from './session-lib.mjs';
 import { classifyPush, pushPlan, EXIT, PROMPT_FREE_ENV, PUSH_TIMEOUT_MS } from './push-branch-lib.mjs';
-import { describeBranch, hasOrigin, intentRefs, verdictFor } from './branch-copy-io.mjs';
+import { describeBranch, hasOrigin, intentRefs, tryGit, verdictFor } from './branch-copy-io.mjs';
 
-const tryGit = (cwd, ...args) => {
-  try {
-    return git(cwd, ...args);
-  } catch {
-    return null;
-  }
-};
 
 const id = process.argv.slice(2).find((a) => /^\d+$/.test(a));
 const refuse = (message, code = EXIT.refused) => {

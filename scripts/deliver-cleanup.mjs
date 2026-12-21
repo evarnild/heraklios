@@ -32,7 +32,7 @@ export const gitOk = (cwd, ...args) => {
 };
 export const errText = (e) => (e.stderr?.toString().trim() || e.stdout?.toString().trim() || e.message).trim();
 
-export function worktreeOf(root, branch) {
+export function worktreeRowOf(root, branch) {
   return parseWorktreeList(git(root, 'worktree', 'list', '--porcelain')).find(
     (w) => w.branch === branch && pathKey(w.path) !== pathKey(root),
   );
@@ -72,6 +72,10 @@ function removeRemoteBranch(root, b) {
   if (!gitOk(root, 'remote', 'get-url', 'origin')) return { text: null, left: null };
   const env = { ...process.env, ...PROMPT_FREE_ENV };
   const run = (...args) => spawnSync('git', args, { cwd: root, env, encoding: 'utf8', timeout: 60_000 });
+  // F12 (§112 review): a push from the other computer landing between this fetch and the
+  // delete below would be deleted unchecked. Closing that needs a leased delete
+  // (`--force-with-lease`), which the rule "never forced" does not allow, and the window is
+  // a few milliseconds on a branch whose work is already merged; so it is recorded, not closed.
   const fetched = run('fetch', '-q', '--prune', 'origin').status === 0;
   const remoteExists = fetched && remoteTip(root, b) !== null;
   const remoteInMain = remoteExists && gitOk(root, 'merge-base', '--is-ancestor', `origin/${b}`, 'main');
@@ -82,7 +86,7 @@ function removeRemoteBranch(root, b) {
 /** Step 7. Returns report text and what, if anything, is left for the owner. */
 export function cleanup(root, id, loc) {
   const parts = [];
-  const wt = loc.branchExists ? worktreeOf(root, loc.branch) : undefined;
+  const wt = loc.branchExists ? worktreeRowOf(root, loc.branch) : undefined;
   if (wt) {
     const r = spawnSync(process.execPath, [SPAWN, String(id), '--remove'], { cwd: root, encoding: 'utf8' });
     if (r.status !== 0) {
