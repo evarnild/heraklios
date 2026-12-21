@@ -1,5 +1,135 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §121 review: Delivery also removes the coordinator's live-check re-run folders
+# §121 review, round 2: Delivery also removes the coordinator's live-check re-run folders
+
+verdict: escalate
+tier: reviewed
+reviewed-commit: f5c1ff6
+round: 2
+sampled: yes
+run: auto
+live-check: not-needed
+diff-read: not-needed
+
+- **Verdict: `escalate`.**
+  - F1 to F4 from round 1 are resolved as asked, and no finding needs rework or a decision.
+  - The verdict is `escalate` only because `.claude/skills/**` is a Reviewed path. With `diff-read: not-needed`, the owner reads the hunks below.
+  - The second reading agrees with all four.
+- **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 121` printed "nth approved auto change = 48, every 3, sampled: yes". A post-merge full read is due.
+
+## The change
+
+- **`scripts/deliver-lib.mjs:239`:** `liveCheckFolders` matches `^<id>-r\d+(-coord)?$`, and the doc comment says so.
+- **`scripts/deliver-evidence.mjs:1-2`:** the header names `<id>-r<n>-coord`.
+- **`scripts/deliver-lib.test.mjs`:** two `-coord` names that are picked, and five lookalikes that are not.
+- **`scripts/deliver.test.mjs`** (the §109 test): a real `51-r1-coord`. The dry run names it and leaves it (F4); the real run names and deletes it. `151-r1-coord` is kept.
+- **`.claude/skills/live-check/SKILL.md`:**
+  - step 1 names the sibling `-coord` folder, created in step 2;
+  - the brief says delivery deletes both;
+  - step 2 sends everything the re-run writes to that folder.
+- **`.claude/skills/deliver/SKILL.md:67-68`:** it names exactly the two folder names delivery deletes (F3).
+
+## Read before approving
+
+- **R1. `.claude/skills/live-check/SKILL.md:40-41` (F1):**
+  ```
+   Evidence folder: `../heraklios-wt/live-checks/<id>-r<round>/` relative to the main checkout
+  -(your own re-run of step 2 goes to its sibling `<id>-r<round>-coord/`; create it; it is outside every repo and never committed). Launch one
+  +(create it; it is outside every repo and never committed. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then). Launch one
+  ```
+  *Second reading: agrees.*
+- **R2. `SKILL.md:65-69` (F2):**
+  ```
+  -Re-run with the agent's setup: its script, and `HERAKLIOS_SAVES_DIR` set to
+  -a temporary folder under your own `../heraklios-wt/live-checks/<id>-r<round>-coord/`, never the worktree's `saves/`
+  +Re-run with the agent's setup: its script. Everything the re-run writes
+  +(screenshots, script output, its `HERAKLIOS_SAVES_DIR`) goes under
+  +`../heraklios-wt/live-checks/<id>-r<round>-coord/` (create it); where the
+  +checker's script takes an output folder argument, pass the `-coord` folder;
+  +still never the worktree's `saves/`
+  ```
+  *Second reading: agrees.* It notes that "its script." now reads a little clipped, but is not ambiguous.
+- **R3. `.claude/skills/deliver/SKILL.md:67-68` (F3):**
+  ```
+  -  The same step deletes the intent's `../heraklios-wt/live-checks/<id>-r*`
+  -  evidence folders; one it cannot delete shows as "delete … by hand", for
+  +  The same step deletes the intent's `../heraklios-wt/live-checks/<id>-r<n>` and
+  +  `<id>-r<n>-coord` evidence folders; one it cannot delete shows as "delete … by hand", for
+  ```
+  *Second reading: agrees.*
+- **R4. `scripts/deliver-lib.mjs:239`:** `^${id}-r\d+(-coord)?$`.
+  *Second reading: agrees.* It is the plan's pattern. Both ends are anchored, the id is digits only, and every lookalike the intent names is rejected.
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | pass: subtask 2 is complete |
+| 2 | Type check | pass |
+| 3 | Rulebook fidelity | not applicable |
+| 4 | Tests prove the rule | pass. The `(-coord)?`-dropped mutant (the old code) is killed by 2 tests. F4's assertion would fail if the dry run deleted `51-r1-coord` |
+| 5 | Boundary and conventions | pass |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | pass: F1 to F3 fixed; F5 left, as round 1 allowed |
+| 8 | Guardrails | pass: lint 0 errors and 17 warnings |
+| 9 | Footguns | not applicable |
+| 10 | Architecture | pass |
+
+## Type check
+
+```
+type-check: PASS (intent 121, fix)
+  note:  6 file(s), 32 line(s) changed outside intents/.
+```
+
+## Findings
+
+- **F1 to F4 (round 1): resolved.** R1, R2 and R3 above, and the assertion at `scripts/deliver.test.mjs:246`.
+- **F5 (round 1, LOW):** `REVIEW-POLICY.md:155` still names only the checker's folder. It is still true, and the file is outside the plan's scope. Worth a look.
+- **F6, LOW, an observation.** R2 covers a checker script that takes an output folder argument. Its general rule ("Everything the re-run writes … goes under `-coord`") also covers a script that hard-codes its output folder, but the text doesn't name that case. Optional wording: "…pass the `-coord` folder (or run a copy of the script that writes there)". Worth a look.
+
+## Mutants
+
+| Mutant | Target | Killed by |
+| --- | --- | --- |
+| `(-coord)?` dropped | `scripts/deliver-lib.mjs:239` | `deliver-lib.test.mjs` "liveCheckFolders > picks only the folders the id owns"; `deliver.test.mjs` "npm run deliver > deletes the intent's live-check evidence folders and no other, and a dry run only says so (§109)". Result: 2 failed, 2198 passed |
+| A dry run that deletes `51-r1-coord` | `deliver.test.mjs:246` | Confirmed by reading: the `existsSync(…'51-r1-coord'…)` assertion comes after the dry run and before the real run |
+
+No mutant survived. Round 1's other four mutants target the unchanged regex line.
+
+## Not checked
+
+- A real delivery against the real `live-checks/`. The sandboxed `npm run deliver` stands in for it.
+- Whether coordinators will write their re-runs to `-coord`. The skill says so, and nothing enforces it.
+
+## Live check
+
+Not needed. Only `scripts/**` and `.claude/skills/**` changed. The delivery test drives the real `npm run deliver` against a sandbox. No e2e is called for.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 2) verified:**
+- HEAD f5c1ff6.
+- `npm run verify`: 140 files, 2200 passed and 2 skipped, lint 0 errors and 17 warnings.
+- `check:intent`: PASS.
+- The rework diff `bf87546..cb00ffd`, read line by line.
+- That the folder names are consistent across `deliver-lib.mjs`, `deliver-evidence.mjs`, `deliver/SKILL.md`, `REVIEW-POLICY.md`, `docs/runbook.md`, `/auto` step 10 and the live-checker agent files.
+- The mutant.
+- `main` untouched, and nothing pushed.
+
+**The second reading:** answers under `## Read before approving`.
+
+**Coordinator, re-run:**
+- `npm run verify` at f5c1ff6: 140 files, 2200 passed and 2 skipped (2202), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: PASS, 6 files and 32 lines. This matches.
+- `(-coord)?` dropped: killed, 2 failed and 2198 passed, by the same two tests. This matches. The file was restored by copy, and `git status --short` was clean.
+- No e2e: no `src/` or `e2e/` path changed.
+
+**Taken on trust:** nothing new.
+
+---
+
+
+# Round 1 (history) — §121 review: Delivery also removes the coordinator's live-check re-run folders
 
 verdict: rework
 tier: reviewed
@@ -17,7 +147,7 @@ diff-read: not-needed
   - Both are mechanical. Two small LOWs from the review go with them.
 - **`sampled: yes`:** `npm run sdlc:scan -- --sample-due auto --exclude 121` printed "nth approved auto change = 48, every 3, sampled: yes". A post-merge full read is due.
 
-## The change
+### The change
 
 - **`scripts/deliver-lib.mjs:239`:** `liveCheckFolders`' pattern changes from `^<id>-r\d+$` to `^<id>-r\d+(-coord)?$`, and the doc comment says so. Outcome 1, plan subtask 1.
 - **`scripts/deliver-evidence.mjs`:** the header comment names `<id>-r<n>-coord`.
@@ -25,7 +155,7 @@ diff-read: not-needed
 - **`scripts/deliver.test.mjs`** (the §109 test): a real `51-r1-coord`, named by the dry run and by the real run and deleted, and `151-r1-coord`, kept.
 - **`.claude/skills/live-check/SKILL.md`:** step 1 names the sibling folder. The brief says delivery deletes it too. Step 2 puts the re-run's `HERAKLIOS_SAVES_DIR` under it. Outcome 3, plan subtask 2.
 
-## Read before approving
+### Read before approving
 
 - **H1. `.claude/skills/live-check/SKILL.md:40-41`:**
   ```
@@ -57,7 +187,7 @@ diff-read: not-needed
   - both ends are anchored;
   - `\d+` rejects `-r-coord` and `-rx-coord`.
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -72,14 +202,14 @@ diff-read: not-needed
 | 9 | Footguns | not applicable |
 | 10 | Architecture | pass: one pattern for delivery and the dry run (principle 6) |
 
-## Type check
+### Type check
 
 ```
 type-check: PASS (intent 121, fix)
   note:  5 file(s), 22 line(s) changed outside intents/.
 ```
 
-## Findings
+### Findings
 
 - **F1, LOW, `.claude/skills/live-check/SKILL.md:41`** (second reading, H1). "create it" now reads as the `-coord` folder.
   **Needs rework:** "(create it; it is outside every repo and never committed. Your own re-run in step 2 goes to its sibling `<id>-r<round>-coord/`, created then.)"
@@ -91,7 +221,7 @@ type-check: PASS (intent 121, fix)
   **Needs rework:** add the same `existsSync` assertion for `51-r1-coord`.
 - **F5, LOW, `REVIEW-POLICY.md:153-155`.** It says "`npm run deliver` deletes the folder when the intent is delivered", naming only the checker's folder. That is still true, and the file is outside the plan's scope. Worth a look, not rework.
 
-## Mutants
+### Mutants
 
 Each was applied to `scripts/deliver-lib.mjs:239`, run on the full `npx vitest run`, and restored from a copy. `git status --short` was clean.
 
@@ -105,16 +235,16 @@ Each was applied to `scripts/deliver-lib.mjs:239`, run on the full `npx vitest r
 
 No mutant survived.
 
-## Not checked
+### Not checked
 
 - A real delivery against the real `live-checks/`. The sandboxed `npm run deliver` in `deliver.test.mjs` stands in for it.
 - Whether coordinators will write their re-runs to `-coord`. The skill says so, and nothing enforces it.
 
-## Live check
+### Live check
 
 Not needed. Only `scripts/**` and `.claude/skills/**` changed, so no path in rule 1 or 2. The delivery test drives the real `npm run deliver` against a sandbox.
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **The reviewer verified:**
 - HEAD b36e4f5.
@@ -134,5 +264,3 @@ Not needed. Only `scripts/**` and `.claude/skills/**` changed, so no path in rul
 - No mutant survived, and none is claimed newly killed by a rework, so there was no mutant re-run.
 
 **Taken on trust:** the implementer's statement that the tests failed before the fix. The reviewer's `(-coord)?`-dropped mutant, which is the old code, confirms it.
-
----
