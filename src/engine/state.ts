@@ -33,9 +33,8 @@ export interface Unit {
    * exact eligibility check) — spent its ENTIRE movement allowance moving
    * in one straight line and ended adjacent to an enemy unit. Doubles
    * `currentAttack` for the rest of the owning player's turn (through their
-   * following Combat phase), then is cleared at the start of their next
-   * Movement phase (`BoardScene.resetMovementForActivePlayer`, mirroring how
-   * `movementLeft` itself is refreshed there). Always false for non-cavalry.
+   * following Combat phase), then is cleared when that Combat phase ends
+   * (`advancePhase`, §119). Always false for non-cavalry.
    */
   charged: boolean;
   destroyed: boolean;

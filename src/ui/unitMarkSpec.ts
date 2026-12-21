@@ -4,9 +4,6 @@ import { COUNTER_WIDTH, movementLeftEdge } from './counterArt/counterLayout';
 import { COUNTER_ASPECT, PRINT_METRICS } from './counterArt/silhouettes';
 import { BOARD_COUNTER_WIDTH } from './hexRender';
 
-/** §118: a mark sits 11 px from the centre of a 35.2 px counter (the old width); scaled with the counter width. */
-const CORNER = Math.round((11 * BOARD_COUNTER_WIDTH) / 35.2 * 2) / 2;
-
 /**
  * §82 B7: what each phase marker looks like, as one pure table the live
  * check tunes. Shape plus colour (never colour alone): a solid dot, a half
@@ -21,7 +18,7 @@ export interface DotSpec {
   glyph?: DotGlyph;
 }
 
-/** Dot radius (about 8 px across at zoom 1) and where the marks sit on a counter: the activity dot wholly inside the counter, tucked against the bottom border, just left of the movement value, the charge chevron at the top right. */
+/** Dot radius (about 8 px across at zoom 1) and where the marks sit on a counter: the activity dot wholly inside the counter, tucked against the bottom border, just left of the movement value, the charge chevron centred on the right edge (§119). */
 const COUNTER_HALF_HEIGHT = (BOARD_COUNTER_WIDTH * COUNTER_ASPECT) / 2;
 /** The counter's border stroke in board pixels (it is drawn in counter units, 100 wide). */
 const BORDER_PX = (PRINT_METRICS.borderWidth * BOARD_COUNTER_WIDTH) / COUNTER_WIDTH;
@@ -40,7 +37,7 @@ export const MARK = {
   glyphColor: 0xffffff,
   chargeColor: 0xffe04a,
   activity: { x: DOT_X, y: COUNTER_HALF_HEIGHT - DOT_RADIUS - BORDER_PX },
-  charge: { x: CORNER, y: -CORNER },
+  charge: { x: BOARD_COUNTER_WIDTH / 2, y: 0 },
 } as const;
 
 const GREEN = 0x3fcf5a;

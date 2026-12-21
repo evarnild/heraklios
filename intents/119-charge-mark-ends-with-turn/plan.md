@@ -85,3 +85,17 @@ Re-read on `main` at `c2347b9`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### Phase 1 (2026-12-21)
+
+- Commits: fb8ed1d (clear in `advancePhase`, chevron to `{ W/2, 0 }`, tests, README, doc comments), then a follow-up extracting `clearCharges` (`advancePhase` hit complexity 21, which would have broken the lint cap of 17).
+- Shipped: the cavalry `charged` flag is cleared for the ending player when their combat phase ends, before the game-over return; `resetMovementForActivePlayer`'s clear stays as a guard. `MARK.charge` is `{ x: BOARD_COUNTER_WIDTH / 2, y: 0 }`. README lines updated.
+- Tests: 2118 passed, 2 skipped (was 2114 + 2; 4 new engine tests in `unitStatus.test.ts`, 1 position test, the "opposite corner" test loosened and the §118 charge lines removed). Fuzz traces unchanged. Lint 17 warnings. e2e 87 passed.
+- Mutants: drop the clear, clear the next player's units: killed by the 3 failing-first tests (next player, own-units-only, game over). Clear after the game-over return: killed by "is cleared on game over too". `MARK.charge` back to the corner: killed by the "§119 centred on the right edge" test.
+- Divergences: the `clearCharges` helper (lint). The "still doubled in its own combat phase" test passes both before and after, as intended (it guards the other mutant).
+
+### Phase 1, rework round 1 (2026-12-21)
+
+- Correction: the earlier claim that the "still doubled in its own combat phase" test "guards the other mutant" was wrong. It built its state directly in `'combat'`, so a mutant that also cleared charges in `advancePhase`'s movement branch survived the whole suite. The test now starts in `'movement'`, calls `advancePhase` once, asserts the phase is `'combat'`, then asserts `charged` in `unitStatuses` and on the unit and that `currentAttack` is doubled.
+- Also: README line rewrapped to the paragraph width.
+- Mutant alsoMovement (clear charges in the movement branch as well): killed by "is still set and doubles the attack in its own combat phase" (1 failed, 2117 passed in the full suite).

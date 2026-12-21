@@ -53,7 +53,18 @@ export function shuffleSeatOrder(seatOrder: readonly PlayerId[], rng: () => numb
   return shuffled;
 }
 
-/** Advances to the next phase/player, checking end conditions after each combat phase. */
+/** Ends one player's cavalry charges (`Unit.charged`). */
+function clearCharges(state: GameState, owner: number): void {
+  for (const u of state.units) {
+    if (u.owner === owner) u.charged = false;
+  }
+}
+
+/**
+ * Advances to the next phase/player, checking end conditions after each combat
+ * phase. Ending a combat phase also clears the ending player's cavalry charge
+ * (`Unit.charged`); it keeps no movement-reset side effect.
+ */
 export function advancePhase(state: GameState, rng: () => number = Math.random): void {
   if (state.gameOver) return;
 
@@ -66,7 +77,13 @@ export function advancePhase(state: GameState, rng: () => number = Math.random):
     return;
   }
 
-  // Finished a combat phase: check end conditions before moving on.
+  // Finished a combat phase. A cavalry charge only counts through its owner's
+  // own combat phase (§119), so it ends now, for the player whose phase this
+  // is: before `activePlayerIndex` moves on, and before the game-over return
+  // so a final save carries no stale flag.
+  clearCharges(state, state.seatOrder[state.activePlayerIndex]!);
+
+  // Check end conditions before moving on.
   const remainingPlayers = state.players.filter((p) => !p.eliminated && livingUnits(state, p.id).length > 0);
   for (const p of state.players) {
     if (!p.eliminated && livingUnits(state, p.id).length === 0) p.eliminated = true;
@@ -134,10 +151,9 @@ export function advancePhase(state: GameState, rng: () => number = Math.random):
 
 /**
  * Refills the active player's units to their full printed movement allowance
- * and clears any cavalry charge from last turn (see `Unit.charged`'s doc
- * comment: a charge only doubles attack through the charging player's own
- * following Combat phase, so it's cleared here, at the start of that
- * player's NEXT Movement phase). Extracted out of `BoardScene`'s
+ * and, as a guard, clears any cavalry charge (`Unit.charged` is already
+ * cleared by `advancePhase` when its owner's Combat phase ends, §119; a
+ * loaded older save may still carry one). Extracted out of `BoardScene`'s
  * once-scene-only `resetMovementForActivePlayer` so a headless caller (a
  * future self-play harness) gets the same turn-start bookkeeping a human
  * player does — `BoardScene` now delegates to this and only keeps its own
