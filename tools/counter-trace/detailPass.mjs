@@ -12,7 +12,7 @@ export function toCropRect(r, nominal) {
   return { x0: r.x0 * k - off, y0: r.y0 * k - off, x1: r.x1 * k - off, y1: r.y1 * k - off };
 }
 
-/** Crop pixels of width to counter units. Not clamped: `detailProblems` rejects a width over `PARAMS.maxStroke`, so the bound can fail (ง114 LOW-2). */
+/** Crop pixels of width to counter units. Not clamped: `detailProblems` rejects a width over `PARAMS.maxStroke`, so the bound can fail (ยง114 LOW-2). */
 export const widthUnits = (px, nominal) => Number(((px * 100) / (nominal.w * PARAMS.scale)).toFixed(2));
 
 const median = (xs) => {
