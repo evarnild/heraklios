@@ -1,0 +1,23 @@
+# generated-by: heraklios/intent@0.1.5
+id: 122
+slug: named-gate-test-real-maintainers
+holder:
+type: adjustment
+status: draft
+title: The named-gate test checks real metadata against the real maintainers list
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/110-two-people-two-computers    the test was added by §110
+  - intents/111-intent-ids-claimed-on-main    found by its implementer; its branch carries the same edit
+blocked_by:
