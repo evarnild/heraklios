@@ -140,8 +140,14 @@ function leadOf(d, byHash) {
     if (h >= 0) lead.commit = h;
   }
   const g = d.intent ? parseGate(d.intent.gates?.intent_accepted) : { state: 'empty' };
-  if (g.state === 'recorded' && g.time) lead.accepted = { stamped: (d.time - ms(`${g.date}T${g.time}:00Z`)) / HOUR };
-  else if (g.state === 'recorded') lead.accepted = { days: Math.round((ms(`${utcDate(d.time)}T00:00:00Z`) - ms(`${g.date}T00:00:00Z`)) / DAY) };
+  // F2 a (3): a negative accepted lead time is no data, like the commit one.
+  if (g.state === 'recorded' && g.time) {
+    const stamped = (d.time - ms(`${g.date}T${g.time}:00Z`)) / HOUR;
+    if (stamped >= 0) lead.accepted = { stamped };
+  } else if (g.state === 'recorded') {
+    const days = Math.round((ms(`${utcDate(d.time)}T00:00:00Z`) - ms(`${g.date}T00:00:00Z`)) / DAY);
+    if (days >= 0) lead.accepted = { days };
+  }
   return lead;
 }
 

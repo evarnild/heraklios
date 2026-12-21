@@ -6,7 +6,7 @@ export const duration = (h) => (h < 48 ? `${h.toFixed(1)} h` : `${(h / 24).toFix
 const days = (d) => `${d} d`;
 
 /** B11: `k of n`, the percentage only when n is at least 20. */
-export const rate = (k, n) => `${k} of ${n}${n >= 20 ? ` (${Math.round((100 * k) / n)}%)` : ''}`;
+export const rate = (k, n, noun = '') => `${k} of ${n}${noun ? ` ${noun}` : ''}${n >= 20 ? ` (${Math.round((100 * k) / n)}%)` : ''}`;
 
 /** B11: none for n = 0, the values themselves below 5, else median · p25–p75 · longest. */
 export function summary(g, fmt = duration) {
@@ -25,7 +25,7 @@ function lines(m, indent) {
     `${indent}lead time (first own commit → delivered): ${withCounts(m.leadTime.commit, duration)}`,
     `${indent}lead time (accepted → delivered, stamped gate): ${withCounts(m.leadTime.acceptedStamped, duration)}`,
     `${indent}lead time (accepted → delivered, date-only gate, whole days): ${withCounts(m.leadTime.acceptedDateOnly, days)}`,
-    `${indent}change failure rate (deliveries a follow-up fix or a revert names): ${rate(f.failed, f.of)} deliveries · from ${f.followUps} follow-up fix(es), ${f.reverts} revert(s) · fixes naming no cause: ${f.noCause}`,
+    `${indent}change failure rate (deliveries a follow-up fix or a revert names): ${rate(f.failed, f.of, 'deliveries')} · from ${f.followUps} follow-up fix(es), ${f.reverts} revert(s) · fixes naming no cause: ${f.noCause}`,
     `${indent}time to restore (found → fix delivered): ${withCounts(m.restore.found, duration)}${dated}`,
     `${indent}time to restore (drafted (proxy) → fix delivered): ${withCounts(m.restore.proxy, duration)}`,
   ];
@@ -34,7 +34,7 @@ function lines(m, indent) {
 /** One line per split, in the same formats. */
 function splitLine(name, m) {
   const f = m.changeFailure;
-  return `  ${name}: ${m.frequency.count} deliveries · lead ${summary(m.leadTime.commit)} (n=${m.leadTime.commit.n}) · failure ${rate(f.failed, f.of)} · restore found ${summary(m.restore.found)} (n=${m.restore.found.n}), proxy ${summary(m.restore.proxy)} (n=${m.restore.proxy.n})`;
+  return `  ${name}: ${m.frequency.count} deliveries · lead ${summary(m.leadTime.commit)} (n=${m.leadTime.commit.n}) · failure ${rate(f.failed, f.of, 'deliveries')} · restore found ${summary(m.restore.found)} (n=${m.restore.found.n}), proxy ${summary(m.restore.proxy)} (n=${m.restore.proxy.n})`;
 }
 
 /** The section's lines, B9: four blocks, the splits, then the limits. */

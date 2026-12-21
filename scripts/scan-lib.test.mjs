@@ -42,7 +42,7 @@ describe('metadataProblems and the maintainers list', () => {
 describe('metadataProblems and found: (§125 B10)', () => {
   const fields = (over) => metadataProblems([intent(over)], () => true).filter((x) => x.field === 'found').length;
   it('flags a malformed found: on a fix', () => {
-    for (const found of ['2026-12-21T10:00', '2026-13-01', 'yesterday', '2026-12-21T25:00Z', '2026-12-21T10:00Z by-agent x@y']) {
+    for (const found of ['2026-12-21T10:00', '2026-13-01', '2026-02-30', 'yesterday', '2026-12-21T25:00Z', '2026-12-21T10:00Z by-agent x@y']) {
       expect(fields({ type: 'fix', found }), found).toBe(1);
     }
   });

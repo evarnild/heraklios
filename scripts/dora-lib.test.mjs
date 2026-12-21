@@ -139,6 +139,37 @@ describe('failures and restore (B6 to B8)', () => {
     const narrow = computeDora({ ...base({ since: '2026-12-03' }), commits, intents: [feat('7'), fix('20', { followsUp: '7' })] });
     expect(narrow.changeFailure).toMatchObject({ failed: 0, of: 1 });
   });
+  it('does not count a feature\'s follows_up: as a failure (B6: a fix intent\'s)', () => {
+    const commits = [mg('7', '2026-12-02T00:00:00Z', 'm7'), mg('9', '2026-12-03T00:00:00Z', 'm9')];
+    const d = computeDora({ ...base(), commits, intents: [feat('7'), feat('9', { followsUp: '7' })] });
+    expect(d.changeFailure).toMatchObject({ failed: 0, of: 2, followUps: 0 });
+  });
+  it('charges a follow-up whose target was delivered only after it to the target\'s last delivery (F2 a 2)', () => {
+    const commits = [mg('20', '2026-12-03T00:00:00Z', 'm20'), mg('7', '2026-12-04T00:00:00Z', 'm7')];
+    const d = computeDora({ ...base(), commits, intents: [feat('7'), fix('20', { followsUp: '7' })] });
+    expect(d.changeFailure).toMatchObject({ failed: 1, followUps: 1 });
+  });
+  it('treats a negative duration as no data in every group (F2 a 3)', () => {
+    const own = commit('own', { hash: 'own', parents: [], authorTime: '2026-12-09T00:00:00Z' });
+    const lateOwn = commit('Merge §1: x', { hash: 'ml', parents: ['a', 'own'], commitTime: '2026-12-02T00:00:00Z' });
+    const d = computeDora({
+      ...base(),
+      commits: [own, lateOwn, mg('2', '2026-12-02T00:00:00Z', 'm2'), mg('3', '2026-12-02T00:00:00Z', 'm3'), mg('20', '2026-12-02T00:00:00Z', 'm20'), mg('21', '2026-12-02T00:00:00Z', 'm21')],
+      intents: [
+        feat('1'),
+        feat('2', { gates: { intent_accepted: '2026-12-03T10:00Z eric@desk' } }),
+        feat('3', { gates: { intent_accepted: '2026-12-04' } }),
+        fix('20', { found: '2026-12-03T00:00Z' }),
+        fix('21'),
+      ],
+      drafted: { '21-x': '2026-12-05T00:00:00Z' },
+    });
+    expect(d.leadTime.commit).toMatchObject({ values: [], noData: 5 });
+    expect(d.leadTime.acceptedStamped.values).toEqual([]);
+    expect(d.leadTime.acceptedDateOnly.values).toEqual([]);
+    expect(d.restore.found).toMatchObject({ values: [], noData: 1 });
+    expect(d.restore.proxy).toMatchObject({ values: [], noData: 1 });
+  });
   it('restores from found: (stamp, date-only) and from the draft time, in separate groups', () => {
     const commits = [mg('20', '2026-12-21T08:00:00Z', 'm20'), mg('21', '2026-12-21T08:00:00Z', 'm21'), mg('22', '2026-12-21T08:00:00Z', 'm22'), mg('23', '2026-12-21T08:00:00Z', 'm23')];
     const d = computeDora({
@@ -190,6 +221,7 @@ describe('the formatter (B11)', () => {
     expect(rate(5, 25)).toBe('5 of 25 (20%)');
     expect(rate(4, 19)).toBe('4 of 19');
     expect(rate(4, 20)).toBe('4 of 20 (20%)');
+    expect(rate(8, 90, 'deliveries')).toBe('8 of 90 deliveries (9%)');
   });
   it('lists values below 5, a median from 5, none for 0', () => {
     expect(summary(group([]))).toBe('none');
@@ -243,7 +275,7 @@ describe('limits (B12) and the JSON shape (B15)', () => {
     const d = dora({ commits: [mg('1', '2026-12-01T10:00:00Z', 'm1')], intents: [feat('1')] });
     const text = doraLines(d).join('\n');
     expect(text).toMatch(/^## DORA \(deliveries on main, window 2026-12-01 → 2027-03-01\)/m);
-    expect(text).toMatch(/change failure rate .*: 0 of 1 deliveries/);
+    expect(text).toMatch(/change failure rate .*: 0 of 1 deliveries ·/);
     expect(text).toMatch(/not counted: 0 Merge origin\/main, 0 update-from-main merges/);
   });
 });

@@ -59,12 +59,25 @@ beforeAll(() => {
   write('package.json', '{"scripts":{}}\n');
   write('intents/1-one/metadata.yml', meta(1, 'feature'));
   write('intents/3-three/metadata.yml', meta(3, 'feature'));
-  write('intents/4-four/metadata.yml', meta(4, 'fix', 'follows_up: 1\n'));
+  write('intents/4-four/metadata.yml', meta(4, 'fix', 'follows_up: 1\nfound: 2026-12-09T10:00Z\n'));
+  write('intents/5-five/metadata.yml', meta(5, 'feature'));
+  write('intents/6-six/metadata.yml', meta(6, 'fix'));
   git(repo, '01', 'add', '.');
   git(repo, '01', 'commit', '-q', '-m', 'start');
+  // F5: §6's intent.md is added (day 02), removed (03) and added again (04): the oldest add is day 02.
+  write('intents/6-six/intent.md', 'six\n');
+  git(repo, '02', 'add', '.');
+  git(repo, '02', 'commit', '-q', '-m', 'draft six');
+  git(repo, '03', 'rm', '-q', 'intents/6-six/intent.md');
+  git(repo, '03', 'commit', '-q', '-m', 'drop six draft');
+  write('intents/6-six/intent.md', 'six again\n');
+  git(repo, '04', 'add', '.');
+  git(repo, '04', 'commit', '-q', '-m', 'draft six again');
   branchFrom('02', 'feat/1', 'src/one.ts');
   branchFrom('03', 'feat/3', 'scripts/three.mjs');
   branchFrom('04', 'fix/4', 'scripts/four.mjs');
+  branchFrom('04', 'feat/5', 'src/five.ts');
+  branchFrom('04', 'fix/6', 'scripts/six.mjs');
   merge('05', 'feat/1', 'Merge §1: one');
   // main moves on, then an update merge into a branch, then a delivery through Merge origin/main
   git(repo, '06', 'checkout', '-q', 'feat/3');
@@ -79,8 +92,11 @@ beforeAll(() => {
   git(repo, '11', 'checkout', '-q', 'side');
   git(repo, '11', 'add', '.');
   git(repo, '11', 'commit', '-q', '-m', 'other computer');
+  // §5 is delivered on the other computer's line: it reaches main only through the update merge below
+  git(repo, '11', 'merge', '--no-ff', '-q', '-m', 'Merge §5: five', 'feat/5');
   git(repo, '11', 'checkout', '-q', 'main');
   merge('12', 'side', 'Merge origin/main into main (§3 delivery, 2026-12-12)');
+  merge('13', 'fix/6', 'Merge §6: six');
 }, 60_000);
 afterAll(() => rmSync(sandbox, { recursive: true, force: true }));
 
@@ -99,15 +115,23 @@ describe('sdlc-scan DORA section (AC10)', { timeout: 60_000 }, () => {
     const j = scan(repo, '--json');
     expect(j.status, j.stderr).toBe(0);
     const { dora } = JSON.parse(j.stdout);
-    expect(dora.deployments.map((d) => d.id).sort()).toEqual(['1', '3', '4']);
+    expect(dora.deployments.map((d) => d.id).sort()).toEqual(['1', '3', '4', '5', '6']);
+    const area = Object.fromEntries(dora.deployments.map((d) => [d.id, d.area]));
+    expect(area).toMatchObject({ 1: 'game', 3: 'tooling', 5: 'game' });
+    expect(dora.restore.found.n).toBe(1);
     expect(dora.notCounted).toEqual({ mergeOriginMain: 1, updateMerges: 1 });
-    expect(dora.changeFailure).toMatchObject({ failed: 1, of: 3, followUps: 1 });
+    expect(dora.changeFailure).toMatchObject({ failed: 1, of: 5, followUps: 1 });
     const t = scan(repo);
     expect(t.status, t.stderr).toBe(0);
     expect(t.stdout).toMatch(/^## DORA \(deliveries on main, window 2026-12-05 → /m);
-    expect(t.stdout).toContain('1 of 3 deliveries');
+    expect(t.stdout).toContain('1 of 5 deliveries');
     expect(t.stdout).toContain('not counted: 1 Merge origin/main, 1 update-from-main merges');
     expect(state()).toEqual(before);
+  });
+  it('measures a proxy restore from the oldest add of intent.md', () => {
+    const { dora } = JSON.parse(scan(repo, '--json').stdout);
+    // drafted 2026-12-02T10:00Z, delivered 2026-12-13T10:00Z: 11 days
+    expect(dora.restore.proxy.values[0]).toBeCloseTo(264, 5);
   });
   it('does not compute it for --sample-due', () => {
     const r = scan(repo, '--sample-due', 'auto');
