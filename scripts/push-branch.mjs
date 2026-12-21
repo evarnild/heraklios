@@ -9,8 +9,7 @@ import { whoami } from './maintainers-io.mjs';
 import { mainCheckout, readIntentMetadataFromBranch, git } from './session-io.mjs';
 import { branchFor } from './session-lib.mjs';
 import { classifyPush, pushPlan, EXIT, PROMPT_FREE_ENV, PUSH_TIMEOUT_MS } from './push-branch-lib.mjs';
-import { holderVerdict } from './holder-lib.mjs';
-import { describeBranch, hasOrigin, intentRefs } from './branch-copy-io.mjs';
+import { describeBranch, hasOrigin, intentRefs, verdictFor } from './branch-copy-io.mjs';
 
 const tryGit = (cwd, ...args) => {
   try {
@@ -38,7 +37,7 @@ if (!found) refuse(`there is no local branch for \u00a7${id}`);
 const who = whoami(root);
 // B9: the holder this computer sees (the speaking copy, as last fetched; push-branch never fetches).
 const seen = describeBranch(root, id, intentRefs(root).get(id), { me: who.ok ? who.who : null });
-const verdict = holderVerdict({ id, holder: seen?.holder, me: who.ok ? who.who : null });
+const verdict = verdictFor(id, seen, who.ok ? who.who : null);
 const plan = pushPlan({
   id,
   branch: found.branch,

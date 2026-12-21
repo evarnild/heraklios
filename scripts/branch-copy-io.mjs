@@ -5,9 +5,9 @@ import { spawnSync } from 'node:child_process';
 import { statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
-import { heldBy } from './holder-lib.mjs';
+import { heldBy, holderVerdict } from './holder-lib.mjs';
 import { git } from './session-io.mjs';
-import { FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
+import { ageText, FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
 import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
 import { TERMINAL_STATUSES } from './queue-lib.mjs';
 import { elsewhereRow } from './session-lib.mjs';
@@ -206,4 +206,20 @@ export function elsewhereRows(root, refs, { worktreeIds, me, mainBehindOrigin })
     rows.push(elsewhereRow({ id, branch: d.branch, metadata: d.metadata, ahead, behind: behind, holder: d.holder, staleDays: d.staleDays }));
   }
   return rows;
+}
+
+/**
+ * The holder verdict for intent `id` as this computer sees it (B9), with B14's
+ * text: when origin has the branch, it says when it was last pushed (the tip's
+ * committer date, the nearest thing git keeps to a push time).
+ */
+export function verdictFor(id, seen, me, nowUnix = Math.floor(Date.now() / 1000)) {
+  const pushed = seen && !seen.conflict && seen.remoteTipUnix !== null;
+  return holderVerdict({
+    id,
+    holder: seen && !seen.conflict ? seen.holder : null,
+    me,
+    branch: pushed ? seen.branch : null,
+    pushedAgo: pushed ? ageText(nowUnix - seen.remoteTipUnix) : null,
+  });
 }
