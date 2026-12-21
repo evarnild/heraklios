@@ -158,6 +158,40 @@ M2, M11, BROKEN and NOBEHIND: killed in round 2 and by the implementer's round-2
 
 **Taken on trust:** round 2's results for M2, M11, BROKEN and NOBEHIND (no code changed since).
 
+
+## KonMari check
+
+`outcome: kept` (`konmari.md`, record 7a105ed). Base db37f28. Five tidy-up commits:
+- ef1faa4: `idKey` shared;
+- 718102e: `makeItem`;
+- 349c94b: `stopKind` for the live-check stop;
+- 97ffc90: `autoLaunch` reads stops-lib;
+- 89436ad: `readEvents`.
+
+**Coordinator, re-run:**
+- `npm run verify`: 140 files, 2193 passed and 2 skipped (2195), lint 0 errors and 17 warnings. Neither the test count nor the warning count changed from the round-3 review.
+- `npm run check:intent`: the owed live check only, now with 27 files and 1229 lines (`scripts/session-io.mjs` gains `readEvents`).
+- e2e: not owed (no `src/` path).
+- The killed mutants whose target file the tidy-up changed, each re-applied to the moved line by its description and restored by copy:
+  - X9: killed by "loadInbox > lists a session in needs you from the hook log, and a link found only on main".
+  - X10: killed by the same test.
+  - NOBEHIND: killed by "loadInbox > lists a rebase item for a branch behind main, …".
+  - BROKEN: killed by "canMove > does not move a broken blocked_by record, … (F2)".
+  - M2: killed by 3 tests, including "canMove > does not move a draft that already has intent_accepted recorded (M2: the draft guard)".
+  - `git status --short` was clean afterwards.
+- `scripts/size-baseline.json`: unchanged. No touched file is baselined.
+
+**The reviewer's read of the KonMari commits** (a fresh `heraklios-reviewer`, `git diff db37f28..HEAD` only):
+- **Reach:** yes. `scripts/session-io.mjs` only gains `readEvents`, the shared home for the copied event-log read.
+- **Behaviour unchanged:** yes.
+  - `makeItem` keeps the keys, their order, the ids and the answer text.
+  - `READY` covers both `ready for /deliver` and `ready for /ship`.
+  - `readEvents` is the same expression as both copies.
+- **Tests:** no test assertion or case changed, and no dependency or `eslint-disable` was added.
+- **Principles 5 to 12:** yes. Principle 6 is improved.
+- **The record:** in its own commit, with `outcome: kept` alone on its line.
+- **Note:** `ready for /ship` and `readEvents` have no direct test. That is acceptable for a tidy-up.
+
 ---
 
 
