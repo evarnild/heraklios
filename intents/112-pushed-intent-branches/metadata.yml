@@ -9,7 +9,7 @@ review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 spec_accepted: 2026-12-19 by-agent    # owner: "spec accepted 111 112 113"
 plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 112" (auto_authorized 2026-12-19); gaps settled, owner: "accept all recommendations from 110 112 and 113"
-live_checked:
+live_checked: 2026-12-21T22:18Z by-agent eric@new-lenovo    # eric@new-lenovo: "112 live check approved /deliver 112"
 merged:
 konmari:
 auto_authorized: 2026-12-21T15:23Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 112"
