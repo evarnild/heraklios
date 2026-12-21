@@ -229,7 +229,7 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    `attest` or `escalate`; its `reviewed-commit` is an ancestor of the
    branch (`git merge-base --is-ancestor`), so a rebase since the review
    means a new round; and every commit after it touches only that
-   intent's `review.md`, `metadata.yml`, `konmari.md` or a file under its own
+   intent's `review.md`, `review-history.md`, `metadata.yml`, `konmari.md` or a file under its own
    `live-check/` folder (the committed evidence copy, §110 B14, and §109's fallback evidence page, which step 4 of `/live-check` commits there) (`git log
    <reviewed-commit>..<branch>` with each commit's files): recording the
    review and the live check happens on top of the reviewed commit, anything
@@ -322,62 +322,14 @@ docs), **LOW** (doc staleness, minor).
 
 ## The report — `intents/<id>-<slug>/review.md`
 
-Structured so `/grid` can count verdicts without a separate store.
-
-```markdown
-<!-- generated-by: heraklios/review@<version> -->
-# §<id> review — <title>
-
-verdict: attest | escalate | rework
-tier: automated | attested | reviewed
-reviewed-commit: <hash>
-round: <n>
-sampled: no
-run: auto | manual
-live-check: owed | not-needed
-diff-read: not-needed | needed — <reason>
-sample-result: clean | found — <what>   (added after merge, by the coordinator)
-
-## The change
-- `<file or group>` — what it does now that it did not before, in plain
-  words, and the spec B/AC (or plan step) it serves.
-
-## Read before approving
-<!-- required on the Reviewed tier, optional on Attested -->
-- `<file>:<lines>` — the hunk as it is (quoted, not tidied), then one or two
-  sentences: what it does and why it is right (the test, rule or policy text
-  that shows it). Second reading: agrees | <its objection>.
-
-## Passes
-| # | Pass | Result |
-| --- | --- | --- |
-| 1 | Intent and plan match | pass |
-| … | … | findings (2) |
-
-## Type check
-<output of npm run check:intent>
-
-## Findings
-- **HIGH** `src/engine/foo.ts:42` — <what is wrong>. Needs rework: <minimal fix>.
-- **MEDIUM** `scripts/foo.mjs:9` — <…>. Needs decision: <the choice>.
-- **LOW** `README.md:12` — <…>. Worth a look.
-
-## Not checked
-- <what this run could not assess, and why — be specific; this list is the
-  harness backlog>
-
-## Live check
-- owed: <rule 1, 2 or 3 from "Live checks", and which Not-checked item>
-- steps (each tagged `agent` | `agent, owner judges` | `owner only — <reason>`):
-  1. [agent] <command and port> → <test-mode shortcut or seed> → <what to do>
-     — you should see: <the observable result>
-- once `/live-check` has run, add: `result: pass | fail | pass pending owner`,
-  one line per step (tag, result), and the link to the private page.
-<!-- or, when not needed: "not needed — <why>" -->
-
-## Verified myself vs. taken on trust
-- <which commands actually ran, with results>
-```
+Structured so `/grid` can count verdicts without a separate store. The layout
+is one file, `intents/_templates/review.md`: copy its headings, order and header
+fields (§124). Read in that order, a report opens in three plain lines (what
+changed, the verdict in words, what you do next), then the header fields, then
+the findings, the change, what to read before approving, the live check, what
+was not checked and the one line per earlier round; below a `---` line comes
+the evidence (passes, type check, mutants, the KonMari check, what was verified
+myself against what was taken on trust).
 
 `run:` says how the change was driven: `auto` when `/auto` called the
 review, otherwise `manual`.
@@ -405,11 +357,19 @@ second.
 
 `verdict: attest` means "no findings needing rework — approve if you agree".
 `rework` lists what must change; the implementer fixes it and `/review` runs
-again (`round` increments and the file is updated in place: the current
-round's header and report go at the top, earlier rounds move below a
-`# Round N (history)` heading with their header fields turned into list
-items, so the scan reads only the current verdict; each round's findings
-stay listed with their resolution).
+again (`round` increments). The words each verdict is written in on the
+report's `**Verdict.**` line are in the template's table.
+
+**Earlier rounds** (§124 B17). When `/review` writes round n+1, round n moves
+to `review-history.md` in the same folder (stamped by `/review`), newest first,
+under `# Round <n> (history)`, with its header fields turned into list items
+(`- verdict: rework`) and its text verbatim; `review.md` keeps one line per
+round under `## Earlier rounds` (`- r<n>: <verdict> — F1 fixed, F2 decided b`).
+So the scan, `check:intent` and the merge check read only the current round. A
+report in the older layout (rounds below `# Round N (history)` in `review.md`)
+is migrated the same way, verbatim, the first time a new round is written over
+it; no committed report is rewritten otherwise. A finding keeps its
+number in the round it was written in; a new round numbers its findings from F1.
 
 **What `escalate` means.** `escalate` means "Reviewed tier, no
 finding needs rework: read `## Read before approving`"; with `diff-read:

@@ -3,7 +3,7 @@ name: auto
 description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for a maintainer's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when a maintainer types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
-  version: 0.3.0
+  version: 0.3.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -201,8 +201,9 @@ table marks "no new round" does not come through here):
    `.claude/skills/review/SKILL.md` and write `review.md` as its step 4 does:
    its stamp line as the first line (`<!-- generated-by:
    heraklios/review@<the version that skill states> -->`, copied from the
-   skill, never remembered), the format of `REVIEW-POLICY.md` → "The report",
-   including `## Type check` with the pasted `npm run check:intent` output and
+   skill, never remembered), the layout of `intents/_templates/review.md`
+   (`REVIEW-POLICY.md` → "The report" points to it), round n moving to
+   `review-history.md` as `/review` step 0 says, including `## Type check` with the pasted `npm run check:intent` output and
    the `## Verified myself vs. taken on trust` heading, with `run: auto`.
    **On the Reviewed tier, launch the second reading (B5) yourself here**,
    as `/review` step 4 says (the reviewer agent cannot launch an agent): a
@@ -268,7 +269,8 @@ Before writing each round's `review.md`, re-run in the worktree, yourself:
   `src/ui/**`, `src/main.ts`, `e2e/**`);
 - **every mutant the review lists as surviving**;
 - **every mutant the round's resolutions say a rework now kills**, from the
-  implementer's report and the previous round's findings.
+  implementer's report and the previous round's findings (read from
+  `review-history.md`, or below `# Round` in a `review.md` of the old layout).
 
 For a mutant: back up the target file by copy, apply the one-line change, run
 the full suite, restore by copy (never `git checkout --`), and end with `git
@@ -350,7 +352,11 @@ On each stop, before you report:
 2. If your session has a push-notification tool, send one naming the intent
    and the reason. If not, `npm run sessions` is enough.
 3. Report to the maintainer: the reason, what is open, and exactly what to say or
-   do next (for example "answer the question, then `/auto <id>`").
+   do next (for example "answer the question, then `/auto <id>`"), naming
+   the place the answer goes: `spec.md` → `## Decisions` (spec questions),
+   `plan.md` → `## Decisions` (plan found the spec incomplete) or `review.md`
+   → `## Findings` (decision needed, spec or plan amendment needed, critical
+   finding). The stop reasons themselves do not change.
 
 `npm run sessions` and `npm run queue` then show `auto · r<n> · <reason>`.
 The run lives in this coordinator session (B13): closing it pauses the run,

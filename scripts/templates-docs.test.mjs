@@ -128,3 +128,78 @@ describe('the intent template and /intent (B13)', () => {
     expect(t).toContain('Aim for 80 lines or fewer');
   });
 });
+
+const REVIEW = ['Findings', 'The change', 'Read before approving', 'Live check', 'Not checked', 'Earlier rounds', 'Passes', 'Type check', 'Mutants', 'KonMari check', 'Verified myself vs. taken on trust'];
+const NINE = ['verdict', 'tier', 'reviewed-commit', 'round', 'sampled', 'run', 'live-check', 'diff-read', 'sample-result'];
+
+describe('the review template, the policy and /review (B14-B16, AC1, AC2, AC4)', () => {
+  const t = template('review');
+  const lines = t.split(/\r?\n/);
+
+  it('has the B15 headings in order, and /review names the same', () => {
+    expect(templateHeadings(t)).toEqual(REVIEW);
+    expect(disagreement(templateHeadings(t), skillHeadings(skill('review')))).toEqual({ onlyTemplate: [], onlySkill: [] });
+  });
+
+  it('has exactly the nine header keys, and nothing else before the first ## reads as a field (AC2)', () => {
+    expect(Object.keys(parseReviewHeader(t))).toEqual(NINE);
+    let comment = false;
+    for (const line of lines.slice(0, lines.findIndex((l) => /^## /.test(l)))) {
+      const inComment = comment || line.startsWith('<!--');
+      if (line.includes('<!--') && !line.includes('-->')) comment = true;
+      if (line.includes('-->')) comment = false;
+      if (inComment || line === '' || line.startsWith('# ') || line.startsWith('**')) continue;
+      expect(line, 'a line before the first ##').toMatch(/^(verdict|tier|reviewed-commit|round|sampled|run|live-check|diff-read|sample-result): /);
+    }
+    expect(lines.filter((l) => /^\*\*(What changed|Verdict|You)\.\*\*/.test(l))).toHaveLength(3);
+  });
+
+  it('puts a blank line before ---, findings before it and passes after it', () => {
+    const dash = lines.indexOf('---');
+    expect(dash).toBeGreaterThan(0);
+    expect(lines[dash - 1]).toBe('');
+    expect(t.indexOf('## Findings')).toBeLessThan(t.indexOf('\n---'));
+    expect(t.indexOf('## Passes')).toBeGreaterThan(t.indexOf('\n---'));
+    expect(t).toContain('Aim for 200 lines or fewer');
+  });
+
+  it('has a verdict-words row per verdict and the diff-read: needed case (AC4)', () => {
+    for (const row of ['| attest |', '| escalate, diff-read: not-needed |', '| escalate, diff-read: needed |', '| rework |']) {
+      expect(t, row).toContain(row);
+    }
+  });
+
+  it('is the one copy: the policy points to it and no longer holds the example (B14)', () => {
+    const policy = read('REVIEW-POLICY.md');
+    expect(policy).toContain('intents/_templates/review.md');
+    expect(policy).not.toContain('verdict: attest | escalate | rework');
+  });
+
+  it('puts review-history.md in rule 1, /live-check, intents/README.md and /auto (B18, B22)', () => {
+    expect(read('REVIEW-POLICY.md')).toContain('`review-history.md`');
+    expect(skill('live-check')).toContain('`review-history.md`');
+    expect(read('intents/README.md')).toMatch(/review-history\.md .*earlier review rounds/);
+    expect(read('intents/README.md')).toContain('writes `review.md` and `review-history.md`');
+    expect(skill('auto')).toContain('`review-history.md`');
+    expect(skill('review')).toContain('`review-history.md`');
+  });
+
+  it('has /auto name the place of each answer (B22)', () => {
+    const auto = skill('auto').replace(/\s+/g, ' ');
+    for (const place of ['`spec.md` → `## Decisions`', '`plan.md` → `## Decisions`', '`review.md` → `## Findings`']) {
+      expect(auto, place).toContain(place);
+    }
+  });
+
+  it('bumps the four drafting and review skills\' stamps to the version in their metadata (B22)', () => {
+    const versions = { spec: '0.2.0', 'build-plan': '0.3.0', review: '0.4.0' };
+    for (const [name, v] of Object.entries(versions)) {
+      const s = skill(name);
+      expect(s).toContain(`  version: ${v}`);
+      expect(s).toContain(`heraklios/${name}@${v}`);
+    }
+    const intent = skill('intent');
+    const meta = /version: (\S+)/.exec(intent)[1];
+    expect(intent).toContain(`heraklios/intent@${meta}`);
+  });
+});
