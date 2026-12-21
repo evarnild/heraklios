@@ -14,7 +14,7 @@ merged:
 delivered:
 konmari:
 auto_authorized: 2026-12-21T15:19Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 123"
-auto_round:
+auto_round: 1
 auto_stopped:
 follows_up:
 links:
