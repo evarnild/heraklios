@@ -13,7 +13,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-21 by-agent    # owner: "/drain"
 auto_round:
-auto_stopped: too many sessions
+auto_stopped:
 follows_up:
 links:
 blocked_by:
