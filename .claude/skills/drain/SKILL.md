@@ -47,15 +47,15 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
 Find `me` with `npm run whoami` (this clone's `<handle>@<computer>`; if it fails, stop with its message, as `/auto` step 0) and pass it
 to `drainScope` and `canMove`. The drain honours `holder:` (§110): an intent
 another person holds is not in the scope, is never authorised or moved, and the
-inbox lists it as `held by <who>` with `npm run hold -- <id>` (run on that
-person's explicit request). An unheld intent, or one held by `me`, moves as
+inbox lists it as `held by <who>` with `npm run hold -- <id>` (run on this
+computer, on the explicit request of the maintainer taking it over). An unheld intent, or one held by `me`, moves as
 before.
 
 ## 1. Start: record the scope
 
 1. Run `drainScope` over `npm run queue -- --json` (`node -e` or the
    library), with the ids the message names, if any. The result is exactly the
-   accepted, unmerged intents (or the named subset).
+   accepted, unmerged intents (or the named subset), minus those another person holds.
 2. For each id, when its run starts or resumes (as `/auto` step 1: on `main`
    before the branch exists, on the branch after), write
    `auto_authorized: <stamp> by-agent <who>    # <who>: "<the message as written>"`

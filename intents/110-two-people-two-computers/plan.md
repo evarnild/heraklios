@@ -575,3 +575,10 @@ Owner's decisions, all the recommended option: F4 (a), F7 (a), H7b (a, = F1), H7
 - R7-2: README sentence: `/drain` leaves out an intent another person holds, the inbox lists it as `held by <who>` (no rebase item); an unidentified clone gets one `!` item first.
 - R7-3: CLAUDE.md:98 now ends "every stop that waits on a maintainer, with the words that move it." (pinned sentence unchanged); the whoami test was renamed; the held test sets its own `user.email`.
 - Divergences: none; no rebase done.
+
+### Rework round 8 (2026-12-21)
+
+- SR-1: `drain/SKILL.md` step 0 now says `npm run hold -- <id>` is run "on this computer, on the explicit request of the maintainer taking it over".
+- SR-2: step 1.1 says the scope is the accepted, unmerged intents (or the named subset), "minus those another person holds".
+- SR-3: `CLAUDE.md:98` adds "It leaves out an intent another person holds (§110 B10)." after the pinned sentence (unchanged). No `.codex/` twin mirrors these lines.
+- Divergences: none; no rebase done by me.
