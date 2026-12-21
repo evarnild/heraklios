@@ -3,7 +3,7 @@ id: 122
 slug: named-gate-test-real-maintainers
 holder: eric@new-lenovo
 type: adjustment
-status: accepted
+status: in-review
 title: The named-gate test checks real metadata against the real maintainers list
 review_tier:
 intent_accepted: 2026-12-21T14:14Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 122 /auto 122"
