@@ -75,6 +75,25 @@ None run: no `scripts/` or `tools/` line changed since round 8, where M7, M10 an
 
 **Owed.** Round 7's setup and steps 1-6, unchanged, at this commit, in a disposable clone (see `# Round 7 (history)` → `### Live check`). Steps 2 and 4 are "agent, owner judges"; the rest are "agent".
 
+
+### Result (round 9)
+
+result: pass, owner judges steps 2 and 4
+page: https://claude.ai/artifact/MoGi4hdpfhTyvXCGK2RCjA (private)
+checker: fresh `heraklios-live-checker` at d9acf23, in a disposable clone (push disabled); evidence `../heraklios-wt/live-checks/110-r9/`
+
+| Step | Tag | Result |
+| --- | --- | --- |
+| Setup | agent | pass. A draft probe §992 was added for step 4, because §990 had no gate left to click |
+| 1 | agent | pass: `tester@desk`, in the clone and in a linked worktree. With the computer unset, the no-computer-name message, exit 1 |
+| 2 | agent, owner judges | pass. The confirm names `tester@desk` but shows no actual time. The commit holds only `status: accepted` and `intent_accepted: 2026-12-21T13:01Z tester@desk`. The page's first refresh still showed a draft |
+| 3 | agent | pass: the held-by row, and Auto disabled with the hold command. `spawn` is refused with exit 1, and nothing is made. The Spawn button's refusal comes back as HTTP 200, and the button stays enabled |
+| 4 | agent, owner judges | pass. The confirm says "(not set up: it will refuse)", and the gate gives 409 with nothing changed. All Auto buttons are disabled. One `!` row comes first, also in `inbox` and `sessions`. Noted: Spawn stays enabled, and the message's example is always "e.g. new-lenovo" |
+| 5 | agent | pass: no banner and no `!` row. §991 is `held by tester@laptop` / `npm run hold -- 991`, ranked last |
+| 6 | agent | pass: holders `tester@laptop` and `null`. §991 is held with no rebase item, and `"kind": "held"` |
+
+**Coordinator, re-run:** steps 1 and 6, in the checker's clone, writing to `live-checks/110-r9-coord/`. The results are the same. Port 5210 is free.
+
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 9) verified**, at f3883cc:
