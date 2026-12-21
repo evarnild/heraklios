@@ -110,8 +110,7 @@ export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floo
   if (!entry || (!entry.local && !entry.remote)) return null;
   if (entry.names.length > 1) return { conflict: true, names: entry.names };
   const { local, remote } = entry;
-  const differ = local && remote && local.sha !== remote.sha;
-  const pick = pickCopy({ local: local?.sha ?? null, remote: remote?.sha ?? null, ...(differ ? counts(root, local.name, `origin/${remote.name}`) : {}) });
+  const pick = pickOf(root, local, remote);
   const branch = (local ?? remote).name;
   const ref = pick.ref === 'remote' ? `origin/${branch}` : branch;
   const found = metadataAt(root, ref, id);
@@ -130,6 +129,12 @@ export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floo
     remoteTipUnix: remote?.unix ?? null,
     staleDays: staleOf(remote, where, found, nowUnix),
   };
+}
+
+function pickOf(root, local, remote) {
+  const differ = local && remote && local.sha !== remote.sha;
+  const n = differ ? counts(root, local.name, `origin/${remote.name}`) : {};
+  return pickCopy({ local: local?.sha ?? null, remote: remote?.sha ?? null, ...n });
 }
 
 function staleOf(remote, where, found, nowUnix) {
