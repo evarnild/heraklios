@@ -79,6 +79,10 @@ Worth a look.
   4. [owner only — pushes] In `b`, restore the push URL, `npm run hold -- 990` — `last pushed <age> ago from eric@old-lenovo; work there may be unpushed`, the holder committed on `main` and the branch, `push-branch: pushed …`. In `a`, an empty commit in its worktree, then `npm run push-branch -- 990` — exit 1, `rejected: …`, the look commands, "never forces". In `a`, `npm run hold -- 990 --check` — exit 1, `§990 is held by eric@new-lenovo (origin/fix/990-live-probe pushed <age> ago) …`.
   5. [owner only — needs an interactive auto-mode Claude Code session, AC10] In `a`'s worktree, ask an auto-mode session to run `npm run push-branch -- 990`; record whether it runs without a denial.
   Afterwards delete `%TEMP%\h112-live` by hand.
+- result: pass pending owner (owner-only steps 1, 4 and 5; step 3 for you to judge). Steps 2 and 3 ran on a step-1 state the checker built without any push (commits inside the bare origin's own worktree).
+  - 1 [owner only] not done · 2 [agent] pass (simulated state) · 2a [agent] pass · 2b [agent] pass · 2c [agent] pass · 3 [agent, owner judges] recorded: Spawn, Review and Auto disabled with the held-elsewhere tooltip, Implementer and gate buttons absent rather than disabled, a stray `(none)` in the next-step cell, "updated" in local time beside "remote as fetched" in UTC · 4 [owner only] not done · 5 [owner only] not done.
+  - **Coordinator, re-run** 2a and 2b in a fresh pair of clones (push URL `DISABLED`): `heraklios-last-fetch` written, `git status --short` empty; after 65 s with a missing fetch URL, `origin not reached (and the repository exists.); remote branches as last fetched 2026-12-21T21:48Z` (its own 2a time), list printed, exit 0. Agrees with the agent.
+  - Page (private): https://claude.ai/artifact/AF2taqNdiij4ufNNuZKFk1 · copy: [live-check/result.md](live-check/result.md), [step 3 row](live-check/step-3-row-990.png), [step 3 page](live-check/step-3-page.png), [step 2c row](live-check/step-2c-row-990.png)
 
 ## Not checked
 
