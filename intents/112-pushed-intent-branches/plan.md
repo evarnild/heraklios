@@ -757,3 +757,79 @@ Each line names the test that fails if the behaviour is mutated.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 - subtasks 1 to 9 (implementer)
+
+Commits (all on `feat/112-pushed-intent-branches`, nothing pushed anywhere):
+subtask 1 `npm run push-branch`; 2 `read origin's copy of each intent branch`
+(+ two complexity fixes); 3 `queue shows holder, here/elsewhere and origin`;
+4 `sessions shows pushed state and the other computer's intents`; 5 `spawn
+adopts origin's branch and pushes; hold hands over through the branch`; 6 `the
+orchestrator shows and refuses intents held elsewhere`; 7 and 8 `deliver
+deletes the intent's remote branch; the rules allow one push`; README commit.
+`git log --oneline dfc816f..HEAD` lists them with hashes.
+
+What was built, per step:
+1. `scripts/push-branch-lib.mjs`, `push-branch.mjs`, `package.json` script.
+   Tests: `push-branch-lib.test.mjs` (exact argv, no force/mirror/all/tags/delete/+,
+   six refusals, rejected vs unreachable, exit codes), `push-branch.test.mjs`
+   (two clones: pushed, up to date, rejected with origin's tip unchanged, exit 3,
+   holder refusal).
+2. `branch-copy-lib.mjs` (pickCopy, holderHere, whereOf, staleDays, pushedColumn,
+   texts), `branch-copy-io.mjs` (capped prompt-free fetch, FETCH_HEAD time, one
+   for-each-ref, describeBranch, bringToOrigin, elsewhereRows, verdictFor).
+   Tests: `branch-copy-lib.test.mjs`, `branch-copy-io.test.mjs`.
+3. `queue.mjs`/`queue-io.mjs`/`queue-lib.mjs`: `--no-fetch`, B7 line on stderr,
+   origin-only intents listed, source `origin`, holder/where/remote/staleDays.
+   Tests: `queue-lib.test.mjs` (B12 block), `queue-two-clones.test.mjs`.
+4. `sessions.mjs`, `session-lib.mjs` (`elsewhereRow`, `pushed`/`holder` columns).
+   Tests: `session-lib.test.mjs` (B13 block), `sessions.test.mjs`.
+5. `spawn-intent.mjs` (fetch, B9 holder, B14 text, diverged refusal, adopt,
+   push), `hold.mjs` (branch handover, B11 notices), `branch-commit-io.mjs`,
+   `holder-lib.mjs` (B14 text). Tests: `hold.test.mjs` (two clones, fresh pair per
+   test: push after spawn, refusal with text, handover and the A-side rejected/
+   refused, clean merge, stale text, diverged, adopt and fast-forward).
+6. Orchestrator: `state.mjs` (location `elsewhere`, `--no-fetch`, byId only with a
+   path, `heldReasonFor`, `fetchedAt`), `orchestrator-lib.mjs` (`heldElsewhere`,
+   `buttonsVerdict`, brief), `actions.mjs`/`session-routes.mjs` (409), `fetch-timer.mjs`,
+   `orchestrator.mjs`, `node-io.mjs` (env/timeout), `public/app.js`. Tests:
+   `orchestrator-lib.test.mjs`, `state.test.mjs`, `fetch-timer.test.mjs`,
+   `server.test.mjs` (elsewhere block; existing assertions now read `runner.writes()`).
+7. `deliver-cleanup.mjs` (moved remove step + B17), `deliver-lib.mjs` verdicts.
+   `deliver.mjs` 468 -> 406 lines. Tests: `deliver.test.mjs` (B17 block),
+   `deliver-lib.test.mjs`.
+8. Rules text in every file B5 lists (+ `drain` skill, `stops-lib.mjs` RED gets
+   `branch push rejected`/`refused`); `push-rules-docs.test.mjs` (10 tests).
+9. README section; this entry.
+
+Verify: `npm run verify` on this branch: build and lint green (17 warnings, cap
+unchanged at 17), tests 2418 passed, 2 skipped, **1 failed**: the known
+`intent-check-named.test.mjs` "every intents/*/metadata.yml gate and
+auto_authorized stays well-formed" (a section 110 fixture bug, failing on main
+too; not fixed here, per the coordinator). Green except that one test.
+`npm run check:intent`: type-check PASS (intent 112, feature).
+Line counts: `deliver.mjs` 406 (was 468), `queue-lib.mjs` 184, `session-lib.mjs`
+348, `orchestrator-lib.mjs` 300, `app.js` 325, `spawn-intent.mjs` 206.
+Two-clone tests: `hold`, `queue-two-clones`, `sessions`, `push-branch`,
+`branch-copy-io` run in roughly 5 to 45 s each on this machine.
+
+Not run: AC10 (auto-mode check of `push-branch`) and the AC11 live check are
+open for the owner. Nothing was pushed to any real remote, and `push-branch`
+was never run against `origin` of the real repository.
+
+Divergences and interpretations:
+- Origin-only intents are listed by `queue` (main may lack the folder in the
+  other clone, since main is not pushed); a finished intent shows no holder text
+  in the queue line (JSON keeps the fields).
+- `staleDays` is rounded up (`8` at 7 d + 1 s), as the plan's test table says.
+- B9 supersedes section 110's "queue shows main's holder only": the speaking copy's
+  holder comes first, so one section 110 queue test was updated.
+- `hold` skips the main commit (with a message) when the local `main` has no folder
+  for an origin-only intent; it fetches (`--no-fetch` skips) and never moves `main`.
+- `spawn`'s push is skipped silently when the clone has no `origin`.
+- The orchestrator's spawn/remove/ship routes read `queue --no-fetch` for the
+  holder check, so tests that counted every runner call now count `writes()`.
+- A test helper bug during development ran an empty commit on this branch (an
+  undefined cwd); it was removed with a soft reset before any further work, and the
+  helper now refuses to run git outside the temp dir.
+

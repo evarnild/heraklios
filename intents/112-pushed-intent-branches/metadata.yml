@@ -3,7 +3,7 @@ id: 112
 slug: pushed-intent-branches
 holder: eric@new-lenovo
 type: feature
-status: accepted
+status: in-review
 title: Intent branches are pushed while in progress, and queue, sessions and the orchestrator show the other computer's work
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
