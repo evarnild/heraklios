@@ -60,11 +60,13 @@ The owner settled the intent's open design questions in the spec's question roun
   - The drain resumes, by itself, the stops a bare Auto click may resume (`CLAUDE.md` → "Parallel sessions", the orchestrator paragraph):
     - no run yet, or a closed session;
     - `blocked by <n>` once every blocker is merged;
-    - `ready for /deliver` (it re-runs the dry run);
+    - `ready for /deliver`, once per drain and again after `main` moves (it re-runs the dry run); otherwise it waits in the inbox as a delivery (F3);
+    - `spec drafted` once `spec_accepted` is recorded, and `live check owed` once `live_checked` is recorded, however the gate was recorded (an orchestrator button included) (F5);
     - a stop whose cause the owner says is cleared.
   - These stay in the inbox (B8) until the owner answers in the conversation:
     - every stop in `NEEDS_ANSWER`;
-    - `spec drafted` and `live check owed`, until the owner's gate words arrive;
+    - `spec drafted` and `live check owed`, until the owner's gate words arrive or the gate is recorded;
+    - `blocked_by record broken`, until the owner says the record is fixed ("fix `blocked_by` in §<id>'s metadata.yml, then `/drain`") (F2);
     - `escalate, owner reads the diff`;
     - `out of rounds`, which continues by hand.
 - **B6 — The owner's answers in one message.** One message may answer several stops, provided it names each gate or delivery as today, for example "spec accepted 114, live check approved 108, /deliver 109". The drain records each gate the message names, under each one's own rule:
@@ -83,7 +85,7 @@ The owner settled the intent's open design questions in the spec's question roun
   - the id and title;
   - the stop;
   - the answer that moves it, as words to type (for example "`spec accepted 115`", "answer F2 in review.md, then `/drain`", "`/deliver 109`", "`/auto 111` after §110 merges");
-  - for a live check, the evidence page link if `review.md` has one.
+  - for a live check, the evidence page link if `review.md` has one: the last http(s) URL inside its `## Live check` section (F6).
 
   It lists the items in this order:
   1. intents that block another open intent;
@@ -93,7 +95,7 @@ The owner settled the intent's open design questions in the spec's question roun
   5. `out of rounds`;
   6. deliveries, in a safe merge order: blockers before the intents they block, then by id.
 
-  It also lists accepted intents the drain does not cover, with "say `/drain` or `/auto <id>`". `npm run inbox -- --json` gives the same data.
+  It also lists drafts waiting for `intent_accepted` ("`accept <id>`") and sessions in `needs you` ("answer the session for §<id>"), with rank 2 for `needs you` (F7), and accepted intents the drain does not cover, with "say `/drain` or `/auto <id>`". `npm run inbox -- --json` gives the same data.
 - **B9 — Where the inbox shows.**
   - The drain prints it at the end of each pass that leaves nothing to move.
   - `npm run sessions` adds a "Waiting on you" section after "Ready for /review", built from the same library.
@@ -120,13 +122,19 @@ The owner settled the intent's open design questions in the spec's question roun
 - **I3 — "The main moved, rebase" notice (B10).** Today only the coordinator sends it, and a rebase is an owner-asked action (this conversation: "yes rebase 110"). The drain lists it in the inbox and does not rebase.
 - **I4 — "One at a time" (B7)** covers the coordinator's own heavy runs and its agents' heavy runs together. A background agent's brief says which heavy step it may run, and the drain launches the next one only after that agent reports.
 
+## Amendments
+
+- **2026-12-21, round-1 decisions** (owner: "/auto 115 all suggested"): F2 (a broken `blocked_by` record waits in the inbox), F3 (`ready for /deliver` moves once per drain, and after `main` moves), F5 (a recorded gate clears its stop), F6 (the last URL in `## Live check`), F7 (`accept <id>` and `needs you` items). F4's wording is in the plan.
+
 ## Acceptance criteria
 
 - **AC1 (B2, B5)** — unit tests in `scripts/drain-lib.test.mjs` for `canMove(entry, sessions, options)` over fixtures of queue entries:
   - an accepted intent with no stop moves;
   - one with an open blocker does not;
   - each `NEEDS_ANSWER` reason, `spec drafted`, `live check owed`, `escalate, owner reads the diff` and `out of rounds` does not;
-  - `ready for /deliver` moves, to the dry run;
+  - `ready for /deliver` moves, to the dry run, once per drain and again after `main` moves, and otherwise does not (F3);
+  - `blocked_by record broken` does not (F2);
+  - `spec drafted` with `spec_accepted` recorded, and `live check owed` with `live_checked` recorded, move (F5);
   - a worktree held by a session the drain did not start does not;
   - an intent not named, when ids are given, does not;
   - a merged one does not.
@@ -135,7 +143,10 @@ The owner settled the intent's open design questions in the spec's question roun
 - **AC4 (B8)** — unit tests in `scripts/inbox-lib.test.mjs`:
   - each stop kind maps to its answer words and its rank;
   - the order is as B8 lists it, including the delivery order (a blocker before the intent it blocks);
-  - `--json` and the text come from one function.
+  - `--json` and the text come from one function;
+  - the live-check link is the last http(s) URL in `## Live check`, with a test on §108's "Evidence page (private): https://…" form (F6);
+  - a draft gives "`accept <id>`" and a `needs you` session its item (F7);
+  - a recorded `spec_accepted` or `live_checked` drops its stop's item (F5), and `blocked_by record broken` has an item (F2).
 - **AC5 (B9)** — `scripts/sessions.mjs` prints "Waiting on you" from `inbox-lib` (a test on the formatter). The orchestrator's state endpoint includes the inbox, tested in `tools/orchestrator/server.test.mjs` with the injected runner, and the page renders it. The page is glue, so its rendering is covered by the live check.
 - **AC6 (B1, B4, B6, B10, B11, B12)** — the skill text (Reviewed tier, `## Read before approving`):
   - the precondition;

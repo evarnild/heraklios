@@ -100,7 +100,7 @@ budget: tools/orchestrator/server.test.mjs +20: the state endpoint's inbox test
    - `renderState` shows it in the "Waiting on you" panel as a table (intent, stop, what to say, link), replacing today's filter, with "Nothing waits on you." when it is empty;
    - add a test in `server.test.mjs` that `/api/state` carries the runner's inbox.
 6. **The authorisation text** (B3, B4, I1, AC7).
-   - Amend `intents/README.md`'s `/auto <id>` bullet with one sentence, the same in `CLAUDE.md:84` and in `sdlc.md`: "The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (or each named one): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`."
+   - Amend `intents/README.md`'s `/auto <id>` bullet with one sentence, the same in `CLAUDE.md:84` and in `sdlc.md`: "The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`."
    - Add a check-intent test with that comment form (AC2).
 7. **`.claude/skills/drain/SKILL.md`** (B1 to B12, AC6). Keep it short, and point to `/auto`'s steps instead of copying them.
    - Precondition, as `/auto` step 0.
