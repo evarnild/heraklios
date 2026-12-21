@@ -4,7 +4,7 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { hashEmail } from './maintainers-lib.mjs';
@@ -28,13 +28,23 @@ let sandbox;
 let repo;
 let origin;
 const wt = (name) => join(sandbox, 'heraklios-wt', name);
-const git = (cwd, ...args) => execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
-const ship = (args, verify = VERIFY_OK, opts = {}) =>
-  spawnSync(process.execPath, [SHIP, ...args], {
+// A sandbox git or script never runs outside the OS temp dir: a stray cwd would be the real repository (§112 F8).
+const inTemp = (cwd) => typeof cwd === 'string' && resolve(cwd).toLowerCase().startsWith(resolve(tmpdir()).toLowerCase());
+const guard = (cwd) => {
+  if (!inTemp(cwd)) throw new Error(`test refused to run outside the temp dir (cwd: ${String(cwd)})`);
+};
+const git = (cwd, ...args) => {
+  guard(cwd);
+  return execFileSync('git', args, { cwd, env: GIT_ENV, encoding: 'utf8' }).trim();
+};
+const ship = (args, verify = VERIFY_OK, opts = {}) => {
+  guard(opts.cwd ?? repo);
+  return spawnSync(process.execPath, [SHIP, ...args], {
     cwd: opts.cwd ?? repo,
     env: { ...GIT_ENV, HERAKLIOS_SHIP_VERIFY: verify },
     encoding: 'utf8',
   });
+};
 const out = (r) => `${r.stdout}\n${r.stderr}`;
 const read = (...p) => readFileSync(join(repo, ...p), 'utf8');
 const branchExists = (b) => {
@@ -850,6 +860,32 @@ describe('npm run deliver: the intent\'s remote branch (§112 B17)', { timeout: 
     expect(retry.status, out(retry)).toBe(0);
     expect(retry.stdout).toContain(`deleted origin/${w.branch}`);
     expect(originHas(w.branch)).toBe(false);
+  });
+
+  it('LEFT, not deleted, when origin\'s tip is not in main (the guard, not the push), and --cleanup deletes nothing', () => {
+    const w = makeIntent(135);
+    git(repo, 'push', '-q', 'origin', w.branch);
+    git(origin, 'config', 'receive.denyDeletes', 'true');
+    try {
+      const first = ship(['135']);
+      expect(first.status, out(first)).toBe(0);
+      expect(first.stdout).toMatch(/LEFT\s+remove/);
+    } finally {
+      git(origin, 'config', '--unset', 'receive.denyDeletes');
+    }
+    // Deletes are allowed again; the other computer pushes one more commit to origin's branch.
+    const other = join(sandbox, 'other-clone');
+    git(sandbox, 'clone', '-q', origin, other);
+    git(other, 'checkout', '-q', '-b', w.branch, `origin/${w.branch}`);
+    git(other, 'commit', '-q', '--allow-empty', '-m', 'pushed after delivery');
+    git(other, 'push', '-q', 'origin', w.branch);
+    const theirs = git(origin, 'rev-parse', `refs/heads/${w.branch}`);
+    const r = ship(['135', '--cleanup']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toContain(`LEFT origin/${w.branch} (its tip is not in main)`);
+    expect(r.stdout).toContain(`git push origin --delete ${w.branch}`);
+    expect(originHas(w.branch)).toBe(true);
+    expect(git(origin, 'rev-parse', `refs/heads/${w.branch}`)).toBe(theirs);
   });
 
   it('--dry-run says would delete origin/<b> (or that there is none) and changes nothing', () => {
