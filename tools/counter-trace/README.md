@@ -50,8 +50,11 @@ unit tests (`*.test.mjs`, run by `npm test`). No tracing library is used.
    Oars are the lines along the slant; banks are groups of them along the hull by gap.
    The strokes go to `STROKE_PATHS`; the report lists each detail's `present` (share of
    the owed ridge covered, floors in `PARAMS`: 0.8, oars 0.7), `closed`, and for oars
-   `banks` (checked against the table) and `oars` (reported only). The run exits 1 on a
-   failing detail.
+   `banks` (checked against the table) and `oars` (reported only). A stroke wider than
+   `PARAMS.maxStroke` (5 counter units, the thin-line bound; widths are not clamped)
+   fails its detail, and the run exits 1 on a failing detail. Each type's
+   `strokesSha256` in the report is the sha256 of its `STROKE_PATHS` list as JSON, so
+   `counterLayout.test.ts` ties the game's strokes to the run that reported them.
 5. **Measure.** Each path is rasterised by Chromium and compared with the
    **plain** averaged scan thresholded at half ink: intersection over union of
    the inked areas, digits excluded (owner decision "108 b"). That is `score` in
