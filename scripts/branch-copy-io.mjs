@@ -1,0 +1,174 @@
+// The git half of reading the other computer (§112 B7-B9, B15): the capped,
+// prompt-free fetch, the intent branches on both sides, which copy speaks, and
+// bringing a local branch to origin's. The rules are in branch-copy-lib.mjs.
+import { spawnSync } from 'node:child_process';
+import { statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
+import { heldBy } from './holder-lib.mjs';
+import { git } from './session-io.mjs';
+import { FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
+import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
+
+/** `git`, or null when it fails. */
+export function tryGit(cwd, ...args) {
+  try {
+    return git(cwd, ...args);
+  } catch {
+    return null;
+  }
+}
+
+/** Whether this clone has a remote named origin. */
+export const hasOrigin = (root) => (tryGit(root, 'remote') ?? '').split(/\r?\n/).includes('origin');
+
+/** When `git fetch` last succeeded here (mtime of FETCH_HEAD in the git common dir), as `YYYY-MM-DDTHH:MMZ`, or null. */
+export function lastFetch(root) {
+  const common = tryGit(root, 'rev-parse', '--path-format=absolute', '--git-common-dir');
+  if (!common) return null;
+  try {
+    return stamp(statSync(join(resolve(root, common), 'FETCH_HEAD')).mtimeMs);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * B7. `git fetch --prune --quiet origin`, capped at 15 s, never prompting.
+ * `{ skipped: true }` with `--no-fetch` or no origin; `{ ok: true }`; or
+ * `{ ok: false, line }` with B7's one line (the caller prints it to stderr).
+ */
+export function fetchOrigin(root, { noFetch = false } = {}) {
+  if (noFetch || !hasOrigin(root)) return { ok: true, skipped: true, line: null };
+  const r = spawnSync('git', ['fetch', '--prune', '--quiet', 'origin'], {
+    cwd: root,
+    encoding: 'utf8',
+    env: { ...process.env, ...PROMPT_FREE_ENV },
+    timeout: FETCH_TIMEOUT_MS,
+  });
+  if (!r.error && r.status === 0) return { ok: true, skipped: false, line: null };
+  const why = r.error ? (r.error.code === 'ETIMEDOUT' ? 'timed out' : r.error.message) : (r.stderr.trim().split(/\r?\n/).pop() || `exit ${r.status}`);
+  return { ok: false, skipped: false, line: notReachedLine(why, lastFetch(root)) };
+}
+
+/**
+ * Every intent branch, local and on origin, from one `for-each-ref`:
+ * `Map<id, { local: {name, sha, unix}|null, remote: {...}|null, names: string[] }>`.
+ * `names` has more than one entry when two branch names carry one id.
+ */
+export function intentRefs(root) {
+  const out = tryGit(root, 'for-each-ref', '--format=%(refname)%09%(objectname)%09%(committerdate:unix)', 'refs/heads', 'refs/remotes/origin') ?? '';
+  const map = new Map();
+  for (const line of out.split(/\r?\n/).filter(Boolean)) {
+    const [ref, sha, unix] = line.split('\t');
+    const isRemote = ref.startsWith('refs/remotes/origin/');
+    const name = ref.slice(isRemote ? 'refs/remotes/origin/'.length : 'refs/heads/'.length);
+    const id = parseBranch(name)?.id;
+    if (!id) continue;
+    const e = map.get(id) ?? { local: null, remote: null, names: [] };
+    e[isRemote ? 'remote' : 'local'] = { name, sha, unix: Number(unix) };
+    if (!e.names.includes(name)) e.names.push(name);
+    map.set(id, e);
+  }
+  return map;
+}
+
+/** `{ahead, behind}` of `a` against `b` (commits only a has, commits only b has). */
+export function counts(root, a, b) {
+  const [ahead, behind] = (tryGit(root, 'rev-list', '--left-right', '--count', `${a}...${b}`) ?? '0\t0').split(/\s+/).map(Number);
+  return { ahead, behind };
+}
+
+/** `{dir, metadata, text}` of intent `id` as `ref` has it, or null. */
+export function metadataAt(root, ref, id) {
+  const dirs = tryGit(root, 'ls-tree', '--name-only', `${ref}:intents`);
+  const name = (dirs ?? '').split(/\r?\n/).find((d) => d.startsWith(`${id}-`));
+  if (!name) return null;
+  const text = tryGit(root, 'show', `${ref}:intents/${name}/metadata.yml`);
+  return text === null ? null : { dir: `intents/${name}`, metadata: parseMetadata(text), text };
+}
+
+/** B9: this computer's view of the holder, given the speaking copy's metadata. */
+export function holderFor(root, id, copyMetadata) {
+  const main = metadataAt(root, 'main', id)?.metadata;
+  const originMain = metadataAt(root, 'origin/main', id)?.metadata;
+  const mainBehindOrigin = Boolean(originMain) && tryGit(root, 'rev-parse', 'main') !== tryGit(root, 'rev-parse', 'origin/main') && tryGit(root, 'merge-base', '--is-ancestor', 'main', 'origin/main') !== null;
+  return holderHere({
+    copyHolder: heldBy(copyMetadata?.holder),
+    mainHolder: heldBy(main?.holder),
+    originMainHolder: heldBy(originMain?.holder),
+    mainBehindOrigin,
+  });
+}
+
+/**
+ * Everything the readers need about one intent's branch: the copy that speaks
+ * (B8), its metadata, the holder here (B9), where, the remote counts and
+ * staleness. `me` is this clone's person (or null), `nowUnix` the clock.
+ */
+export function describeBranch(root, id, entry, { me = null, nowUnix = Math.floor(Date.now() / 1000) } = {}) {
+  if (!entry || (!entry.local && !entry.remote)) return null;
+  if (entry.names.length > 1) return { conflict: true, names: entry.names };
+  const { local, remote } = entry;
+  const counted = local && remote && local.sha !== remote.sha ? counts(root, local.name, `origin/${remote.name}`) : { ahead: 0, behind: 0 };
+  const pick = pickCopy({ local: local?.sha ?? null, remote: remote?.sha ?? null, ...counted });
+  const branch = (local ?? remote).name;
+  const ref = pick.ref === 'remote' ? `origin/${branch}` : branch;
+  const found = metadataAt(root, ref, id);
+  const holder = holderFor(root, id, found?.metadata);
+  const where = whereOf(holder, me);
+  const tip = (pick.ref === 'remote' ? remote : local) ?? remote ?? local;
+  return {
+    conflict: false,
+    branch,
+    ref,
+    pick,
+    dir: found?.dir ?? null,
+    metadata: found?.metadata ?? null,
+    holder,
+    where,
+    remote: pick.remote,
+    remoteTipUnix: remote?.unix ?? null,
+    staleDays: remote ? staleDays({ where, status: found?.metadata?.status, tipUnix: remote.unix, nowUnix }) : null,
+    tip: tip.sha,
+  };
+}
+
+/** The worktree path that has branch `b` checked out, or null. */
+export function worktreeOf(root, b) {
+  const blocks = (tryGit(root, 'worktree', 'list', '--porcelain') ?? '').split(/\r?\n\r?\n/);
+  for (const block of blocks) {
+    if (block.split(/\r?\n/).includes(`branch refs/heads/${b}`)) return block.split(/\r?\n/)[0].slice('worktree '.length);
+  }
+  return null;
+}
+
+/**
+ * B15 and B10: brings local branch `b` to `origin/<b>` without rewriting
+ * anything. Returns `{ state }` with state one of `none` (origin has no such
+ * branch), `same`, `created`, `fast-forwarded`, `local ahead`, `diverged`, or
+ * `dirty` (a worktree holds it with uncommitted changes; nothing moved).
+ * A branch a worktree has checked out is fast-forwarded inside that worktree,
+ * never by update-ref (which would desync its index).
+ */
+export function bringToOrigin(root, b) {
+  const remote = tryGit(root, 'rev-parse', '--verify', '--quiet', `refs/remotes/origin/${b}`);
+  if (!remote) return { state: 'none' };
+  const local = tryGit(root, 'rev-parse', '--verify', '--quiet', `refs/heads/${b}`);
+  if (!local) {
+    git(root, 'branch', '--track', b, `origin/${b}`);
+    return { state: 'created' };
+  }
+  if (local === remote) return { state: 'same' };
+  const { ahead, behind } = counts(root, b, `origin/${b}`);
+  if (ahead > 0 && behind > 0) return { state: 'diverged' };
+  if (behind === 0) return { state: 'local ahead' };
+  const wt = worktreeOf(root, b);
+  if (wt) {
+    if (tryGit(wt, 'status', '--porcelain')) return { state: 'dirty', path: wt };
+    git(wt, 'merge', '--ff-only', '-q', `origin/${b}`);
+  } else {
+    git(root, 'update-ref', `refs/heads/${b}`, remote, local);
+  }
+  return { state: 'fast-forwarded' };
+}
