@@ -225,7 +225,7 @@ export function elsewhereRows(root, refs, { worktreeIds, me, mainBehindOrigin })
     if (!d || d.conflict || d.where !== 'elsewhere' || !d.metadata) continue;
     if (TERMINAL_STATUSES.includes(d.metadata.status) || tryGit(root, 'merge-base', '--is-ancestor', `origin/${d.branch}`, 'main') !== null) continue;
     const { ahead, behind } = counts(root, `origin/${d.branch}`, 'main');
-    rows.push(elsewhereRow({ id, branch: d.branch, metadata: d.metadata, ahead, behind: behind, holder: d.holder, staleDays: d.staleDays }));
+    rows.push(elsewhereRow({ id, branch: d.branch, metadata: d.metadata, ahead, behind, holder: d.holder, staleDays: d.staleDays }));
   }
   return rows;
 }

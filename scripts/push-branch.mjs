@@ -11,7 +11,6 @@ import { branchFor } from './session-lib.mjs';
 import { classifyPush, pushPlan, EXIT, PROMPT_FREE_ENV, PUSH_TIMEOUT_MS } from './push-branch-lib.mjs';
 import { describeBranch, hasOrigin, intentRefs, tryGit, verdictFor } from './branch-copy-io.mjs';
 
-
 const id = process.argv.slice(2).find((a) => /^\d+$/.test(a));
 const refuse = (message, code = EXIT.refused) => {
   console.error(`push-branch: refused: ${message}`);
@@ -28,9 +27,10 @@ try {
 }
 if (!found) refuse(`there is no local branch for \u00a7${id}`);
 const who = whoami(root);
+const me = who.ok ? who.who : null;
 // B9: the holder this computer sees (the speaking copy, as last fetched; push-branch never fetches).
-const seen = describeBranch(root, id, intentRefs(root).get(id), { me: who.ok ? who.who : null });
-const verdict = verdictFor(id, seen, who.ok ? who.who : null);
+const seen = describeBranch(root, id, intentRefs(root).get(id), { me });
+const verdict = verdictFor(id, seen, me);
 const plan = pushPlan({
   id,
   branch: found.branch,

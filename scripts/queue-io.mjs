@@ -53,10 +53,8 @@ export function queueIo(root) {
   function collectEntries() {
     const rankOf = mergeRankFinder();
     const refs = intentRefs(root);
-    const me = (() => {
-      const who = whoami(root);
-      return who.ok ? who.who : null;
-    })();
+    const who = whoami(root);
+    const me = who.ok ? who.who : null;
     const dirs = intentDirs(MAIN);
     const mainBehindOrigin = mainIsBehindOrigin(root);
     const ids = new Set(dirs.map((d) => d.slice(0, d.indexOf('-'))));
