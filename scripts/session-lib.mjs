@@ -338,7 +338,9 @@ export function sessionBrief({ id, slug, type, branch, intentDir, port, coordina
   your type needs are recorded. If they are missing, draft the missing
   artefact and stop for the owner.
 - **Nobody edits the queue**: \`npm run queue\` generates it from \`metadata.yml\`.
-- **Do not merge into \`main\`** and do not rebase other branches.
+- **Do not merge into \`main\`** and do not rebase other branches. Never push, except this
+  intent's own branch through \`npm run push-branch -- ${id}\`: never forced, never \`main\`, never another branch;
+  never a raw \`git push\` (after each \`## Progress\` commit and after the \`in-review\` commit).
 - When \`npm run verify\` is green and the work is done, set \`status: in-review\` in
   \`metadata.yml\`, commit, and say so. The coordinator runs \`/review\` and the owner merges.
 - If you are told \`main\` moved, rebase this branch on it and re-run \`npm run verify\`.

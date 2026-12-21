@@ -108,7 +108,7 @@ Do not accept a reported "green" without seeing it happen yourself.
    simplifications", that bullet must have moved out — but most work is not
    in that list, so absence is only a finding when the item was actually
    there.
-6. **Nothing touched `main` and nothing was pushed**, unless the prompt says
+6. **Nothing touched `main` and nothing was pushed except the intent's branch by `push-branch`** (never by you), unless the prompt says
    the operator has already merged deliberately.
 
 **`OVERVIEW.md` edits are not automatically a violation.** A sandboxed

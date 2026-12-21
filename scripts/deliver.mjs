@@ -20,12 +20,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { evidenceFolders, removeEvidence } from './deliver-evidence.mjs';
+import { evidenceFolders } from './deliver-evidence.mjs';
+import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
-import { branchFor, parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
+import { branchFor, pathKey } from './session-lib.mjs';
 import {
   checkPreconditions,
   commitMessage,
@@ -41,27 +42,9 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CHECK_INTENT = join(here, 'check-intent.mjs');
-const SPAWN = join(here, 'spawn-intent.mjs');
 
 // Who is delivering (§110): resolved once, in checkStart, from this clone's git config.
 let me = null;
-
-class Stop extends Error {
-  constructor(step, message) {
-    super(message);
-    this.step = step;
-  }
-}
-
-const gitOk = (cwd, ...args) => {
-  try {
-    git(cwd, ...args);
-    return true;
-  } catch {
-    return false;
-  }
-};
-const errText = (e) => (e.stderr?.toString().trim() || e.stdout?.toString().trim() || e.message).trim();
 
 /** Runs `fn(path)` with `text` in a temporary file (messages go by -F, never by stdin: the §35 slip). */
 function withMessageFile(text, fn) {
@@ -83,12 +66,6 @@ function commitPaths(cwd, paths, message) {
 }
 
 // ---- inspecting the repository ------------------------------------------------
-
-function worktreeOf(root, branch) {
-  return parseWorktreeList(git(root, 'worktree', 'list', '--porcelain')).find(
-    (w) => w.branch === branch && pathKey(w.path) !== pathKey(root),
-  );
-}
 
 /** What the run needs to know about intent `id`, from git. Stops if it can't be found. */
 function locate(root, id) {
@@ -130,6 +107,8 @@ function checkStart(root, loc, dryRun) {
   if (gitOk(root, 'rev-parse', '--verify', '-q', 'origin/main') && !gitOk(root, 'merge-base', '--is-ancestor', 'origin/main', 'main')) {
     throw new Stop('start', 'origin/main has commits that main lacks, so the push would be rejected. Bring main up to date with origin first, then re-run.');
   }
+  const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
+  if (behind) throw new Stop('start', behind);
 }
 
 function readState(root, id, loc, opts) {
@@ -291,47 +270,6 @@ function push(root) {
   return `pushed origin/main ${before}..${git(root, 'rev-parse', '--short', 'main')}`;
 }
 
-/**
- * The worktree folder, when it is still on disk although git has removed or
- * never lists the worktree: removal unregistered it but something (a session,
- * an editor) held the folder open. Looked up by the path spawn creates, so it
- * is found whether or not the branch still exists. Call it only after a
- * registered worktree has been removed (a failed removal returns earlier).
- */
-function leftoverFolder(root, id, loc) {
-  const path = worktreePathFor(root, id, loc.metadata.slug);
-  return existsSync(path) ? path : null;
-}
-
-const folderLeft = (path, id) => `${path} is still on disk (something held it open); delete it by hand, then run: npm run deliver -- ${id} --cleanup`;
-
-/** Step 7. Returns report text and what, if anything, is left for the owner. */
-function cleanup(root, id, loc) {
-  const parts = [];
-  const wt = loc.branchExists ? worktreeOf(root, loc.branch) : undefined;
-  if (wt) {
-    const r = spawnSync(process.execPath, [SPAWN, String(id), '--remove'], { cwd: root, encoding: 'utf8' });
-    if (r.status !== 0) {
-      const why = (r.stderr || r.stdout || '').trim();
-      return { text: `could not remove ${wt.path}: ${why}`, left: `exit any session or program using ${wt.path}, then run: npm run deliver -- ${id} --cleanup` };
-    }
-    parts.push(`removed worktree ${wt.path}`);
-  }
-  if (loc.branchExists && gitOk(root, 'show-ref', '--verify', '--quiet', `refs/heads/${loc.branch}`)) {
-    try {
-      git(root, 'branch', '-d', loc.branch);
-    } catch (e) {
-      throw new Stop('remove', `git branch -d ${loc.branch} refused: ${errText(e)}`);
-    }
-    parts.push(`deleted branch ${loc.branch}`);
-  }
-  const ev = removeEvidence(root, id);
-  if (ev.text) parts.push(ev.text);
-  const text = parts.join('; ') || 'worktree and branch already gone';
-  const folder = (wt && existsSync(wt.path) ? wt.path : null) ?? leftoverFolder(root, id, loc);
-  return { text, left: [folder ? folderLeft(folder, id) : null, ev.left].filter(Boolean).join('; ') || null };
-}
-
 // ---- the run ------------------------------------------------------------------
 
 const log = [];
@@ -353,7 +291,7 @@ function dryRun(root, loc, steps) {
   say('note', 'fetch', 'a dry run does not fetch: origin/main is as last fetched');
   const ev = evidenceFolders(root, loc.metadata.id)[1].join(', ');
   for (const s of steps) {
-    const extra = s.id === 'remove' && ev ? `; would delete live-check evidence ${ev}` : '';
+    const extra = s.id === 'remove' ? `${ev ? `; would delete live-check evidence ${ev}` : ''}; ${remoteDryNote(root, loc)}` : '';
     say(s.status === 'done' || s.status === 'n/a' ? s.status : 'would', s.id, s.label + extra);
   }
   // The KonMari step informs and never blocks (§61 B19).

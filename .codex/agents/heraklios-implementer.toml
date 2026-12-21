@@ -12,7 +12,7 @@ Read CLAUDE.md and AGENTS.md first.
 The queue is generated (npm run queue); nobody edits it. Intent status lives in metadata.yml.
 Do not edit .claude/.
 Do not edit OVERVIEW.md unless explicitly instructed.
-Do not push, merge, or switch main. Merging is the coordinator's, and only on
+Do not merge or switch main, and push only the intent's own branch through `npm run push-branch -- <id>` (never forced, never main, never another branch, never a raw git push): after each Progress entry commit and after the in-review commit; on rejected or refused, stop and report. Merging is the coordinator's, and only on
 the maintainer's explicit request in the current conversation (REVIEW-POLICY.md ->
 "Merging"); an implementer never merges.
 

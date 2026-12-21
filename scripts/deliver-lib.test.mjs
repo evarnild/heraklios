@@ -13,6 +13,8 @@ import {
   parseShipArgs,
   planSteps,
   routeReasonStated,
+  remoteRemoveVerdict,
+  remoteStartVerdict,
 } from './deliver-lib.mjs';
 import { parseGate } from './intent-check-lib.mjs';
 import { hashEmail, parseMaintainers } from './maintainers-lib.mjs';
@@ -362,5 +364,22 @@ describe('parseShipArgs', () => {
     expect(parseShipArgs(['7', '--dry-run', '--trailer', 't'])).toMatchObject({ id: '7', dryRun: true, trailers: ['t'] });
     expect(() => parseShipArgs(['7', '--live-checked', ' '])).toThrow(/maintainer words/);
     expect(() => parseShipArgs(['7', 'x'])).toThrow(/unexpected/);
+  });
+});
+
+describe('the remote branch verdicts (§112 B17)', () => {
+  const b = 'feat/27-x';
+  it('the start stops only when origin has the branch and it holds commits the local one lacks', () => {
+    expect(remoteStartVerdict({ branch: b, remoteExists: true, remoteInLocal: false })).toBe(`the other computer pushed to ${b}; bring it here first: git merge --ff-only origin/${b} in the worktree`);
+    expect(remoteStartVerdict({ branch: b, remoteExists: true, remoteInLocal: true })).toBeNull();
+    expect(remoteStartVerdict({ branch: b, remoteExists: false, remoteInLocal: false })).toBeNull();
+  });
+  it('the remove step: deleted, skipped, or LEFT with the exact command', () => {
+    const cmd = `git push origin --delete ${b}`;
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: true })).toEqual({ text: `deleted origin/${b}`, left: null });
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: false })).toEqual({ text: `skipped origin/${b} (origin has no such branch)`, left: null });
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: false, pushOk: false }).left).toContain(cmd);
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: false }).left).toBe(`run: ${cmd}`);
+    expect(remoteRemoveVerdict({ branch: b, fetched: false, remoteExists: false }).left).toContain(cmd);
   });
 });

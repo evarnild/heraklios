@@ -122,7 +122,8 @@ Link them from `## Live check` by relative path (`live-check/result.md`,
 `live-check/` files and, when step 4 wrote the fallback page, that page, in one
 commit on the branch, on top of the reviewed commit
 (`REVIEW-POLICY.md` → "Merging", rule 1):
-`§<id>: live check result`. Do not touch `metadata.yml`.
+`§<id>: live check result`, then the coordinator runs `npm run push-branch -- <id>` (the checker
+never pushes). Do not touch `metadata.yml`.
 
 ## 6. Tell the maintainer
 
