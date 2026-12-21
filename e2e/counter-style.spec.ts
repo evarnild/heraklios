@@ -6,7 +6,7 @@
 // each counter image uses and how large it is drawn.
 import { expect, test, type Page } from '@playwright/test';
 import { UNIT_TYPES } from '../src/data/units';
-import { HEX_SIZE } from '../src/ui/hexRender';
+import { BOARD_COUNTER_WIDTH } from '../src/ui/hexRender';
 import { ARMY_COUNTER_HEIGHT } from '../src/ui/armyBuilderLayout';
 import { MENU_TEST, clickButton, clickHex, collectErrors, frames, key, startFromMenu, state } from './helpers';
 
@@ -74,11 +74,11 @@ for (const style of STYLES) {
     const placed = (await reading(page)).counters.filter((c) => c.scene === 'Placement' && c.name !== '' && c.visible);
     expect(placed).toHaveLength(1);
     expect(placed[0]!.style).toBe(style);
-    expect(placed[0]!.displayWidth).toBeCloseTo(HEX_SIZE * 1.6, 3);
+    expect(placed[0]!.displayWidth).toBeCloseTo(BOARD_COUNTER_WIDTH, 3);
     expect(errors).toEqual([]);
   });
 
-  test(`the Board shows ${style} counters for every unit, ${HEX_SIZE * 1.6} px wide`, async ({ page }) => {
+  test(`the Board shows ${style} counters for every unit, ${BOARD_COUNTER_WIDTH} px wide`, async ({ page }) => {
     await page.addInitScript((s) => localStorage.setItem('heraklios.counterStyle', s), style);
     const errors = await startFromMenu(page, MENU_TEST, 'test', 1);
     const live = (await state(page)).units.filter((u) => !u.destroyed);
@@ -88,7 +88,7 @@ for (const style of STYLES) {
       const c = board.find((x) => x.name === u.id);
       expect(c, `a counter for ${u.id}`).toBeTruthy();
       expect(c!.textureKey).toContain(u.typeId);
-      expect(c!.displayWidth).toBeCloseTo(HEX_SIZE * 1.6, 3);
+      expect(c!.displayWidth).toBeCloseTo(BOARD_COUNTER_WIDTH, 3);
     }
     expect(errors).toEqual([]);
   });
