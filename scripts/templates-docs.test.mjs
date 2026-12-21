@@ -85,3 +85,33 @@ describe('the spec template and /spec (B1-B7, B22)', () => {
     expect(t).toContain('Aim for 250 lines or fewer');
   });
 });
+
+const PLAN = ['Decisions', 'Goal', 'Risks', 'Verified against the codebase', 'Where this goes', 'Subtasks', 'Tests', 'Validation', 'Assumptions I made', 'Progress'];
+
+describe('the plan template and /build-plan (B9-B12, AC9)', () => {
+  const t = template('plan');
+  it('has the B9 headings in order, and the skill names the same', () => {
+    expect(templateHeadings(t)).toEqual(PLAN);
+    expect(disagreement(templateHeadings(t), skillHeadings(skill('build-plan')))).toEqual({ onlyTemplate: [], onlySkill: [] });
+  });
+
+  it('opens with Decisions: Gaps, Weak points, Answers and amendments', () => {
+    const at = (s) => t.indexOf(s);
+    expect(at('### Gaps')).toBeGreaterThan(at('## Decisions'));
+    expect(at('### Weak points')).toBeGreaterThan(at('### Gaps'));
+    expect(at('### Answers and amendments')).toBeGreaterThan(at('### Weak points'));
+    expect(at('## Goal')).toBeGreaterThan(at('### Answers and amendments'));
+  });
+
+  it('tags Verified entries by subtask, starts subtasks with 0, and has a Live check line', () => {
+    expect(t).toMatch(/- `path:line` — .* \(S<n>\)/);
+    expect(t).toMatch(/^0\. \*\*Re-read\.\*\*/m);
+    expect(t).toMatch(/^- Live check: .*owed \(rule <1\|2\|3>\)/m);
+    expect(t).toContain('Aim for 350 lines or fewer, Verified included.');
+  });
+
+  it('says "Manual browser check" in no template (AC9)', () => {
+    for (const name of ['intent', 'spec', 'plan']) expect(template(name)).not.toContain('Manual browser check');
+    expect('- Manual browser check: x').toContain('Manual browser check'); // the planted case the check would catch
+  });
+});
