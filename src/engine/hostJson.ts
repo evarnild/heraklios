@@ -229,10 +229,14 @@ export function createHostJson(readStamp: () => StampJson | undefined = readGlob
   let revision = 0;
   let listing: LegalListing | null = null;
 
-  const replace = (next: Host): string => {
-    host = next;
+  // The game changed: a new revision, and the listing is stale.
+  const changed = (): void => {
     revision += 1;
     listing = null;
+  };
+  const replace = (next: Host): string => {
+    host = next;
+    changed();
     return JSON.stringify({ ok: true });
   };
   const current = (): Host => {
@@ -270,18 +274,14 @@ export function createHostJson(readStamp: () => StampJson | undefined = readGlob
           return refuse(`no action at index ${String(index)} (listing has ${listing.actions.length})`);
         }
         const step = h.apply(listing.actions[index]!);
-        revision += 1;
-        listing = null;
+        changed();
         return JSON.stringify({ ok: true, step });
       }),
     attackTargets: (attackerIdsJson) => guarded(() => attackTargetsText(current(), attackerIdsJson)),
     applyLandAttack: (attackerIdsJson, defenderIdsJson) =>
       guarded(() => {
         const result = landAttackText(current(), attackerIdsJson, defenderIdsJson);
-        if (result.applied) {
-          revision += 1;
-          listing = null;
-        }
+        if (result.applied) changed();
         return result.text;
       }),
     describeSave: (savedJson) => guarded(() => describeSaveText(savedJson)),
