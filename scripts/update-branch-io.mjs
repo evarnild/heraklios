@@ -42,7 +42,7 @@ function withMessageFile(text, fn) {
 
 const gitPath = (wt, name) => run(wt, 'rev-parse', '--path-format=absolute', '--git-path', name).stdout;
 
-/** The operation in progress in worktree `wt` (`merge`, `rebase`, ...), and the subject of a merge's MERGE_MSG. */
+/** The operation in progress in worktree `wt` (merge, rebase and so on), and the subject of a merge's MERGE_MSG. */
 function operationOf(wt) {
   for (const file of OPERATIONS) {
     const p = gitPath(wt, file);
