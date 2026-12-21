@@ -2,13 +2,12 @@
 // behind main, the sessions waiting on the owner and the live-check evidence
 // links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
 // both list the same items (B9).
-import { existsSync, readFileSync } from 'node:fs';
 import { parseBranch } from './intent-check-lib.mjs';
 import { behindRows, inboxItems } from './inbox-lib.mjs';
 import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
-import { eventLogPath, git } from './session-io.mjs';
-import { branchFor, latestEventByWorktree, parseEvents, parseWorktreeList, pathKey, sessionState } from './session-lib.mjs';
+import { git, readEvents } from './session-io.mjs';
+import { branchFor, latestEventByWorktree, parseWorktreeList, pathKey, sessionState } from './session-lib.mjs';
 import { parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 /** The text of review.md's `## Live check` section (up to the next `## ` heading), or ''. */
@@ -30,9 +29,7 @@ export function reviewPageLink(text) {
 
 /** `{ id, session }` for every worktree on an intent branch, from the shared hook event log. */
 function sessionRows(root) {
-  const logFile = eventLogPath(root);
-  const events = existsSync(logFile) ? parseEvents(readFileSync(logFile, 'utf8')) : [];
-  const latest = latestEventByWorktree(events);
+  const latest = latestEventByWorktree(readEvents(root));
   return parseWorktreeList(git(root, 'worktree', 'list', '--porcelain'))
     .map((wt) => ({ id: wt.branch ? (parseBranch(wt.branch)?.id ?? null) : null, session: sessionState(latest.get(pathKey(wt.path))) }))
     .filter((r) => r.id);

@@ -8,14 +8,13 @@
 // the owner sort first. `--log` tails the event log instead; `--json` prints
 // the rows as data (the orchestrator's input, §52). The "Waiting on you"
 // section (§115) is the inbox, `npm run inbox`; `--json` stays the rows.
-import { existsSync, readFileSync } from 'node:fs';
-import { eventLogPath, git, mainCheckout, readIntentMetadata } from './session-io.mjs';
+import { existsSync } from 'node:fs';
+import { eventLogPath, git, mainCheckout, readEvents, readIntentMetadata } from './session-io.mjs';
 import {
   formatEvent,
   formatStatusTable,
   latestEventByWorktree,
   metadataColumns,
-  parseEvents,
   parseWorktreeList,
   pathKey,
   portFor,
@@ -29,7 +28,7 @@ import { waitingSection } from './inbox-lib.mjs';
 const args = process.argv.slice(2);
 const root = mainCheckout(process.cwd());
 const logFile = eventLogPath(root);
-const events = existsSync(logFile) ? parseEvents(readFileSync(logFile, 'utf8')) : [];
+const events = readEvents(root);
 
 function aheadBehind(branch) {
   if (!branch || branch === 'main') return { ahead: null, behind: null };
