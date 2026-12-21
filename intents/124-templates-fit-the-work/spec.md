@@ -10,6 +10,8 @@ recommendation below is taken; a line that depends on one is marked *(Q<n>)*.
 
 ## Open questions
 
+**Answered (2026-12-21, eric@new-lenovo: "124 all recommended"):** every recommendation below is taken.
+
 One round. Answer with the letters (e.g. "124 Q3 b, rest recommended") or
 "124 all recommended".
 
