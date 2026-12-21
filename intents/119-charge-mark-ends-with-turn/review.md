@@ -124,6 +124,25 @@ It passes because round 2's `live_checked` is recorded. This round still owes th
 3. **[agent, owner judges]** Steps 1 and 2 in the other counter style (Scanned) and in the Drawn view.
 4. The owner judges whether the two marks together read cleanly or look crowded.
 
+### Result (round 3)
+
+- **result:** pass pending owner. Steps 1 to 3 were recorded for the owner to judge; step 4 is the owner's alone.
+- **Page:** https://claude.ai/artifact/VZfHbcu43bgdvQ4KkaNQZF (private). **Evidence:** `C:/Users/eric/src/heraklios-wt/live-checks/119-r3/`. **Checked commit:** 4052bc5. 8 runs, no page errors, and "Light cavalry charges!" on every run.
+- **The marks never touch.** The closest ink, edge to edge:
+
+  | Look | Zoom 1 | Zoom 2.5 |
+  | --- | --- | --- |
+  | Vector | 4.66 px | 11.53 px |
+  | Scanned | 3.47 px | 11.21 px |
+  | Drawn view | 3.47 px | 11.04 px |
+
+  The movement phase (grey ring) and the combat phase (sword dot) give the same numbers.
+- **Seen, for the owner:**
+  - On the square counters the horse's dark head lies between the marks, so the chevron, the horse's head and the dot read as one dark chain.
+  - In the Drawn view the chevron is yellow on yellow, already noted in round 2.
+  - The dot is about 2 px from the movement value.
+- **Coordinator, re-run:** Vector and Scanned at zoom 1, into `live-checks/119-r3-coord/`. The closest pixels and gaps were identical (4.66 and 3.47 px). The dev server I started (PID 20320) was stopped, and port 5219 is free.
+
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 3) verified:**
