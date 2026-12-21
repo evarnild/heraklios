@@ -101,7 +101,7 @@ interface SaveSetup {
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-function requireSeed(seed: number): void {
+export function requireSeed(seed: number): void {
   if (typeof seed !== 'number' || !Number.isFinite(seed) || !Number.isInteger(seed)) {
     throw new Error(`host: the seed must be a finite integer, got ${String(seed)}`);
   }

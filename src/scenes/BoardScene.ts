@@ -28,6 +28,7 @@ import { applyAction, legalActions, type Action, type ActionResult, type LandAtt
 import type { PlayerAgent, ActionObserver, DrivingAgent } from '../engine/agent';
 import { createSeatAgent, isAiSeat } from '../engine/seatControl';
 import { colorName, edgeName, phaseName, seatControlName, unitName } from '../ui/i18n/names';
+import { eligibleDefenders } from '../engine/combatGroup';
 import { routeBySeat } from '../engine/seatRouter';
 import { newSession, sessionApply, sessionResume, type GameSession } from '../engine/gameSession';
 import { unitById, type ResolutionHooks, type SessionEvent, type Question } from '../engine/combatResolution';
@@ -47,7 +48,6 @@ import {
   exchangeSacrificeMeetsThreshold,
   validTargets,
   commonValidTargets,
-  unionValidTargets,
   attackerCanJoin,
   defenderCanJoin,
   cavalryMayAttack,
@@ -1933,19 +1933,8 @@ export class BoardScene extends Phaser.Scene implements PlayerAgent, ActionObser
 
   private refreshCombatHighlights(): void {
     const state = this.state();
-    const eligible =
-      this.attackGroup.length === 0
-        ? []
-        : (state.combatMode === 'single-defender'
-            ? commonValidTargets(state, this.attackGroup)
-            : unionValidTargets(state, this.attackGroup)
-          ) // `unionValidTargets` alone can admit a phalanx reachable only
-            // through a non-cavalry groupmate even while cavalry sits
-            // elsewhere in `attackGroup` â€” re-check the group-aware rule
-            // `defenderCanJoin` actually enforces so the highlight can't
-            // paint a target that clicking it would then reject (see
-            // engine/combat.ts's `defenderCanJoin` doc comment).
-            .filter((u) => defenderCanJoin(state, u, this.attackGroup, state.combatMode));
+    // One rule for both front ends (§93, B6): `engine/combatGroup.ts`.
+    const eligible = eligibleDefenders(state, this.attackGroup, state.combatMode);
     const eligibleNotChosen = eligible.filter((u) => !this.defenderGroup.some((d) => d.id === u.id));
     this.mapView.highlightHexGroups([
       { hexes: this.attackGroup.map((u) => u.position), color: 0x4aa6ff, alpha: 0.45 },
