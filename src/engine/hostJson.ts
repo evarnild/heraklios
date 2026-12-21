@@ -7,7 +7,7 @@ import { parityPayload } from './parity';
 import { checkAttackGroup, eligibleDefenders } from './combatGroup';
 import { setupConfig } from './hostSetup';
 import { describeSavedGame } from './saveSummary';
-import type { Unit } from './state';
+import { livingUnitById, type GameState, type Unit } from './state';
 
 /**
  * A string facade over `host.ts` for a front end that talks to the engine in
@@ -179,9 +179,10 @@ function parseIds(json: string, what: string): string[] {
   return value as string[];
 }
 
-function livingUnits(state: { units: Unit[] }, ids: string[], what: string): Unit[] {
+/** The living units with these ids; an id with none is an error (as data, through `guarded`). */
+function requireLivingUnits(state: GameState, ids: string[], what: string): Unit[] {
   return ids.map((id) => {
-    const unit = state.units.find((u) => u.id === id && !u.destroyed);
+    const unit = livingUnitById(state, id);
     if (!unit) throw new Error(`${what}: no living unit ${id}`);
     return unit;
   });
@@ -189,7 +190,7 @@ function livingUnits(state: { units: Unit[] }, ids: string[], what: string): Uni
 
 function attackTargetsText(h: Host, attackerIdsJson: string): string {
   const state = h.state();
-  const group = livingUnits(state, parseIds(attackerIdsJson, 'attackTargets'), 'attackTargets');
+  const group = requireLivingUnits(state, parseIds(attackerIdsJson, 'attackTargets'), 'attackTargets');
   const defenderIds = eligibleDefenders(state, group, state.combatMode).map((u) => u.id);
   return JSON.stringify({ ok: true, defenderIds });
 }

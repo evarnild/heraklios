@@ -5,7 +5,7 @@ import {
   defenderCanJoin,
   unionValidTargets,
 } from './combat';
-import { unitType, type CombatMode, type GameState, type Unit } from './state';
+import { livingUnitById, unitType, type CombatMode, type GameState, type Unit } from './state';
 
 /**
  * The rules of a land-attack GROUP, built on `combat.ts`'s predicates and
@@ -66,11 +66,10 @@ export function checkAttackGroup(
   const all = [...attackerIds, ...defenderIds];
   const dup = all.find((id, i) => all.indexOf(id) !== i);
   if (dup !== undefined) return { kind: 'duplicateUnit', unitId: dup };
-  const find = (id: string): Unit | undefined => state.units.find((u) => u.id === id && !u.destroyed);
-  const missing = all.find((id) => !find(id));
+  const missing = all.find((id) => !livingUnitById(state, id));
   if (missing !== undefined) return { kind: 'unknownUnit', unitId: missing };
-  const attackers = attackerIds.map((id) => find(id)!);
-  const defenders = defenderIds.map((id) => find(id)!);
+  const attackers = attackerIds.map((id) => livingUnitById(state, id)!);
+  const defenders = defenderIds.map((id) => livingUnitById(state, id)!);
   const active = state.seatOrder[state.activePlayerIndex];
 
   const notMine = attackers.find((a) => a.owner !== active);

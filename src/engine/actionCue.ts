@@ -3,7 +3,7 @@ import type { Action, ActionResult } from './actions';
 import { DIRECTIONS, hexAdd, hexDistance } from './hex';
 import { landMovePath, navalMovePath } from './movePath';
 import { findRammingContacts } from './navalMovement';
-import type { GameState, Unit } from './state';
+import { livingUnitById, type GameState, type Unit } from './state';
 
 /**
  * What a view needs to know about an action beyond the two drawings it moves
@@ -45,10 +45,6 @@ function emptyCue(): ActionCue {
   return { moves: [], clashes: [], shakes: [] };
 }
 
-function unitById(state: GameState, id: string): Unit | undefined {
-  return state.units.find((u) => u.id === id && !u.destroyed);
-}
-
 /** The defender hex nearest `from`; ties go to the earlier defender. */
 function nearestHex(from: HexCoord, defenders: readonly Unit[]): HexCoord {
   let best = defenders[0]!.position;
@@ -59,7 +55,7 @@ function nearestHex(from: HexCoord, defenders: readonly Unit[]): HexCoord {
 }
 
 function moveCue(state: GameState, action: Extract<Action, { kind: 'landMove' | 'navalMove' }>): ActionCue | null {
-  const unit = unitById(state, action.unitId);
+  const unit = livingUnitById(state, action.unitId);
   if (!unit) return null;
   if (action.kind === 'landMove') {
     const path = landMovePath(state, unit, action.to);
@@ -84,8 +80,8 @@ export function cueBeforeAction(state: GameState, action: Action): ActionCue | n
     case 'navalMove':
       return moveCue(state, action);
     case 'landSwap': {
-      const a = unitById(state, action.unitId);
-      const b = unitById(state, action.otherId);
+      const a = livingUnitById(state, action.unitId);
+      const b = livingUnitById(state, action.otherId);
       if (!a || !b) return null;
       return {
         ...emptyCue(),
@@ -96,28 +92,28 @@ export function cueBeforeAction(state: GameState, action: Action): ActionCue | n
       };
     }
     case 'navalRotate': {
-      const ship = unitById(state, action.unitId);
+      const ship = livingUnitById(state, action.unitId);
       if (!ship) return null;
       const facing = (ship.facing + action.direction + 6) % 6;
       return { ...emptyCue(), moves: [{ unitId: ship.id, steps: [{ hex: ship.position, facing }] }] };
     }
     case 'ram': {
-      const ship = unitById(state, action.unitId);
+      const ship = livingUnitById(state, action.unitId);
       if (!ship) return null;
       const contact = findRammingContacts(state, ship).find((c) => c.cost === 0);
       const toward = contact ? contact.target.position : hexAdd(ship.position, DIRECTIONS[ship.facing]!);
       return { ...emptyCue(), clashes: [{ unitId: ship.id, toward, kind: 'ram' }] };
     }
     case 'landAttack': {
-      const attackers = action.attackerIds.map((id) => unitById(state, id)).filter((u): u is Unit => !!u);
-      const defenders = action.defenderIds.map((id) => unitById(state, id)).filter((u): u is Unit => !!u);
+      const attackers = action.attackerIds.map((id) => livingUnitById(state, id)).filter((u): u is Unit => !!u);
+      const defenders = action.defenderIds.map((id) => livingUnitById(state, id)).filter((u): u is Unit => !!u);
       if (attackers.length === 0 || defenders.length === 0) return null;
       const clashes = attackers.map((u): ClashCue => ({ unitId: u.id, toward: nearestHex(u.position, defenders), kind: 'clash' }));
       return { ...emptyCue(), clashes };
     }
     case 'board': {
-      const attacker = unitById(state, action.attackerId);
-      const defender = unitById(state, action.defenderId);
+      const attacker = livingUnitById(state, action.attackerId);
+      const defender = livingUnitById(state, action.defenderId);
       if (!attacker || !defender) return null;
       return {
         ...emptyCue(),

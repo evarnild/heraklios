@@ -247,6 +247,11 @@ export function livingUnits(state: GameState, owner?: PlayerId): Unit[] {
   return state.units.filter((u) => !u.destroyed && (owner === undefined || u.owner === owner));
 }
 
+/** The living unit with this id, or `undefined` when there is none or it is destroyed. */
+export function livingUnitById(state: GameState, id: string): Unit | undefined {
+  return state.units.find((u) => u.id === id && !u.destroyed);
+}
+
 export function armyValue(state: GameState, owner: PlayerId): number {
   return livingUnits(state, owner).reduce((sum, u) => sum + unitType(u).cost, 0);
 }
