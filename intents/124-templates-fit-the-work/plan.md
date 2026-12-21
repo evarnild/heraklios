@@ -31,7 +31,7 @@ Lines that depend on G1 are marked *(G1)* and written as if b is taken.
 
 ### Answers and amendments
 
-None.
+- G1 → taken: b (eric@new-lenovo, 2026-12-21: "124 G1 b"); now in `spec.md` B23. The *(G1)* lines stand as written.
 
 ## Goal
 

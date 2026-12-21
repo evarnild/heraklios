@@ -271,8 +271,10 @@ change(s) this plan needs" ×2, …). All 82 `review.md` files have `verdict:`,
 - **B23 — Inbox words** *(Q10)*. `answerWords` for `needs-answer` names the
   place by stop: `spec questions` → "answer in spec.md → Decisions, then
   `/drain`"; `plan found the spec incomplete` → "answer in plan.md →
-  Decisions, then `/drain`"; the others keep "answer in review.md", made
-  "answer in review.md → Findings, then `/drain`".
+  Decisions, then `/drain`"; `plan exists unapproved` → "approve plan.md
+  (`plan_approved`) or say redraft, then `/drain`" *(settled G1 b)*; the
+  others keep "answer in review.md", made "answer in review.md → Findings,
+  then `/drain`".
 - **B24 — Old artefacts stay valid.** No existing intent file is rewritten
   (B17's migration happens only when a new round is written).
   `check:intent`, `sdlc:scan`, `deliver`, `inbox`, `sessions` and the
@@ -374,3 +376,7 @@ change(s) this plan needs" ×2, …). All 82 `review.md` files have `verdict:`,
   wording, not their meaning.
 - §116 and §123 edit `deliver-lib.mjs` and `/konmari` in other places; no
   blocker is recorded, only a rebase by whichever merges second.
+
+## Amendments
+
+- 2026-12-21, eric@new-lenovo: "124 G1 b" — the plan's gap G1: B23 gives a `plan exists unapproved` stop its own words (approve plan.md or say redraft).
