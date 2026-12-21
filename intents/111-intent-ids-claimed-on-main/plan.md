@@ -573,6 +573,10 @@ rule changes (spec Non-functional).
    id. Local `main` must be pushed (by a delivery) before the first claim, or
    claim refuses on the non-record commits it finds (Risks).
 
+## Amendments
+
+- Review round 2, F19 → taken: a (eric@new-lenovo, 2026-12-21: "111 F19 a"). "A local or remote branch" (subtask 3, the B9 Tests row) means this draft's own branch: an `origin/` intent branch counts as past claiming only when its id is the draft's current id and its slug is the draft's slug. The other computer's `origin/feat/<id>-<their slug>` never counts; it is what the renumber steps away from.
+
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what
