@@ -705,11 +705,12 @@ Each line names the test that fails if the behaviour is mutated.
 - **"Last pushed <age>" (B11, B14) is the tip's committer date** of
   `origin/<b>`, because git keeps no push time. The fetch time is shown
   apart.
-- **The last successful fetch time (B7) is the mtime of `FETCH_HEAD`** in
-  the git common dir. It needs no new state file (`CLAUDE.md` "State lives
-  in three places"). A test proves that a failed fetch leaves it unchanged.
-  If that test cannot pass on this git, the implementer stops for a plan
-  amendment.
+- **The last successful fetch time (B7) is a stamp of the clone's own**,
+  written by `fetchOrigin` on a successful fetch only, to
+  `<git-common-dir>/heraklios-last-fetch` (never committed), and read by
+  `lastFetch` (*amended, review round 2 F13 a*: `FETCH_HEAD`'s mtime changes
+  on a failed fetch with git 2.47). A deterministic test proves that a failed
+  fetch leaves it unchanged.
 - **No `origin` remote means a silent skip** of the fetch, not B7's failure
   line. Today's throwaway-repo tests have no origin.
 - **The B7 failure line goes to stderr** in every mode, so `--json` output
@@ -751,6 +752,10 @@ Each line names the test that fails if the behaviour is mutated.
 5. **After the merge:** each clone needs `heraklios.computer` set (§110) and
    working GitHub credentials. Before that, `push-branch` ends in
    `origin not reached` (exit 3), which is a warning, not a stop.
+
+## Amendments
+
+- Review round 2, F13 → taken: a (eric@new-lenovo, 2026-12-21: "112 F13 a"). The last successful fetch's time is written by `fetchOrigin` on success only, to a file of the clone's own in the git common dir (`heraklios-last-fetch`, never committed), and `lastFetch` reads it; `FETCH_HEAD`'s mtime is no longer used. This replaces the Assumption that needed no new state file.
 
 ## Progress
 
