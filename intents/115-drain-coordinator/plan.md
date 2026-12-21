@@ -205,3 +205,11 @@ Mutants (full suite each, restored by copy, `git status --short` clean):
 - `loadInbox` without behind: killed by inbox-io.test "loadInbox > lists a rebase item for a branch behind main ...".
 
 Divergences: the `needs you` and draft items are placed by me (rank 2 and 7). A new warning (`inboxItems` complexity) was removed by splitting it, so the lint cap stays 17.
+
+### Round-2 rework (2026-12-21)
+
+Commit 9cc50b9 (`§115: round-2 rework: SKILL heldBy, README order, loadInbox sandbox test (X9, X10)`).
+- **G1:** `.claude/skills/drain/SKILL.md` step 2 names `options.heldBy` (from `npm run sessions -- --json`) and writes `dryRun` as `{ [id]: main's tip at that intent's dry run }`.
+- **N1:** README "Drain and the inbox" gives the order as `scripts/inbox-lib.mjs` ranks it (sessions in `needs you` with the answers that unblock a run, drafts with the uncovered accepted intents).
+- **N2:** `scripts/inbox-io.test.mjs` adds a test in the sandbox repo: a hook-log line (a `Notification` event for a `wt7` worktree on `adjust/7-probe`) puts §7 in `needs you`, and intent 8's review.md exists only on `main`, so its link comes from the fallback.
+- Mutants (full suite each, restored by copy, `git status --short` clean): X9 (`sessions: []`) and X10 (the `main:` fallback removed) both killed by inbox-io.test "loadInbox > lists a session in needs you from the hook log, and a link found only on main". M2 killed by drain-lib.test (M2: the draft guard) and two inbox-lib tests; M11 by stops-lib.test "parseAutoColumn > reads the queue column"; BROKEN by drain-lib.test "does not move a broken blocked_by record ... (F2)"; NOBEHIND by inbox-io.test "lists a rebase item for a branch behind main ...".
