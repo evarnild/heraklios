@@ -47,8 +47,11 @@ const tryGit = (...a) => {
 };
 const originDirs = () => intentDirsAt(root, 'origin/main');
 
+/** The intent folder name for `id` tracked on main, or null. */
+const trackedDir = () => intentDirsAt(root, 'main').find((d) => d.startsWith(`${id}-`)) ?? null;
+
 /** This clone's own folder name for `id`: tracked on main, else on disk, else null. */
-const ownDir = () => (intentDirsAt(root, 'main').find((d) => d.startsWith(`${id}-`)) ?? findIntentDir(root, id)?.replace(/^intents\//, '')) || null;
+const ownDir = () => (trackedDir() ?? findIntentDir(root, id)?.replace(/^intents\//, '')) || null;
 
 // B12: claimed means this clone's own folder is on origin/main as last fetched; the
 // other computer's `<id>-other` does not count.
@@ -69,9 +72,6 @@ if (git(root, 'status', '--porcelain', '--untracked-files=no')) {
 }
 const me = whoami(root);
 if (!me.ok) fail(me.error);
-
-/** The intent folder name for `id`: tracked on main, else on disk. */
-const trackedDir = () => intentDirsAt(root, 'main').find((d) => d.startsWith(`${id}-`)) ?? null;
 
 function commitDraftIfNew() {
   if (trackedDir()) return;
