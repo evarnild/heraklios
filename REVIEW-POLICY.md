@@ -328,8 +328,9 @@ fields (§124). Read in that order, a report opens in three plain lines (what
 changed, the verdict in words, what you do next), then the header fields, then
 the findings, the change, what to read before approving, the live check, what
 was not checked and the one line per earlier round; below a `---` line comes
-the evidence (passes, type check, mutants, the KonMari check, what was verified
-myself against what was taken on trust).
+the evidence (passes, type check, mutants, what was verified myself against
+what was taken on trust, and last the KonMari check, which `/konmari` appends
+and `/review` never writes).
 
 `run:` says how the change was driven: `auto` when `/auto` called the
 review, otherwise `manual`.
@@ -364,7 +365,7 @@ report's `**Verdict.**` line are in the template's table.
 to `review-history.md` in the same folder (stamped by `/review`), newest first,
 under `# Round <n> (history)`, with its header fields turned into list items
 (`- verdict: rework`) and its text verbatim; `review.md` keeps one line per
-round under `## Earlier rounds` (`- r<n>: <verdict> — F1 fixed, F2 decided b`).
+round under `## Earlier rounds` (`- r<n>: <verdict> — F1 fixed, F2 decided b (<who>)`).
 So the scan, `check:intent` and the merge check read only the current round. A
 report in the older layout (rounds below `# Round N (history)` in `review.md`)
 is migrated the same way, verbatim, the first time a new round is written over

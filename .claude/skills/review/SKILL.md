@@ -31,7 +31,7 @@ Stamp: `<!-- generated-by: heraklios/review@0.4.0 -->` as the first line of
   any previous `review.md` (this run is round n+1: round n moves to
   `review-history.md`, newest first, under `# Round <n> (history)` with its
   header fields as list items (`- verdict: rework`) and its text verbatim, and
-  `review.md` keeps one line per round under `## Earlier rounds`. A previous
+  `review.md` keeps one line per round under `## Earlier rounds`; `review-history.md` starts with this skill's stamp line. A previous
   `review.md` in the old layout, with rounds below `# Round N (history)`, is
   migrated the same way, verbatim; per the policy's "Earlier rounds").
 
@@ -80,11 +80,11 @@ plain lines (`**What changed.**`, `**Verdict.**` in the template's words,
 `## Findings`, `## The change`, `## Read before approving`, `## Live check`,
 `## Not checked`, `## Earlier rounds` (round 2 on), a blank line, a `---`
 line and `Evidence: what the verdict rests on.`, then `## Passes`,
-`## Type check`, `## Mutants` (one row per mutant, survivors first),
-`## KonMari check` (appended by `/konmari`) and
-`## Verified myself vs. taken on trust`. Rules:
+`## Type check`, `## Mutants` (one row per mutant, survivors first) and
+`## Verified myself vs. taken on trust`. `## KonMari check` comes after that
+last one, appended by `/konmari`; `/review` never writes that heading. Rules:
 
-- **Findings** (`**F<n> · <SEVERITY>** \`file:line\` — <what is wrong>.`) carry
+- **Findings** (``**F<n> · <SEVERITY>** `file:line` — <what is wrong>.``) carry
   severity, `file:line`, what is wrong, and either
   "Needs rework: <minimal fix>" (mechanical: the spec, the plan or a test
   determines the fix), "Needs decision:" with options `a) …`, `b) …` and a
@@ -97,7 +97,7 @@ line and `Evidence: what the verdict rests on.`, then `## Passes`,
   you didn't run and why. An empty Not-checked section is almost always wrong.
 - **Verified myself vs. taken on trust** lists the commands you actually ran
   with their results.
-- **`## The change`** (every report, after the header, spec B3): per changed
+- **`## The change`** (every report, after `## Findings`, spec B3): per changed
   file or group, what it does now that it did not before, in plain words,
   with the spec B or AC (or plan step) it serves. A file you cannot tie to
   one is a pass-1 finding.

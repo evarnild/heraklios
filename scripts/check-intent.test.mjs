@@ -107,6 +107,17 @@ describe('check:intent and live checks, end to end', { timeout: 60_000 }, () => 
     expect(inSandbox(repo)).toBe(repo);
   });
 
+  it('the git and check helpers themselves refuse a cwd outside the sandbox (F2)', () => {
+    const real = repo;
+    repo = process.cwd();
+    try {
+      expect(() => git('status')).toThrow(/outside the sandbox/);
+      expect(() => check('--help')).toThrow(/outside the sandbox/);
+    } finally {
+      repo = real;
+    }
+  });
+
   it("fails the branch-mode check while review.md is changed but not committed, in the branch's own checkout", () => {
     // The round-1 case: a fresh report on disk that the merge check can't see.
     const committed = metadata('2026-10-16');
@@ -272,6 +283,18 @@ describe('check:intent and the size budget, end to end', { timeout: 120_000 }, (
 
   afterEach(() => {
     rmSync(box, { recursive: true, force: true });
+  });
+
+  it('the sh and run helpers themselves refuse a cwd outside the sandbox (F2)', () => {
+    newRepo(true);
+    const real = r;
+    r = process.cwd();
+    try {
+      expect(() => sh('status')).toThrow(/outside the sandbox/);
+      expect(() => run('--help')).toThrow(/outside the sandbox/);
+    } finally {
+      r = real;
+    }
   });
 
   it('fails a branch that grows a budgeted file past its ceiling, in branch and working-tree mode', () => {

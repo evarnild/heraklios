@@ -43,6 +43,21 @@ const readers = (text) => ({
   page: reviewPageLink(text),
 });
 
+describe('blank lines between the three plain lines change no reader (F6)', () => {
+  const plain = (sep) => newLayout('', 'x').replace('**What changed.** x\n**Verdict.** escalate\n**You.** read it', `**What changed.** x${sep}**Verdict.** escalate${sep}**You.** read it`);
+  it('the same header, fields, live result, route and page', () => {
+    expect(plain('\n\n')).not.toBe(plain('\n'));
+    expect(readers(plain('\n\n'))).toEqual(readers(plain('\n')));
+    expect(readers(plain('\n\n')).header.verdict).toBe('escalate');
+  });
+  it('the shipped template reads the same with and without them', () => {
+    const t = readFileSync(join(ROOT, 'intents/_templates/review.md'), 'utf8');
+    const joined = t.replace(/(\*\*[^\n]*)\r?\n\r?\n(?=\*\*)/g, '$1\n');
+    expect(joined).not.toBe(t);
+    expect(readers(t)).toEqual(readers(joined));
+  });
+});
+
 describe('the readers give the same answers on both layouts (B20)', () => {
   it('a current round with its own ROUTE reason', () => {
     const reason = 'check:intent ROUTE: reason, the fix is an e2e scenario.\n';

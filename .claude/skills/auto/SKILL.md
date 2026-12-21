@@ -202,9 +202,10 @@ table marks "no new round" does not come through here):
    its stamp line as the first line (`<!-- generated-by:
    heraklios/review@<the version that skill states> -->`, copied from the
    skill, never remembered), the layout of `intents/_templates/review.md`
-   (`REVIEW-POLICY.md` → "The report" points to it), round n moving to
-   `review-history.md` as `/review` step 0 says, including `## Type check` with the pasted `npm run check:intent` output and
-   the `## Verified myself vs. taken on trust` heading, with `run: auto`.
+   (`REVIEW-POLICY.md` → "The report" points to it), including `## Type check`
+   with the pasted `npm run check:intent` output and the `## Verified myself vs.
+   taken on trust` heading, with `run: auto`; round n moves to
+   `review-history.md` as `/review` step 0 says.
    **On the Reviewed tier, launch the second reading (B5) yourself here**,
    as `/review` step 4 says (the reviewer agent cannot launch an agent): a
    fresh `heraklios-reviewer` given only the hunks of `## Read before

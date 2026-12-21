@@ -1,10 +1,12 @@
 <!-- generated-by: heraklios/review@<version> -->
 # §<id> review, round <n> — <title>
 
-<!-- Aim for 200 lines or fewer, quoted hunks aside. Each of the three lines below
+<!-- Aim for 200 lines or fewer, quoted hunks aside. Each of the three paragraphs below
      is one line and starts with `**`, so no reader takes it for a header field. -->
 **What changed.** <one sentence>
+
 **Verdict.** <the words for the verdict, from the table below>
+
 **You.** <the next step, with the words to type>
 
 verdict: attest | escalate | rework
@@ -91,10 +93,9 @@ Evidence: what the verdict rests on.
 
 <!-- One row per mutant, survivors first. -->
 
-## KonMari check
-
-<!-- Appended by /konmari (its section 5), never written by /review. -->
-
 ## Verified myself vs. taken on trust
 
 - <which commands actually ran, with results; a re-run by the coordinator is marked **Coordinator, re-run**>
+
+<!-- `## KonMari check` comes last, after this section: appended by /konmari
+     (its section 5); /review never writes this heading. -->

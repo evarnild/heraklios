@@ -46,7 +46,8 @@ each question as **Q<n>** with its B or AC, the options `a) … · b) …`, and 
 `Recommend <letter>: <reason>` line in one line; lines that depend on a
 question are marked *(Q<n>)* and written as if the recommendation is taken.
 Answers are recorded as one bullet under `### Answers and amendments`, the
-Recommend line gaining `→ taken: <letter>`. Otherwise decide, and list the
+Recommend line gaining `→ taken: <letter>`; a non-recommended answer edits its
+*(Q<n>)* lines before the gate is recorded. Otherwise decide, and list the
 decision under Assumptions.
 
 ## 4. Write `spec.md` from the template

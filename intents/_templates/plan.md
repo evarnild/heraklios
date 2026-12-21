@@ -36,6 +36,7 @@ Recommend a: <reason>
 
 <!-- An answer is one bullet; the item's Recommend line gains `→ taken: <letter>`:
 - <YYYY-MM-DDTHH:MMZ> <handle>@<computer>: "<the words>" — G1 a
+A non-recommended answer edits its *(G<n>)* lines before the plan is approved.
 An amendment after approval is a bullet A<n>: who, when, the words, the source
 and the B, AC or subtask changed; the changed line is edited in place and
 marked *(A<n>)*. "None" when empty. -->

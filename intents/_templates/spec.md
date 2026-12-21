@@ -39,6 +39,7 @@ Recommend a: <reason>
 
 <!-- An answer is one bullet; the item's Recommend line gains `→ taken: <letter>`:
 - <YYYY-MM-DDTHH:MMZ> <handle>@<computer>: "<the words>" — Q1 a, Q2 b
+A non-recommended answer edits its *(Q<n>)* lines before the gate is recorded.
 An amendment after the gate is a bullet A<n>: who, when, the words, the source
 (`plan G2`, `review r2 F3`) and the B or AC changed. The changed line is edited
 in place and marked *(A<n>)*. "None" when empty. -->

@@ -1,7 +1,7 @@
 // §124 (AC1, AC2, AC4, AC9, B25): the intent, spec, plan and review templates,
 // their skills, the policy and the readers say the same things. Reads files
 // only, no git. Each assertion has a planted counter-case further down.
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -111,8 +111,10 @@ describe('the plan template and /build-plan (B9-B12, AC9)', () => {
   });
 
   it('says "Manual browser check" in no template (AC9)', () => {
-    for (const name of ['intent', 'spec', 'plan']) expect(template(name)).not.toContain('Manual browser check');
-    expect('- Manual browser check: x').toContain('Manual browser check'); // the planted case the check would catch
+    const dir = join(ROOT, 'intents/_templates');
+    const files = readdirSync(dir).filter((f) => f.endsWith('.md'));
+    expect(files).toEqual(expect.arrayContaining(['intent.md', 'spec.md', 'plan.md', 'review.md']));
+    for (const f of files) expect(readFileSync(join(dir, f), 'utf8'), f).not.toContain('Manual browser check');
   });
 });
 
@@ -129,7 +131,11 @@ describe('the intent template and /intent (B13)', () => {
   });
 });
 
-const REVIEW = ['Findings', 'The change', 'Read before approving', 'Live check', 'Not checked', 'Earlier rounds', 'Passes', 'Type check', 'Mutants', 'KonMari check', 'Verified myself vs. taken on trust'];
+const REVIEW = ['Findings', 'The change', 'Read before approving', 'Live check', 'Not checked', 'Earlier rounds', 'Passes', 'Type check', 'Mutants', 'Verified myself vs. taken on trust'];
+// `## KonMari check` is appended by /konmari after the last of these (F1): never in the
+// template, never in /review's step 4 list; if a template shows it, it is last.
+const KONMARI = 'KonMari check';
+export const withoutTrailingKonMari = (hs) => (hs.at(-1) === KONMARI ? hs.slice(0, -1) : hs);
 const NINE = ['verdict', 'tier', 'reviewed-commit', 'round', 'sampled', 'run', 'live-check', 'diff-read', 'sample-result'];
 
 describe('the review template, the policy and /review (B14-B16, AC1, AC2, AC4)', () => {
@@ -137,8 +143,22 @@ describe('the review template, the policy and /review (B14-B16, AC1, AC2, AC4)',
   const lines = t.split(/\r?\n/);
 
   it('has the B15 headings in order, and /review names the same', () => {
-    expect(templateHeadings(t)).toEqual(REVIEW);
-    expect(disagreement(templateHeadings(t), skillHeadings(skill('review')))).toEqual({ onlyTemplate: [], onlySkill: [] });
+    expect(withoutTrailingKonMari(templateHeadings(t))).toEqual(REVIEW);
+    const named = [...new Set(skillHeadings(skill('review')))]; // first mention of each, in order
+    expect(withoutTrailingKonMari(named)).toEqual(REVIEW);
+    expect(disagreement(templateHeadings(t), named.filter((h) => h !== KONMARI))).toEqual({ onlyTemplate: [], onlySkill: [] });
+  });
+
+  it('puts the KonMari heading last or nowhere, and says /review never writes it (F1)', () => {
+    expect(templateHeadings(t)).not.toContain(KONMARI); // a comment only, no empty heading
+    expect(t).toMatch(/`## KonMari check` comes last, after this section/);
+    expect(t).toMatch(/\/review never writes this heading/);
+    expect(skill('review').replace(/\s+/g, ' ')).toMatch(/`## KonMari check` comes after that last one, appended by `\/konmari`; `\/review` never writes that heading/);
+    expect(read('REVIEW-POLICY.md').replace(/\s+/g, ' ')).toMatch(/last the KonMari check, which `\/konmari` appends and `\/review` never writes/);
+    // the planted cases: before Verified fails, last passes
+    const before = [...REVIEW.slice(0, -1), KONMARI, REVIEW.at(-1)];
+    expect(withoutTrailingKonMari(before)).not.toEqual(REVIEW);
+    expect(withoutTrailingKonMari([...REVIEW, KONMARI])).toEqual(REVIEW);
   });
 
   it('has exactly the nine header keys, and nothing else before the first ## reads as a field (AC2)', () => {
