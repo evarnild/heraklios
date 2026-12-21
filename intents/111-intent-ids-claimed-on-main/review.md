@@ -121,3 +121,12 @@ type-check: FAIL (intent 111, feature)
 - **Coordinator, re-run:** `npm run verify` exit 0, 154 files, 2390 passed, 2 skipped, 17 warnings; `npm run check:intent` FAIL only on the live check, 25 files, 1460 lines; N2, N4, N5, F19a, F19b, F19c killed by one test each and F21 by two, the same tests as the reviewer's; `git status --short` clean. Matches the reviewer and the implementer's Progress entry.
 - **Coordinator:** the second reading (a fresh reviewer given the four hunks, the spec and the plan, reading `git show af651bb:`): agrees on hunks 1, 2 and 4; objection on hunk 3 (F25, F26).
 - **Taken on trust:** rounds 1 and 2's verification of the code this rework did not touch (push guard, `main-sync`, the sandbox guard); the behaviour against the real remote.
+
+## KonMari check
+
+- Record: `konmari.md` (5987cb9), `outcome: kept`, base ded007a, three tidy-ups: 70b37c4 (`ownDir` reuses `trackedDir`, moved above it; its comment corrected), 80d4b8f (`queue-io.mjs`'s `node:` imports back at the top, as on `main`), 7b96d90 (`refusalText` uses the file's `S`). Proposed refactor: one home for `S` and the "on main, not pushed" hint, after §113.
+- **Coordinator, re-run** `npm run verify`: 154 files, 2390 passed, 2 skipped, 17 warnings — the review's counts.
+- **Coordinator, re-run** `npm run check:intent`: FAIL only on the owed live check, 25 files, 1460 lines.
+- **Coordinator, re-run** the killed mutants on the lines the tidy-up touched, on the full suite, restored by copy, `git status --short` clean: M26 (`--status` by id prefix) killed by "--status says unclaimed when the other computer took the id under another slug (B12)"; `trackedDir` returning null killed by 11 tests; F21 by its two tests; M18 (`originTexts: []`, `queue-io.mjs`) by "counts origin's plan-history.md, which only origin has (B1)"; N2 by the F8 test.
+- `scripts/size-baseline.json` unchanged (no budgeted file touched).
+- **Reviewer's read** of `git diff ded007a..HEAD` only: within reach (the `queue-io.mjs` reorder reverses a line §111 itself moved), no behaviour change (`trackedDir` defined before every use, `--status` included; `ownDir` gives the same result; `${S}113` is the same text), no test, dependency or `eslint-disable` changed, principles 5-12 respected (6 improved), `konmari.md` accurate.
