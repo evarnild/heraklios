@@ -19,7 +19,7 @@ recommended answer for each one, marked *(G<n>)*. Settle them before `plan_appro
 
 I found six. In each one the spec leaves a design point open, or two of its parts disagree once they meet the code. I have not decided any of them. The plan below is written in the recommended answers and marks each affected step "(G<n>)". `plan_approved` should wait until a maintainer settles them.
 
-### G1: how an undone intent gets back to work (B14).**
+### G1: how an undone intent gets back to work (B14).
 - `git revert -m 1 <merge>` leaves the branch tip an ancestor of `main`.
 - `deliver.mjs:136` then reads the intent as merged (`merged = … merge-base --is-ancestor <branch> main`) and skips the merge.
 - Any later merge of that branch brings only its newer commits. The reverted changes stay reverted (git's "revert a faulty merge" trap).
@@ -30,7 +30,7 @@ I found six. In each one the spec leaves a design point open, or two of its part
   - (c) After an undo, the forward fix is a new intent.
 - **Recommend (a).** It adds no hidden step to `deliver`, a fresh review covers the replayed change, and the inbox already has a `rebase <id>` item.
 
-### G2: a supervised `/deliver` while auto-delivered merges wait to be pushed (B14, B16).**
+### G2: a supervised `/deliver` while auto-delivered merges wait to be pushed (B14, B16).
 - `deliver.mjs:284-292` pushes `main`. So does the orchestrator's Ship button (`tools/orchestrator/actions.mjs:63-67`).
 - Either one would push every auto-delivered merge in `origin/main..main`. That skips B13's owed-read block, and no maintainer's words named those changes.
 - B16's "No other writer pushes `main`" is not true of these two today.
@@ -40,7 +40,7 @@ I found six. In each one the spec leaves a design point open, or two of its part
   - (c) Allow it; the batch goes out with it.
 - **Recommend (a).** A request covers only the change it names ("Merging"), and the read block cannot be bypassed.
 
-### G3: `auto_stopped` after the push (B8, B11, B14).**
+### G3: `auto_stopped` after the push (B8, B11, B14).
 - Nothing clears `delivered, push pending`. After the push, the queue and the inbox would still show it.
 - Options:
   - (a) `--push` empties `auto_stopped` for each id in the batch, in one record commit made before its push, so the commit goes out with the batch.
@@ -48,7 +48,7 @@ I found six. In each one the spec leaves a design point open, or two of its part
   - (c) A record commit after the push, left unpushed.
 - **Recommend (a).**
 
-### G4: `--auto` when `origin/main` has moved (B8 "as today").**
+### G4: `--auto` when `origin/main` has moved (B8 "as today").
 - "As today" means the start step's fetch and origin check.
   - Today, `deliver.mjs:130-132` stops when `origin/main` has commits `main` lacks.
   - Under §113 B3, a diverged `main` whose unpushed commits include a merge stops with "`npm run deliver -- <that id>`". That pointer is wrong for an auto-delivered id (its finish is `push main`).
@@ -58,7 +58,7 @@ I found six. In each one the spec leaves a design point open, or two of its part
   - (b) As written, with the stop text changed to "say `push main`".
 - **Recommend (a).**
 
-### G5: the owed-read backlog (B13).**
+### G5: the owed-read backlog (B13).
 - 15 reviews on `main` today have `sampled: yes` and no `sample-result:`: §36, 58, 62, 72, 76, 89, 92, 95, 100, 102, 105, 108, 109, 117 and 121.
 - B13 ("whatever its run kind") would put all 15 in the first inbox after §116 merges.
 - Options:
@@ -67,7 +67,7 @@ I found six. In each one the spec leaves a design point open, or two of its part
   - (c) Items only for auto-delivered changes.
 - **Recommend (b).** The push block is unaffected, because it only looks at the batch.
 
-### G6: the orchestrator's Auto click and B6/B8.**
+### G6: the orchestrator's Auto click and B6/B8.
 - B6 and B8 act "only in a `/auto <id>` or `/drain` run started by a maintainer's message".
 - `intents/README.md:152-153` says the Auto click "counts as your `/auto <id>` message". So a headless run started by a click would record the live check and merge.
 - Options:
