@@ -1,11 +1,11 @@
 // The git/fs half of the queue (§47), shared by queue.mjs, inbox.mjs and
 // sessions.mjs: the entries read from main's and the branches' metadata.yml.
 // `queueIo(root)` binds it to a checkout. The pure half is queue-lib.mjs.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { isMerged } from './blockers-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { nextId, pickSource } from './queue-lib.mjs';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { git, intentDirsAt, nextIdSources, readIntentMetadataFromBranch } from './session-io.mjs';
 import { heldBy } from './holder-lib.mjs';
 
