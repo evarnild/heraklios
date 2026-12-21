@@ -8,6 +8,8 @@ import { TERMINAL_STATUSES } from './queue-lib.mjs';
 export const STALE_DAYS = 7;
 /** `git fetch` is capped at this many ms (B7). */
 export const FETCH_TIMEOUT_MS = 15_000;
+/** B7's fetch, as `fetchOrigin` and the orchestrator's timer both run it. */
+export const FETCH_ARGS = ['fetch', '--prune', '--quiet', 'origin'];
 
 const DAY = 86_400;
 

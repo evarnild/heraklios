@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
 import { heldBy, holderVerdict } from './holder-lib.mjs';
 import { git } from './session-io.mjs';
-import { ageText, FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
+import { ageText, FETCH_ARGS, FETCH_TIMEOUT_MS, holderHere, notReachedLine, pickCopy, stamp, staleDays, whereOf } from './branch-copy-lib.mjs';
 import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
 import { TERMINAL_STATUSES } from './queue-lib.mjs';
 import { elsewhereRow } from './session-lib.mjs';
@@ -64,7 +64,7 @@ function recordFetch(root) {
  */
 export function fetchOrigin(root, { noFetch = false } = {}) {
   if (noFetch || !hasOrigin(root)) return { ok: true, skipped: true, line: null };
-  const r = spawnSync('git', ['fetch', '--prune', '--quiet', 'origin'], {
+  const r = spawnSync('git', FETCH_ARGS, {
     cwd: root,
     encoding: 'utf8',
     env: { ...process.env, ...PROMPT_FREE_ENV },
