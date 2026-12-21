@@ -326,6 +326,8 @@ Each becomes a code comment (or a policy sentence) where it is implemented.
 One round, with a recommendation each. The behaviours above follow the
 recommendations.
 
+**Answered (2026-12-21, eric@new-lenovo: "116 all recommended, spec accepted 116"):** every recommendation below is taken.
+
 **Q1 — Which levels?**
 (a) `supervised`, `deliver`, `full` as the intent proposes; (b) `supervised`
 and `deliver` only, `full` deferred; (c) also a middle `live-check` level that
