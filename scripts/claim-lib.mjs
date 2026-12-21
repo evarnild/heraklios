@@ -99,5 +99,5 @@ export const refusalText = (refused) =>
   [
     'claim pushes only record commits (files under intents/). These unpushed commits are something else, so nothing was pushed:',
     ...refused.map((r) => `  ${r.hash.slice(0, 7)} ${r.subject}: ${r.reason}`),
-    'Code on main goes out with npm run deliver (\u00a7113), not with a claim.',
+    `Code on main goes out with npm run deliver (${S}113), not with a claim.`,
   ].join('\n');
