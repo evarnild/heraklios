@@ -36,8 +36,17 @@ function needsAnswerWords(stop) {
   return 'answer in review.md → Findings, then `/drain`';
 }
 
+/** The words for the kinds that need nothing but the id: a branch behind `main` and the §123 update items. */
+const ID_WORDS = {
+  behind: (id) => `rebase ${id}`,
+  rebase: (id) => `rebase ${id}`,
+  conflict: (id) => `rebase ${id}, then \`/drain\``,
+  update: (id) => `update ${id}`,
+};
+
 /** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
 export function answerWords(kind, id, entry, stop = '') {
+  if (ID_WORDS[kind]) return ID_WORDS[kind](id);
   switch (kind) {
     case 'spec-gate':
       return `spec accepted ${id}`;
@@ -53,13 +62,6 @@ export function answerWords(kind, id, entry, stop = '') {
       return `/deliver ${id}`;
     case 'by-hand':
       return `say how to continue §${id} by hand`;
-    case 'behind':
-    case 'rebase':
-      return `rebase ${id}`;
-    case 'conflict':
-      return `rebase ${id}, then \`/drain\``;
-    case 'update':
-      return `update ${id}`;
     case 'broken-record':
       return `fix \`blocked_by\` in §${id}'s metadata.yml, then \`/drain\``;
     case 'whoami':

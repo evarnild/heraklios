@@ -398,3 +398,26 @@ with `§123:`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### Phase 1 (subtasks 0 to 8), 2026-12-22
+
+**Commits:** 7d7f73f sandbox git runner; 4142826 update-branch-lib; e14b4a9 and 5629df3 the script, io module and tests; b02beba deliver accepts a clean update merge; 57af0ca stops and the inbox; d5b7fb2 scan and check:intent; 585096d policy and skills; bbaac9b README; then the lint fix and this entry (see `git log`).
+
+**Shipped:** all of subtasks 1 to 7 as planned. `npm run update-branch -- <id> [--check] [--trailer] [--run] [--no-merge-check]` (merge, `npm ci` on a lock change, verify on the uncommitted merge, commit or abort); `deliver` reads `--first-parent` and accepts a clean update merge (B14 with the G1 b `git cherry` case, B15 lines); `update from main red|conflict` stops; the inbox's `update`, `rebase`, `update-by-hand` items; the orchestrator poll passes `--no-merge-check` (G2 a); the scan's `Branch updates from main`; `check:intent`'s `updates from main: <n>` note; policy and skill text with one identical sentence in four files; README section.
+
+**Subtask 0 (re-read on this base).** git 2.47.0 (needs 2.38). `deliver.mjs` 406 lines before, 413 after (+7). `commitsAfter`, `preconditionInputs`, `evaluatePreconditions`, `dryRun` and `beforeMerge` are where §112 left them (`Stop`, `gitOk`, `errText` are in `deliver-cleanup.mjs`). `describeBranch`, `intentRefs`, `verdictFor` read as in the plan; `pick.note` is `behind origin <n>`, `diverged` or `unpushed <n>`. G1 and G2 are in the spec's amendments.
+
+**Line counts after:** `deliver.mjs` 413, `deliver-lib.mjs` 322, `inbox-lib.mjs` 201, `inbox-io.mjs` 84, `stops-lib.mjs` 100, `scan-lib.mjs` 221, `check-intent.mjs` 193, `sdlc-scan.mjs` 189, `update-branch-io.mjs` 222, `update-branch-lib.mjs` 179, `update-branch.mjs` 41, `test-support/sandbox-git.mjs` 32.
+
+**Tests:** `npm run verify` green: 169 files, 2601 passed and 2 skipped (all new tests are in `update-branch-lib.test.mjs`, `update-branch.test.mjs`, `deliver-update.test.mjs`, `inbox-update.test.mjs`, `update-rules-docs.test.mjs`, `test-support/sandbox-git.test.mjs`, plus additions to the deliver-lib, inbox-lib, stops-lib, drain-lib, scan-lib, check-intent and intent-check-lib tests). Lint 17 warnings (the cap), none new: `answerWords` was pushed to complexity 21 and its fixed-word kinds moved to a table.
+
+**Divergences from the plan:**
+- **Skill versions are bumped** (the brief asked for main's version + 1, the plan said not to): auto 0.3.2, drain 0.1.1, deliver 0.1.1, spawn 0.1.2, konmari 0.1.2.
+- **`sandboxGit(root)`** is built on `two-clones.mjs`'s `assertInTemp` and `GIT_ENV` and also refuses a cwd outside its own root. `deliver.test.mjs`'s helper already had the temp guard (§112), so it is unchanged.
+- **Session states that hold a worktree** are `working`, `idle`, `needs you` and also `started` (a session that began and has not prompted yet), the safe direction.
+- **An operation in progress is reported as the operation, not as `dirty`:** a merge stages changes, so the dirty check is read only with no operation (otherwise "another merge in progress" would read as "uncommitted change").
+- **Coverage of the inbox rule (B19)** is "authorised, and its stop is none, a blocker, `ready`, or has no stop item", not only "no stop item": a `ready for /deliver` intent has a (delivery) item but its dry run repeats after `main` moves and reaches point 3, so it needs no `update` item.
+- **`check:intent` prints `updates from main: <n>` only when n is above 0** (a zero line on every run is noise).
+- **The not-clean test** uses an untracked `.gitattributes` in the worktree: git's own merge reads it, and `merge-tree` run from the main checkout does not, which is the one way found to make the two trees differ (the same driver configured in the shared `info/attributes` affects both, so a first attempt did not produce `not clean`).
+- **`deliver-update.test.mjs`** is a new file with its own two-clone sandbox for the G1 rebase and reset cases: they rewrite `main`, which would disturb `deliver.test.mjs`'s shared sandbox. In `deliver.test.mjs` one assertion changed (a merge stray now names `not a clean merge of main` and its second parent's hash, so `not.toContain(sideHash)` became that message).
+- **Not done:** AC11 (the manual check in a disposable clone, in auto mode) is for the reviewer's record; no live check is owed by path.
