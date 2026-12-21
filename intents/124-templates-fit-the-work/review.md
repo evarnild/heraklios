@@ -3,6 +3,109 @@
 
 verdict: rework
 tier: reviewed
+reviewed-commit: 095946c
+round: 2
+sampled: no
+run: auto
+live-check: not-needed
+diff-read: not-needed
+
+- The rework fixes F1 (option a, the maintainer's "124 F1 a"), F2, F4, F5, F6 and F7, and breaks nothing found: every reader of `review.md` gives the same answers on all committed reports (83 on the branch, 82 on main, 0 differences) and on the template with and without F6's blank lines; 13 mutants, 12 killed.
+- `rework` on two LOW mechanical findings: F3 is half fixed (the AC9 loop skips `_templates/metadata.yml`), and `/konmari`'s edited `SKILL.md` keeps its version (B22). No decision; the next round is round 3, the last.
+- `sampled: no` by rule (verdict `rework`).
+
+## The change (round 2, `git diff fea59b2..095946c`)
+- `intents/_templates/review.md` — `## KonMari check` is no longer a heading: a closing comment says it comes last, appended by `/konmari`, never written by `/review` (F1 a, amended B15 item 10); blank lines between the three `**` lines (F6).
+- The order now agrees in `.claude/skills/review/SKILL.md` step 4, `REVIEW-POLICY.md` "The report" (`:328-333`) and `scripts/templates-docs.test.mjs` (`REVIEW` without KonMari; `withoutTrailingKonMari` accepts it only last; the skill's headings taken by first mention; a new test that the template has no KonMari heading and that template, skill and policy carry the sentence) (F1).
+- `scripts/check-intent.test.mjs` — the `git`/`check` and `sh`/`run` helpers themselves throw `/outside the sandbox/` (F2).
+- `scripts/templates-docs.test.mjs` AC9 — loops over the `.md` files of `intents/_templates/`; the tautology is gone (F3, partial).
+- Wording: `/review` `:100` "after `## Findings`", `/auto` 5.4's clause order (F4); B4's sentence in `/spec` §3 and the spec and plan templates' Answers comments (F5); `/review` `:87` a double-backtick span (F6); the policy `:368` `(<who>)`, `/review` step 0's stamp line, `/konmari` `:84-85` names `review-history.md` (F7).
+- `scripts/review-layout.test.mjs` — the five readers agree with and without the blank lines, on a synthetic report and on the template (F6).
+- `spec.md` B15 item 10 and `## Amendments` (f4190ff); `plan.md` Answers and Progress; `metadata.yml` `auto_round: 2`.
+
+## Read before approving
+1. `REVIEW-POLICY.md:328-333` and `:368` — the evidence order ends with the KonMari check, appended by `/konmari`, never written by `/review`; B17's history line. Second reading: agrees.
+2. `.claude/skills/review/SKILL.md:34`, `:83-87`, `:100` — the stamp line of `review-history.md`; `## KonMari check` after `## Verified myself…`; the double-backtick form; "after `## Findings`". Second reading: agrees.
+3. `.claude/skills/auto/SKILL.md:205-208` — the layout first, then "round n moves to `review-history.md` as `/review` step 0 says". Second reading: agrees.
+4. `.claude/skills/spec/SKILL.md:49-50`, the Answers comments of `intents/_templates/spec.md` and `intents/_templates/plan.md` — B4's sentence, for Q and G items. Second reading: agrees.
+5. `.claude/skills/konmari/SKILL.md:84-85` — `review-history.md` added to what `deliver` accepts after the KonMari step; the §5 append rule unchanged, so B20 holds. Second reading: objection — the edited skill keeps `version: 0.1.0` (B22: "Each edited `SKILL.md` bumps `metadata.version`"), and the plan (`:26`, `:218`) says `/konmari` stays unedited (F2).
+6. `intents/_templates/review.md` (whole file) — B15 items 1-10 as amended, B16's table in a comment, B21's size comment. Second reading: agrees; the template, `/review` step 4 and the policy give one and the same order.
+
+## Passes
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Intent and plan match | finding (F2: the plan says `/konmari` unedited) |
+| 2 | Type check | pass |
+| 3 | Rulebook fidelity | not applicable (kit tooling) |
+| 4 | Tests prove the rule | finding (F1) |
+| 5 | Boundary and conventions | pass (no `src/` change) |
+| 6 | Numbers in prose | pass (Progress counts reproduce: 2359 passed, 2 skipped, 152 files) |
+| 7 | Documentation | finding (F2, version stamp) |
+| 8 | Guardrails | pass (lint 17 of 17; no new dependency) |
+| 9 | Footguns | not applicable |
+| 10 | Architecture | pass (no lib change this round) |
+
+## Type check
+```
+type-check: PASS (intent 124, feature)
+  note:  16 file(s), 712 line(s) changed outside intents/.
+```
+
+## Round-1 findings
+| Finding | Round 2 |
+| --- | --- |
+| F1 (decided a) | fixed (K1, K2, W1-W5 killed) |
+| F2 | fixed (M12, M12sh killed) |
+| F3 | half: `metadata.yml` skipped (now F1) |
+| F4, F5, F6 | fixed |
+| F7 | fixed; the `/konmari` edit owes its version bump (now F2) |
+
+## Findings
+- **LOW F1** `scripts/templates-docs.test.mjs:115` — round 1's F3 asked to "loop over every file in `intents/_templates/` (as `gate-forms-docs.test.mjs:15` does)"; the loop filters `.endsWith('.md')`, leaving out `_templates/metadata.yml`, so a planted `# Manual browser check: x` there survives (MB-metadata). Needs rework: drop the `.md` filter (or use `/./` as `gate-forms-docs` does) and add `'metadata.yml'` to the `arrayContaining` list. Must kill MB-metadata.
+- **LOW F2** `.claude/skills/konmari/SKILL.md:6` — the file is edited (F7, `:84-85`) but keeps `version: 0.1.0`, against B22 ("Each edited `SKILL.md` bumps `metadata.version`"); the plan (`:26`, `:218`) still says `/konmari` is unedited. Found by the second reading. Needs rework: bump it to 0.1.1 (and its stamps, if the skill has any), and add a `## Progress` note that §5 `:84-85` was edited for B18 at review F7's request, against plan `:26`/`:218`. Keeping the edit is right: reverting it would leave §5 saying `deliver` accepts less than it does.
+
+## Not checked
+- AC10, the maintainer's own reading of a report in the new layout: still owed. The round-1 reading stands, now with F6's blank lines keeping the three opening lines apart when rendered.
+- Whether a real `/review` run leaves `## KonMari check` out and `/konmari` then appends after the closing comment: only the template and the docs are tested.
+- The orchestrator's `review.md` reads (`tools/orchestrator/actions.mjs:89`, `state.mjs:59`), unchanged, not run against a new-layout report.
+- `plan.md:165` (subtask 5, above Progress) still lists `## KonMari check` before `## Verified myself`; `plan.md:35` records that F1 a overrides it (stale wording above the marker, the maintainer's to amend).
+- e2e: not run, no e2e path changed.
+
+## Live check
+- not-needed: no rule-1 path, no `.claude/settings.json` change, nothing in Not checked only a browser shows (rule 3).
+
+## Mutants
+| Mutant | Target | Result |
+| --- | --- | --- |
+| MB-metadata | `_templates/metadata.yml`: append `# Manual browser check: x` | **survived** (F1) |
+| M12 | `check-intent.test.mjs:40`: `cwd: inSandbox(repo)` → `cwd: repo` | killed by "the git and check helpers themselves refuse a cwd outside the sandbox (F2)" |
+| M12sh | `check-intent.test.mjs:246`: `cwd: inSandbox(r, box)` → `cwd: r` | killed by "the sh and run helpers themselves refuse a cwd outside the sandbox (F2)" |
+| K1 | `_templates/review.md`: `## KonMari check` before `## Verified myself` | killed by "has the B15 headings in order…" and "puts the KonMari heading last or nowhere…" |
+| MB-review | `_templates/review.md`: append `- Manual browser check: x` | killed by "says "Manual browser check" in no template (AC9)" |
+| K2 | `_templates/review.md`: an empty `## KonMari check` appended last | killed by "has the B15 headings in order…" and "puts the KonMari heading last or nowhere…" |
+| W1 | `templates-docs.test.mjs:138`: `withoutTrailingKonMari` → identity | killed by both B15 tests |
+| W2 | `:138`: strip KonMari anywhere | killed by "puts the KonMari heading last or nowhere…" |
+| W3 | `:146`: no first-mention dedupe | killed by "has the B15 headings in order…" |
+| W4 | `:146`: last-mention pick | killed by the same |
+| W5 | `:138`: `hs.at(-1)` → `hs.at(0)` | killed by both B15 tests |
+| T1 | `_templates/review.md`: `## Passes` and `## Type check` swapped | killed by "has the B15 headings in order…" |
+| S1 | `review/SKILL.md:82-83`: the same swap in step 4 | killed by the same |
+
+## Verified myself vs. taken on trust
+- **Reviewer:** HEAD 095946c; `npm run verify` exit 0 — 152 files, 2359 passed, 2 skipped, lint 17 (cap 17); `npm run check:intent` PASS, 16 files, 712 lines; `git merge-tree --write-tree main HEAD` exit 0 (`97bca2c`); round 1's comparison script re-run: 83 reports on the branch and 82 on main, 0 differences, 7 route-true; `cmp124t.mjs`: identical reader output on the template with and without the blank lines, under main's and the branch's code; 13 mutants on the full suite, restored by copy, `git status --short` clean.
+- **Coordinator, re-run** `npm run verify`: exit 0, 152 files, 2359 passed, 2 skipped (2361); lint 17 warnings. Matches.
+- **Coordinator, re-run** `npm run check:intent`: `type-check: PASS (intent 124, feature)`, 16 files, 712 lines. Matches.
+- **Coordinator, re-run** MB-metadata, M12, M12sh on the full suite, restored by copy, `git status --short` clean: MB-metadata survives (2359 passed); M12 and M12sh killed by the two F2 tests named above. Matches the reviewer and the implementer.
+- **Coordinator** the second reading (a fresh reviewer given the hunks above, the spec and the plan, reading `git show 095946c:`): agrees on hunks 1-4 and 6 and on the single heading order; objection on hunk 5 (F2).
+- **Taken on trust:** the plan's citations outside this round's diff (spot-checked in round 1); that `review.md` has no consumer outside `scripts/` and `tools/orchestrator/` (round 1's grep).
+
+---
+
+
+# Round 1 (history) — the intent, spec, plan and review templates fit the work as it is done now
+
+verdict: rework
+tier: reviewed
 reviewed-commit: fea59b2
 round: 1
 sampled: no
