@@ -8,7 +8,7 @@ review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 118 /auto 118"
 spec_accepted:
 plan_approved:
-live_checked:
+live_checked: 2026-12-21 by-agent    # owner: "118 live checked approved /deliver 118"
 merged:
 konmari:
 auto_authorized: 2026-12-20 by-agent    # owner: "/auto 118 a"
