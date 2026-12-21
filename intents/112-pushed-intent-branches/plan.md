@@ -833,3 +833,45 @@ Divergences and interpretations:
   undefined cwd); it was removed with a soft reset before any further work, and the
   helper now refuses to run git outside the temp dir.
 
+
+### 2026-12-21 - rework after review round 1 (implementer)
+
+Commits (nothing pushed): `0f7457b` (F1, part of F8), `d06a672` (F2, F3, F8),
+`2ef7b18` (F4-F7, F9-F12), plus this entry's commit.
+
+- F1: `deliver.test.mjs` case "LEFT, not deleted, when origin's tip is not in
+  main": deliver with `receive.denyDeletes` (LEFT), unset it, another clone
+  pushes one commit to `origin/<b>`, `--cleanup` says `LEFT origin/<b> (its tip
+  is not in main)` with `git push origin --delete <b>`; origin's tip unchanged.
+- F2: `hold.test.mjs` case "spawn refuses a diverged branch that nobody else
+  holds" (free intent, local and origin diverged): exit 1, `have diverged`, no
+  worktree, both tips unchanged.
+- F3: explicit 60 s timeouts on the `beforeAll`/`afterAll`/`beforeEach`/
+  `afterEach` hooks of the five two-clone files.
+- F4, F6: `intents/README.md` "The holder" gets the `--check`, holder, age and
+  confirming "yes" sentence and the corrected branch-holder wording; `CLAUDE.md`'s
+  `hold` line says it writes main and the branch and pushes.
+- F5: `stops-lib.test.mjs` asserts both push stops are known; the auto skill
+  writes them as `auto_stopped: branch push rejected` / `refused`, so the scan
+  sees them too.
+- F7: `push-branch.mjs` imports `tryGit`; `fetch-timer.mjs` imports
+  `PROMPT_FREE_ENV` and `stamp` (its env now also sets `LC_ALL=C`, harmless);
+  `deliver-cleanup.mjs`'s row lookup is renamed `worktreeRowOf`.
+- F8: `two-clones.mjs` exports `assertInTemp` and `gitWith`; `deliver.test.mjs`
+  (git and ship), `hold.test.mjs` (dated commit) and `branch-copy-io.test.mjs`
+  (every library call, and its no-origin init) refuse a cwd outside the temp dir.
+- F9, F10, F11: the three skill/agent wording edits exactly as the review says
+  (auto step 9, drain `:34`, codex implementer, KonMari Safety, auto `:44-45`).
+- F12: recorded as a comment above the fetch in `deliver-cleanup.mjs` (the race,
+  and why a leased delete is not used). The two unnumbered LOWs were left: both
+  need a spec decision (B1/B9 are silent), not a trivial fix.
+
+Tests: 2423 passed, 2 skipped (was 2420; +3: F1, F2, F5). Full suite run twice
+(2423 passed both), no hook timed out.
+Mutants, each on the full suite, restored by copy, `git status --short` clean:
+M12 killed (`stops-lib.test.mjs` "the two push stops are known stops" and "every
+reason the auto skill writes is in a list"); M13 killed (the same two); M14
+killed (`deliver.test.mjs` "LEFT, not deleted, when origin's tip is not in main");
+M16 killed (`hold.test.mjs` "spawn refuses a diverged branch that nobody else
+holds").
+Divergences: none from the plan. AC10 and the AC11 live check stay open.
