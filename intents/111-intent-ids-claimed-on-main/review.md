@@ -3,13 +3,13 @@
 
 **What changed.** Round 2's eight findings are fixed (F19 as decided a: only the draft's own `origin/` branch counts as past claiming), each with a test that kills its mutant.
 
-**Verdict.** rework — 1 finding needs rework, 0 of them your decision; round 3 was the last, so the run stops `out of rounds` and the fix is made by hand.
+**Verdict.** escalate — no finding needs rework (F25 fixed by hand after round 3, see below); Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Say whether to apply F25's one sentence by hand (then the coordinator re-checks it, a fresh reviewer reads it, and the run goes on to KonMari and the live check).
+**You.** After KonMari, do the live check's two owner-only steps, then `live check approved, /deliver 111`.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: af651bb
+reviewed-commit: cfe2d75
 round: 3
 sampled: no
 run: auto
@@ -64,6 +64,13 @@ Worth a look: a "(superseded by F19 a, round 3)" note.
 - Remote-tracking refs are never pruned: a deleted `origin/feat/<id>-<slug>` left in this clone still blocks a renumber (errs toward refusing; untested).
 - F14 on other git versions (the hook semantics were seen on git 2.47.0.windows.1 only).
 - No e2e: no `src/scenes`, `src/ui`, `src/main.ts` or `e2e` path changed.
+
+## Decisions applied after round 3 (5408e68, cfe2d75)
+
+- The owner: "111 apply the denied-case fix by hand". F25 fixed in `.claude/skills/intent/SKILL.md` §4 step 4: "If the claim call itself is denied (it never ran), report the unclaimed sentence; if claim refuses or fails, report its own output, then the unclaimed sentence: …", rewrapped. Round 3's verdict was `rework` on F25 alone; with it fixed, nothing needs rework, so the verdict is `escalate` and `reviewed-commit` moves to cfe2d75.
+- A fresh reviewer read 5408e68 against plan subtask 5, its Risks and spec B10/B12: agrees (the denied case is covered, "look for no other route" applies to both clauses, the non-race rejection case and the B12 sentence are unchanged). Its two LOW nits, "denied" confusable with the "(a hook, a permission)" rejection and the 122-character line, are applied in cfe2d75. Its note: plan Risks:91 says a denied call leaves the folder "committed locally", which it does not (claim never ran); the skill text promises nothing of the kind.
+- **Coordinator, re-run** after 5408e68: `npm run verify` exit 0, 154 files, 2390 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 25 files, 1460 lines. After cfe2d75: the same counts; 25 files, 1462 lines.
+- F26 (the sentence shown twice after a failed fetch) and F23 stay "Worth a look".
 
 ## Earlier rounds
 

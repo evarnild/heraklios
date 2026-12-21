@@ -14,7 +14,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-21T14:55Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 111 /auto 112"
 auto_round: 3
-auto_stopped: out of rounds, open findings below
+auto_stopped:
 follows_up:
 links:
   - intents/47-queue-from-metadata    next-id lives in its queue script
