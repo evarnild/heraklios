@@ -1,7 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 122
 slug: named-gate-test-real-maintainers
-holder:
+holder: eric@new-lenovo
 type: adjustment
 status: accepted
 title: The named-gate test checks real metadata against the real maintainers list
