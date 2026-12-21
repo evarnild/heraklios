@@ -84,7 +84,33 @@ The only error is the owed live check.
 
 ## Live check
 
-**Owed** by rule 3. The setup and steps are those of round 3 (below, under `# Round 3 (history)` → `## Live check`), run on 175a826.
+**Owed** by rule 3. The setup and steps are those of round 3 (below, under `# Round 3 (history)` → `## Live check`), run on f1639f7 (175a826 plus the KonMari tidy-ups).
+
+**Result (2026-12-21, commit f1639f7):** `result: pass pending owner`. The run was in a throwaway clone with its push URL set to `DISABLED`.
+
+- 1 [agent]: pass.
+  - `npm run whoami` prints `tester@desk` in the clone and in a linked worktree.
+  - With `heraklios.computer` unset, both print the no-computer-name message and exit 1.
+  - With the computer set to `kitchen`, it prints the unknown-computer message.
+- 2 [agent, owner judges]: evidence recorded.
+  - The confirm named the UTC time and `tester@desk`.
+  - The server answered HTTP 200, and one commit set `intent_accepted: 2026-12-21T00:01Z tester@desk` and `status: accepted`.
+  - The row still showed `draft` until the next page load.
+- 3 [agent]: pass.
+  - The row reads "main (held by tester@laptop)".
+  - Auto is disabled, with the `npm run hold -- 991` tooltip.
+  - Spawn is refused, and no branch, worktree or commit was made.
+- 4 [agent]: pass.
+  - The confirm reads "(not set up: it will refuse)", and accepting gives HTTP 409.
+  - HEAD and the tree are unchanged.
+  - Every Auto button is disabled.
+- Noted:
+  - the no-computer-name message's example is always `e.g. new-lenovo` (`scripts/maintainers-lib.mjs:79`);
+  - the click after the row stayed draft is a refresh timing, not a gate fault.
+
+**Coordinator, re-run:** steps 1 and 3 with the agent's `check.sh`, in the same clone (push URL `DISABLED`), with the same results: `tester@desk` twice, the no-computer-name message with exit 1, and the row "main (held by tester@laptop)" with no new branch. Port 5398 was free afterwards.
+
+**Page (private):** https://claude.ai/artifact/GFp4zpCCSw4ry6JPGzbXEB
 
 ## Verified myself vs. taken on trust
 
