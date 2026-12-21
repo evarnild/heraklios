@@ -1,5 +1,184 @@
 <!-- generated-by: heraklios/review@0.3.0 -->
-# §110 review: two co-owners; each person, gate and delivery is named, and each intent has a holder
+# §110 review, round 5 (after the rebase): two co-owners; each person, gate and delivery is named, and each intent has a holder
+
+verdict: rework
+tier: reviewed
+reviewed-commit: 38253c4
+round: 5
+sampled: no
+run: by-hand
+live-check: owed
+diff-read: not-needed
+
+- **Why this round.**
+  - The owner asked "rebase 110". The pre-rebase branch is `backup/110-pre-rebase-2`.
+  - The rebase carried the branch past 92 commits of `main`, §115 among them.
+  - 38253c4 followed: `/drain` writes `auto_authorized` in the named stamp form.
+  - This round is by hand: the `/auto` run used its three rounds.
+- **Verdict: `rework`.**
+  - The rebase is clean. Every §110 hunk is there, nothing §115 added was undone, `verify` is green, and the mutants on the resolved lines are killed.
+  - But side by side, §110's naming model and §115's `/drain` disagree in two places:
+    - F1 is mechanical;
+    - F2 needs the owner's decision.
+- **The live check is owed again.** Round 4's run (f1639f7) predates the rebase, and the orchestrator's state and page changed underneath it.
+
+## The change
+
+`git diff main...HEAD` has 66 files (+2644/−282). The pre-rebase diff (`81e028f...backup/110-pre-rebase-2`) has 65 files (+2641/−281).
+
+61 files have the same `+`/`-` lines in both. The five that differ do so for the expected reasons:
+
+| File | What differs | Assessment |
+| --- | --- | --- |
+| `scripts/queue.mjs` | §110's hunk is gone, because §115 moved `collectEntries` out | correct |
+| `scripts/queue-io.mjs` | It gets §110's holder lines and the `heldBy` import | the same text as the old hunk |
+| `tools/orchestrator/state.mjs` | It returns `{ root, me, intents, worktrees, problems, inbox }` | keeps both |
+| `CLAUDE.md` | The same lines; one moved, because §115's `/drain` sentence sits between | keeps both |
+| `.claude/skills/drain/SKILL.md` | 38253c4: step 2 writes the stamp form | correct for B8; see F1 |
+
+## Read before approving
+
+These are the hunks the coordinator resolved by hand.
+
+1. `scripts/queue-io.mjs:10` and `:58-60`: `import { heldBy } from './holder-lib.mjs';` …
+   ```
+   // §110: the holder is what main records, never what a branch says.
+   const holder = heldBy(mainMeta?.holder);
+   ```
+   The reviewer agrees.
+2. `tools/orchestrator/state.mjs:84`, `:101-106`: `const me = await deps.whoami();` comes after the three-way `Promise.all`, and the return holds both `me` and `inbox`. The reviewer agrees.
+3. `tools/orchestrator/orchestrator-lib.mjs:10-11`: both imports are kept. The reviewer agrees.
+4. `CLAUDE.md:80-106`: §115's `/drain` text sits inside §110's "maintainer" rewording. The reviewer agrees with it as a merge, but the wording conflicts: F1.
+5. `.claude/skills/drain/SKILL.md:53-56` (38253c4): the reviewer agrees. §110's `gate-forms-docs.test.mjs` requires it.
+
+*Second reading:* deferred until after the rework. The verdict is already `rework`, and F1 and F2 change hunk 4.
+
+## Type check
+
+```
+type-check: FAIL (intent 110, feature)
+  error: A live check is owed and not recorded. Do the steps in intents/110-two-people-two-computers/review.md → ## Live check, then set live_checked: <stamp> in intents/110-two-people-two-computers/metadata.yml.
+  note:  60 file(s), 1910 line(s) changed outside intents/.
+```
+
+The only error is the owed live check.
+
+## Findings
+
+- **F1, MEDIUM. The four copies of the `/drain` authorisation sentence give the old form.**
+  - **Where:** `.claude/skills/drain/SKILL.md:27`, `CLAUDE.md:98`, `intents/README.md:178` and `sdlc.md:139`. They say "The owner's `/drain` … recorded as `# owner: "<the message>"`".
+  - **Why it is wrong:** since 38253c4, the skill's own step 2 writes `# <who>: "<the message as written>"`. B8 says the docs "say 'a maintainer' where they say 'the owner' for gates … and give the B4 forms". `/auto` step 1 writes `# <who>:`.
+  - `check:intent` does not catch it, because comments are stripped, and `gate-forms-docs` checks only the value form.
+  - **Needs rework:** in all four copies, keeping them byte-identical, write "A maintainer's `/drain` … recorded as `# <who>: "<the message>"`".
+  - **The same B8 pass:** the other "owner" wordings in `drain/SKILL.md`, `scripts/inbox-lib.mjs:1` and `scripts/inbox.mjs:4`.
+  - **Optional:** a doc test that the four copies stay identical.
+- **F2, MEDIUM. `/drain` never checks `holder:`.**
+  - **What B10 covers:** `/spawn <id>`, `/auto <id>` and the orchestrator's Spawn and Auto buttons. `/drain` came later, with §115.
+  - **What `/drain` does:**
+    - its step 0 is `/auto` step 0 "without the id", so `npm run hold -- <id> --check` never runs;
+    - `canMove` (`scripts/drain-lib.mjs:57-68`) takes no holder and no `me`;
+    - `drainScope` covers every accepted, unmerged intent.
+  - **The consequence:** a `/drain` on one clone would record `auto_authorized`, then `plan_approved`, for an intent another `<handle>@<computer>` holds. That includes `eric@old-lenovo` against `eric@new-lenovo`.
+  - **What limits the damage:** `npm run spawn` still refuses (`spawn-intent.mjs:112-113`), so no worktree is made.
+  - **The inbox and the page's "Waiting on you" panel** also list another holder's stops as yours. The panel has no buttons.
+  - **Needs decision:**
+    - (a) `drainScope` or `canMove` skips an intent another person holds, through `me` and `holderVerdict`, and the inbox lists it as "held by <who>: `npm run hold -- <id>`", with a mutant on the new guard;
+    - (b) `/drain` step 0 also runs `hold --check` for each id and reports the ones it skipped;
+    - (c) leave it as it is, and record the gap in `spec.md` or as a follow-up intent.
+- **F3, LOW. Stale doc comments.**
+  - `tools/orchestrator/state.mjs:72` lists the payload without `me`.
+  - `scripts/intent-check-lib.mjs:139` doesn't mention the stamp form for `auto_authorized`.
+  - **Needs rework:** add `me` and "or a B4 stamp".
+
+## Passes
+
+| # | Pass | Result |
+| --- | --- | --- |
+| 1 | Diff against the intent, spec and plan | The rebase kept the content. §115 integration: F1, F2 |
+| 2 | Tests prove the rule | 4 mutants, all killed |
+| 3 | Numbers in prose | pass |
+| 4 | Boundary | no engine, data or scene change |
+| 5 | Docs | F1, F3 |
+| 6 | `main` and push | nothing pushed; `main` untouched |
+
+## Mutants
+
+| Mutant | Target | Killing test |
+| --- | --- | --- |
+| Mnull | `queue-io.mjs:59`, `heldBy(mainMeta?.holder)` → `null` | `queue.test.mjs` › "npm run queue and the holder › shows the holder main records, not the one the branch says" |
+| M28 (round 3, re-targeted to the moved line) | `queue-io.mjs:59` → `heldBy(picked.metadata.holder)` | the same test |
+| Mhold | `state.mjs:102`, `holding` → `null` | `server.test.mjs` › "refuses an Auto launch for an intent another person holds…" and "disables Auto, with whoami's message, when this clone is unknown" |
+| Mme | `state.mjs:106`, `me:` dropped | the same two tests |
+
+No other round-3 mutant targets a file whose diff changed in the rebase.
+
+## Not checked
+
+- Whether the page still loads and reads right with §115's panel next to §110's held-by row: the live check.
+- e2e: not called for, because no `src/ui`, `src/scenes`, `src/main.ts` or `e2e` path changed.
+
+## Live check
+
+**Owed** (the path rule and rule 3). Run round 3's steps again at the reworked commit, in a disposable clone, with steps 5 and 6 added.
+
+**Setup** [agent], in a disposable clone:
+- Run `git remote set-url --push origin DISABLED` first.
+- Check out the reworked commit as the clone's `main`, then run `npm ci`.
+- Set `git config user.email tester@example.com` and `git config heraklios.computer desk`.
+- Make `maintainers.yml` read `tester <hash> desk,laptop`, with the hash from `npm run whoami -- --hash`.
+- Commit two probe intents:
+  - `990-live-a`: a draft with an empty holder;
+  - `991-live-b`: accepted, with `holder: tester@laptop` and `auto_stopped: live check owed`.
+- Never touch a real `saves/`. Never launch a Claude session. Never press Auto, Implementer or Review.
+
+**Steps:**
+1. **[agent] whoami.**
+   - `npm run whoami` prints `tester@desk`, in the clone and in a linked worktree.
+   - With `heraklios.computer` unset, it prints the no-computer-name message and exits 1. Restore the setting afterwards.
+2. **[agent, owner judges] A gate click.**
+   - Run `npm run orchestrator -- --port 5210`.
+   - On §990, "Record intent_accepted" asks for confirmation naming the UTC time and `tester@desk`.
+   - After you accept, `git log -1 -p` shows one commit with `intent_accepted: <YYYY-MM-DDTHH:MMZ> tester@desk` and `status: accepted`.
+   - Take screenshots.
+3. **[agent] §991, held by someone else.**
+   - The row reads "main (held by tester@laptop)".
+   - Auto is disabled, with a reason naming `tester@laptop` and `npm run hold -- 991`.
+   - Spawn is refused, and no branch, worktree or commit is made.
+4. **[agent] No computer name.**
+   - Restart only the orchestrator you started, with `heraklios.computer` unset.
+   - The confirm says "(not set up: it will refuse)".
+   - Accepting gives HTTP 409, and HEAD and the tree are unchanged.
+   - Every Auto button is disabled.
+5. **[agent] The page loads with §115's panel.**
+   - With the computer set back to `desk`, the page shows no error banner.
+   - "Waiting on you" lists §991 with its stop, and so does the table row: the held-by text and the disabled Auto. With F2 (a), the panel shows it as held by `tester@laptop`.
+6. **[agent] The CLI.**
+   - `npm run queue -- --json` shows `"holder": "tester@laptop"` for 991 and `null` for 990.
+   - `npm run inbox` exits 0 and lists 991.
+   - Then stop only the orchestrator you started, and confirm port 5210 is free.
+
+## Verified myself vs. taken on trust
+
+**The reviewer (round 5) verified**, at HEAD 38253c4:
+- the merge bases (81e028f before, 36894bc now), and the per-file comparison of the `+`/`-` lines in both diffs;
+- `npm run verify`: 148 files, 2272 passed and 2 skipped, lint 0 errors and 17 warnings;
+- `check:intent`: the owed live check only;
+- the four mutants above, each restored by copy;
+- that what `/drain` now writes parses with `parseMetadata` and `parseAuto`, and that a stamp with no person is malformed;
+- that the branch has no upstream.
+
+**Coordinator, re-run:**
+- `npm run verify` at 38253c4: 148 files, 2272 passed and 2 skipped (2274), lint 0 errors and 17 warnings. This matches.
+- `npm run check:intent`: the owed live check only, with 60 files and 1910 lines. This matches.
+- Mnull: killed (1 failed, 2271 passed) by the `queue.test.mjs` holder test. This matches.
+- Mme: killed (2 failed) by the same two `server.test.mjs` tests. This matches.
+- Both were restored by copy, and `git status --short` was clean.
+
+**Taken on trust:**
+- round 4's live-check result, which this round supersedes;
+- the round 1–4 mutants whose target files have identical diffs.
+
+# Round 4 (history) — §110 review: two co-owners; each person, gate and delivery is named, and each intent has a holder
 
 verdict: escalate
 tier: reviewed
@@ -15,7 +194,7 @@ diff-read: not-needed
 - **A by-hand round.** `/auto` stopped at round 3 (`out of rounds`), and the maintainer said to take §110 by hand (owner, 2026-12-20: "R3-2 statement of the trade-off, take 110 by hand"). This round reviews only the two rework commits since ff22885: 4f61859 and 175a826.
 - **`check:intent`** fails only on the owed live check.
 
-## The change
+### The change
 
 Since ff22885 (round 3's reviewed commit):
 
@@ -24,7 +203,7 @@ Since ff22885 (round 3's reviewed commit):
 - **4f61859, Mmsg:** `scripts/check-intent.test.mjs:73` pins `set live_checked: <stamp> in`.
 - **175a826:** `CLAUDE.md:86` ("The maintainer's `/auto <id>`") and `:182` ("A maintainer merges"), which 4f61859 missed. It also appends a line to plan.md's Progress section.
 
-## Resolutions
+### Resolutions
 
 | Round 3 | Resolution | Evidence |
 | --- | --- | --- |
@@ -32,7 +211,7 @@ Since ff22885 (round 3's reviewed commit):
 | R3-2 rebase note | resolved as the maintainer chose: (a), a statement of the trade-off | `/auto:83`, `/live-check:35` |
 | Mmsg survives | resolved: killed | coordinator re-run below |
 
-## Read before approving
+### Read before approving
 
 Round 3's hunks and their second-reading answers still stand. The hunks below are new:
 
@@ -40,7 +219,7 @@ Round 3's hunks and their second-reading answers still stand. The hunks below ar
 2. **`CLAUDE.md:86` and `:182`:** "The maintainer's `/auto <id>` is a request to record that intent's `plan_approved`" and "A maintainer merges (or asks the coordinator to, …)". **Second reading: agrees.** The authorisation is unchanged, and line 182 matches B12 (any maintainer).
 3. **The other "owner" → "maintainer" replacements in 4f61859.** **Second reading: agrees.** No authorisation got wider or narrower. The implementer agent and its Codex twin change the same two sentences the same way.
 
-## Passes
+### Passes
 
 | # | Pass | Result |
 | --- | --- | --- |
@@ -55,7 +234,7 @@ Round 3's hunks and their second-reading answers still stand. The hunks below ar
 | 9 | Repository footguns | pass |
 | 10 | Architecture | pass (no code module changed) |
 
-## Type check
+### Type check
 
 ```
 > heraklios@0.1.0 check:intent
@@ -68,21 +247,21 @@ type-check: FAIL (intent 110, feature)
 
 The only error is the owed live check.
 
-## Findings
+### Findings
 
 - **LOW nits (no action needed):**
   - `/live-check:37` still says "on the owner's behalf", about installing Chromium. That is not a gate or a delivery, so B8 does not cover it, and it was left on purpose.
   - The Codex implementer twin says "in the current conversation" where the Claude file does not. That gap predates this round.
   - Round 3's nits stand.
 
-## Not checked
+### Not checked
 
 - The orchestrator page in a real browser, a real gate click, `npm run whoami` and `npm run hold` in a real clone: these are why the live check is owed.
 - The B13 copy procedure: it is prose until the first live check.
 - `npm run e2e`: not run, because no rule-1 path is touched.
 - A full verify on 175a826 itself: it changes only two wording lines in `CLAUDE.md` and one Progress line. `npx vitest run scripts/` passed on it (29 files, 606 tests).
 
-## Live check
+### Live check
 
 **Owed** by rule 3. The setup and steps are those of round 3 (below, under `# Round 3 (history)` → `## Live check`), run on f1639f7 (175a826 plus the KonMari tidy-ups).
 
@@ -112,7 +291,7 @@ The only error is the owed live check.
 
 **Page (private):** https://claude.ai/artifact/GFp4zpCCSw4ry6JPGzbXEB
 
-## Verified myself vs. taken on trust
+### Verified myself vs. taken on trust
 
 **Reviewer** (a fresh `heraklios-reviewer`, given 4f61859 and round 3's finding list):
 - Read `git show 4f61859` in full.
@@ -132,7 +311,7 @@ The only error is the owed live check.
 - round 3's other mutant kills;
 - the `maintainers.yml` hash being the maintainer's.
 
-## KonMari check
+### KonMari check
 
 The tidy-up (base 9fdf5b2) was **kept**: `konmari.md` (46ed642), with `outcome: kept`.
 - 7ddea85: one `heldBy` for "the holder, or null when empty" (`holder-lib.mjs`, `holder-io.mjs`, `queue.mjs`).
