@@ -618,5 +618,21 @@ Commits: `§111: rework round 1 - second renumber uses the current id, status ch
 - **F12 (code).** Untracked files of the draft folder count as past claiming.
 - **Last LOW (empty origin):** left, as the spec does not cover it.
 - **Tests.** Suite: 154 files, 2387 passed, 2 skipped (was 2376 passed); `claim.test.mjs` 22 cases (was 12); lint unchanged at 17.
-- **Mutants** (each on the full suite, restored by copy, `git status --short` clean): M26 killed (`an id already on origin is never renumbered ... --status says claimed`); M7 killed (past-claiming case "a local branch carrying the id"); M8 killed ("a worktree carrying the id"); M10 killed ("a later unpushed commit touching the folder"); M11 killed (5 past-claiming cases); M18 killed (queue test "counts origin's plan-history.md"); M29 killed ("refuses a claim commit that also adds a file in another intents/ folder"); M33 killed ("the renumber target is the next free id", F5); F10 mutants `pastClaimingFor(..., id)` and `renumberCommit(claim, id, ...)` both killed by the 7-8-9 race test.
+- **Mutants** (each on the full suite, restored by copy, `git status --short` clean): M26 killed (`an id already on origin is never renumbered ... --status says claimed`); M7 killed (past-claiming case "a local branch carrying the id"); M8 killed ("a worktree carrying the id"); M10 killed ("a later unpushed commit touching the folder"); M11 killed (5 past-claiming cases); M18 killed (queue test "counts origin's plan-history.md"); M29 killed ("refuses a claim commit that also adds a file in another intents/ folder"); M33 killed ("the renumber target is the next free id", F5); F10b (`renumberCommit(claim, id, ...)`) killed by the 7-8-9 race test; F10a (`pastClaimingFor(..., id)`) survives the full suite and is near-equivalent (after a renumber `cid` is the id `nextIdNow` picked, which already skips any id on a local branch; review F15, F16).
 - **Diverged.** None from the plan; `check:intent` still FAILs only on the owed live check (the owner's gate).
+
+### 2026-12-21 — rework after review round 2 (implementer)
+
+Commits: `c04b434` (code, tests, skill) and the commit adding this entry.
+
+- **F19 (a).** `pastClaimingFor` also counts an `origin/` intent branch whose id is the current id and whose slug is this draft's slug (`remoteIntentBranches` filtered by both); the other computer's `origin/feat/<id>-<their slug>` never counts. Tests: case "this draft's own branch on origin" in the past-claiming table (refused, nothing rewritten), and "another slug on origin with the id, or this slug with another id" (`feat/7-other`, `feat/3-b`: still renumbered to 8).
+- **F14.** The F8 test uses a `reference-transaction` hook declining once the `prepared` transaction on `refs/heads/main`; asserts `.git/rebase-merge` absent; the hook is removed before the second claim. (The old Progress sentence, that the test cannot show the abort, no longer holds.)
+- **F17.** "stops after 3 rejected tries" expects `no tries left` and not `try 4 of 3`.
+- **F18.** The F8 test expects the unclaimed sentence in stderr and no stack frame.
+- **F13, F20.** `/intent` SKILL §4 opens with `npm run whoami`; step 3 says "Set `holder:` to the `whoami` result"; step 4: "If claim refuses or fails, report its own output, then the unclaimed sentence." Skill version unchanged (already bumped on this branch).
+- **F21.** `rejectedText` says "This rejection renumbered or rewrote nothing."; tests in `claim-lib.test.mjs` and the non-race e2e case.
+- **F16.** The round-2 "Mutants" bullet corrected above (F10a survives).
+- **Mutants** (full suite, restored by copy, `git status --short` clean after each): N2 killed by "a renumber whose replay fails leaves main where it was (F8)"; N4 killed by "stops after 3 rejected tries"; N5 killed by the F8 test; F19a (drop the slug filter) killed by "another slug on origin with the id ... is renumbered"; F19b (drop remote branches) killed by "this draft's own branch on origin (F19)"; F19c (drop the id filter) killed by the "another slug ... another id" test; F21 (old text) killed by the claim-lib text test and "a rejection that is not a race stops".
+- **Tests:** full suite with each mutant at 2389 passed + 1 failed (2392 total with 2 skipped) -- i.e. 2392 tests with the two new ones added; see verify below.
+- **Divergences:** none.
+
