@@ -412,6 +412,9 @@ through a friendly one but never end on an occupied hex (see above). With
   ringed in green. Click one to swap (one undo step, "Swap A and B"). To select
   a ringed friend instead, click the selected unit again to deselect first.
   Ships never swap.
+- **Dropping a selection**: in the movement phase, clicking an empty hex the
+  selected unit cannot move to (a ship: no move there, or no path) deselects it,
+  like clicking the unit again; a part-moved unit keeps its movement left.
 - **The computer swaps too**, at every difficulty, whenever the option is on
   (a swap is one of the moves it is offered; with the option off it plays
   exactly as before). Random takes a swap like any other option. The other
