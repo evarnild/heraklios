@@ -10,7 +10,7 @@ namespace Heraklios.Host.Dto
 {
   public static class HostProtocol
   {
-    public const string ProtocolHash = "409f56e7708be5de1d7b99152ea420563fb39dd8c23d30bdf6d328a4fbc9ec1d";
+    public const string ProtocolHash = "299a44c5b2c49590658b7093e2f791809b8d55cc72154cc024fd2f8827d66148";
   }
 
   [JsonConverter(typeof(ActionResultConverter))]
@@ -161,6 +161,7 @@ namespace Heraklios.Host.Dto
   {
     [JsonProperty("message")] public string Message { get; set; }
     [JsonProperty("kind")] public string Kind { get; set; }
+    [JsonProperty("unitId")] public string UnitId { get; set; }
   }
 
   public sealed class HostPlayerConfig

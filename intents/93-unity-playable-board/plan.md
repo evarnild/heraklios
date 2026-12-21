@@ -879,3 +879,21 @@ Playing. (c) The log is shown on the setup panel as well as in play, so the
 saves-folder line is visible from the start. (d) The slot list's Save is
 disabled on the Autosave row (the autosave is written by the shell only). (e)
 The context test also checks `endPhase` empties it, as the plan asked.
+
+### Rework round 1
+
+Review at `d3f175f`; owner's decision "93 b".
+
+- **HIGH (deploy failure).** `setupConfig(n, seed)` now checks, with `newGame(config, seed)`, that the
+  drawn edges deploy, and if not redraws them from a derived seed
+  `(seed + attempt * 0x9e3779b1) >>> 0` (attempt 1, 2, ... up to 50, then the deploy error as it is).
+  The rule is an interpretation comment in `src/engine/hostSetup.ts`; the same seed still gives the
+  same game, and `autoDeploy` is untouched. New test in `hostSetup.test.ts`: seeds 1-300 for 2, 3
+  and 4 players all deploy. I saw it fail first on the unfixed code (`n=2 seed=43: autoDeploy: seat 1
+  has no legal hex left to deploy on`), then pass.
+- **MEDIUM.** `PlayPanel.cs`: "Turn left" is direction +1, "Turn right" is -1 (the web's CCW = +1).
+- **LOW.** I2 comment at `SavePanel.cs` `LoadFrom`.
+- **Optional, done.** `HostError.unitId` carries the refused group's unit; `PlayLog.Refusal` reads it
+  instead of parsing the message (`UnitIdFromMessage` removed). Test: `hostJsonPlay.test.ts` checks
+  `error.unitId`. DTOs regenerated, bundle rebuilt.
+

@@ -37,6 +37,8 @@ export const STAMP_GLOBAL = '__HERAKLIOS_STAMP__';
 export interface HostError {
   message: string;
   kind?: string;
+  /** The unit a refused land-attack group names (§93), as data so a front end never parses `message`. */
+  unitId?: string;
 }
 
 export interface LegalListing {
@@ -200,6 +202,7 @@ function landAttackText(h: Host, attackerIdsJson: string, defenderIdsJson: strin
   if (refusal) {
     const detail = refusal.unitId === undefined ? '' : ` ${refusal.unitId}`;
     const error: HostError = { message: `landAttack refused: ${refusal.kind}${detail}`, kind: refusal.kind };
+    if (refusal.unitId !== undefined) error.unitId = refusal.unitId;
     return { text: JSON.stringify({ ok: false, error }), applied: false };
   }
   const step = h.apply({ kind: 'landAttack', attackerIds, defenderIds });

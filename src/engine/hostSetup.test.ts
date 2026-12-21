@@ -50,4 +50,16 @@ describe('setupConfig', () => {
     for (const n of [1, 5, 2.5, NaN]) expect(() => setupConfig(n, 1)).toThrow();
     expect(() => setupConfig(2, 1.5)).toThrow();
   });
+
+  it('every seed from 1 to 300 starts a game for 2, 3 and 4 players (round 1 review, HIGH)', () => {
+    for (const n of [2, 3, 4]) {
+      for (let seed = 1; seed <= 300; seed++) {
+        expect(() => newGame(setupConfig(n, seed), seed), `n=${n} seed=${seed}`).not.toThrow();
+      }
+    }
+  });
+
+  it('is still deterministic where the first draw had to be redone', () => {
+    expect(JSON.stringify(setupConfig(2, 43))).toBe(JSON.stringify(setupConfig(2, 43)));
+  });
 });

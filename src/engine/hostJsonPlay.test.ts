@@ -190,6 +190,8 @@ describe('hostJson.applyLandAttack', () => {
       const reply = attack(h, c.a, c.d);
       expect(reply.ok, c.kind).toBe(false);
       expect(reply.error!.kind).toBe(c.kind);
+      if (c.kind === 'notActivePlayers') expect(reply.error!.unitId).toBe('shared');
+      if (c.kind === 'notCombatPhase') expect(reply.error!.unitId).toBeUndefined();
       expect(h.state()).toBe(stateBefore);
       expect(h.legal()).toBe(JSON.stringify(l));
     }

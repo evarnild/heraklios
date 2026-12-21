@@ -107,6 +107,7 @@ namespace Heraklios.Shell
       }
       slotsOpen = false;
       demoRunning = false;
+      // I2 (spec): a save stores no rng state, so a load gets a fresh seed, logged by GameStarted.
       pendingSeed = RandomSeed();
       pendingLoadLabel = SaveSlots.LabelOf(slot).ToLowerInvariant();
       SendFor("load", "load", text, pendingSeed);

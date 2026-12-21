@@ -201,20 +201,12 @@ namespace Heraklios.Host
         {
           kind = (string)error["kind"];
           message = (string)error["message"];
+          unitId = (string)error["unitId"];
         }
       }
       catch (Newtonsoft.Json.JsonException) { }
-      unitId = UnitIdFromMessage(message);
       string unit = unitId == null ? "" : " (" + UnitText(state, unitId) + ")";
       Add("Attack refused: " + RefusalText(kind, message) + unit);
-    }
-
-    /// <summary>The engine's message ends "...: kind unitId"; the id, when there is one.</summary>
-    private static string UnitIdFromMessage(string message)
-    {
-      if (message == null) return null;
-      string[] parts = message.Split(' ');
-      return parts.Length >= 4 ? parts[parts.Length - 1] : null;
     }
 
     public static string RefusalText(string kind, string message)

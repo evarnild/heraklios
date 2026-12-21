@@ -62,7 +62,8 @@ namespace Heraklios.Shell
       if (selectedUnit == null || question != null) return;
       Unit unit = UnitById(selectedUnit);
       GUILayout.Label("Selected: " + (unit == null ? selectedUnit : unit.TypeId + " " + unit.Id) + "   destinations: " + DestinationCount());
-      int left = IndexOfRotate(selectedUnit, -1), right = IndexOfRotate(selectedUnit, 1), ram = IndexOfRam(selectedUnit);
+      // The engine's direction +1 is counter-clockwise, as in the web game (BoardScene.ts:547, hexRender.ts:56).
+      int left = IndexOfRotate(selectedUnit, 1), right = IndexOfRotate(selectedUnit, -1), ram = IndexOfRam(selectedUnit);
       if (left < 0 && right < 0 && ram < 0) return;
       GUILayout.BeginHorizontal();
       GUI.enabled = !Busy && left >= 0;
