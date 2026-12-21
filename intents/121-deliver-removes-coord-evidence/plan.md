@@ -90,3 +90,10 @@ Re-read on `main` at `9d83754`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — implementation
+
+- Commit `8b93569`: tests extended failing-first (both failed before the fix), pattern `^${id}-r\d+(-coord)?$`, doc comments in `deliver-lib.mjs` and `deliver-evidence.mjs`, `live-check/SKILL.md` steps 1 and 2. Subtasks 1 and 2 share one commit. No `.codex/` file repeats the folder name, so none changed.
+- `npm run verify` green: 140 files, 2200 passed, 2 skipped; lint cap 17 unchanged. `npm run check:intent` PASS.
+- Mutants (run on the two script test files): `(-coord)?` dropped, killed by both tests; `$` dropped, by the unit test; `-coord` to `-\w+`, by the unit test; `\d+` to `\d*`, by the unit test; `^` dropped, by both tests.
+- Divergence: none.
