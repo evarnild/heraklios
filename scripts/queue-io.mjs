@@ -3,7 +3,9 @@
 // `queueIo(root)` binds it to a checkout. The pure half is queue-lib.mjs.
 import { isMerged } from './blockers-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
-import { pickSource } from './queue-lib.mjs';
+import { nextId, pickSource } from './queue-lib.mjs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { git, intentDirsAt, nextIdSources, readIntentMetadataFromBranch } from './session-io.mjs';
 import { heldBy } from './holder-lib.mjs';
 
@@ -56,5 +58,23 @@ export function queueIo(root) {
 
   const allIntentIds = () => nextIdSources(root);
 
-  return { tryGit, collectEntries, allIntentIds };
+  /** `path` as main has it plus the working copy here, so a branch's own edit counts. */
+  function textOf(path) {
+    const onMain = tryGit('show', `${MAIN}:${path}`) ?? '';
+    const file = join(root, path);
+    return `${onMain}\n${existsSync(file) ? readFileSync(file, 'utf8') : ''}`;
+  }
+
+  /** The next id (§111): main, the working copy, local branches, and what origin last showed. */
+  function nextIdNow() {
+    const originText = (path) => tryGit('show', `origin/${MAIN}:${path}`) ?? '';
+    return nextId({
+      historyText: textOf('plan-history.md'),
+      overviewText: textOf('OVERVIEW.md'),
+      originTexts: [originText('plan-history.md'), originText('OVERVIEW.md')],
+      ids: nextIdSources(root, { remote: true }),
+    });
+  }
+
+  return { tryGit, collectEntries, allIntentIds, nextIdNow };
 }

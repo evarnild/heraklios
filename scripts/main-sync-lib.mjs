@@ -43,10 +43,16 @@ export function syncPlan(kind, commits, accept) {
   return { action: kind === 'diverged' ? 'rebase-then-push' : 'push', refused };
 }
 
-/** `non-fast-forward` for git's "remote has work you lack" rejection, else `other`. */
+/**
+ * `non-fast-forward` for git's "remote has work you lack" rejection, else
+ * `other`. A push that loses the race between git's ref advertisement and the
+ * update itself is reported by the server as `cannot lock ref ... is at X but
+ * expected Y` (`failed to update ref`); that is the same race, so it counts
+ * (a lock held by another process, with no "but expected", does not).
+ */
 export function pushRejection(stderr) {
   const text = String(stderr ?? '');
-  if (/\(fetch first\)|\(non-fast-forward\)|Updates were rejected because the (?:remote contains work|tip of your current branch is behind)/i.test(text)) {
+  if (/\(fetch first\)|\(non-fast-forward\)|Updates were rejected because the (?:remote contains work|tip of your current branch is behind)|cannot lock ref .* is at \w+ but expected \w+/i.test(text)) {
     return 'non-fast-forward';
   }
   return 'other';

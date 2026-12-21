@@ -43,6 +43,8 @@ describe('pushRejection', () => {
     expect(pushRejection(' ! [rejected]        main -> main (fetch first)')).toBe('non-fast-forward');
     expect(pushRejection(' ! [rejected]        main -> main (non-fast-forward)')).toBe('non-fast-forward');
     expect(pushRejection('Updates were rejected because the remote contains work that you do not have locally.')).toBe('non-fast-forward');
+    expect(pushRejection("remote: error: cannot lock ref 'refs/heads/main': is at 523d548 but expected 8fd4bfe\n ! [remote rejected] main -> main (failed to update ref)")).toBe('non-fast-forward');
+    expect(pushRejection("remote: error: cannot lock ref 'refs/heads/main': Unable to create 'main.lock': File exists")).toBe('other');
     expect(pushRejection('fatal: Authentication failed for x')).toBe('other');
     expect(pushRejection('remote: error: protected branch hook declined')).toBe('other');
     expect(pushRejection('fatal: Could not resolve host: github.com')).toBe('other');
