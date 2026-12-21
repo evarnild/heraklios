@@ -23,7 +23,7 @@ Lines that depend on G1 are marked *(G1)* and written as if b is taken.
 ### Weak points
 
 - AC1's test checks that heading names agree, not that a skill writes good content under them (spec, Weak points).
-- The spec's Sources row says `/konmari` §5 is touched, but B15 item 10 and B20 say its append is unchanged. This plan leaves `.claude/skills/konmari/SKILL.md` unedited (S0 confirms the append still lands at the file's end, in the evidence part).
+- The spec's Sources row says `/konmari` §5 is touched, but B15 item 10 and B20 say its append is unchanged. This plan leaves `/konmari`'s append rule unedited (S0 confirms the append still lands at the file's end, in the evidence part); one sentence of §5 is edited and the skill bumped (*amended, review round 3 F2 a*).
 - The B18 and B22 doc lines are checked by phrase (`templates-docs.test.mjs`), not by an agent following them.
 - `.claude/agents/heraklios-reviewer.md:154` tells a second reading not to read `review.md`. It does not name `review-history.md`. Agents are out of scope, and the coordinator's brief already restricts the second reading to the hunks, the spec and the plan.
 - Three likely rebases, settled by whichever merges second. §111 also bumps the intent skill and rewrites its step 4. §123 edits `commitAccepted:111`, next to this plan's `:112`. §116 adds cases to the same `answerWords` switch.
@@ -32,6 +32,8 @@ Lines that depend on G1 are marked *(G1)* and written as if b is taken.
 ### Answers and amendments
 
 - G1 → taken: b (eric@new-lenovo, 2026-12-21: "124 G1 b"); now in `spec.md` B23. The *(G1)* lines stand as written.
+- Review round 1, F1 → taken: a (eric@new-lenovo, 2026-12-21: "124 F1 a"); now in `spec.md` B15 item 10: `## KonMari check` last, after `## Verified myself…`; the template keeps only a comment for it.
+- Review round 3, F2 → taken: a, F3 → taken: a (eric@new-lenovo, 2026-12-21: "124 F2 a F3 a"): the `/konmari` sentence and bump stay and the plan says so (`:26`, the Weak point on `/konmari`); the record stamp follows the skill, `heraklios/konmari@0.1.1`.
 
 ## Goal
 
@@ -214,7 +216,7 @@ Re-read on `main` at `cd686da`.
 - "A skill names a heading" means a backticked `` `## X` `` in its `## 4. Write …` step, the section all four skills share.
 - `answerWords` takes the stop as a fourth argument; `makeItem` already has it.
 - The spec's "`/live-check` §1's precondition" is its §0.
-- `/konmari` is not edited (B15 item 10, B20). Its "the usual `review.md` and `metadata.yml` commits" (:84) stays loose wording.
+- `/konmari`'s append is not edited (B15 item 10, B20). One sentence is: §5 `:84-85`, the list of what `deliver` accepts after the KonMari step, names `review-history.md` (B18), and the skill goes to 0.1.1, its record stamp in `.claude/agents/heraklios-konmari.md` and `.codex/agents/heraklios-konmari.toml` with it (*amended, review round 3 F2 a, F3 a*).
 - Implied by B17 and B18, not listed there: `intents/README.md:227` and `/review` §0 and :144 also name `review-history.md`.
 - The verdict-words table sits in an HTML comment in the template, so filled reports don't carry it.
 - `/auto` and `/live-check` get patch bumps (B22: "Each edited `SKILL.md` bumps `metadata.version`").
@@ -225,3 +227,46 @@ Re-read on `main` at `cd686da`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (0-6), one phase
+
+Commits: `cb0bb3f` (S1 readers, inbox, guard, tests), `7b7b8f0` (S2 spec template, /spec 0.2.0), `e70365a` (S3 plan template, /build-plan 0.3.0), `9865f41` (S4 intent template, /intent 0.1.6), `108f113` (S5 review template, policy, /review 0.4.0, /auto 0.3.1, /live-check 0.1.1, README).
+
+Shipped: as planned. `review-history.md` is allowed after `reviewed-commit` (deliver, check-intent, policy rule 1, /live-check, README); `routeReasonStated` skips `## Earlier rounds`; `answerWords` names the file by stop (G1 b words for `plan exists unapproved`); `check-intent.test.mjs` has the sandbox guard on both its sandboxes; new `templates-docs.test.mjs` and `review-layout.test.mjs`.
+
+Tests: `npm run verify` green, 152 files, 2354 passed, 2 skipped; lint 17 warnings (cap unchanged).
+
+S0: Verified lines had moved by a few lines only (`deliver-lib.mjs` `commitAccepted` is now at :112-121 after my edit, `inbox-lib.mjs` `answerWords` at :24-30, `check-intent.mjs` pending check at :179-182); no meaning changed. `/konmari` §5's append lands at the end of a new-layout report (the evidence part). `/intent` is 0.1.6 (main has 0.1.5).
+
+S6 sweep: the `review §` lines of `sdlc:scan` are identical before and after. `npm run inbox` differs in `behind main` counts (main moved), a new §125 item, and the new §124 `behind` item; the only answer-words change is the intended one (§125's `plan found the spec incomplete` now says "answer in plan.md → Decisions"). Captures were kept outside the repo.
+
+Divergences: (1) the verdict-words table is HTML-comment rows starting with `|`, so a header reader can never take one for a field. (2) `check-intent.test.mjs`: the review-history test sits after the review.md test (it relies on that test's committed date) and its guard takes a root argument because the file has two sandboxes. (3) AC10 (a maintainer reads §122's report and §110's round 9 rewritten in the new layout, and a `## Decisions` filled from §123's questions) is not done: it is owed at review. (4) "Manual browser check" planted case in the test is a string check, not a template mutation.
+
+### 2026-12-21 — review round 1 rework
+
+Commits: `d1246ee` (all findings), plus this entry's commit.
+
+- F1 (a, the maintainer's decision): `## KonMari check` is last. `intents/_templates/review.md` has a comment only after `## Verified myself…` ("appended by /konmari; /review never writes this heading"), no empty heading; `/review` step 4's list and order, `REVIEW-POLICY.md` "The report" say the same; `templates-docs.test.mjs`'s `REVIEW` list drops it, the test accepts the KonMari heading only as the last one (`withoutTrailingKonMari`), pins that the template has no such heading, and checks the three sentences. `/konmari`'s append rule is unchanged.
+- F2: the `git`/`check` helpers and the budget describe's `sh`/`run` helpers themselves are tested to throw `/outside the sandbox/` with `repo`/`r` set to `process.cwd()`, restored in `finally`.
+- F3: AC9 loops over every `.md` in `intents/_templates/` (and requires the four known files), the tautology deleted.
+- F4: `/review` "`## The change` (every report, after `## Findings`)"; `/auto` 5.4 reordered so `review-history.md` follows the `## Verified myself` mention.
+- F5: the sentence "a non-recommended answer edits its *(Q<n>)* lines before the gate is recorded" is in `/spec` §3 and the spec template's Answers comment; the plan template's says *(G<n>)* lines before the plan is approved.
+- F6: blank lines added between the template's three `**`-led lines (they now read as three paragraphs); `review-layout.test.mjs` proves `parseReviewHeader`, `parseReviewFields`, `liveCheckResult`, `routeReasonStated` and `reviewPageLink` give the same answers with and without them, on a synthetic report and on the shipped template. The escaped backtick in `/review` step 4 is now a double-backtick code span.
+- F7: the policy's example line ends `(<who>)`; `/review` step 0 says `review-history.md` starts with the skill's stamp; `/konmari`'s accepted-commits list names `review-history.md` (a list sentence only).
+
+Skill versions: not bumped again (the bump is per merge, already against main).
+
+Mutants (each on the full suite, restored by copy, `git status --short` clean): M12 (`cwd: inSandbox(repo)` → `cwd: repo`) killed by "the git and check helpers themselves refuse a cwd outside the sandbox (F2)"; `## KonMari check` put back before Verified in the template killed by "has the B15 headings in order…" and "puts the KonMari heading last or nowhere…"; a `Manual browser check` planted in `_templates/review.md` killed by "says "Manual browser check" in no template (AC9)".
+
+Tests: full suite 2361 tests (2359 run, 2 skipped) with 152 files; `npm run verify` and `npm run check:intent` at the end, see the report. Divergences: none.
+
+### 2026-12-21 — review round 2 rework
+
+Commits: the `§124: round 2 rework` commit (both findings), plus this entry's commit.
+
+- F1: `templates-docs.test.mjs` AC9 now loops over every file of `intents/_templates/` (no `.md` filter) and requires `metadata.yml` among them.
+- F2: `/konmari` `metadata.version` 0.1.0 to 0.1.1; the skill states no stamp line for its artefacts and no test pins skill versions. Note: `/konmari` §5 `:84-85` was edited for B18 at review F7's request, against plan `:26`/`:218`, which is why the bump is owed.
+
+Mutant (full suite, restored by copy, `git status --short` clean): `# Manual browser check: x` appended to `intents/_templates/metadata.yml` killed by "says "Manual browser check" in no template (AC9)" (1 failed, 2358 passed, 2 skipped).
+
+Tests: see the report for `npm run verify` and `npm run check:intent`. Divergences: none.

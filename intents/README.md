@@ -20,7 +20,8 @@ intents/
     intent.md      what we want and why — the problem, in the originator's words
     spec.md        what we will build (feature only)
     plan.md        how we will build it, approved before code; ends with ## Progress
-    review.md      the review report (written by /review, updated in place)
+    review.md      the review report (written by /review, updated in place; layout: _templates/review.md)
+    review-history.md  earlier review rounds, newest first (written by /review from round 2)
     metadata.yml   id, type, status, gates, links, blocked_by
   _templates/      what the skills fill in; usable raw by hand
 ```
@@ -224,7 +225,7 @@ type needs were recorded.
   sessions") is the implementer for its intent, with one addition: if the
   gates its type needs are not recorded yet, it may draft the missing
   `spec.md` (`/spec`) or `plan.md` (`/build-plan`) with the skills, then stops for you to accept it.
-- **The reviewer / `/review`** writes `review.md` and nothing else here.
+- **The reviewer / `/review`** writes `review.md` and `review-history.md` and nothing else here.
 - **The KonMari agent** (`heraklios-konmari`, Opus, launched by `/konmari` or
   `/auto`) writes `konmari.md` and tidies code: only the lines the intent
   added or changed and existing code they duplicate, with no test assertion
@@ -249,7 +250,9 @@ points to this section and adds only what is its own.
    what you use.
 2. **Ask at most one batched round**, only for what the material leaves
    open. If you skip a question, decide and list the decision, with its
-   reason, under "Assumptions I made".
+   reason, under "Assumptions I made". A spec or plan writes its round, weak
+   points, answers and amendments in `## Decisions`, its first heading, in
+   the template's form.
 3. **Quote sources at their wording.** A rule, a line of code or an earlier
    decision is cited with its path and the passage as written, not
    paraphrased.

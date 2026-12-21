@@ -176,9 +176,9 @@ if (fromBranch && intentDir && git('rev-parse', '--abbrev-ref', 'HEAD') === bran
   // Branch mode reads git, so a review.md or live_checked: date still sitting
   // uncommitted in this checkout would be invisible to the merge check
   // (REVIEW-POLICY.md → "Merging": both are committed before it runs).
-  const pending = git('status', '--porcelain', '--', `${intentDir}/review.md`, `${intentDir}/metadata.yml`);
+  const pending = git('status', '--porcelain', '--', `${intentDir}/review.md`, `${intentDir}/review-history.md`, `${intentDir}/metadata.yml`);
   if (pending) {
-    result.errors.push(`${intentDir}: review.md or metadata.yml has changes not committed to ${branch}. Commit them, then re-run.`);
+    result.errors.push(`${intentDir}: review.md, review-history.md or metadata.yml has changes not committed to ${branch}. Commit them, then re-run.`);
   }
 }
 const { verdict, text } = formatResult(result);

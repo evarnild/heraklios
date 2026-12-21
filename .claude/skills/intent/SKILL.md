@@ -3,7 +3,7 @@ name: intent
 description: Draft or sharpen a heraklios intent (intents/<id>-<slug>/intent.md + metadata.yml) for a fix, feature, refactor, adjustment or experiment. Use when starting any new piece of heraklios work, turning a bug found while playing or a review finding into work, or backfilling an intent for a plan that came first. Invoke as /intent --fix|--feature|--refactor|--adjust|--exp <what you have>.
 metadata:
   owner: evarnild
-  version: 0.1.5
+  version: 0.1.6
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -16,8 +16,8 @@ user has into an intent good enough to accept. Follow `intents/README.md` →
 "Drafting an artefact" for what the drafting skills share; this file adds only
 what is the intent's own.
 
-Stamp: `<!-- generated-by: heraklios/intent@0.1.5 -->` as line 1 of
-`intent.md`, and `# generated-by: heraklios/intent@0.1.5` as line 1 of
+Stamp: `<!-- generated-by: heraklios/intent@0.1.6 -->` as line 1 of
+`intent.md`, and `# generated-by: heraklios/intent@0.1.6` as line 1 of
 `metadata.yml`.
 
 ## 1. Settle the type
@@ -64,8 +64,9 @@ If the user says "just draft it", fill gaps with your best reading.
    `intents/` folders on `main`, on every local branch and on disk here, so an
    id taken on an unmerged branch or in an uncommitted draft is not taken
    twice). Slug: short kebab-case.
-2. Create `intents/<id>-<slug>/intent.md` from the template, keeping only
-   this type's question block.
+2. Create `intents/<id>-<slug>/intent.md` from the template with its headings
+   `## Problem`, `## Outcome`, `## Constraints`, `## Type-specific questions`
+   and `## Assumptions I made`, keeping only this type's question block.
 3. Create `metadata.yml` from `intents/_templates/metadata.yml`: id, slug,
    type, `status: draft`, title, `review_tier` from `REVIEW-POLICY.md`'s path
    table for the files the work will likely touch (raise to `reviewed` for a

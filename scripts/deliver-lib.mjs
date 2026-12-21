@@ -63,11 +63,13 @@ const NO_REASON = [
  */
 export function routeReasonStated(reviewText) {
   const negated = (line) => NO_REASON.some((re) => re.test(line));
-  let inTypeCheck = false;
+  let skipped = false;
   for (const line of reviewText.split(/\r?\n/)) {
     if (/^# Round\b/.test(line)) break;
-    if (/^## /.test(line)) inTypeCheck = /^## Type check\b/.test(line);
-    if (inTypeCheck) continue;
+    // `## Earlier rounds` is skipped like `## Type check` (§124 B19): a reason
+    // stated about a previous round is not this round's.
+    if (/^## /.test(line)) skipped = /^## (?:Type check|Earlier rounds)\b/.test(line);
+    if (skipped) continue;
     if (/\bROUTE\b/.test(line) && /\breason\b/i.test(line) && !negated(line)) return true;
   }
   return false;
@@ -97,7 +99,8 @@ export function konmariCommits(konmariText) {
 /**
  * Whether the post-review commit `commit` ({hash, files}) is accepted
  * (REVIEW-POLICY.md → "Merging" rule 1; §61 F1 option b). Accepted when
- *  - it touches only the intent's review.md, metadata.yml or konmari.md, or files
+ *  - it touches only the intent's review.md, review-history.md (§124 B18),
+ *    metadata.yml or konmari.md, or files
  *    under its own live-check/ folder (the fallback page, §109; the committed evidence
  *    copy, §110 B14) (the
  *    record is committed on its own, so a discard revert never deletes it), or
@@ -109,7 +112,12 @@ export function konmariCommits(konmariText) {
  */
 function commitAccepted(commit, listed, intentDir) {
   if (commit.merge) return false;
-  const own = new Set([`${intentDir}/review.md`, `${intentDir}/metadata.yml`, `${intentDir}/konmari.md`]);
+  const own = new Set([
+    `${intentDir}/review.md`,
+    `${intentDir}/review-history.md`,
+    `${intentDir}/metadata.yml`,
+    `${intentDir}/konmari.md`,
+  ]);
   if (commit.files.every((f) => own.has(f) || f.startsWith(`${intentDir}/live-check/`))) return true;
   const hash = commit.hash.toLowerCase();
   if (!listed.some((h) => hash.startsWith(h))) return false;
@@ -147,7 +155,7 @@ export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariT
     const what = stray.map((c) => `${c.hash.slice(0, 7)} (${c.files.join(', ') || 'no files'})`).join('; ');
     return fail(
       'unreviewed-changes',
-      `changed since the reviewed commit besides review.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
+      `changed since the reviewed commit besides review.md, review-history.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
     );
   }
   if (!checkIntent) return { ok: true };

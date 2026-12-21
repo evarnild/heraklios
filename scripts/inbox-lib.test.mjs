@@ -19,7 +19,7 @@ describe('inboxItems', () => {
     ]);
     const by = Object.fromEntries(items.map((i) => [i.id, i]));
     expect(by[1]).toMatchObject({ answer: 'spec accepted 1', rank: 3, kind: 'spec-gate' });
-    expect(by[2]).toMatchObject({ answer: 'answer in review.md, then `/drain`', rank: 2 });
+    expect(by[2]).toMatchObject({ answer: 'answer in review.md → Findings, then `/drain`', rank: 2 });
     expect(by[3]).toMatchObject({ answer: 'read the diff, then /auto 3', rank: 2 });
     expect(by[4]).toMatchObject({ answer: 'live check approved 4, then /deliver 4', rank: 4 });
     expect(by[5]).toMatchObject({ answer: 'say how to continue §5 by hand', rank: 5 });
@@ -27,6 +27,16 @@ describe('inboxItems', () => {
     expect(by[7]).toMatchObject({ answer: 'say /drain or /auto 7', rank: 7, stop: 'no run yet' });
     expect(by[8]).toMatchObject({ answer: '/auto 8 after §6 merges', rank: 7 });
     expect(by[9]).toMatchObject({ answer: 'say the cause is cleared, then `/drain`', rank: 2 });
+  });
+
+  it('names the file to answer in by stop (§124 B23)', () => {
+    const answer = (stop) => inboxItems([at(1, stop)])[0].answer;
+    expect(answer('spec questions')).toBe('answer in spec.md → Decisions, then `/drain`');
+    expect(answer('plan found the spec incomplete')).toBe('answer in plan.md → Decisions, then `/drain`');
+    expect(answer('plan exists unapproved')).toBe('approve plan.md (`plan_approved`) or say redraft, then `/drain`');
+    for (const s of ['decision needed', 'critical finding', 'spec or plan amendment needed']) {
+      expect(answer(s)).toBe('answer in review.md → Findings, then `/drain`');
+    }
   });
 
   it('orders by B8: unblock, spec, live check, by hand, delivery, uncovered, rebase', () => {

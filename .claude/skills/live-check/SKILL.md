@@ -3,7 +3,7 @@ name: live-check
 description: Run the owed live check of a heraklios intent with a fresh heraklios-live-checker agent, re-check two of its steps, publish a private evidence page and write the result into review.md's ## Live check. Coordinator only. Invoke as /live-check <id>; /auto calls it.
 metadata:
   owner: evarnild
-  version: 0.1.0
+  version: 0.1.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -27,7 +27,7 @@ on their words, as `/deliver` and `intents/README.md` say.
   code. `not-needed` means there is nothing to run: say so and stop.
 - The worktree exists and is clean (`npm run sessions`); its commit is the
   reviewed commit or, after KonMari, a commit whose only later changes are
-  `review.md`, `metadata.yml`, `konmari.md`, files under the intent's
+  `review.md`, `review-history.md`, `metadata.yml`, `konmari.md`, files under the intent's
   `live-check/` folder, or the tidy-up commits.
 - Nothing heavy is running (an e2e or mutation run in any worktree): this
   skill runs alone (`CLAUDE.md`: heavy steps are staggered).

@@ -3,7 +3,7 @@ name: konmari
 description: Run the KonMari tidy-up step on one heraklios intent in its worktree — an Opus agent simplifies the intent's own change without changing behaviour, the coordinator re-checks it, and a failed check discards the tidy-up. Use after a review round reaches attest or escalate, from /auto or by hand. Coordinator only. Invoke as /konmari <id>.
 metadata:
   owner: evarnild
-  version: 0.1.0
+  version: 0.1.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -81,8 +81,8 @@ mixed in.
 
 `reviewed-commit` does not move. `npm run deliver` and `REVIEW-POLICY.md` →
 "Merging" rule 1 accept, after it, the commits `konmari.md` lists under
-`## Tidied` and `## Reverted`, `konmari.md` itself and the usual `review.md`
-and `metadata.yml` commits, and nothing else. So `konmari.md` is committed in
+`## Tidied` and `## Reverted`, `konmari.md` itself and the usual `review.md`,
+`review-history.md` and `metadata.yml` commits, and nothing else. So `konmari.md` is committed in
 its own commit (`§<id>: konmari record`, only that file), separate from the
 `§<id> konmari:` tidy-up commits: a discard `git revert`s the tidy-up commits
 and must never delete the record.
