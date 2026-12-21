@@ -234,3 +234,17 @@ Re-read on `main` at `4f553f0`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (0-6), one phase
+
+Commits: fe5bf3d (subtask 1, `found:`), cfaffd1 (dora-lib, dora-format, dora-io, wiring), the tests commit (dora-lib.test.mjs, sdlc-scan-dora.test.mjs), the docs commit (subtask 5). See `git log feat/125-dora-metrics`.
+
+Shipped: `foundProblem` in `intent-check-lib.mjs`, called by `checkNamedFields` and `metadataProblems`; `scripts/dora-lib.mjs` (deployments, own commits, window, frequency, lead time, failures, restores, area/tier, limits, `computeDora`); `scripts/dora-format.mjs` (text, B11); `scripts/dora-io.mjs` (three read-only `git log` calls, 64 MB buffer); `sdlc-scan.mjs` gains the `found` field, `report.dora` and the printed section at the end; template, `intents/README.md`, `sdlc.md`, `/intent` (0.1.6 -> 0.1.7) and `/grid` (0.1.2 -> 0.1.3), and the empty `### DORA (from sdlc:scan)` table in `docs/sdlc-grid.md`.
+
+Subtask 0: base `536a60e` (§124 merged); the cited lines were still where the plan says (small drift only). §111, §113, §123 not merged, so nothing depends on them. §124's `/intent` 0.1.6 was applied by taking +1.
+
+Tests: `scripts/` 764 passed before the final run; full `npm run verify` green: 154 files, 2392 passed, 2 skipped; lint 17 warnings (cap 17, unchanged); `check:intent` PASS. New: 24 in `dora-lib.test.mjs`, 3 in `sdlc-scan-dora.test.mjs`, 6 `found:` tests across the two existing files. Four mutants tried on the lib (own-commit exclusion, anchor, recent boundary, percent threshold in the wrong file): the first three are killed; the fourth targeted the wrong file and was not run on `dora-format.mjs`.
+
+Subtask 6 sweep (this repo, read-only): 90 deliveries (window 2026-08-18 -> 2026-12-21, 5.01 per week); lead time median 6.2 h, p25-p75 0.7-18.4 h, longest 16.8 d (§85), n=89, no data 1; change failure 8 of 90 (9%) from 10 follow-up fixes and 0 reverts, fixes naming no cause 12; restore (drafted proxy) median 12.2 h, n=22; found: none yet. These match the spec's figures at `4438e19` (about 86 deliveries, median about 6 h, 10 follow-ups naming 8 targets, 0 reverts). The text and `--json` output before the section/key are identical to the captures taken before the change (only a blank separator line is the section's own), and `--sample-due auto` prints the same. `sdlc:scan` takes about 14 s here, of which about 0.2 s is the DORA section (the rest is existing `isCommit` calls, unchanged).
+
+Divergences: (1) the formatter is in `dora-format.mjs` from the start (the plan's fallback), its tests in `dora-lib.test.mjs`; (2) `README.md` has no `sdlc:scan` text, so nothing moved out of Known simplifications; the `found:` and DORA text is documented in `intents/README.md`, `sdlc.md` and the skills; (3) "recent" is measured against `now`'s instant, not the date's midnight; (4) the `byHand` limit and the window's clamp both read the in-window deployments only.
