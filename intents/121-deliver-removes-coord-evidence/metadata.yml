@@ -2,14 +2,14 @@
 id: 121
 slug: deliver-removes-coord-evidence
 type: fix
-status: in-review
+status: done
 title: Delivery also removes the coordinator's live-check re-run folders
 review_tier:
 intent_accepted: 2026-12-21 by-agent    # owner: "accept 121 /auto 121"
 spec_accepted:
 plan_approved: 2026-12-21 by-agent    # auto: owner "/auto 121" (auto_authorized 2026-12-21)
 live_checked:
-merged:
+merged: 81d2f36    # 2026-12-21, merged by Claude on the owner's explicit request in chat
 konmari:
 auto_authorized: 2026-12-21 by-agent    # owner: "accept 121 /auto 121"
 auto_round: 2
