@@ -3,7 +3,8 @@
 // bringing a local branch to origin's. The rules are in branch-copy-lib.mjs.
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseBranch, parseMetadata } from './intent-check-lib.mjs';
 import { heldBy, holderVerdict } from './holder-lib.mjs';
 import { git } from './session-io.mjs';
@@ -243,4 +244,9 @@ export function verdictFor(id, seen, me, nowUnix = Math.floor(Date.now() / 1000)
     branch: pushed ? seen.branch : null,
     pushedAgo: pushed ? ageText(nowUnix - seen.remoteTipUnix) : null,
   });
+}
+
+/** Runs `npm run push-branch -- <id>` as a child (spawn and hold push through it, B15 and B10): spawnSync's result. */
+export function runPushBranch(root, id) {
+  return spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'push-branch.mjs'), id], { cwd: root, encoding: 'utf8' });
 }

@@ -11,12 +11,11 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { appendEvent, git, mainCheckout, readBlockers, readIntentMetadata, readIntentMetadataFromBranch } from './session-io.mjs';
 import { branchFor, parseWorktreeList, pathKey, portFor, sessionBrief, worktreePathFor } from './session-lib.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
 import { commitHolder, mainIntent } from './holder-io.mjs';
-import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, holderFor, intentRefs, verdictFor } from './branch-copy-io.mjs';
+import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, holderFor, intentRefs, runPushBranch, verdictFor } from './branch-copy-io.mjs';
 import { whoami } from './maintainers-io.mjs';
 
 const args = process.argv.slice(2);
@@ -129,7 +128,7 @@ function claimHolder(root, seen, branch) {
 /** §112 B15: once the worktree exists, push the branch (a failure is reported; the worktree is kept). */
 function pushBranch(root) {
   if (!hasOrigin(root)) return;
-  const r = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'push-branch.mjs'), id], { cwd: root, encoding: 'utf8' });
+  const r = runPushBranch(root, id);
   const text = `${r.stdout}${r.stderr}`.trim();
   if (r.status === 0) console.log(text);
   else console.warn(`spawn: the branch was not pushed (the worktree is kept). ${text}`);

@@ -10,14 +10,11 @@
 // branch it makes only the main commit (main is pushed by deliver, not here).
 // `--check` writes nothing: it prints whether the intent is mine, free or held
 // by another, as this computer sees it (exit 0, 0, 1).
-import { spawnSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { whoami } from './maintainers-io.mjs';
 import { setHolder } from './holder-lib.mjs';
 import { commitHolder, mainIntent } from './holder-io.mjs';
 import { mainCheckout } from './session-io.mjs';
-import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, holderFor, intentRefs, metadataAt, verdictFor } from './branch-copy-io.mjs';
+import { bringToOrigin, describeBranch, fetchOrigin, hasOrigin, holderFor, intentRefs, metadataAt, runPushBranch, verdictFor } from './branch-copy-io.mjs';
 import { commitFileOnBranch } from './branch-commit-io.mjs';
 import { ageText } from './branch-copy-lib.mjs';
 
@@ -100,6 +97,6 @@ const wrote = commitFileOnBranch(root, seen.branch, `${onBranch.dir}/metadata.ym
 if (!wrote.ok) fail(`the holder is on main but not on ${seen.branch}: ${wrote.why}`);
 console.log(`The same holder line is committed on ${seen.branch} (${wrote.hash}).`);
 if (!hasOrigin(root)) process.exit(0);
-const pushed = spawnSync(process.execPath, [join(dirname(fileURLToPath(import.meta.url)), 'push-branch.mjs'), id], { cwd: root, encoding: 'utf8' });
+const pushed = runPushBranch(root, id);
 console.log(`${pushed.stdout}${pushed.stderr}`.trim());
 process.exit(pushed.status === 0 || pushed.status === 3 ? 0 : 1);
