@@ -75,6 +75,9 @@ export function behindRows(entries, countOf) {
   return rows;
 }
 
+/** One inbox item for intent `e`, with `id` as its row names it (the answer quotes that id). */
+const makeItem = (id, e, stop, kind, rank) => ({ id: Number(id), title: e.title ?? '', stop, kind, answer: answerWords(kind, id, e), rank });
+
 /** The item for an intent's stop, or null when the drain moves it or no owner answer is due. */
 function stopItem(e, blockers, reviewLinks) {
   const auto = parseAutoColumn(e.auto);
@@ -84,7 +87,7 @@ function stopItem(e, blockers, reviewLinks) {
   if (gateClearsStop(e, kind)) return null; // the gate is recorded: the drain moves it
   const stop = auto.authorized ? auto.stopped : 'no run yet';
   const rank = blockers.has(idKey(e.id)) ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
-  const item = { id: Number(e.id), title: e.title ?? '', stop, kind, answer: answerWords(kind, e.id, e), rank };
+  const item = makeItem(e.id, e, stop, kind, rank);
   if (kind === 'live-check' && reviewLinks[e.id]) item.link = reviewLinks[e.id];
   return item;
 }
@@ -93,7 +96,7 @@ function stopItem(e, blockers, reviewLinks) {
 function sessionItem(row, e) {
   if (!e || row.session?.state !== 'needs you' || !(inScope(e) || awaitsAcceptance(e))) return null;
   const detail = row.session.detail ? `: ${row.session.detail}` : '';
-  return { id: Number(row.id), title: e.title ?? '', stop: `session needs you${detail}`, kind: 'needs-you', answer: answerWords('needs-you', row.id), rank: RANKS[KIND_RANK['needs-you']] };
+  return makeItem(row.id, e, `session needs you${detail}`, 'needs-you', RANKS[KIND_RANK['needs-you']]);
 }
 
 /**
@@ -111,7 +114,7 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
   const byId = new Map(entries.map((e) => [idKey(e.id), e]));
   for (const e of entries) {
     if (awaitsAcceptance(e)) {
-      items.push({ id: Number(e.id), title: e.title ?? '', stop: 'draft, waiting for intent_accepted', kind: 'draft', answer: answerWords('draft', e.id), rank: RANKS.draft });
+      items.push(makeItem(e.id, e, 'draft, waiting for intent_accepted', 'draft', RANKS.draft));
     } else if (inScope(e)) {
       items.push(stopItem(e, blockers, reviewLinks));
     }
@@ -119,7 +122,7 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
   for (const row of behind) {
     const e = byId.get(idKey(row.id));
     if (!(row.behind > 0) || !e || !inScope(e)) continue;
-    items.push({ id: Number(row.id), title: e.title ?? '', stop: `behind main by ${row.behind}`, kind: 'behind', answer: answerWords('behind', row.id), rank: RANKS.behind });
+    items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
   }
   for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
   const depth = (item) => (byId.get(idKey(item.id))?.blocked_by_open ?? []).length;
