@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.5
+id: 123
+slug: auto-update-branch-from-main
+holder:
+type: feature
+status: draft
+title: The coordinator brings a clean, locally held intent branch up to date with main by merging main into it
+review_tier: reviewed
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+links:
+  - intents/113-delivery-with-a-moving-main    main moving during a delivery; this handles open branches between deliveries
+  - intents/115-drain-loop    the drain's "never rebases" rule this amends
+blocked_by:
+  - 112    pushing an updated branch and reading origin's copy of it need §112's push-branch
