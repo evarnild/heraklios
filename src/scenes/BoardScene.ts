@@ -1388,10 +1388,8 @@ export class BoardScene extends Phaser.Scene implements PlayerAgent, ActionObser
         this.reportAction(action);
         if (result.charged) this.log(messages().log.charges(movedName));
         this.renderAllUnits();
-        this.deselectMovement();
-      } else {
-        this.deselectMovement(); // §120: an empty hex out of reach drops the selection
       }
+      this.deselectMovement(); // §120: an empty hex out of reach also drops the selection
       return;
     }
 
@@ -1646,10 +1644,7 @@ export class BoardScene extends Phaser.Scene implements PlayerAgent, ActionObser
         return;
       }
       const dest = reachableNavalHexes(state, ship).get(hexKey(hex));
-      if (!dest) {
-        this.deselectMovement(); // §120
-        return;
-      }
+      if (!dest) return this.deselectMovement(); // §120
       this.recordAction(messages().actions.move(nameOf(ship)));
       this.cues.apply(state, action);
       this.reportAction(action);
@@ -1663,10 +1658,7 @@ export class BoardScene extends Phaser.Scene implements PlayerAgent, ActionObser
     // see its doc comment for why this logic lives there (Phaser-free,
     // testable) rather than inline here.
     const resolved = resolveNavalAutoPathClick(state, ship, hex, this.navalContacts);
-    if (!resolved) {
-      this.deselectMovement(); // §120
-      return;
-    }
+    if (!resolved) return this.deselectMovement(); // §120
     this.recordAction(messages().actions.move(nameOf(ship)));
     const action: Action = { kind: 'navalMove', unitId: ship.id, to: resolved.to, facing: resolved.facing };
     this.cues.apply(state, action);
