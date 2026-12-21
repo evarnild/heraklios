@@ -1,6 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 111
 slug: intent-ids-claimed-on-main
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: Drafting an intent claims its id on main, so two computers never draft the same id
