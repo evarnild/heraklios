@@ -811,8 +811,7 @@ this line is the implementer's to edit. -->
 ### 2026-12-21: implementation (subtasks 1-14, except the Unity-only runs)
 
 Commits on `feat/93-unity-playable-board`: `df428ca` (subtasks 1-2), `cdd2913`
-(3-7), `05e15cd` (8, the C# host), the shell-screens commit (9-11), the docs
-commit (13). The size ceiling for `BoardScene.ts` went 2826 to 2815 in `df428ca`.
+(3-7), `05e15cd` (8, the C# host), `7334688` (9-11, the shell screens), `f91fa05` (13, docs). The size ceiling for `BoardScene.ts` went 2826 to 2815 in `df428ca`.
 
 - **1.** `src/engine/hostSetup.ts` `setupConfig` (I1 comment at the shuffle);
   `requireSeed` exported from `host.ts`. Tests: `hostSetup.test.ts` (distinct
