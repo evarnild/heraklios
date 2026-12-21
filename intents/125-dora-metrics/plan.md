@@ -32,6 +32,7 @@ Lines that depend on G1 are marked *(G1)* and written as if a is taken.
 ### Answers and amendments
 
 - G1 → taken: a (eric@new-lenovo, 2026-12-21: "125 g1 a"); now in `spec.md` B12. The *(G1)* lines stand as written.
+- Review round 1, F1 → a and F2 → a (eric@new-lenovo, 2026-12-21: "125 f1 a f2 a"); now in `spec.md` B14 and `## Amendments`. F1: the compact split line stays, every metric stays in `--json`. F2: the three readings stand as implemented, and the accepted lead times (`dora-lib.mjs:143-144`) also treat a negative duration as no data; one test for each reading (kills M11, M12, M13).
 
 ## Goal
 
