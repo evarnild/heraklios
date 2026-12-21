@@ -12,7 +12,7 @@ plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 113" (auto_authorized
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-21T13:55Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
+auto_authorized: 2026-12-21T15:07Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 113"
 auto_round:
 auto_stopped:
 follows_up:
