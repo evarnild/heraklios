@@ -880,3 +880,38 @@ killed (`deliver.test.mjs` "LEFT, not deleted, when origin's tip is not in main"
 M16 killed (`hold.test.mjs` "spawn refuses a diverged branch that nobody else
 holds").
 Divergences: none from the plan. AC10 and the AC11 live check stay open.
+
+### 2026-12-21 - rework round 2 (review at 18b0885; plan amended 5731bd7)
+
+Commit 67c6bca (fixes) and this entry.
+- F13 (a): `fetchOrigin` writes the time of a successful fetch, and only then, to
+  `<git-common-dir>/heraklios-last-fetch` (never committed); `lastFetch` reads it
+  (no file or an unparsable one: "never"). `FETCH_HEAD` is no longer read. The only
+  callers of `lastFetch` are `fetchOrigin`'s failure line (queue and sessions go
+  through it); the orchestrator's `fetch-timer.mjs` keeps its own in-memory time,
+  unchanged, so a fetch the timer makes does not update the file (a later failed CLI
+  fetch names the CLI's last success). The test sets the file to 2020-01-01T00:00Z,
+  fails the fetch (URL restored in `finally`), asserts the exact line ending
+  `remote branches as last fetched 2020-01-01T00:00Z` and `lastFetch` unchanged, then
+  a good fetch moves it; a second test says `never` with no file.
+- F14: new `scripts/two-clones-guard.test.mjs`: `git(undefined)`, `gitWith(process.cwd())`,
+  `run(undefined)`, `run(process.cwd())` throw `outside the temp dir`.
+- F15: `push-rules-docs.test.mjs` requires `never another branch` in every `CALLERS`
+  file that states the exception (`never forced, never main`: the six named, among them
+  drain, konmari, `CLAUDE.md`, `REVIEW-POLICY.md`, the codex toml).
+- F16, F17: `CLAUDE.md` `push-branch` line gains "never another branch"; the `hold` line
+  gains "(when the branch exists)" and the check/state/confirming-"yes" sentence.
+- F18: the race comment says "the time between this fetch and the push (about one round
+  trip to origin)". F19: `deliver.test.mjs` imports `assertInTemp`.
+- F20: the diverged-spawn test asserts `git log <b>..origin/<b>` in stderr and `main`
+  unchanged. F21: `inTemp` (now exported) compares against `tmp + sep` (or equal), tested
+  with a sibling `<tmp>2`.
+Mutants, each on the full suite, restored by copy, `git status --short` clean: M21 killed
+(`two-clones-guard.test.mjs` "git, gitWith and run refuse ..."); M29 killed
+(`push-rules-docs.test.mjs` F15 test); M37 (FETCH_HEAD-mtime `lastFetch`) killed and a
+`lastFetch` returning `stamp(Date.now())` killed (both `branch-copy-io.test.mjs` "--no-fetch
+skips; a fetch records its time ..."); the diverged check moved after `commitHolder`
+killed (`hold.test.mjs` "spawn refuses a diverged branch that nobody else holds ...");
+`inTemp` without the separator killed (`two-clones-guard.test.mjs` "inTemp accepts ...").
+Tests: 2427 passed, 2 skipped (was 2423; +4: the guard's two, the F15 test, the never-fetched
+test). Divergences: none.
