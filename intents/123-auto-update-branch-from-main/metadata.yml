@@ -19,6 +19,6 @@ auto_stopped:
 follows_up:
 links:
   - intents/113-delivery-with-a-moving-main    main moving during a delivery; this handles open branches between deliveries
-  - intents/115-drain-loop    the drain's "never rebases" rule this amends
+  - intents/115-drain-coordinator    the drain's "never rebases" rule this amends
 blocked_by:
   - 112    pushing an updated branch and reading origin's copy of it need §112's push-branch
