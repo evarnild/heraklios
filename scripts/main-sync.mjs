@@ -230,11 +230,12 @@ export function runVerify(root) {
 
 const readOr = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 
-/** The `intents/<n>-*\/review.md` texts on `main`, as `{id, text}`. */
-function reviewsOnMain(root) {
-  const paths = run(root, ['ls-tree', '-r', '--name-only', 'main', 'intents']).out.split(/\r?\n/).filter((p) => /^intents\/\d+-[^/]+\/review\.md$/.test(p));
+/** The `intents/<n>-*\/review.md` texts on `ref` as `{id, text}`; null when the ref does not exist. */
+export function reviewsOnRef(root, ref) {
+  if (!run(root, ['rev-parse', '--verify', '-q', ref]).ok) return null;
+  const paths = run(root, ['ls-tree', '-r', '--name-only', ref, 'intents']).out.split(/\r?\n/).filter((p) => /^intents\/\d+-[^/]+\/review\.md$/.test(p));
   if (!paths.length) return [];
-  const raw = execFileSync('git', ['cat-file', '--batch'], { cwd: root, input: paths.map((p) => `main:${p}\n`).join(''), maxBuffer: 256 * 1024 * 1024 });
+  const raw = execFileSync('git', ['cat-file', '--batch'], { cwd: root, input: paths.map((p) => `${ref}:${p}\n`).join(''), maxBuffer: 256 * 1024 * 1024 });
   const texts = parseCatFileBatch(raw, paths.length);
   return paths.map((p, i) => ({ id: /^intents\/(\d+)-/.exec(p)[1], text: texts[i] ?? '' }));
 }
@@ -261,7 +262,7 @@ export function sharedCountEdits(root, loc, output) {
   if (own !== null) {
     const fields = parseReviewFields(own);
     const kind = runOf(fields);
-    const reviews = reviewsOnMain(root).map((x) => ({ id: x.id, ...parseReviewFields(x.text) }));
+    const reviews = (reviewsOnRef(root, 'main') ?? []).map((x) => ({ id: x.id, ...parseReviewFields(x.text) }));
     const s = sampleDue({ reviews, run: kind, excludeId: loc.metadata.id });
     const want = s.due ? 'yes' : 'no';
     if (fields.sampled !== want) {
@@ -326,4 +327,30 @@ export function pushWithRetry(root, ctx) {
     if (tries >= PUSH_TRIES) throw new Stop('push', `lost the push race ${PUSH_TRIES} times (origin/main keeps moving); main holds everything merged so far. Re-run: npm run deliver -- ${ctx.id}`);
     mergeOriginAndRecheck(root, ctx);
   }
+}
+
+// ---- seeing it (B13 to B15) -----------------------------------------------------
+
+/** `npm run sessions -- --fetch`: one fetch; null when it worked, else the one line to print. */
+export function fetchForSessions(root) {
+  const f = fetchOrigin(root);
+  return f.ok ? null : `sessions: git fetch origin failed (${f.reason}); showing origin/main as last fetched`;
+}
+
+/**
+ * B13: what origin/main (as last fetched) holds that main lacks, or null when
+ * nothing: `{ahead, deliveries:[{id, who|null}], ageSeconds}`.
+ */
+export function originMoved(root) {
+  if (!run(root, ['rev-parse', '--verify', '-q', 'origin/main']).ok) return null;
+  const ahead = Number(run(root, ['rev-list', '--count', 'main..origin/main']).out) || 0;
+  if (!ahead) return null;
+  const deliveries = deliveriesIn(subjectsOf(root, 'main..origin/main').reverse());
+  return { ahead, deliveries, ageSeconds: fetchAge(root) };
+}
+
+/** The ref a branch's behind count is taken against: origin/main when it contains main and differs, else main (B13). */
+export function behindBase(root) {
+  const contains = run(root, ['merge-base', '--is-ancestor', 'main', 'origin/main']).ok;
+  return contains && run(root, ['rev-parse', 'main']).out !== run(root, ['rev-parse', 'origin/main']).out ? 'origin/main' : 'main';
 }

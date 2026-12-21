@@ -1,39 +1,58 @@
 #!/usr/bin/env node
-// `npm run sessions [-- --log [N]]`
+// `npm run sessions [-- --log [N]] [--fetch]`
 //
 // The coordinator's view of parallel work (§27): every worktree with its
 // intent status and gates (read live from that worktree's metadata.yml),
 // commits ahead/behind main, uncommitted files, and what its Claude Code
 // session last did (from the hook-written event log). Sessions waiting on
 // the owner sort first. `--log` tails the event log instead; `--json` prints
-// the rows as data (the orchestrator's input, §52). The "Waiting on you"
+// the rows as data (the orchestrator's input, §52). `--fetch` fetches origin first
+// (§113); without it nothing here touches the network. The "Waiting on you"
 // section (§115) is the inbox, `npm run inbox`; `--json` stays the rows.
 import { existsSync } from 'node:fs';
 import { eventLogPath, git, mainCheckout, readEvents, readIntentMetadata } from './session-io.mjs';
 import {
   formatEvent,
+  behindLines,
   formatStatusTable,
   latestEventByWorktree,
   metadataColumns,
+  originMovedLine,
   parseWorktreeList,
   pathKey,
   portFor,
   sessionState,
   sessionsData,
 } from './session-lib.mjs';
-import { parseBranch } from './intent-check-lib.mjs';
+import { parseBranch, parseReviewHeader } from './intent-check-lib.mjs';
 import { loadInbox } from './inbox-io.mjs';
+import { behindBase, fetchForSessions, originMoved } from './main-sync.mjs';
 import { waitingSection } from './inbox-lib.mjs';
 
 const args = process.argv.slice(2);
 const root = mainCheckout(process.cwd());
 const logFile = eventLogPath(root);
 const events = readEvents(root);
+// §113 B15: only `--fetch` touches the network; the orchestrator polls --json and must stay offline.
+const fetchNote = args.includes('--fetch') && !args.includes('--log') ? fetchForSessions(root) : null;
+if (fetchNote) console.error(fetchNote);
+const base = behindBase(root); // B13: origin/main when it contains main, so a delivery on the other computer shows
 
 function aheadBehind(branch) {
   if (!branch || branch === 'main') return { ahead: null, behind: null };
-  const [behind, ahead] = git(root, 'rev-list', '--left-right', '--count', `main...${branch}`).split(/\s+/).map(Number);
+  const [behind, ahead] = git(root, 'rev-list', '--left-right', '--count', `${base}...${branch}`).split(/\s+/).map(Number);
   return { ahead, behind };
+}
+
+/** B14: whether the branch carries a committed review.md that attests or escalates (deliver merges it as it is). */
+function isReviewed(branch, dir) {
+  if (!branch || !dir) return false;
+  try {
+    const verdict = parseReviewHeader(git(root, 'show', `${branch}:${dir}/review.md`)).verdict;
+    return verdict === 'attest' || verdict === 'escalate';
+  } catch {
+    return false;
+  }
 }
 
 function dirtyCount(path) {
@@ -53,6 +72,8 @@ function rowFor(wt, latest) {
     path: wt.path,
     ...metadataColumns(intent?.metadata),
     ...aheadBehind(wt.branch),
+    reviewed: isReviewed(wt.branch, intent?.dir),
+    originMain: wt.branch === 'main' ? originMoved(root) : null,
     dirty: dirtyCount(wt.path),
     port: parsed ? portFor(parsed.id) : null,
     session: sessionState(latest.get(pathKey(wt.path))),
@@ -60,12 +81,11 @@ function rowFor(wt, latest) {
 }
 
 function printTable(rows) {
+  const moved = rows.find((r) => r.originMain)?.originMain;
+  if (moved) console.log(`${originMovedLine(moved)}\n`);
   console.log(formatStatusTable(rows, Date.now()));
-  const behind = rows.filter((r) => r.id && r.behind > 0 && r.session.state !== 'closed');
-  if (behind.length) {
-    console.log(`
-Behind main (rebase before review): ${behind.map((r) => `§${r.id} (-${r.behind})`).join(', ')}`);
-  }
+  const behind = behindLines(rows);
+  if (behind.length) console.log(`\n${behind.join('\n')}`);
   const ready = rows.filter((r) => r.status === 'in-review');
   if (ready.length) console.log(`Ready for /review: ${ready.map((r) => `§${r.id} ${r.branch}`).join(', ')}`);
   // What waits on the owner (§115 B9), from the same library as `npm run inbox`.

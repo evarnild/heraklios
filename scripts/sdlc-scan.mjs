@@ -13,6 +13,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
+import { reviewsOnRef } from './main-sync.mjs';
 import { parseMaintainers } from './maintainers-lib.mjs';
 import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
@@ -66,7 +67,9 @@ if (existsSync('intents')) {
   }
 }
 // --- `--sample-due`: the sampling rule, nothing else -----------------------
-const sampleDueOut = sampleDueCommand(args, intents);
+// §113 B10: with --sample-due, the reviews on origin/main (as last fetched) count too; this never fetches.
+const remote = args.includes('--sample-due') ? reviewsOnRef(process.cwd(), 'origin/main') : null;
+const sampleDueOut = sampleDueCommand(args, intents, remote === null ? null : remote.map((r) => ({ id: r.id, ...parseReviewFields(r.text) })));
 if (sampleDueOut) {
   if (sampleDueOut.stderr) console.error(sampleDueOut.stderr);
   if (sampleDueOut.stdout) console.log(sampleDueOut.stdout);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand } from './scan-lib.mjs';
+import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand, unionReviews } from './scan-lib.mjs';
 
 const intent = (over = {}) => ({ id: '1', merged: null, gates: {}, ...over });
 
@@ -306,5 +306,24 @@ describe('sampleDueCommand', () => {
       expect(r.stderr).toMatch(/usage: sdlc:scan -- --sample-due <auto\|manual>/);
       expect(r.stdout).toBeUndefined();
     }
+  });
+});
+
+describe('unionReviews and sample-due with origin/main (§113 B10)', () => {
+  const rv = (id, run = 'auto') => ({ id, verdict: 'attest', run });
+  it('has no duplicate by id, counts remote-only reviews, and the local copy wins', () => {
+    const local = [{ ...rv('1'), tier: 'local' }, rv('2')];
+    const remote = [{ ...rv('2'), tier: 'remote' }, rv('3')];
+    const u = unionReviews(local, remote);
+    expect(u.map((r) => String(r.id))).toEqual(['1', '2', '3']);
+    expect(u.find((r) => r.id === '2').tier).toBeUndefined();
+    expect(unionReviews(local, [{ ...rv(1) }]).length).toBe(2); // 1 and '1' are the same id
+  });
+  it('sampleDueCommand counts the union and says so; without remote reviews its output is unchanged', () => {
+    const intents = [{ id: '1', review: { verdict: 'attest', run: 'auto' } }];
+    const r = sampleDueCommand(['--sample-due', 'auto'], intents, [rv('2'), rv('1')]);
+    expect(r.stdout).toBe('sample-due auto: nth approved auto change = 3, every 3, sampled: yes (counted with origin/main as last fetched)');
+    expect(sampleDueCommand(['--sample-due', 'auto'], intents).stdout).not.toContain('origin/main');
+    expect(sampleDueCommand(['--sample-due', 'auto'], intents, []).stdout).toContain('= 2,');
   });
 });

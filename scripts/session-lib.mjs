@@ -3,6 +3,7 @@
 // be unit-tested; see session-lib.test.mjs. The workflow it serves is written
 // down for humans in CLAUDE.md → "Parallel sessions".
 import { parseAuto, parseGate, PREFIX_TO_TYPE, TYPE_RULES } from './intent-check-lib.mjs';
+import { ageText, deliveriesText } from './main-sync-lib.mjs';
 
 /** Name of the shared event log, inside the git common dir (never committed). */
 export const EVENT_LOG = 'heraklios-sessions.jsonl';
@@ -258,6 +259,8 @@ export function sessionsData(rows, now) {
     behind: r.behind ?? null,
     dirty: r.dirty ?? null,
     port: r.port ?? null,
+    reviewed: r.reviewed ?? false,
+    originMain: r.originMain ?? null, // §113 B16: on the main checkout's own row only
     session: {
       state: r.session.state,
       since: r.session.since ?? null,
@@ -270,6 +273,24 @@ export function sessionsData(rows, now) {
 function describeSession(session, now) {
   const a = age(session.since, now);
   return a ? `${session.state} (${a})` : session.state;
+}
+
+/** §113 B13: the line above the table when origin/main (as last fetched) has commits main lacks. */
+export function originMovedLine({ ahead, deliveries, ageSeconds }) {
+  const who = deliveries.length ? ` (${deliveriesText(deliveries)})` : '';
+  return `origin/main moved: +${ahead}${who}, fetched ${ageText(ageSeconds)} ago — npm run deliver brings main up to date, or git merge --ff-only origin/main`;
+}
+
+/** §113 B14: the behind notice, split on whether a review is committed (a reviewed branch is merged as it is, never rebased). */
+export function behindLines(rows) {
+  const behind = rows.filter((r) => r.id && r.behind > 0 && r.session.state !== 'closed');
+  const list = (xs) => xs.map((r) => `§${r.id} (-${r.behind})`).join(', ');
+  const lines = [];
+  const open = behind.filter((r) => !r.reviewed);
+  const reviewed = behind.filter((r) => r.reviewed);
+  if (open.length) lines.push(`Behind main (rebase before review): ${list(open)}`);
+  if (reviewed.length) lines.push(`Behind main, reviewed (deliver merges it as is; do not rebase): ${list(reviewed)}`);
+  return lines;
 }
 
 /** One log line for the event tail: `2026-10-07T21:40:12Z  §27  Notification  Claude needs your permission…`. */
@@ -310,6 +331,8 @@ export function sessionBrief({ id, slug, type, branch, intentDir, port, coordina
 - **Do not merge into \`main\`** and do not rebase other branches.
 - When \`npm run verify\` is green and the work is done, set \`status: in-review\` in
   \`metadata.yml\`, commit, and say so. The coordinator runs \`/review\` and the owner merges.
-- If you are told \`main\` moved, rebase this branch on it and re-run \`npm run verify\`.
+- If you are told \`main\` moved and no review is committed yet, rebase this branch on it and re-run
+  \`npm run verify\`. Once a review is committed, do not rebase: \`npm run deliver\` merges the branch as
+  reviewed, and a rebase would mean a new review round (§113).
 `;
 }
