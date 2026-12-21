@@ -22,3 +22,5 @@ links:
 blocked_by:
   - 115    the drain is where automatic delivery runs
   - 110    gate lines name who recorded them; this adds a third kind of recorder
+  - 112    B14 removes remote branches through its B17
+  - 113    B8 extends its deliver; B12, B14 and B16 use its recompute, push loop and refusal
