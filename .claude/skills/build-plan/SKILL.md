@@ -26,6 +26,10 @@ Read `intents/<id>-*/metadata.yml`. Stop and say which is missing if:
 - the gate before the plan is not recorded: `spec_accepted` for a feature,
   `intent_accepted` for a fix or refactor.
 
+Then run `npm run claim -- <id> --status`. On `unclaimed`, warn that the
+folder is not on `origin/main` yet (the other computer may take the id) and go
+on: it is a warning, not a refusal.
+
 ## 2. Read first
 
 - the intent, and the spec for a feature;

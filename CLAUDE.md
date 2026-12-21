@@ -27,6 +27,7 @@ npm run check:intent  # does this branch's change match its intent? (intents/REA
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
 npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
+npm run claim -- <id>  # claim a drafted intent's id on origin/main (-- --commit-only keeps it local, -- --status reads the last fetch); /intent runs it
 npm run hold -- <id>   # take an intent over: sets its holder on main (-- --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
@@ -105,7 +106,10 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
 - Merges into `main` are local. An agent merges, pushes, deletes a branch
   or removes a worktree only when a maintainer explicitly asks for that action
   in the current conversation, never on its own initiative, and only after
-  the preconditions in `REVIEW-POLICY.md` → "Merging".
+  the preconditions in `REVIEW-POLICY.md` → "Merging". One exception, narrow:
+  `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.
+  Until §113, a `deliver` that stops on "origin/main has commits that main lacks"
+  after the other computer's claim needs `git merge --ff-only origin/main` first.
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
   `index.html`, `map-editor.html`, `vite.config.ts` or
   `.claude/settings.json` owes a **live check**, and so does any other

@@ -47,6 +47,7 @@ if (verdict.state === 'mine') {
 const done = commitHolder(root, id, intent, me.who, trailers);
 if (!done.ok) fail(done.why);
 console.log(`\u00a7${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+console.log(`on main, not pushed: npm run claim -- ${id} pushes it (on your request)`);
 const branches = git(root, 'for-each-ref', '--format=%(refname:short)', 'refs/heads').split(/\r?\n/).filter((b) => parseBranch(b)?.id === id);
 if (branches.length) console.log(`A local branch for it exists here: ${branches.join(', ')}.`);
 console.log(

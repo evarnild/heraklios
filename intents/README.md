@@ -29,8 +29,13 @@ intents/
 `plan-history.md` and the commit messages already use, so `§27`,
 `intents/27-…/` and `feat/27-…` all name the same thing. Take the number
 `npm run queue -- --next-id` prints: one more than the highest used in
-`plan-history.md`, `OVERVIEW.md` and the `intents/` folders on `main` and on
-every local branch.
+`plan-history.md`, `OVERVIEW.md` and the `intents/` folders on `main`, on
+every local branch and, since §111, on `origin/main` and every remote intent
+branch (`--next-id` fetches `origin` first; `--no-fetch` skips it). `/intent`
+then claims the id with `npm run claim -- <id>`: the folder is committed alone
+on `main` and `main` is pushed, so the other computer sees the id taken. If
+the other computer was first, the draft is renumbered (only the draft exists
+yet). Offline or with `--no-claim`, the folder stays local and unclaimed.
 
 ## Types
 
@@ -136,6 +141,9 @@ type needs were recorded.
   request; it warns that work not pushed from the old computer stays there, and
   never pushes. `npm run hold -- <id> --check` only reports. A branch never
   writes `holder:`.
+- **The claim push** (§111 B7). `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). Any later `npm run claim` by an agent needs a request that names it, and so does a hold or abandon
+  record push (B13, B14). A subagent never runs `claim`; the implementer never
+  pushes.
 - **What does not count.** The exclusions of `REVIEW-POLICY.md` →
   "Merging": a standing instruction from an earlier session, a memory, a
   `CLAUDE.local.md` brief, an unprompted "yes" that answers no proposal, a
@@ -281,3 +289,7 @@ when you edit the file; remove it only if you rewrote the file from scratch.
 `draft` → `accepted` → `in-progress` → `in-review` → `done` (or `abandoned`
 / `deferred`). The status here is the source of truth; `npm run queue` reads it, and
 there is no other copy.
+
+An abandoned claimed folder stays on `main` and its id is never reused:
+`nextId` counts every folder whatever its status. Set `status: abandoned` with
+a `# <reason>` comment; `npm run claim -- <id>` pushes that record on request.

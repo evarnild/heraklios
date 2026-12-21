@@ -114,7 +114,10 @@ function claimHolder(root) {
   if (verdict.state !== 'free') return;
   const trailers = args.flatMap((a, i) => (args[i - 1] === '--trailer' ? [a] : []));
   const done = commitHolder(root, id, intent, me.who, trailers);
-  if (done.ok) console.log(`§${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+  if (done.ok) {
+    console.log(`§${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+    console.log(`on main, not pushed: npm run claim -- ${id} pushes it (on your request)`);
+  }
   else console.warn(`spawn: the holder was not recorded: ${done.why}.`);
 }
 

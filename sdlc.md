@@ -10,7 +10,8 @@ Every change follows the same path; its **type** decides how much of it you
 do. Work from a Claude Code session started in the main checkout
 (`C:\Users\eric\src\heraklios`) — that is the **coordinator**, and it is
 where `CLAUDE.md`, the skills and the hooks load. The id is the next `§`
-number `npm run queue -- --next-id` prints.
+number `npm run queue -- --next-id` prints (it fetches `origin` and counts it
+too; `/intent` then claims the id with `npm run claim`, §111).
 
 ## The steps
 
