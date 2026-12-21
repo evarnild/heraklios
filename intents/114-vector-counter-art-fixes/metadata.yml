@@ -11,7 +11,7 @@ plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 114" (auto_authorized
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-20 by-agent    # owner: "/auto 114 1a 2a"
+auto_authorized: 2026-12-21 by-agent    # owner: "114 1a 2a"
 auto_round: 1
 auto_stopped: decision needed
 follows_up:

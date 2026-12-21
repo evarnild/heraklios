@@ -93,7 +93,7 @@ Re-read on `main` at `43170af`.
    - `thin(mask)`: Zhang–Suen thinning.
    - `tracePolylines(skeleton)`: walk from the endpoints, then the loops, in fixed scan order.
    - `simplify`: open Douglas–Peucker, reusing `contour.mjs`'s logic; export `dpOpen` if needed.
-   - `strokeWidth(field, polyline)`: the median full width at half depth across the line.
+   - `strokeWidth(field, polyline)`: the median ink-integral width across the line (the ink above the profile's base, integrated). *Amended 2026-12-21 (owner: "114 1a 2a", MEDIUM-5 (a)); it was "the median full width at half depth".*
    - `toStrokePath`, in counter units through `toCounterUnits`.
    - Drop pieces shorter than `PARAMS.minStroke`. Add the new keys to `PARAMS` with a comment each (`maxStroke`, `ridgeContrast`, `minStroke`, `presentMin`).
    - Unit tests on synthetic lines: a straight line, an arc and a T-junction.
@@ -126,6 +126,7 @@ The mutant to run follows each behavioural line, after the →.
 - **`counterLayout.test.ts`:**
   - `STROKE_PATHS` keys equal the 14 type ids. The 8 types are non-empty, and the 6 (fantassins, fantassins-lourds, phalanges, cavalerie-lourde, chars-legers, chars-lourds) are empty. → Emptying any of the 8 fails.
   - Every width is 0 (filled) or in `(0, maxStroke]` in counter units. → A width of 5 fails.
+    Widths are not clamped to `maxStroke`: `detailProblems` rejects a width over the bound. *Amended 2026-12-21 (owner: "114 1a 2a", LOW-2 (a)).*
   - The six types' `SILHOUETTE_PATHS` equal a sha256 pinned at `7738eea`: compute the hashes in subtask 1 and pin them in the test. → Any change to `PARAMS.level` or `blurSigma` fails.
   - The report: for each of the 8 types, each `details.mjs` detail is in `report.types[t].details`, with `present ≥ presentMin`. → Deleting the elephant's tusk stroke from the generated file, without re-running, fails, because report and data no longer agree and `present` is recomputed in the test from the committed strokes. If that recomputation needs Chromium, the test instead checks report = data by hash, and the tool's own exit enforces `present`.
   - Each ship has `closed: true`, and its hull entry is one closed path (a single `M`, ending in `Z`). → A hull path with two `M`s fails.
