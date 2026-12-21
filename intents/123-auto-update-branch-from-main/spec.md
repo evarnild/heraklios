@@ -367,6 +367,8 @@ questions" is taken. A behaviour that depends on one is marked *(Q<n>)*.
 
 One round. The behaviours above follow the recommendation of each.
 
+**Answered (2026-12-21, eric@new-lenovo: "123 all recommended, spec accepted 123"):** every recommendation below is taken.
+
 **Q1 — How `deliver` recognises an accepted update merge after `reviewed-commit`.**
 (a) a merge whose second parent is in `main` and whose tree equals
 `merge-tree`'s clean result of its two parents (B14); (b) any merge from `main`
