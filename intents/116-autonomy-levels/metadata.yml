@@ -11,7 +11,7 @@ plan_approved:
 live_checked:
 merged:
 konmari:
-auto_authorized:
+auto_authorized: 2026-12-21T13:55Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
 auto_round:
 auto_stopped:
 follows_up:

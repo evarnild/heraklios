@@ -11,9 +11,9 @@ plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 112" (auto_authorized
 live_checked:
 merged:
 konmari:
-auto_authorized: 2026-12-19 by-agent    # owner: "/auto 112"
+auto_authorized: 2026-12-21T13:55Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
 auto_round:
-auto_stopped: blocked by 110
+auto_stopped:
 follows_up:
 links:
   - intents/52-orchestrator-ui    reads the same state
