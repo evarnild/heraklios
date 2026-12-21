@@ -159,6 +159,24 @@ Round 1's "next" and "all" mutants are killed by tests unchanged since round 1.
 
 **Taken on trust:** the readers of `charged` (round 1's grep; the rework touched no reader), and round 1's "next" and "all" mutant results.
 
+
+## KonMari check
+
+`outcome: kept` (`konmari.md`, record 921fd70). Base 489befa. One tidy-up: ab6dbe5 rewraps the README charge paragraph's 103-character last line into two lines with the same wording. It resolves finding 1.
+
+**Coordinator, re-run:**
+- `npm run verify`: 136 files, 2118 passed and 2 skipped (2120), lint 0 errors and 17 warnings. Neither count changed.
+- `npm run check:intent`: the owed live check only, now 6 files and 98 lines.
+- e2e and mutants: not owed. Only `README.md` changed, and no killed mutant's target file changed.
+- `scripts/size-baseline.json`: unchanged.
+
+**The reviewer's read of the KonMari commits** (a fresh `heraklios-reviewer`, `git diff 489befa..HEAD` only):
+- **Reach:** yes. It changes only the line §119 itself rewrote.
+- **Wording:** unchanged. `--word-diff` shows line breaks only.
+- **Tests, dependencies, `eslint-disable`:** none touched.
+- **Principles 5 to 12:** respected.
+- **The record:** alone in its own commit, with `outcome: kept` alone on its line and ab6dbe5 under `## Tidied`.
+
 ---
 
 
