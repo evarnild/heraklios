@@ -206,3 +206,16 @@ Re-read on `main` at `2d0f6f82` (`main` has since moved to `8af6d408`, two §116
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+**Subtask 0 (2026-12-22, base `566b8d87`).** Every "Verified against the codebase" entry re-read on the
+branch's base, the `[§123]` ones included. No meaning changed; §123's merged `inbox-lib` and `stops-lib`
+carry B19 and B20 as cited. Moved lines (cited -> now):
+
+- `main-sync.mjs` `conflictStop` call 198 -> 201 (`onMergeConflict` at 184); `deliver.mjs` `syncMain` 88 -> 90, branch merge 187 -> 188
+- `sessions.mjs` the row's `pushed` 77 -> 80
+- `main-sync-lib.test.mjs` 161-165 -> 184-188
+- `CLAUDE.md` 207-208 -> 209-210; `REVIEW-POLICY.md` 279-285 -> 285-288; `README.md` 1207, 1209, 1233 -> 1220, 1222, 1245-1246
+- the other entries are where cited (within the function or paragraph)
+
+Seen and not in the plan's list: `.claude/skills/auto/SKILL.md:84`, `.claude/skills/live-check/SKILL.md:34`
+and `intents/README.md:209` say "rebase it first" for a branch cut before §110. Left unchanged.
