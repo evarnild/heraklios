@@ -48,6 +48,10 @@ Recommend a: with §116, b would still let a change to `deliver` be delivered by
 ### Answers and amendments
 
 - 2026-12-22T14:48Z eric@new-lenovo: "129 all recommended, spec accepted 129" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a.
+- A1 2026-12-22T14:57Z eric@new-lenovo: "129 all recommended, /auto 129" (plan G1) — B13: finding numbers run on through the rounds of an intent.
+- A2 2026-12-22T14:57Z eric@new-lenovo: "129 all recommended, /auto 129" (plan G2) — B13, AC8: a decision to keep a finding as it is closes it, for a "Needs decision:" finding only.
+- A3 2026-12-22T14:57Z eric@new-lenovo: "129 all recommended, /auto 129" (plan G3) — B14: a round is stamped with the `/review` version its branch holds when the passes start.
+- A4 2026-12-22T14:57Z eric@new-lenovo: "129 all recommended, /auto 129" (plan G4) — B14: a report with no readable stamp delivers as today, with a note.
 
 ## Sources that apply
 
@@ -137,10 +141,11 @@ The cited cases, re-read:
 
 - **B13** *(Q3)* Each finding in the current round's `## Findings` ends with one line when it is settled:
   - `Closed: fixed <hash>`, a commit in the reviewed code or one listed in `konmari.md`;
-  - `Closed: follow-up §<id>`, an intent on `main` that is not this one, not delivered and not abandoned, and whose `intent.md` names `§<this id> F<n>`.
+  - `Closed: follow-up §<id>`, an intent on `main` that is not this one, not delivered and not abandoned, and whose `intent.md` names `§<this id> F<n>`;
+  - `Closed: decided <letter> (<who>)`, only on a "Needs decision:" finding whose `Recommend` line ends in `→ taken: <the same letter>` *(A2)*.
 
-  One follow-up intent may collect the leftovers of several reviews. A finding still open from an earlier round is repeated in the current `## Findings` with its number. In `## Mutants`, a survivor's row names its finding (`F<n>`) or says `equivalent — <why>`. When a round needs rework anyway, every LOW finding with a known fix is marked "Needs rework:" too, so it costs no extra round.
-- **B14** *(Q2)* `deliver`, and its dry run, stop at `preconditions` with `open-findings` when a finding or survivor is not settled as in B13, naming each one. A finding it cannot parse counts as open. This applies to reports stamped with the `/review` version that introduces it or a later one; older reports deliver as today.
+  One follow-up intent may collect the leftovers of several reviews. A finding still open from an earlier round is repeated in the current `## Findings` with its number; numbers run on through the rounds, so a new finding takes the next number never used *(A1)*. In `## Mutants`, a survivor's row names its finding (`F<n>`) or says `equivalent — <why>`. When a round needs rework anyway, every LOW finding with a known fix is marked "Needs rework:" too, so it costs no extra round.
+- **B14** *(Q2)* `deliver`, and its dry run, stop at `preconditions` with `open-findings` when a finding or survivor is not settled as in B13, naming each one. A finding it cannot parse counts as open. This applies to reports stamped with the `/review` version that introduces it or a later one; older reports deliver as today. A round is stamped with the version its branch holds when its passes start *(A3)*; a report whose first line is not a readable stamp delivers as today, with the note "open findings not checked" *(A4)*.
 - **B15** *(Q4)* When only leftovers remain, `/auto` stops as it does today for a blocked dry run (`ship dry-run blocked`) and its report lists them with the words to say: `/intent --fix the leftovers of §<id>: F2, F3`. Once that intent is on `main`, the coordinator writes the `Closed:` lines in `review.md` in one record commit; no new round is needed. `/review` and `/deliver` by hand say the same.
 
 **Safety scripts**
@@ -169,7 +174,7 @@ The intent's seven questions: 1 → Q1, B7-B9; 2 → B5; 3 → B6; 4 → B1-B4; 
 - **AC5 (B10)** — `scripts/review-checks.test.mjs`, in a sandbox repository: a clean merge says `clean`; a merge settled by hand that drops one test and one assertion names the file, the test and the line; a merge of another branch is not listed as one of `main`.
 - **AC6 (B11)** — both files: a hash orphaned by a rebase, a `path:line` past the end of its file and "Until §N" with §N merged are listed; a reachable hash, a valid line, and "until §N" with §N open are not.
 - **AC7 (B7)** — `review-checks.test.mjs`: refs, index, `git status` and the bare origin are the same before and after; a git command that fails gives `could not check`, not an empty section; an unknown branch exits 1.
-- **AC8 (B13, B14)** — `scripts/deliver-lib.test.mjs`: each closing form passes; refused are a finding with no `Closed:` line, a hash outside the reviewed code, a follow-up that is missing, delivered, abandoned, the intent itself, or silent about the finding, a survivor without `F<n>` or a reason, and a malformed finding. An old stamp passes. A finding under `# Round <n> (history)` is ignored.
+- **AC8 (B13, B14)** — `scripts/deliver-lib.test.mjs`: each closing form passes, `decided` only on a "Needs decision:" finding with the same letter taken *(A2)*; refused are a finding with no `Closed:` line, a hash outside the reviewed code, a follow-up that is missing, delivered, abandoned, the intent itself, or silent about the finding, a survivor without `F<n>` or a reason, and a malformed finding. An old stamp passes. A finding under `# Round <n> (history)` is ignored.
 - **AC9 (B14, B2)** — `scripts/deliver.test.mjs`: a dry run on a branch with an open LOW prints `WOULD STOP preconditions` naming it and changes nothing; with a valid follow-up on `main` it goes on. `deliver-lib.test.mjs`: "ROUTE, reason: …" in pass 1's row counts as stated.
 - **AC10 (B15)** — `review-passes-docs.test.mjs`: `/auto`, `/review` and `/deliver` give the same words for leftovers, and none tells a run to claim an id by itself.
 - **AC11 (B16)** — the same file: the script search described in B16, on the real `scripts/`; a planted script that pushes and is not in the row fails. If §116 has merged, its own test on `REVIEWED` is green.

@@ -8,29 +8,29 @@ stop, fix the plan, and re-approve — don't push through.
 
 ## Decisions
 
-What you decide: Answer G1-G4 (or say all recommended), then `plan_approved`.
+What you decide: Nothing open: G1-G4 are answered below.
 
 ### Gaps
 
 **G1. Finding numbers across rounds** (B13, S6)
 B13 repeats an open finding "with its number" and has the follow-up name `§<id> F<n>`. The policy says "a new round numbers its findings from F1" (`REVIEW-POLICY.md:437`), so one report could hold two F2, and `§129 F2` could mean either.
 a) numbers run on through the rounds of an intent: a new finding takes the next number never used · b) rounds restart at F1, and a repeated finding is written `F2 (r1)`, also in the follow-up
-Recommend a: §111 already did it (F13 to F30), and `§<id> F<n>` then means one thing.
+Recommend a: §111 already did it (F13 to F30), and `§<id> F<n>` then means one thing. → taken: a
 
 **G2. A finding you decided to leave as it is** (B13, S1, S6)
 A "Needs decision:" finding often offers "keep it" (§123 F4 b, §126 F3 b). B13 has only two ways to close, a fix or a follow-up, so choosing "keep it" would still need an intent.
 a) a third form, `Closed: decided <letter> (<who>)`, accepted only on a "Needs decision:" finding whose `Recommend` line ends in `→ taken: <the same letter>` · b) no third form: such a finding also needs a fix or a follow-up
-Recommend a: you ruled that nothing is wrong, so there is nothing to follow up. It is not Q3 b: a "Worth a look" finding still cannot be accepted by words alone. It amends B13 and AC8.
+Recommend a: you ruled that nothing is wrong, so there is nothing to follow up. It is not Q3 b: a "Worth a look" finding still cannot be accepted by words alone. It amends B13 and AC8. → taken: a
 
 **G3. Which `/review` version a round is stamped with** (B14, S2, S6)
 `/auto` says the stamp is "copied from the skill", not from which copy. After this merges, `main` has the new skill while an open branch may still have the old policy, which is what its reviewer reads.
 a) the version in the branch under review when the round's passes start; its step 4 and template are used too · b) the version on `main` when the report is written
-Recommend a: a report is then never held to a rule its reviewer had not read. `/auto` updates the branch from `main` at each round start, so the new version arrives by itself.
+Recommend a: a report is then never held to a rule its reviewer had not read. `/auto` updates the branch from `main` at each round start, so the new version arrives by itself. → taken: a
 
 **G4. A report whose first line is not a readable `/review` stamp** (B14, S1)
 B14 speaks of stamped reports only. Every committed report has a stamp; the sandbox reviews in the `deliver*` tests of `main`, §116 and §127 have none.
 a) deliver as today, with a note line "open findings not checked: review.md has no /review stamp" · b) stop until the stamp is there
-Recommend a: b would break those fixtures on three open branches, to guard against a case that has not occurred.
+Recommend a: b would break those fixtures on three open branches, to guard against a case that has not occurred. → taken: a
 
 ### Weak points
 
@@ -42,7 +42,7 @@ Recommend a: b would break those fixtures on three open branches, to guard again
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:57Z eric@new-lenovo: "129 all recommended, /auto 129" — G1 a, G2 a, G3 a, G4 a (spec A1-A4).
 
 ## Goal
 
