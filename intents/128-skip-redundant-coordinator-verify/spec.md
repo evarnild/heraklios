@@ -19,31 +19,31 @@ What you decide: Answer Q1-Q7 (or say all recommended), then `spec_accepted`.
 
 **Q1. What evidence decides "no risk"?** (B1, B3)
 a) a record `npm run verify` itself writes under the worktree's git dir: HEAD, tree, clean or not, a hash of the dirty state, each step's exit code, file/test/warning counts, node version, a `node_modules` marker, time · b) the reviewer's quoted counts plus `git` facts (HEAD unchanged, clean) · c) the coordinator always runs verify (today)
-Recommend a: only a tool-written record satisfies the intent's constraint; b is the agent's text the re-check exists to distrust.
+Recommend a: only a tool-written record satisfies the intent's constraint; b is the agent's text the re-check exists to distrust. → taken: a
 
 **Q2. Tested function or a rule in the skill's text?** (B3, B4)
 a) a tested command `npm run verify:covered -- --commit <hash>` whose one-line answer the coordinator pastes · b) a checklist in `/auto` step 6
-Recommend a: the decision is checkable and pinned by tests; a checklist in prose drifts and cannot be audited.
+Recommend a: the decision is checkable and pinned by tests; a checklist in prose drifts and cannot be audited. → taken: a
 
 **Q3. Does the reviewer also skip when the implementer's record covers the tree?** (B5)
 a) no, only the coordinator skips · b) yes, the same rule for both
-Recommend a: the reviewer is the independent check. In `/auto`, the round-start `auto_round` commit (step 5.2) also moves HEAD past the implementer's run, so b would almost never apply.
+Recommend a: the reviewer is the independent check. In `/auto`, the round-start `auto_round` commit (step 5.2) also moves HEAD past the implementer's run, so b would almost never apply. → taken: a
 
 **Q4. How does `review.md` show the skip?** (B6)
 a) one "Verified myself" line marked **Coordinator, record**, quoting `verify:covered`'s output; no header field, no effect on sampling or the scan · b) a header field `coordinator-verify: re-run | skipped` as well
-Recommend a: no reader needs a header field; the line carries the hashes that anyone can compare with `reviewed-commit`.
+Recommend a: no reader needs a header field; the line carries the hashes that anyone can compare with `reviewed-commit`. → taken: a
 
 **Q5. Do the KonMari check and `update-branch` reuse the record?** (B5)
 a) no: both keep their own verify; their runs write records that nothing reads for a skip · b) yes, the same `verify:covered` rule
-Recommend a: both verify a tree that a commit then changes (a tidy-up, a merge), so the HEAD rule never matches; out of scope per the intent.
+Recommend a: both verify a tree that a commit then changes (a tidy-up, a merge), so the HEAD rule never matches; out of scope per the intent. → taken: a
 
 **Q6. How are mutants made interruption-safe?** (B7-B9)
 a) one tested command that writes a record and a backup under the worktree's git dir before it applies the mutant, then runs the suite and restores by copy · b) run each mutant in a disposable checkout (`git worktree add` + `npm ci`, ~10-60 s each, a second `node_modules` on disk, 5-15 mutants a round; a junction is ruled out, `docs/runbook.md` §4)
-Recommend a: b costs an install per mutant (or a long-lived second checkout per intent) on a memory-short machine; a keeps one checkout and makes the leftover detectable.
+Recommend a: b costs an install per mutant (or a long-lived second checkout per intent) on a memory-short machine; a keeps one checkout and makes the leftover detectable. → taken: a
 
 **Q7. What does a resume do with a mutant it finds?** (B12)
 a) restore it by itself only when the backup still hashes to the recorded original and the file hashes to the recorded mutant (or already to the original), and no recorded process is alive; otherwise stop `mutant left in worktree` · b) always stop and ask
-Recommend a: in a hash-matched case a restore is exact and loses nothing; any other state means someone edited the file, which is the maintainer's call.
+Recommend a: in a hash-matched case a restore is exact and loses nothing; any other state means someone edited the file, which is the maintainer's call. → taken: a
 
 ### Weak points
 
@@ -55,7 +55,7 @@ Recommend a: in a hash-matched case a restore is exact and loses nothing; any ot
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:15Z eric@new-lenovo: "128 all recommended, spec accepted" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a.
 
 ## Sources that apply
 
