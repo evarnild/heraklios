@@ -798,3 +798,29 @@ Commits: 10 `c3501660`, 11 `6548e751`, 12 `b600bc98`, 13 `fbace100`.
 **Edited per subtask 13, to be read in review:** `CLAUDE.md`, `REVIEW-POLICY.md`, `intents/README.md`, `sdlc.md` and the `/auto`, `/drain`, `/deliver`, `/live-check`, `/intent`, `/review` and `/grid` skills. Skill version numbers were not bumped.
 
 **Owed.** Subtask 14: the live check of the plan's Validation section.
+
+### 2026-12-22 — rework after review round 1
+
+**Commits.** a0c64a40 (F1, F8), defcd986 (F4, F5), 4e74383f (F7), 48b2c120 (F9), 906cd39a (F2, F14), 18a413f9 (F3), 6f0886e8 (F10), 1428aab7 and a2bc93a6 (F12), 5f0e56d6 (F13), 5d0b12e9 (F15), f35c53f1 (F11, F17), bb2e6428 and 1794498f (F6), 1b180e59 (F1).
+
+**Per finding, with the test that proves it.**
+- F1, F8 (`deliver-unbooked.test.mjs`): a plain delivery stops while another id's merge is unbooked; with a batch waiting, the same id is finished (verify and bookkeeping, no push), marked `; push pending`, and goes out and is cleaned up with "push main".
+- F2, F14 (`autonomy-lib.test.mjs`): `diff-read` other than `not-needed`, no `sampled:` line, or a record on `main` that says undone stop the delivery; the first also stops the by-auto live-check record.
+- F3 (`autonomy-lib.test.mjs`): every top-level numbered item of the live check is a step; one without an exact tag disqualifies.
+- F4, F5 (`deliver-undone.test.mjs`): an undone branch is refused until rebased, and each refusal prints `git rebase --reapply-cherry-picks --onto main <base> <branch>`.
+- F6 (`deliver-wiring.test.mjs`, `server.test.mjs`, `deliver-inbox.test.mjs`, `queue-lib`, `scan-lib`, `autonomy-lib`): of the 38 must-kill mutants, 35 are killed, 2 sat on dead branches that were removed, and 1 is equivalent (`main-sync.mjs`, `existsSync(null)`).
+- F7 (`deliver-undone.test.mjs`): the undo keeps a `review.md` whose sampled read is recorded; the by-hand text names both reverts.
+- F9 (`deliver-lowered.test.mjs`): `lower` empties a by-auto `live_checked:`, `--undo` empties any.
+- F10 (`deliver-inbox.test.mjs`): "push main" comes from the waiting merges as well as from the stop.
+- F11, F17 (`gate-forms-docs.test.mjs`): the texts point at `intents/README.md` → "The autonomy level"; five forms; exit 3 never lowers.
+- F12 (`deliver-inbox.test.mjs`, `inbox-lib.test.mjs`): owed reads are cut by the merged commit's date.
+- F13 (`level-choice.test.mjs`): the page keeps the chosen level per intent; the page itself was not tried in a browser.
+- F15: `autonomy.mjs` uses the delivery scripts' `check:intent` runner and worktree lookup.
+
+**Test counts (single files, `--maxWorkers=1`).** deliver 40, deliver-sync 31, deliver-lib 73, deliver-update 9, deliver-auto 17, deliver-unbooked 7, deliver-undone 8, deliver-lowered 6, deliver-inbox 7, deliver-wiring 19, deliver-batch-lib 7, autonomy 9, autonomy-lib 115, queue-lib 40, scan-lib 50, drain-lib 38, inbox-lib 37, inbox-io 8, orchestrator-lib 76, server 61, level-choice 3, gate-forms-docs 17; all pass. `eslint scripts tools/orchestrator` is clean. `check:intent` fails only on the owed live check. The full `verify`, `build` and `e2e` were not run (coordinator, round 2).
+
+**Divergences.**
+- F5: the branch counts as not rebased while the undone merge's second parent is on its first-parent line, not merely in its history: the literal rule would refuse every rebased branch, since `main` holds that commit.
+- F1: the refusal for another id's unbooked merge comes after `main` is brought up to date, so a diverged `main` still gets §113's stop (its AC3). Two older `deliver.test.mjs` cases now reset the sandbox after leaving a merge unbooked.
+- F6: `drain-lib.mjs` and `session-routes.mjs` each lost one dead branch.
+- Divergence 8 above no longer holds (F10).
