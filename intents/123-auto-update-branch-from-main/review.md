@@ -107,6 +107,12 @@ Owed by rule 3; steps unchanged from round 3 (none of them delivers, so the merg
 2. [agent] `HERAKLIOS_UPDATE_VERIFY='node -e "process.exit(1)"'` on a fresh behind branch whose `main` changes the lock. Expect exit 5 and `red`, the tip unchanged, `git status --porcelain` empty and no `MERGE_HEAD`, `npm ls` exit 0.
 3. [agent] Make `main` conflict with intent B's branch. Expect `npm run update-branch -- <B> --check` exit 4 with `would conflict: <path>`, and `npm run inbox` listing `rebase <B>` with `conflict in <path>`; record what `npm run sessions`' Behind line says for B beside it (F1).
 4. [owner only: an interactive coordinator session in auto mode, its permission check, a push to a local bare origin] Expect `/auto <A>` to run `npm run update-branch` at the round start with no denial and its `push-branch` to reach the bare origin; `/auto <B>` to stop with `update from main conflict`, and `npm run inbox` to say `rebase B, then /drain`.
+- result: pass pending owner — run on 8b68c0f by a fresh `heraklios-live-checker` in a disposable clone (push URL disabled, then a local bare origin).
+  1. [agent] pass — `§901 updated a0b88d3..a6f0f08 (main 12b6686, +1 commits from main)`, two-parent tip, a real `npm ci`, `npm run sessions` 0 behind.
+  2. [agent] pass — exit 5 `red`, tip unchanged, clean, no `MERGE_HEAD`, `npm ls` exit 0. **Coordinator, re-run:** the same.
+  3. [agent] pass — `--check` exit 4 `would conflict: lc-shared.txt`, no ref moved; inbox `rebase 902` with `conflict in lc-shared.txt`; the sessions Behind line beside it says `Behind main (rebase before review): …§902 (-2)…`, no conflict mention (F1, now §126). **Coordinator, re-run:** the same `--check` output.
+  4. [owner only] open — instructions on the page and in `live-check/result.md`.
+- Page (private): https://claude.ai/artifact/M351YcEmHzCXHwVwDcBG1a · copy: [live-check/result.md](live-check/result.md)
 
 ## Not checked
 
