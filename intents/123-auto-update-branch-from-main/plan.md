@@ -398,6 +398,7 @@ with `§123:`.
 - 2026-12-22, eric@new-lenovo: "123 F1 a F4 a" (answered "yes"):
   - F1 a: G1's case in B14 is `git merge-tree --write-tree main P2` equal to `main^{tree}` (exit 0), replacing `git cherry` and the no-merge clause in `update-branch-io.mjs`, `REVIEW-POLICY.md` rule 1 and `README.md`; tests for the revert case and the whitespace-only case (both block) and the rebased case (accepted). F2 and F3 follow it: the check's command failing blocks.
   - F4 a: the skill version bumps stay; `.claude/agents/heraklios-konmari.md` and `.codex/agents/heraklios-konmari.toml` stamp `heraklios/konmari@0.1.2`.
+- 2026-12-22, eric@new-lenovo: "123 f1 a" — review round 2, F1 a: `/auto` §10's brief bullet keeps only "never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do)"; "`npm run update-branch` at steps 5, 7 and 8 is yours alone" moves to a sentence after the list, outside what goes into a brief; `update-rules-docs.test.mjs` asserts §10's brief bullets do not contain `update-branch` (AC10 read as covering §10, as round 1 did for `/spawn`).
 
 ## Progress
 
