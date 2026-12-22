@@ -268,7 +268,9 @@ up to date before it merges anything:
   re-run`; deliver never runs `npm ci`).
 - `main` diverged: the never-pushed local commits (non-merge) are carried
   over `origin/main` with `git rebase origin/main`, the same helper
-  `npm run claim` uses; a conflict aborts the rebase and stops with the files.
+  `npm run claim` uses; a conflict aborts the rebase and stops with the files,
+  and a changed `package-lock.json` stops it at `start` (`run npm ci`, then
+  re-run).
   A local merge commit of another delivery stops with
   `npm run deliver -- <that id>`; this delivery's own unpushed merge resumes.
   Nothing on `origin/main` is ever rewritten.
@@ -292,7 +294,11 @@ up to date before it merges anything:
   `git merge --no-ff origin/main` (`Merge origin/main into main (§<id>
   delivery, <stamp>)`), verify and the same checks again, a
   `shared counts re-checked` commit only if something changed, then the push,
-  at most three times; then it stops at `push` and a re-run resumes. Every
+  at most three times; then it stops at `push` and a re-run resumes. A verify
+  that is red after merging `origin/main` stops at `verify` (with the
+  `npm ci` line when `package-lock.json` changed) and pushes nothing; a re-run
+  of a bookkept, unpushed `main` re-checks (verify, the budget, the shared
+  counts) before it pushes, so a red `main` is never pushed. Every
   push is `git push origin main`: never forced, and no commit already made is
   rewritten.
 

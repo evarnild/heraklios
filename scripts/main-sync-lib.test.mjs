@@ -207,7 +207,7 @@ describe('the docs say it (B17, B19)', () => {
   it('/grid fetches, stops when main is behind, and edits on main only', () => {
     const t = doc('.claude/skills/grid/SKILL.md');
     expect(t).toMatch(/git fetch -q origin/);
-    expect(t).toMatch(/stop if `main` is behind/);
+    expect(t).toMatch(/stop if `origin\/main` has commits `main` lacks/);
     expect(t).toMatch(/on `main` only/);
   });
   it('REVIEW-POLICY.md describes the fetch, the fast-forward, the retry and what the request covers', () => {

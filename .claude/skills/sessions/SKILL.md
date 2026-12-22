@@ -32,7 +32,7 @@ Run from the main checkout. This skill reads; it changes nothing.
    files touched first, then the lower review tier. Each merge makes the
    others rebase, so the cheap ones go first.
 3. **Behind main.** Two lines (§113): `Behind main (rebase before review)` is
-   for rows with no committed review. Write the rebase notice only for those:
+   for rows with no committed attest or escalate review (a rework verdict or no review). Write the rebase notice only for those:
    *"main moved (§<merged id> delivered by <who>). Rebase `<branch>` on main
    and re-run `npm run verify`."* (`<who>` is in the `origin/main moved:` line
    above the table when the other computer delivered; leave it out when

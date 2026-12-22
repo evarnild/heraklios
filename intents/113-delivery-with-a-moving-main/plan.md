@@ -638,3 +638,43 @@ Divergences from the plan:
   there. `deliver.test.mjs` is touched at the four places named in the plan.
 - **Not run:** the live check of the orchestrator line (AC11's manual look);
   `npm run e2e` (no path changed that it covers).
+
+### Rework after review round 1 (2026-12-22)
+
+Counts correcting the entry above (F5), taken at the rework commit:
+`main-sync-lib.test.mjs` has 32 cases (the entry said 29, taken earlier);
+`deliver-lib.test.mjs` gained 11 cases against `main` (the entry said +13);
+`deliver-sync.test.mjs` has 28 cases (22 before the rework, 6 added).
+
+- **F1 (a).** `main-sync.mjs` gained `recheckMain` (verify, the size budget,
+  `sharedCountEdits`, the `shared counts re-checked` commit, and the
+  `LOCK_CHANGED` line on a red verify) and `recheckBeforeResume`; the push
+  merge now calls `recheckMain` too. `afterMerge` in `deliver.mjs` runs
+  `recheckBeforeResume` for a bookkept, unpushed `main` before `pushWithRetry`,
+  so B7 holds before every push. The lock line on a resumed red compares
+  `package-lock.json` at the merge-base of `origin/main` and the branch tip
+  with `main`. Test: "a resumed push re-checks first" (race, red second verify,
+  re-run still red: stops at `verify`, `origin/main` unchanged, then green
+  re-run pushes). Deleting the `recheckBeforeResume` call fails it.
+- **F2.** Tests in `deliver-sync.test.mjs`. M7: "three lost races" counts
+  exactly two `Merge origin/main into main (§411` commits. M16: "a carry stops
+  at start with the npm ci line". M17: "a conflict on the cap AND another file
+  aborts". M18: "a race whose pushed commit changes package-lock.json and a
+  red re-verify". M24: "a race that lowers the cap elsewhere is re-checked"
+  (the re-check commit holds only `package.json`). Each mutant re-run against
+  its test alone, all six (with F1's) failed, files restored by copy, `git
+  status` clean. The race verify script gained `RACE_FILE`, `RACE_TEXT`,
+  `RACE_RED`.
+- **F3.** Done in the merge; README and the skills say nothing of a sessions
+  `--fetch` flag (grep).
+- **F4.** `deliver-lib.mjs` imports `LIMIT`. **F5.** The counts above.
+- **F6.** One clause in each of the two `REVIEW-POLICY.md` §113 bullets
+  (carry's lock stop; red verify after the merge, resumed re-check) and in the
+  deliver skill. **F7.** The sessions skill says "attest or escalate review";
+  the grid skill says "`origin/main` has commits `main` lacks" (and its docs
+  test).
+- **F8.** `--no-autostash` on the fast-forward and the rebase,
+  `--no-update-refs` on the rebase. **F9.** `beforeAll(…, 60_000)`.
+  **F10.** `deliver.test.mjs` already guards its cwd (`assertInTemp`, from the
+  merge of `main`); a review.md without `sampled:` is nothing to change
+  (`sharedCountEdits`), test "a review.md with no sampled: line".

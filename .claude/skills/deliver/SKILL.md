@@ -67,7 +67,11 @@ never rebased), `Resolved the shared counts: …` (B6), the `lint cap 17 -> 15`,
 `size-baseline … -> …` and `sampled: no -> yes (nth approved …)` lines that
 joined the bookkeeping commit (B8, B9), and `pushed … (after merging
 origin/main Nx)` (B11). A stop at `start` for `package-lock.json` changed
-means: tell the maintainer to run `npm ci` and re-run. A stop at `merge` with
+means: tell the maintainer to run `npm ci` and re-run; the same line ends a
+`verify` stop after `origin/main` was merged in, and a conflict while merging
+`origin/main` (stop at `push`) is aborted and names the paths. A re-run of a
+bookkept, unpushed delivery re-verifies before it pushes (`re-checked before
+the resumed push`); a red one stops at `verify`. A stop at `merge` with
 paths carries the worktree commands: relay them, and the new `/review` round
 they end in. Never run those commands from the main checkout.
 
