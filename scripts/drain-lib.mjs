@@ -76,6 +76,8 @@ export function canMove(entry, { heldBy = [], namedIds = [], dryRun = {}, mainTi
   if (kind === 'ready') {
     const at = dryRun[idKey(entry.id)];
     if (at !== undefined && at === mainTip) return false;
+  } else if (kind === 'delivered') {
+    return false; // §116: merged into local main, waiting for the maintainer's "push main": nothing for the drain to move
   } else if (kind !== 'none' && kind !== 'blocker' && !gateClearsStop(entry, kind)) return false;
   return !heldBy.map(idKey).includes(idKey(entry.id));
 }
@@ -102,4 +104,17 @@ export function nextLaunches(movable, { openRuns = 0, heavyRunning = false, limi
   const rank = (e) => (blockers.has(idKey(e.id)) ? 0 : 1);
   const ordered = [...movable].sort((a, b) => rank(a) - rank(b) || Number(a.id) - Number(b.id));
   return { launches: ordered.slice(0, slots), heavyAllowed: !heavyRunning };
+}
+
+/**
+ * §116 B15: the one entry to auto-deliver now, or null. `ready` is the entries
+ * the drain has brought to the end of the run (the caller decides who
+ * qualifies, `deliverEligible`). Blockers first, then by id (as `nextLaunches`),
+ * one at a time: none while a delivery runs or once the drain is halted by a
+ * red verify.
+ */
+export function nextDelivery(ready, { blockers = new Set(), deliveryRunning = false, halted = false } = {}) {
+  if (deliveryRunning || halted || ready.length === 0) return null;
+  const rank = (e) => (blockers.has(idKey(e.id)) ? 0 : 1);
+  return [...ready].sort((a, b) => rank(a) - rank(b) || Number(a.id) - Number(b.id))[0];
 }

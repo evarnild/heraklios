@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isKnownStop, NEEDS_ANSWER, parseAutoColumn, stopKind } from './stops-lib.mjs';
+import { BLOCKER_STOPS, BY_HAND, DELIVERED, DIFF_READ, isKnownStop, LIVE_CHECK, lowersAutonomy, NEEDS_ANSWER, parseAutoColumn, READY, RED, SPEC_GATE, stopKind } from './stops-lib.mjs';
 
 describe('stopKind', () => {
   const cases = [
@@ -56,5 +56,24 @@ describe('parseAutoColumn', () => {
     expect(parseAutoColumn('auto · r2 · live check owed')).toEqual({ authorized: true, round: 2, stopped: 'live check owed' });
     expect(parseAutoColumn('auto · r1 · a · b')).toEqual({ authorized: true, round: 1, stopped: 'a · b' });
     expect(parseAutoColumn('auto · blocked by 110')).toEqual({ authorized: true, round: null, stopped: 'blocked by 110' });
+  });
+});
+
+describe('§116 delivered and lowering (AC6)', () => {
+  it('stopKind reads the delivered stop, and undone is a red', () => {
+    expect(stopKind('delivered, push pending')).toBe('delivered');
+    expect(isKnownStop('delivered, push pending')).toBe(true);
+    expect(stopKind('undone, rebase needed')).toBe('red');
+    expect(isKnownStop('undone, rebase needed')).toBe(true);
+  });
+  const lists = { NEEDS_ANSWER, BY_HAND, BLOCKER_STOPS, SPEC_GATE, LIVE_CHECK, DIFF_READ, READY, RED, DELIVERED };
+  for (const [name, list] of Object.entries(lists)) {
+    const stays = ['BLOCKER_STOPS', 'SPEC_GATE', 'DELIVERED'].includes(name);
+    for (const reason of list) it(`${name}: ${reason} ${stays ? 'does not lower' : 'lowers'} the level`, () => expect(lowersAutonomy(reason)).toBe(!stays));
+  }
+  it('lowers for an unknown reason (fail safe) and not for no stop', () => {
+    expect(lowersAutonomy('something new')).toBe(true);
+    expect(lowersAutonomy('')).toBe(false);
+    expect(lowersAutonomy(null)).toBe(false);
   });
 });

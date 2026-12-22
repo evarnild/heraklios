@@ -5,6 +5,7 @@
 // owners of the data (spec B12).
 import { join } from 'node:path';
 import { liveCheckResult, parseAuto, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
+import { parseAutonomy } from '../../scripts/autonomy-lib.mjs';
 import { branchFor, originMovedLine } from '../../scripts/session-lib.mjs';
 import { holderVerdict } from '../../scripts/holder-lib.mjs';
 import { autoLaunch, blockedRow, buttonsVerdict, heldElsewhere, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
@@ -115,9 +116,10 @@ export async function loadState(deps) {
         : await readOpenIntent(deps, intent, location, wt?.branch ?? branchFor(intent));
       const next = nextStep({ ...read, worktree, held: heldElsewhere(intent) });
       const autoStopped = parseAuto(read.metadata).stopped;
+      const autonomy = parseAutonomy(read.metadata?.autonomy).state; // §116: shown on the row, and in the Auto confirm
       // §110 B10: another holder (or an unknown clone) disables Auto; the launch route checks the same text.
       const holding = me.ok ? holderVerdict({ id: intent.id, holder: intent.holder, me: me.who }).message : me.error;
-      return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, holding, autoLaunch: autoLaunch(autoStopped, intent.id, holding), blocked: blockedRow(intent), buttons: buttonsVerdict(intent) };
+      return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, holding, autonomy, autoLaunch: autoLaunch(autoStopped, intent.id, holding, autonomy), blocked: blockedRow(intent), buttons: buttonsVerdict(intent) };
     }),
   );
   // §113 B16: the origin/main summary rides on the main checkout's own row (one field, the array stays); the line is worded by sessions' own function.

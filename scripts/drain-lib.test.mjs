@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blockerIds, canMove, drainScope, nextLaunches } from './drain-lib.mjs';
+import { blockerIds, canMove, drainScope, nextDelivery, nextLaunches } from './drain-lib.mjs';
 
 const entry = (id, over = {}) => ({ id, status: 'accepted', gates: 'I·S·P', auto: '', merged: null, blocked_by: [], blocked_by_open: [], ...over });
 
@@ -136,5 +136,21 @@ describe('the drain honours holder: (\u00a7110 F2)', () => {
   it('judges no holder without me (as before)', () => {
     expect(canMove(entry(111, { holder: 'ana@laptop' }))).toBe(true);
     expect(drainScope([entry(111, { holder: 'ana@laptop' })])).toEqual([111]);
+  });
+});
+
+describe('§116 delivered and one delivery at a time (AC4 drain half)', () => {
+  it('canMove is false for a delivered stop', () => {
+    expect(canMove(entry(111, { auto: 'auto · r1 · delivered, push pending' }))).toBe(false);
+  });
+  it('nextDelivery picks the blocker before the lower id, then by id', () => {
+    const ready = [entry(5), entry(9), entry(7)];
+    expect(nextDelivery(ready, { blockers: new Set(['9']) }).id).toBe(9);
+    expect(nextDelivery(ready).id).toBe(5);
+  });
+  it('nextDelivery is null while one runs, once halted, or with nothing ready', () => {
+    expect(nextDelivery([entry(5)], { deliveryRunning: true })).toBeNull();
+    expect(nextDelivery([entry(5)], { halted: true })).toBeNull();
+    expect(nextDelivery([])).toBeNull();
   });
 });

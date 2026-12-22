@@ -7,7 +7,7 @@
 import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
 import { setKeys } from '../../scripts/deliver-lib.mjs';
-import { BLOCKER_STOPS, BY_HAND, DIFF_READ, LIVE_CHECK, NEEDS_ANSWER, READY, SPEC_GATE, startsWithAny } from '../../scripts/stops-lib.mjs';
+import { BLOCKER_STOPS, BY_HAND, DELIVERED, DIFF_READ, LIVE_CHECK, NEEDS_ANSWER, READY, SPEC_GATE, startsWithAny } from '../../scripts/stops-lib.mjs';
 import { parseNamedStamp } from '../../scripts/maintainers-lib.mjs';
 
 /** The roles a session can be launched in (spec B5). Anything else is refused. */
@@ -255,7 +255,7 @@ const AUTO_BASE = (id) =>
  * is the refusal text when another person holds the intent. Used by the
  * page (via /api/state) and enforced by the launch route, so a POST cannot skip it.
  */
-export function autoLaunch(autoStopped, id = '<id>', holding = null) {
+export function autoLaunch(autoStopped, id = '<id>', holding = null, autonomy = 'supervised') {
   // §110 B10: another <handle>@<computer> holds the intent (or this clone is unknown): the server refuses too.
   if (holding) return { allowed: false, reason: holding };
   const stop = typeof autoStopped === 'string' ? autoStopped.trim() : '';
@@ -266,6 +266,9 @@ export function autoLaunch(autoStopped, id = '<id>', holding = null) {
   if (startsWithAny(stop, BY_HAND)) {
     return { allowed: false, reason: `Stopped: ${stop}. The skill does not resume this stop: the intent continues by hand.` };
   }
+  if (startsWithAny(stop, DELIVERED)) {
+    return { allowed: false, reason: 'Delivered, waiting for the push: say "push main" in a coordinator terminal.' };
+  }
   let tail = '';
   if (stop === '') tail = 'It starts a run, or resumes one a closed session left.';
   else if (startsWithAny(stop, SPEC_GATE)) tail = 'Record spec_accepted with its button first: this resumes the run from the accepted spec.';
@@ -274,7 +277,9 @@ export function autoLaunch(autoStopped, id = '<id>', holding = null) {
   else if (startsWithAny(stop, BLOCKER_STOPS)) tail = 'The run spawns only if every blocked_by intent is merged into main, or the blocked_by record is fixed; otherwise it stops again at the same place. It starts no new round.';
   else if (startsWithAny(stop, READY)) tail = 'It re-runs the ship dry-run and reports; it never ships.';
   else tail = `The run stopped at "${stop}". Click only if you have cleared that cause: the run redoes the step that stopped.`;
-  return { allowed: true, confirmText: `${base} ${tail} Launch it?` };
+  // §116 G6: at autonomy: deliver the click is the same /auto message, so the run may act on the level.
+  const level = autonomy === 'deliver' ? ' This intent is at autonomy: deliver: the run may record the live check and merge into local main, never push.' : '';
+  return { allowed: true, confirmText: `${base} ${tail}${level} Launch it?` };
 }
 
 // --- The command line (spec B1) ----------------------------------------------

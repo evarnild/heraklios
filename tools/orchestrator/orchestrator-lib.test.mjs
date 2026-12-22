@@ -512,3 +512,16 @@ describe('held elsewhere (§112 B16)', () => {
     expect(prompt).toContain('never a raw `git push`');
   });
 });
+
+describe('autoLaunch and the autonomy level (§116)', () => {
+  it('refuses a delivered stop and says to push main', () => {
+    const r = autoLaunch('delivered, push pending', '116');
+    expect(r.allowed).toBe(false);
+    expect(r.reason).toMatch(/push main/);
+  });
+  it('adds the level to the confirm only at deliver (G6)', () => {
+    expect(autoLaunch('live check owed', '116', null, 'deliver').confirmText).toMatch(/autonomy: deliver: the run may record the live check and merge into local main, never push/);
+    expect(autoLaunch('live check owed', '116', null, 'supervised').confirmText).not.toMatch(/autonomy/);
+    expect(autoLaunch('live check owed', '116').confirmText).not.toMatch(/autonomy/);
+  });
+});

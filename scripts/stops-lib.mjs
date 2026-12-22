@@ -29,6 +29,13 @@ export const DIFF_READ = ['escalate'];
 /** The end state: the dry run is done and `/deliver <id>` is the owner's. */
 export const READY = ['ready for /deliver', 'ready for /ship'];
 /**
+ * §116: an auto-delivered change is merged into local `main` and waits for the
+ * maintainer's "push main". Written on `main` by the coordinator after
+ * `npm run deliver -- <id> --auto`. Not a red: nothing needs fixing, and the
+ * drain does not move it.
+ */
+export const DELIVERED = ['delivered'];
+/**
  * Stops the owner clears by saying the cause is gone (/auto step 1's last row):
  * a red, an agent error, a mismatch, a held worktree, too many sessions.
  */
@@ -43,13 +50,14 @@ export const RED = [
   'branch push refused',
   'worktree held by another session',
   'too many sessions',
+  'undone', // §116 B14: an auto-delivered merge was reverted before the push; the branch needs a rebase
 ];
 
 export const startsWithAny = (text, list) => list.some((p) => text.startsWith(p));
 
 /**
  * What kind of stop a reason is: `none` (no stop), `needs-answer`, `spec-gate`,
- * `live-check`, `diff-read`, `by-hand`, `blocker`, `ready` or `red`. A reason
+ * `live-check`, `diff-read`, `by-hand`, `blocker`, `delivered`, `ready` or `red`. A reason
  * no list knows is `red` too: the safe reading is that the owner must look,
  * never that it may be resumed unseen.
  */
@@ -62,14 +70,23 @@ export function stopKind(autoStopped) {
   if (startsWithAny(stop, DIFF_READ)) return 'diff-read';
   if (startsWithAny(stop, BY_HAND)) return 'by-hand';
   if (startsWithAny(stop, BLOCKER_STOPS)) return 'blocker';
+  if (startsWithAny(stop, DELIVERED)) return 'delivered';
   if (startsWithAny(stop, READY)) return 'ready';
   return 'red';
 }
 
 /** True when some list names the reason (as `stopKind` would not fall back to `red` for it). */
 export function isKnownStop(reason) {
-  return [NEEDS_ANSWER, SPEC_GATE, LIVE_CHECK, DIFF_READ, BY_HAND, BLOCKER_STOPS, READY, RED].some((l) => startsWithAny(reason, l));
+  return [NEEDS_ANSWER, SPEC_GATE, LIVE_CHECK, DIFF_READ, BY_HAND, BLOCKER_STOPS, DELIVERED, READY, RED].some((l) => startsWithAny(reason, l));
 }
+
+/**
+ * §116 B5: does a stop lower the autonomy level to `supervised`? Every stop
+ * that needs a person does. Only no stop, a blocker (waiting for a merge), the
+ * spec gate (the drafted spec waits for its gate by design) and `delivered`
+ * (the success) do not. A reason no list knows lowers it: fail safe.
+ */
+export const lowersAutonomy = (reason) => !['none', 'blocker', 'spec-gate', 'delivered'].includes(stopKind(reason));
 
 /**
  * Reads the queue's `auto` column (`auto · r2 · live check owed`, queue-lib's
