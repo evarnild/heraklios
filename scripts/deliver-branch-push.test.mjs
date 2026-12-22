@@ -3,10 +3,11 @@
 // pushed by push-branch itself, so it has an upstream, as in production.
 // Throwaway repositories in the OS temp dir (two clones and a bare origin).
 import { spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { GIT_ENV, makeTwoClones, run as runScript, SCRIPTS } from './test-support/two-clones.mjs';
+import { hashEmail } from './maintainers-lib.mjs';
 import { sandboxGit } from './test-support/sandbox-git.mjs';
 
 const VERIFY_OK = 'node -e "process.exit(0)"';
@@ -17,16 +18,22 @@ afterEach(() => {
 });
 
 /** A reviewed intent 8 that owes a live check; `push` sends the branch with push-branch (upstream set). */
-function setup({ push = true } = {}) {
+function setup({ push = true, holder = '', liveChecked = '' } = {}) {
   const c = makeTwoClones('h127-');
   made.push(c);
   const git = sandboxGit(c.sandbox);
   const repo = c.b;
   const path = join(c.sandbox, 'b', 'heraklios-wt', '8-t8');
+  if (holder) {
+    // a second maintainer, so the holder can be another person
+    appendFileSync(join(repo, 'maintainers.yml'), `  - ${holder.split('@')[0]}  ${hashEmail('a@example.com')}  ${holder.split('@')[1]}\n`);
+    git(repo, 'commit', '-q', '-am', 'add a maintainer');
+    git(repo, 'push', '-q', 'origin', 'main');
+  }
   git(repo, 'worktree', 'add', '-q', '-b', BRANCH, path, 'main');
   const dir = join(path, 'intents', '8-t8');
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'metadata.yml'), 'id: 8\nslug: t8\ntype: feature\nstatus: in-review\ntitle: Thing 8\nintent_accepted: 2026-10-01\nspec_accepted: 2026-10-01\nplan_approved: 2026-10-01\nlive_checked:\nmerged:\n');
+  writeFileSync(join(dir, 'metadata.yml'), 'id: 8\nslug: t8\ntype: feature\nstatus: in-review\ntitle: Thing 8\n' + (holder && `holder: ${holder}\n`) + 'intent_accepted: 2026-10-01\nspec_accepted: 2026-10-01\nplan_approved: 2026-10-01\nlive_checked:' + (liveChecked && ` ${liveChecked}`) + '\nmerged:\n');
   for (const f of ['intent.md', 'spec.md', 'plan.md']) writeFileSync(join(dir, f), `# 8 ${f}\n`);
   mkdirSync(join(path, 'docs'), { recursive: true });
   writeFileSync(join(path, 'docs', 't8.md'), 'work 8\n');
@@ -36,7 +43,9 @@ function setup({ push = true } = {}) {
   writeFileSync(join(dir, 'review.md'), `# §8 review\n\nverdict: escalate\ntier: reviewed\nreviewed-commit: ${reviewed}\nround: 2\nsampled: no\ndiff-read: needed - sandbox\nlive-check: owed\n\n## Type check\nPASS\n\n## Findings\n- none\n`);
   git(path, 'add', '.');
   git(path, 'commit', '-q', '-m', '§8: review');
-  if (push) {
+  // push-branch refuses another holder's intent: there the holder pushed it (same upstream)
+  if (push && holder) git(repo, 'push', '-q', '-u', 'origin', BRANCH);
+  else if (push) {
     const pushed = runScript(repo, 'push-branch.mjs', ['8']);
     expect(pushed.status, text(pushed)).toBe(0);
   }
@@ -188,6 +197,17 @@ describe('deliver pushes the live-check commit before git branch -d (§127)', { 
     expect(r.stdout).toContain(`skipped origin/${BRANCH}`);
     expect(s.origin(`refs/heads/${BRANCH}`)).toBeNull();
     expect(s.local()).toBeNull();
+  });
+
+  it('leaves a branch with nothing to push alone, also for an intent another person holds', () => {
+    const s = setup({ holder: 'anna@her-laptop', liveChecked: '2026-10-01' });
+    expect(s.local()).toBe(s.origin(`refs/heads/${BRANCH}`));
+    const r = s.deliver();
+    expect(r.status, text(r)).toBe(0);
+    expect(r.stdout).toMatch(/done\s+remove/);
+    expect(r.stdout).not.toContain('push-branch');
+    expect(s.local()).toBeNull();
+    expect(s.origin(`refs/heads/${BRANCH}`)).toBeNull();
   });
 
   it('says in the dry run that it would push, and changes nothing', () => {
