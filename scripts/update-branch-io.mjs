@@ -197,10 +197,10 @@ export function runUpdate(root, id, opts = {}) {
 }
 
 /** Whether `git merge-tree --write-tree main <p2>` is clean with main's own tree. */
-export function p2BringsNothing(root, p2) {
-  const m = run(root, 'merge-tree', '--write-tree', '--no-messages', 'main', p2);
+export function p2BringsNothing(root, p2, exec = run) {
+  const m = exec(root, 'merge-tree', '--write-tree', '--no-messages', 'main', p2);
   if (m.code !== 0) return false;
-  const main = run(root, 'rev-parse', 'main^{tree}');
+  const main = exec(root, 'rev-parse', 'main^{tree}');
   return m.stdout === main.stdout; // a failed rev-parse prints nothing, never equal to a tree
 }
 

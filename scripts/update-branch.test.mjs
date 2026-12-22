@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commitIntent, makeTwoClones, run as runScript } from './test-support/two-clones.mjs';
 import { sandboxGit } from './test-support/sandbox-git.mjs';
-import { cleanUpdateMerge, p2BringsNothing } from './update-branch-io.mjs';
+import { cleanUpdateMerge, p2BringsNothing, run } from './update-branch-io.mjs';
 
 const GREEN = 'node -e "process.exit(0)"';
 const RED = 'node -e "console.log(\'boom-line\');process.exit(1)"';
@@ -324,6 +324,13 @@ describe('G1 b: p2BringsNothing is exact and fails closed (F1, F2, F3)', () => {
   it('is false when the merge conflicts (exit 1)', () => {
     const s = setup();
     expect(p2BringsNothing(s.repo, side(s, 'clash', 'main.txt', 'other\n'))).toBe(false);
+  });
+  it('is false when merge-tree exits non-zero even if it printed main\'s tree (fail closed, F3)', () => {
+    const s = setup();
+    const tree = s.git(s.repo, 'rev-parse', 'main^{tree}');
+    const exec = (cwd, ...args) => (args[0] === 'merge-tree' ? { code: 128, stdout: tree, stderr: 'fatal' } : run(cwd, ...args));
+    expect(p2BringsNothing(s.repo, s.git(s.repo, 'rev-parse', 'main~1'), exec)).toBe(false);
+    expect(p2BringsNothing(s.repo, s.git(s.repo, 'rev-parse', 'main~1'))).toBe(true);
   });
   it('is false when git fails (an unknown hash, exit 128), never read as clean', () => {
     const s = setup();

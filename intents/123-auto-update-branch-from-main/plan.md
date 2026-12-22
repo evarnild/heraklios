@@ -427,3 +427,18 @@ this line is the implementer's to edit. -->
 - **The not-clean test** uses an untracked `.gitattributes` in the worktree: git's own merge reads it, and `merge-tree` run from the main checkout does not, which is the one way found to make the two trees differ (the same driver configured in the shared `info/attributes` affects both, so a first attempt did not produce `not clean`).
 - **`deliver-update.test.mjs`** is a new file with its own two-clone sandbox for the G1 rebase and reset cases: they rewrite `main`, which would disturb `deliver.test.mjs`'s shared sandbox. In `deliver.test.mjs` one assertion changed (a merge stray now names `not a clean merge of main` and its second parent's hash, so `not.toContain(sideHash)` became that message).
 - **Not done:** AC11 (the manual check in a disposable clone, in auto mode) is for the reviewer's record; no live check is owed by path.
+
+### Round 1 rework (2026-12-22)
+
+Commits: `def087c` (F1-F3), `4d6d021` (F4-F9), the `p2BringsNothing` runner seam and its test, and this entry.
+
+- **F1 (a):** `cleanUpdateMerge` (`update-branch-io.mjs`) no longer calls `git cherry`; the new exported `p2BringsNothing(root, p2, exec)` accepts a `P2` that is not in `main` only when `git merge-tree --write-tree main P2` exits 0 and prints `main^{tree}`. `p2Equivalent` is now `p2AddsNothing` (`update-branch-lib.mjs`, same `why` texts). `REVIEW-POLICY.md` rule 1 and `README.md` carry the new wording. Tests in `deliver-update.test.mjs`: the rebased case accepted; "blocks a local commit and its revert, both rebased"; "blocks a P2 that differs from main only in whitespace" (a clean merge with a different tree).
+- **F2, F3:** the merge clause and `cherry` are gone; `p2BringsNothing` fails closed on a non-zero exit. Tests in `update-branch.test.mjs`: true (contained), false (extra file), false (conflict, exit 1), false (unknown hash, 128), false (injected runner exiting 128 with `main`'s own tree on stdout).
+- **F4 (a):** the two KonMari agent stamps are `heraklios/konmari@0.1.2`.
+- **F5:** B10.2's update moved into step 7's "The live check" paragraph; `update-rules-docs.test.mjs` asserts it inside `step(7)` and not in step 5.
+- **F6:** `update-branch.test.mjs` "a session that has only started holds it".
+- **F7:** the spawn skill's brief sentence no longer names the command (the skill keeps one coordinator-side mention, as its B21 test requires).
+- **F8:** `inbox-io.test.mjs`'s `git` helper calls `assertInTemp(repo)`.
+- **F9:** done: `conflictReport` prints the id once (test pinned in `update-branch-lib.test.mjs` and `update-branch.test.mjs`). F10: history left alone.
+- **Mutants (full suite, restored by copy, `git status` clean after each):** the tree comparison always true: killed (7 failures, among them the revert case, the whitespace case and "is false for a commit that brings a file main lacks"); `merge-tree` exit code ignored: first SURVIVED (the stdout comparison already fails on a conflict or an error), so the runner seam and the injected-128 test were added, then killed ("is false when merge-tree exits non-zero even if it printed main's tree"); `started` dropped from the holding states (M6): killed ("a session that has only started holds it").
+- **Counts:** `npm run verify` exit 0, 169 files, 2609 passed, 2 skipped, lint 17 warnings (cap 17). `npm run check:intent` reports FAIL only for the owed live check (`live_checked` not recorded), which is the maintainer's gate.
