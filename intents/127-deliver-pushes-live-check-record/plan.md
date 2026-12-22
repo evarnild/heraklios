@@ -14,23 +14,23 @@ What you decide: Answer G1-G5 (or say all recommended), then `plan_approved`.
 
 **G1. How the live-check commit stops blocking `git branch -d`** (Outcome 1; S2, S3)
 a) push the branch to `origin/<b>` through `push-branch`'s own script (`runPushBranch`, as spawn and hold already do), whenever `origin/<b>` exists and is a strict ancestor of `<b>`, at two points: in `beforeMerge` right after the live-check step, and in `cleanup` just before `git branch -d` (this covers a resumed run). `branch -d` and B17's order stay as they are · b) the same push, in `cleanup` only · c) delete `origin/<b>` first (B17's tip-in-`main` guard, then `fetch --prune`), so `branch -d` falls back to comparing with `HEAD`. No push, but B17's specified order ("after `git branch -d`") is reversed · d) `git branch --unset-upstream <b>`, then `-d`
-Recommend a: §112 B3 says the coordinator runs `push-branch` "after every commit it makes on an intent branch", and deliver's live-check commit is one. Running push-branch.mjs itself keeps every one of its checks (holder, branch name, never `main`, never forced); git's own upstream check on `-d` stays in force rather than being sidestepped, as c and d do; the other computer sees `live_checked:` even if the delivery then stops at verify; and the one run finishes.
+Recommend a: §112 B3 says the coordinator runs `push-branch` "after every commit it makes on an intent branch", and deliver's live-check commit is one. Running push-branch.mjs itself keeps every one of its checks (holder, branch name, never `main`, never forced); git's own upstream check on `-d` stays in force rather than being sidestepped, as c and d do; the other computer sees `live_checked:` even if the delivery then stops at verify; and the one run finishes. → taken: a
 
 **G2. A failed branch push before the merge** (S2)
 a) `rejected` or `refused` stops at `push-branch` before the preconditions and the merge, so `main` is untouched and a re-run resumes. `origin not reached` is a `note` and the run goes on, as B4 says; the `main` push will most likely stop at `push`, and the re-run's `cleanup` push (G1 a) then finishes the job · b) every failure stops · c) no failure stops; `cleanup` reports what is left
-Recommend a: it follows §112 B4 word for word ("`rejected` or `refused` stops the caller … `origin not reached` does not stop anything"), stops while `main` is still untouched, and meets the constraint that "origin not reached" must not leave things worse than today.
+Recommend a: it follows §112 B4 word for word ("`rejected` or `refused` stops the caller … `origin not reached` does not stop anything"), stops while `main` is still untouched, and meets the constraint that "origin not reached" must not leave things worse than today. → taken: a
 
 **G3. What `remove` says when it cannot delete the branch** (Outcome 2; S3)
 a) If the push just before `-d` fails, `remove` ends `LEFT`, not `STOPPED`: the worktree and evidence are removed, `<b>` and `origin/<b>` are both kept, and the report names a safe next command (`npm run deliver -- <id> --cleanup` once origin is reachable, plus push-branch's own "Look first" lines when it was rejected). Any other `branch -d` refusal stays a `STOPPED remove`, but its text drops git's `hint:` lines and any `branch -D`, and adds `git log --oneline main..<b>`, `git branch -vv --list <b>` and `npm run deliver -- <id> --cleanup` · b) both cases `STOPPED`, with the safe text · c) both `LEFT`
-Recommend a: by that point `main` is merged and pushed, so what remains is leftovers, and `LEFT` is how the report already shows leftovers (B17, §109). An unexplained refusal of `-d` is a surprise worth a stop. No text ever names `-D`.
+Recommend a: by that point `main` is merged and pushed, so what remains is leftovers, and `LEFT` is how the report already shows leftovers (B17, §109). An unexplained refusal of `-d` is a surprise worth a stop. No text ever names `-D`. → taken: a
 
 **G4. Does the dry run report the branch push?** (S4)
 a) yes: a `note push-branch` line says "would push <b> to origin/<b> (push-branch) after recording the live check", or, when `origin/<b>` is already behind, "(n commits origin/<b> lacks)"; the `remove` line says "would push <b> first" when that applies · b) no
-Recommend a: the dry run already names deliver's other remote write ("would delete origin/<b>", B17).
+Recommend a: the dry run already names deliver's other remote write ("would delete origin/<b>", B17). → taken: a
 
 **G5. Docs** (S5)
 a) Only deliver.mjs's header comment changes; no skill and no policy change · b) also add one sentence to `.claude/skills/deliver/SKILL.md`
-Recommend a: REVIEW-POLICY "Merging" already lets the coordinator push the branch through push-branch, and the skill's "deleted/skipped/LEFT" sentence stays true. b would raise the tier to Reviewed for a sentence.
+Recommend a: REVIEW-POLICY "Merging" already lets the coordinator push the branch through push-branch, and the skill's "deleted/skipped/LEFT" sentence stays true. b would raise the tier to Reviewed for a sentence. → taken: a
 
 ### Weak points
 
@@ -41,7 +41,7 @@ Recommend a: REVIEW-POLICY "Merging" already lets the coordinator push the branc
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:11Z eric@new-lenovo: "127 all recommended" — G1 a, G2 a, G3 a, G4 a, G5 a.
 
 ## Goal
 

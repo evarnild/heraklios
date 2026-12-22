@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.8
+id: 128
+slug: skip-redundant-coordinator-verify
+holder: eric@new-lenovo
+type: feature
+status: accepted
+title: The coordinator's re-check skips a verify the reviewer's run already covers, and an interrupted mutant run leaves nothing behind
+review_tier: reviewed
+intent_accepted: 2026-12-22T14:05Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 128"
+spec_accepted: 2026-12-22T14:15Z by-agent eric@new-lenovo    # eric@new-lenovo: "128 all recommended, spec accepted"
+plan_approved: 2026-12-22T14:33Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 128" (auto_authorized 2026-12-22T14:33Z)
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized: 2026-12-22T14:33Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 128 /auto 129 /auto 130"
+auto_round:
+auto_stopped:
+follows_up:
+found:
+links:
+  - intents/50-sdlc-auto-mode    the re-check (B6) this changes
+  - intents/116-autonomy-levels    also edits the /auto skill and the policy
+blocked_by:
