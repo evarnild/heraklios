@@ -5,7 +5,7 @@
 
 **Verdict.** rework — the first reader found nothing to rework; the second reading found two gaps in the new merge route that need your decision (F1, F5).
 
-**You.** Answer F1, F5 and F6 together: `126 a by hand` takes the recommendation, `126 b` ships as it is with a follow-up intent. This was the third and last round of this run.
+**You.** Nothing open: F1, F5 and F6 are answered in `plan.md` → Answers and amendments ("126 a by hand").
 
 verdict: rework
 tier: reviewed
@@ -33,7 +33,7 @@ Blocks: no
 
 Needs decision (F1, F5 and F6 together; the texts are `/auto`, `/drain`, `/sessions`, and `CLAUDE.md:211` for F5):
 a) by hand, now: while a merge is open in the worktree, `/auto` and `/drain` write and commit nothing there, and say so until it is finished green or aborted on your word (F1); `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree, it waits until that agent ends (F5); once the merge is pushed, the coordinator clears the stop, so `/drain` goes on too (F6). Each sentence pinned by a test, then a fresh review of that change only · b) ship as it is, and write the three as a follow-up intent
-Recommend a: these are three sentences in text this intent adds, and the route is meant for the moment when something has already gone wrong. With b, nothing reaches `main` by mistake either, so b is safe if you prefer to deliver now.
+Recommend a: these are three sentences in text this intent adds, and the route is meant for the moment when something has already gone wrong. With b, nothing reaches `main` by mistake either, so b is safe if you prefer to deliver now. → taken: a, by hand
 
 **F2 · LOW** `tools/orchestrator/orchestrator-lib.mjs:236` — the implementer brief says "Never merge, rebase or record a gate". It now also lists the push "after the merge a maintainer asked for with `merge main into <id>`".
 - Not harmful. The button starts the plan's subtasks and is not a launch for that phrase. The brief still forbids the merge, and the push limits are unchanged.

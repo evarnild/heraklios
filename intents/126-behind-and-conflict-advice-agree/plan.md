@@ -61,6 +61,11 @@ Recommend a: the intent's constraint says merges of intent branches "stay the ow
   - F14: every text of the route says to resolve and `git add` the resolved files; on a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports; `merge main into <id>` only starts the merge, and the run goes on with `/auto <id>` or `/drain`.
 - 2026-12-22T21:27Z eric@new-lenovo: "126 yes", to the question whether the implementer's push list may name the merge asked for with `merge main into <id>`:
   - The five places that list when the implementer pushes gain "and after the merge you asked for with `merge main into <id>`" (each in its own person: "a maintainer asked for" where the text speaks of the maintainer): `CLAUDE.md` ("Three callers push, nobody else"), `README.md`, `scripts/session-lib.mjs`, `tools/orchestrator/orchestrator-lib.mjs` and `.claude/skills/spawn/SKILL.md`. Rule 6 of both implementer definitions already carries the exception; its timing sentence must not contradict it. `scripts/behind-advice-docs.test.mjs` pins all of them.
+- **2026-12-22, eric@new-lenovo: "126 a by hand"** (round 3, F1, F5 and F6). Done by hand after the third round, then a fresh review of this change only. In `/auto`, `/drain` and `/sessions`, and in `CLAUDE.md`'s sentence about `merge main into <id>` for the second point:
+  - **F1:** while a merge is open in the intent's worktree, `/auto` and `/drain` write and commit nothing there. They stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
+  - **F5:** `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree. It waits until that agent ends.
+  - **F6:** once the merge is pushed, the coordinator clears `auto_stopped`, so `/drain` goes on as well as `/auto <id>`.
+  - Each sentence is pinned by a test.
 
 ## Goal
 
