@@ -9,7 +9,7 @@
 
 verdict: escalate
 tier: reviewed
-reviewed-commit: cfe2d75
+reviewed-commit: 11a8a55
 round: 3
 sampled: no
 run: auto
@@ -84,6 +84,9 @@ Worth a look: a "(superseded by F19 a, round 3)" note.
   - **F4 · LOW** `spec.md:49` — B4 still said the listing modes "never fetch". Decided a.
   - **F5 · LOW** — the merge commit does not record the tests it changed (pruning 91 → 81, the listing fetch, "is unclaimed until", the holder test). Needs rework: a Progress line.
 - The owner: "111 F1 F2 F5, F3 a F4 a" (answered "yes"). F4 a is recorded in the spec's B4 and both Amendments sections; F3 a reads "A second exception (§111):" and "the one push an agent may make, besides `/intent`'s claim (§111)". F1, F2, F3 and F5 are fixed by hand (out of rounds).
+
+- Fixed by hand in 7935995 and 11a8a55: F1 (`hold.mjs:85` prints the pointer line again; `holder.test.mjs` asserts `npm run claim -- 60`), F2 (`claim.test.mjs`, "an origin that cannot be fetched stops the claim: exit 1, says the id is unclaimed, pushes nothing (B4, B12)"), F3 a (`CLAUDE.md:33,120`, `REVIEW-POLICY.md:223`, `README.md:1161`; "One exception (§112)" kept where it names §112 alone), F5 (a Progress line). With them fixed nothing needs rework; the verdict stays escalate and `reviewed-commit` moves to 11a8a55.
+- **Coordinator, re-run** at 11a8a55: M3 (`if (!fetched.ok) fail(` → `if (false) fail(`, `claim.mjs:173`) killed by the new F2 test alone (1 failed, 2524 passed); deleting F1's pointer line fails the hold test (1 failed, 10 passed); both restored by copy, status clean. `npm run verify` exit 0, 167 files, 2525 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 25 files, 1465 lines.
 
 ## Earlier rounds
 
