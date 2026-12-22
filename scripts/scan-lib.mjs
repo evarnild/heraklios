@@ -1,7 +1,7 @@
 // Pure logic behind the metadata checks of `npm run sdlc:scan` (§31). Kept
 // free of git/fs calls so it can be unit-tested; see scan-lib.test.mjs. The
 // git lookup is injected as `isCommit`.
-import { deliveredProblem, diffReadNeeded, GATE_FIELDS, holderProblem, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
+import { deliveredProblem, diffReadNeeded, foundProblem, GATE_FIELDS, holderProblem, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
 
 // Anything else never reaches git: a value starting with `-` would be read as an option.
 const HASH_RE = /^[0-9a-f]{7,40}$/;
@@ -30,6 +30,8 @@ export function metadataProblems(intents, isCommit, people = null) {
     if (h) problems.push({ id: i.id, field: 'holder', value: i.holder, why: h });
     const d = deliveredProblem(i.delivered, people);
     if (d) problems.push({ id: i.id, field: 'delivered', value: i.delivered, why: d });
+    const f = foundProblem(i.found, i.type);
+    if (f) problems.push({ id: i.id, field: 'found', value: i.found, why: f });
   }
   return problems;
 }
@@ -186,6 +188,16 @@ export function sampledReads(reviews) {
   };
 }
 
+/**
+ * §113 B10: the reviews on the working tree and on origin/main (as last
+ * fetched), once per intent id. The working tree's copy wins a duplicate: it
+ * is the same review (after a fast-forward) or the newer one.
+ */
+export function unionReviews(local, remote) {
+  const have = new Set(local.map((r) => String(r.id)));
+  return [...local, ...remote.filter((r) => !have.has(String(r.id)))];
+}
+
 const SAMPLE_USAGE = 'usage: sdlc:scan -- --sample-due <auto|manual> [--exclude <id>]';
 
 /**
@@ -196,7 +208,7 @@ const SAMPLE_USAGE = 'usage: sdlc:scan -- --sample-due <auto|manual> [--exclude 
  *
  * @returns {null|{exit:number, stdout?:string, stderr?:string}}
  */
-export function sampleDueCommand(args, intents) {
+export function sampleDueCommand(args, intents, remoteReviews = null) {
   const at = args.indexOf('--sample-due');
   if (at < 0) return null;
   const run = args[at + 1];
@@ -204,7 +216,9 @@ export function sampleDueCommand(args, intents) {
   const ex = args.indexOf('--exclude');
   const excludeId = ex >= 0 ? args[ex + 1] : null;
   if (ex >= 0 && (excludeId === undefined || excludeId.startsWith('--'))) return { exit: 2, stderr: SAMPLE_USAGE };
-  const reviews = intents.filter((i) => i.review).map((i) => ({ id: i.id, ...i.review }));
+  const local = intents.filter((i) => i.review).map((i) => ({ id: i.id, ...i.review }));
+  const reviews = remoteReviews === null ? local : unionReviews(local, remoteReviews);
   const s = sampleDue({ reviews, run, excludeId });
-  return { exit: 0, stdout: `sample-due ${run}: nth approved ${run} change = ${s.nth}, every ${s.every}, sampled: ${s.due ? 'yes' : 'no'}` };
+  const counted = remoteReviews === null ? '' : ' (counted with origin/main as last fetched)';
+  return { exit: 0, stdout: `sample-due ${run}: nth approved ${run} change = ${s.nth}, every ${s.every}, sampled: ${s.due ? 'yes' : 'no'}${counted}` };
 }

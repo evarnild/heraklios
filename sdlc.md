@@ -173,7 +173,7 @@ to 5 without a prompt between them, and ends at step 6's door:
 | Type | Use for | You record |
 | --- | --- | --- |
 | feature | new rules, new UI flows, anything with a design question | intent, spec, plan |
-| fix | a live defect; needs a test that fails first, and `follows_up: <id>` if an earlier § caused it | intent, plan |
+| fix | a live defect; needs a test that fails first, and `follows_up: <id>` if an earlier § caused it, plus `found:` (when it was found) | intent, plan |
 | refactor | structure changes, behaviour held constant | intent, plan |
 | adjustment | wording, README, config, constants — at most 5 files, 60 lines, no rule code | intent only |
 | experiment | throwaway probes; never merged into rule code as-is | intent only |

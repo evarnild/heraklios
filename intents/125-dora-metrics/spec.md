@@ -150,12 +150,15 @@ No rulebook passage applies (digital-only tooling). No "Known simplification" is
   - fixes before §125 have no `found:`: their restore time is from drafting
     (B8), which misses the time between finding and drafting;
   - recent deliveries have had less time to show a failure (recent: less
-    than 28 days old at the window's "to", *settled G1 a*).
+    than 28 days old at the window's "to", *settled G1 a*; *amended, review
+    F2 a: from the scan's instant `now`*).
 - **B13 — Window.** The DORA section uses the scan's window (`--since`, default
   365 days) and the same `window.from`/`to` logic, with "from" no earlier than
   the first counted deployment. `--sample-due` does not compute it.
 - **B14 — Splits.** Each of the four metrics is also given per area and per
-  tier, in the same line format, under the totals:
+  tier, under the totals, as one line per split (*amended, review F1 a*):
+  deliveries, lead time (first own commit), change failure and restore, each
+  figure under B11's rule; `--json` carries every metric for each split:
   - **area**: `game` when the delivery's diff against its first parent
     (`M^1..M`; for a non-merge `merged:` commit, its own diff) touches
     `src/`, `server/`, `unity/`, `public/`, `index.html`, `map-editor.html`
@@ -356,3 +359,5 @@ One round. The B rules above take every recommendation.
 ## Amendments
 
 - 2026-12-21, eric@new-lenovo: "125 g1 a" — the plan's gap G1: a "recent" delivery in B12 is one less than 28 days old at the window's "to".
+- 2026-12-21, eric@new-lenovo: "125 f1 a f2 a" — review round 1. F1 a: B14's splits print one line each (deliveries, lead time from the first own commit, change failure, restore), and `--json` carries every metric per split. F2 a: (1) "recent" (B12, G1) is measured from the scan's instant `now`, not from the window's `to` date; (2) a follow-up whose target has no delivery before the charge time is charged to the target's last delivery; (3) a negative duration counts as no data in every duration group (lead time from the first own commit, both accepted lead times, restore).
+- 2026-12-22, eric@new-lenovo: "125 F3 a F4 a" (answered "yes") — review round 2. F3 a: each accepted lead-time group has a `noData` count of the negative values it leaves out, printed `, no data k` like the other groups, so F2 a (3) holds as written. F4 a: B12 annotated in place ("recent" from `now`), and the code comment says the same.

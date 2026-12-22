@@ -59,6 +59,24 @@ another.
 
 ## Relay the report
 
+When `main` moved on the other computer (§113), the report says so in its own
+lines. Relay them as they are: `fast-forwarded main <old>..<new> (§<ids>
+delivered by <who>)` (B2), `carried N local commit(s) over origin/main` (B3),
+`merging <branch> as reviewed (-N behind main …)` (a behind branch is merged,
+never rebased), `Resolved the shared counts: …` (B6), the `lint cap 17 -> 15`,
+`size-baseline … -> …` and `sampled: no -> yes (nth approved …)` lines that
+joined the bookkeeping commit (B8, B9), and `pushed … (after merging
+origin/main Nx)` (B11). A stop at `start` for `package-lock.json` changed
+means: tell the maintainer to run `npm ci` and re-run; the same line ends a
+`verify` stop after `origin/main` was merged in, and a conflict while merging
+`origin/main` (stop at `push`) is resolved when it is only the shared counts
+(B6); otherwise it is aborted and names the paths and the commands to run in
+the main checkout: relay them. A re-run of a
+bookkept, unpushed delivery re-verifies before it pushes (`re-checked before
+the resumed push`); a red one stops at `verify`. A stop at `merge` with
+paths carries the worktree commands: relay them, and the new `/review` round
+they end in. Never run those commands from the main checkout.
+
 Delivery also deletes the intent's remote branch `origin/<b>` (§112 B17) once its tip is in `main`: the report says `deleted origin/<b>`, `skipped`, or `LEFT` with the exact command. Give the maintainer the script's report as it is: one line per step (commit
 hashes, the push range, removed paths), or the step it stopped at and why.
 Then:

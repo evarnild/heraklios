@@ -3,7 +3,7 @@ name: grid
 description: Draft or update heraklios's AI-native SDLC grid (docs/sdlc-grid.md) — the L0–L4 level per stage (Intent, Design, Build, Test, Deploy, Maintain), the evidence behind each, the outcome measures, and the two stages to move next. Use at the start of a quarter, after a pilot change, or when asked "where does heraklios stand".
 metadata:
   owner: evarnild
-  version: 0.1.2
+  version: 0.1.3
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -16,7 +16,7 @@ the user confirms. The scan cannot see deliberate choices ("Maintain is out
 of scope", "Design and Build are one step for features") — keep any the user
 already recorded.
 
-Stamp: keep or add `<!-- generated-by: heraklios/grid@0.1.2 -->` as the first
+Stamp: keep or add `<!-- generated-by: heraklios/grid@0.1.3 -->` as the first
 line of `docs/sdlc-grid.md`.
 
 ## 1. Collect evidence — don't ask for it
@@ -55,6 +55,10 @@ at its real level, and building that infrastructure is a legitimate move.
 ## 3. Outcome beside progress
 
 Copy the scan's outcome block into the grid's measures table with the date.
+Copy the scan's `## DORA` section into the second Measures table (date,
+window, deliveries per week, lead time median, change failure `k of n`,
+restore median with its group), and cite it in the Deploy and Maintain
+evidence, never a rate without its counts.
 Rules from the strategy: never report throughput without the revert rate
 beside it, and if levels climbed for two quarters with no outcome movement,
 say so — the model is wrong for this area.
@@ -67,7 +71,16 @@ why, and the concrete first step. Record them in "The two we move".
 
 ## 5. Write and report
 
-Update `docs/sdlc-grid.md` in place: the grid table, evidence column, a new
+Edit on `main` only, never on an intent branch, and only on an up-to-date
+`main` (§113 B17): run `git fetch -q origin` first, and stop if `origin/main` has commits `main` lacks
+(`main` behind or diverged) (tell the owner to bring it up to date: `npm run deliver` does, or
+`git merge --ff-only origin/main` when `main` is only behind; for a diverged `main`
+the next delivery carries it (B3). If `origin/main..main` holds a merge commit, it is
+normally a delivery that did not finish: `npm run deliver -- <that id>` finishes it,
+otherwise look at it with `git log origin/main..main` before delivering anything, and
+never `git rebase origin/main` it, which would flatten that merge. If every commit in
+`origin/main..main` is a non-merge commit, `git rebase origin/main` of them is the safe
+route when nothing is ready to deliver). Then update `docs/sdlc-grid.md` in place: the grid table, evidence column, a new
 dated row in the measures table, the two moves, and a dated changelog line.
 Tell the user what moved since last time, what you could not verify, and
 which levels you scored lower than they might expect, and why.

@@ -3,7 +3,7 @@ name: intent
 description: Draft or sharpen a heraklios intent (intents/<id>-<slug>/intent.md + metadata.yml) for a fix, feature, refactor, adjustment or experiment. Use when starting any new piece of heraklios work, turning a bug found while playing or a review finding into work, or backfilling an intent for a plan that came first. Invoke as /intent --fix|--feature|--refactor|--adjust|--exp <what you have>.
 metadata:
   owner: evarnild
-  version: 0.1.6
+  version: 0.1.8
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -16,8 +16,8 @@ user has into an intent good enough to accept. Follow `intents/README.md` →
 "Drafting an artefact" for what the drafting skills share; this file adds only
 what is the intent's own.
 
-Stamp: `<!-- generated-by: heraklios/intent@0.1.6 -->` as line 1 of
-`intent.md`, and `# generated-by: heraklios/intent@0.1.6` as line 1 of
+Stamp: `<!-- generated-by: heraklios/intent@0.1.8 -->` as line 1 of
+`intent.md`, and `# generated-by: heraklios/intent@0.1.8` as line 1 of
 `metadata.yml`.
 
 ## 1. Settle the type
@@ -83,7 +83,11 @@ writing anything (§111 B5). Its result is this clone's `<handle>@<computer>`.
    intent whose change introduced the defect when you can tell (check
    `git log -S` / `git blame` on the faulty line). That key, not `links:`, is
    how the scan counts follow-ups per review tier, so only set it for a real
-   cause. **Leave every gate empty.** Set `holder:` to the `whoami` result.
+   cause. For a fix also write `found:`: the earliest time the material
+   gives (a review's or report's date, the owner's words), else now; UTC to
+   the minute (`YYYY-MM-DDTHH:MMZ`), or a date when only the day is known;
+   never a person. It is a fact, not a gate, and is what the scan's time to
+   restore starts from. **Leave every gate empty.** Set `holder:` to the `whoami` result.
    The holder is written on `main` with the drafting commit, never by a branch.
    The draft (`intent.md` and `metadata.yml`, with `holder:`) is committed on
    `main` by step 4's claim, so spawn never has to carry it into a branch;

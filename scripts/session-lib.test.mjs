@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   age,
   autoSummary,
+  behindLines,
   branchFor,
   clip,
   elsewhereRow,
@@ -13,6 +14,7 @@ import {
   latestEventByWorktree,
   metadataColumns,
   notificationState,
+  originMovedLine,
   parseEvents,
   parseWorktreeList,
   pathKey,
@@ -379,25 +381,46 @@ describe('sessionsData (sessions --json, spec §52 B3)', () => {
         ahead: 0, behind: 1, dirty: 0, port: 5230,
         session: { state: 'needs you', since: '2026-10-07T11:59:30Z', detail: 'Claude needs permission' },
       },
-      { id: null, branch: 'main', path: 'C:/repo', session: { state: 'no events', since: null, detail: '' } },
+      { id: null, branch: 'main', path: 'C:/repo', originMain: { ahead: 2, deliveries: [{ id: '5', who: null }], ageSeconds: 60 }, session: { state: 'no events', since: null, detail: '' } },
     ];
     expect(sessionsData(rows, now)).toEqual([
       {
         id: '30', branch: 'feat/30-y', path: 'C:/wt/30-y', status: 'accepted', gates: 'I·-·-', auto: 'auto · r1',
-        ahead: 0, behind: 1, dirty: 0, port: 5230, kind: 'worktree', pushed: null, holder: null, staleDays: null,
+        ahead: 0, behind: 1, dirty: 0, port: 5230, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: null,
         session: { state: 'needs you', since: '2026-10-07T11:59:30Z', ageSeconds: 30, detail: 'Claude needs permission' },
       },
       {
         id: '27', branch: 'refactor/27-x', path: 'C:/wt/27-x', status: 'in-progress', gates: 'I·P', auto: '',
-        ahead: 2, behind: 0, dirty: 3, port: 5227, kind: 'worktree', pushed: null, holder: null, staleDays: null,
+        ahead: 2, behind: 0, dirty: 3, port: 5227, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: null,
         session: { state: 'working', since: '2026-10-07T11:56:00Z', ageSeconds: 240, detail: '' },
       },
       {
         id: null, branch: 'main', path: 'C:/repo', status: null, gates: '', auto: '',
-        ahead: null, behind: null, dirty: null, port: null, kind: 'worktree', pushed: null, holder: null, staleDays: null,
+        ahead: null, behind: null, dirty: null, port: null, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: { ahead: 2, deliveries: [{ id: '5', who: null }], ageSeconds: 60 },
         session: { state: 'no events', since: null, ageSeconds: null, detail: '' },
       },
     ]);
+  });
+});
+
+describe('origin/main moved (§113 B13)', () => {
+  it('names the ids and who delivered them, and omits who when it is unknown', () => {
+    const t = originMovedLine({ ahead: 3, deliveries: [{ id: '12', who: 'eric@new-lenovo' }, { id: '13', who: null }], ageSeconds: 300 });
+    expect(t).toBe('origin/main moved: +3 (§12 delivered by eric@new-lenovo, §13), fetched 5 min ago — npm run deliver brings main up to date, or git merge --ff-only origin/main');
+    expect(originMovedLine({ ahead: 1, deliveries: [{ id: '4', who: null }], ageSeconds: 10 })).not.toContain('delivered by');
+    expect(originMovedLine({ ahead: 1, deliveries: [], ageSeconds: null })).toBe('origin/main moved: +1, fetched an unknown time ago — npm run deliver brings main up to date, or git merge --ff-only origin/main');
+  });
+});
+
+describe('behindLines (§113 B14)', () => {
+  const row = (id, behind, reviewed, state = 'idle') => ({ id, behind, reviewed, session: { state } });
+  it('splits on the committed review: attest or escalate is reviewed, do not rebase', () => {
+    const lines = behindLines([row('1', 2, false), row('2', 1, true), row('3', 0, false), row('4', 5, false, 'closed'), { id: null, behind: 9, session: { state: 'idle' } }]);
+    expect(lines).toEqual(['Behind main (rebase before review): §1 (-2)', 'Behind main, reviewed (deliver merges it as is; do not rebase): §2 (-1)']);
+  });
+  it('prints one line only when only one kind exists', () => {
+    expect(behindLines([row('2', 1, true)])).toHaveLength(1);
+    expect(behindLines([])).toEqual([]);
   });
 });
 
