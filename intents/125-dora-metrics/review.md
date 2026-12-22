@@ -1,16 +1,16 @@
 <!-- generated-by: heraklios/review@0.4.0 -->
-# §125 review, round 2 — `sdlc:scan` reports the four DORA metrics from the project's own records
+# §125 review, round 3 — `sdlc:scan` reports the four DORA metrics from the project's own records
 
-**What changed.** The round-1 rework adds the missing tests for F3-F7, makes a negative accepted lead time no data (F2 a), and prints the failure rate as `k of n deliveries (p%)` (F8); F1 a needed no code.
+**What changed.** The round-2 rework adds the zero-boundary tests (F1) and a 20-delivery `doraLines` test for the printed counts (F2); each accepted lead-time group gets a `noData` count, printed `, no data k` and carried in `--json` (F3 a); the "recent" comment and spec B12 say the age is measured from `now` (F4 a).
 
-**Verdict.** rework — 4 findings need rework, 2 of them your decision.
+**Verdict.** rework — one LOW finding, mechanical: mutant M32 survives on a line this round changed. Round 3 was the last, so the run is out of rounds.
 
-**You.** Answer F3 and F4 (for example "125 F3 a F4 a"); the implementer then reworks F1, F2 and the answered findings, and round 3 runs.
+**You.** Say whether F1 is fixed by hand (for example "125 F1 by hand"); then `/deliver 125` once it is re-checked (no live check is owed). The branch is behind `main` (§112 merged), which merges cleanly.
 
 verdict: rework
 tier: reviewed
-reviewed-commit: 29e04ca
-round: 2
+reviewed-commit: 4c390b5
+round: 3
 sampled: no
 run: auto
 live-check: not-needed
@@ -18,49 +18,70 @@ diff-read: not-needed
 
 ## Findings
 
-**F1 · MEDIUM** `scripts/dora-lib.mjs:146,149` — the new `>= 0` guards have no test at the zero boundary: M22 (`stamped >= 0` → `> 0`) and M24 (`days >= 0` → `> 0`) survive. 28 of this repo's 82 date-only accepted lead times are exactly `0 d`; M24 would drop them all and move the median and n with every test green.
-Needs rework: in `dora-lib.test.mjs`, a same-day date-only gate (`intent_accepted: '2026-12-02'`, delivered 2026-12-02) asserting `acceptedDateOnly.values` is `[0]`, and a stamped gate equal to the delivery instant asserting `acceptedStamped.values` is `[0]`.
+**F1 · LOW** `scripts/dora-lib.mjs:248`, `scripts/dora-lib.test.mjs:283-293` — mutant M32 survives: the date-only group's `noData` filter reading `x.lead.acceptedNegative === 'stamped'` passes the full suite (2398 passed). The F2 a (3) test has exactly one negative in each group, so the two counts are equal and a cross-wiring cannot show; the 20-delivery test checks only the stamped line. The mirror, M29, is killed.
+Needs rework: in "prints the counts of a section with 20 deliveries (F2, F3)", add `expect(d.leadTime.acceptedDateOnly.noData).toBe(0)` (or that the date-only line does not contain "no data"); that fixture has one negative stamped gate and none date-only.
 
-**F2 · LOW** `scripts/dora-format.mjs:28,37` — F8's word order is proven only by the `rate()` unit test: M20 (the split line without the noun) survives because AC10's `toContain('1 of 5 deliveries')` matches the totals line; M21 (the totals line back to `${rate(f.failed, f.of)} deliveries · from`) survives because no `doraLines` test has n ≥ 20.
-Needs rework: a `doraLines` test with at least 20 deliveries asserting the totals line matches `/: \d+ of \d+ deliveries \(\d+%\) · from/` and a split line matches `/failure \d+ of \d+ deliveries/`.
+**F2 · LOW** — the branch is not on `origin`: it was cut before §112, so it has no `push-branch` script.
+Worth a look: it is pushed by delivery; nothing else reads it from the other computer.
 
-**F3 · LOW** `scripts/dora-lib.mjs:231,245-246` — amendment F2 a (3) says a negative duration "counts as no data in every duration group … both accepted lead times", but the accepted groups are built with `group(accepted(kind))` and have no no-data count: a negative accepted lead time leaves n without trace, in the text and the JSON. The commit and restore groups count theirs. No figure changes today (no negative accepted lead times here).
-Needs decision:
-a) give each accepted group a `noData` count of the negative values it left out, printed `, no data k` by `withCounts`, and assert `noData: 1` in the F2 a test · b) keep the code and reword amendment (3): a negative accepted value "is left out"
-Recommend a: "no data" then means the same in every group, as the amendment says.
-
-**F4 · LOW** `scripts/dora-lib.mjs:25` and `spec.md:152-153` — the code comment and B12's body still say "recent" is measured "at the window's 'to'"; F2 a (1) settled on the scan's instant `now`, which the code uses (`:268`, `window.nowMs`). B14 was annotated in place for F1 a; B12 was not.
-Needs decision:
-a) correct the comment ("less than 28 days old at the scan's instant `now`, F2 a (1)") and annotate B12 in place ("*amended, review F2 a: from `now`*") · b) correct the comment only; the Amendments line stands as the record
-Recommend a: whoever reads B12 next sees the rule applied, as B14 already does.
+**F3 · LOW** — `main` has moved on (Merge §112, §123's holder commit). `git merge-tree --write-tree main HEAD` is clean; main's new commits touch none of this branch's files except `intents/README.md`, which also merges cleanly.
+Worth a look: `deliver` merges a behind branch as it is.
 
 ## The change
 
-- `scripts/dora-lib.mjs` `leadOf` — a negative stamped or date-only accepted lead time is no longer counted (F2 a (3)); the `dateOnlyGates` limit, which reads `lead.accepted?.days`, no longer counts such a delivery either.
-- `scripts/dora-format.mjs` — `rate(k, n, noun)` prints `k of n deliveries (p%)` on the totals and split lines (F8, B9).
-- `scripts/dora-lib.test.mjs` — a feature's `follows_up:` is no failure (F7, B6); the fallback charge (F2 a (2)); negative durations in every group (F2 a (3)); a word-order case in the `rate()` test.
-- `scripts/sdlc-scan-dora.test.mjs` (AC10) — fix §4 carries `found:` (F3); the areas asserted (F4); §6's `intent.md` added, removed and added again, with a proxy-restore test from the first add (F5); §5 delivered on the other line, reaching `main` only through the update merge (F7).
-- `scripts/scan-lib.test.mjs` — `2026-02-30` among the malformed `found:` values (F6).
-- `spec.md` B14 amended in place and `## Amendments` (F1 a, F2 a); `plan.md` "Answers and amendments" and a Progress entry; `metadata.yml` `auto_round: 2`.
+Since round 2 (`29e04ca..58a09b1`):
+- `scripts/dora-lib.mjs` `leadOf` (`:137-152`): a negative stamped or date-only accepted lead time records which group it fell out of (`acceptedNegative`). F3 a, amendment F2 a (3).
+- `scripts/dora-lib.mjs` `metricsFor` (`:247-248`): each accepted group passes that count to `group()` as `noData`; `withCounts` (`dora-format.mjs:18`, unchanged) prints it and `--json` carries it, in the totals and every split. F3 a, B15.
+- `scripts/dora-lib.mjs:25`: the `RECENT_DAYS` comment says "at the scan's instant `now`, F2 a (1)". F4 a.
+- `scripts/dora-lib.test.mjs`: "keeps an accepted lead time of zero" (F1); "prints the counts of a section with 20 deliveries" (F2, F3); the F2 a (3) test asserts `noData: 1` in both accepted groups.
+- `spec.md` B12 annotated in place; `## Amendments` and the plan's "Answers and amendments" record "125 F3 a F4 a"; a Progress entry; `auto_round: 3`.
+
+The whole branch re-read against the spec: B1-B18 where rounds 1-2 left them; nothing new beyond F1.
 
 ## Read before approving
 
-None this round: `git diff 341fb16..HEAD` touches no Reviewed path. The three skill hunks of round 1 (`/intent` 0.1.7, `/grid` 0.1.3) are unchanged; their second reading agreed.
+The tier is Reviewed for the two skill hunks only, unchanged since round 1 (`ebd2457`); this round changed no Reviewed path. From `git diff 536a60e..HEAD`:
+
+`.claude/skills/grid/SKILL.md` (0.1.2 → 0.1.3):
+```
+@@ -55,6 +55,10 @@ at its real level, and building that infrastructure is a legitimate move.
+ ## 3. Outcome beside progress
+ 
+ Copy the scan's outcome block into the grid's measures table with the date.
++Copy the scan's `## DORA` section into the second Measures table (date,
++window, deliveries per week, lead time median, change failure `k of n`,
++restore median with its group), and cite it in the Deploy and Maintain
++evidence, never a rate without its counts.
+```
+B18 word for word. Second reading: agrees — the six columns match the empty table at `docs/sdlc-grid.md:77` and what the scan prints (`per week`, `k of n`, the `found` and `drafted (proxy)` restore groups); version is main + 1. Its note: under B11 the scan prints values, not a median, when n < 5, so a median column can be empty; that would be a spec change, not a fix to the hunk.
+
+`.claude/skills/intent/SKILL.md` (0.1.6 → 0.1.7):
+```
+@@ -79,7 +79,11 @@
+-   cause. **Leave every gate empty.** Set `holder:` to this clone's
++   cause. For a fix also write `found:`: the earliest time the material
++   gives (a review's or report's date, the owner's words), else now; UTC to
++   the minute (`YYYY-MM-DDTHH:MMZ`), or a date when only the day is known;
++   never a person. It is a fact, not a gate, and is what the scan's time to
++   restore starts from. **Leave every gate empty.** Set `holder:` to this clone's
+```
+B10 and B17. Second reading: agrees — both formats are the ones `foundProblem` accepts (`intent-check-lib.mjs:141-149`), `dora-lib.mjs:192-201` starts restore from a valid `found:` and falls back to the proxy group; version is main + 1.
 
 ## Live check
 
-not needed — no rule-1 path or `.claude/settings.json` change; AC12 is a command the reviewer ran.
+Not needed: no rule-1 path and no `.claude/settings.json` in the diff; AC12 is a command, run by the reviewer (below).
 
 ## Not checked
 
-- The DORA section's share of the scan time (taken on trust, as in round 1).
-- `--since` with a value that is not a date; `num()` on a multi-valued `follows_up:` (carried over; neither required).
-- The commit lead time's own zero boundary (`:140`, `h >= 0`), on a line this round did not change.
-- Semantic interaction with §112 and §124 beyond `git merge-tree` (clean; neither touches this branch's files).
+- M32's fix (not written yet).
+- The DORA section's share of the scan time (about 0.2 s of 14.8 s), on trust.
+- Carried over: `--since` with a value that is not a date; `num()` on a multi-valued `follows_up:`; the commit lead time's zero boundary (`dora-lib.mjs:140`, `h >= 0`, unchanged); a malformed `intent_accepted` (neither counted nor no data; no B rule says otherwise); the `dateOnlyGates` limit counts kept date-only values only, unpinned.
+- Semantic interaction with §112 beyond `git merge-tree` (clean).
 
 ## Earlier rounds
 
-- r1: rework — F1 decided a, F2 decided a (eric@new-lenovo, "125 f1 a f2 a"); F3-F7 fixed in round 2; F8 fixed in `rate()`, printed lines untested (r2 F2)
+- r2: rework — F1, F2 fixed (M20, M21, M22, M24 now killed); F3 a and F4 a decided (eric@new-lenovo, "125 F3 a F4 a") and fixed.
+- r1: rework — F1 a and F2 a decided (eric@new-lenovo, "125 f1 a f2 a"); F3-F7 fixed in round 2; F8 fixed in `rate()`, its printed lines tested in round 3.
 
 ---
 Evidence: what the verdict rests on.
@@ -69,45 +90,47 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | findings (2): F3, F4 against the amendments |
-| 2 | Type check | pass |
-| 3 | Rulebook fidelity | not run (digital-only tooling); B9's word order, amended B12, B14 and I7 checked against the code |
-| 4 | Tests prove the rule | findings (2): F1, F2; 14 mutants, 10 killed, 4 survived |
-| 5 | Boundary and conventions | finding: F4 |
-| 6 | Numbers in prose | pass (Progress's figures reproduced; the scan now counts 91 deliveries because `main` gained §112 and §124) |
-| 7 | Documentation | finding: F4 (B12's body) |
-| 8 | Guardrails and hygiene | pass (lint 17, cap 17) |
+| 1 | Intent and plan match | pass — the rework is the plan's "Review round 2, F3 → a and F4 → a" line plus F1/F2's tests |
+| 2 | Type check | pass (14 files, 926 lines) |
+| 3 | Rulebook fidelity | not run (digital-only tooling); amended B12 and F2 a (3) checked against the code |
+| 4 | Tests prove the rule | findings (1): F1; 12 mutants, 11 killed, 1 survived |
+| 5 | Boundary and conventions | pass — logic in `dora-lib.mjs`, text in `dora-format.mjs`, git in `dora-io.mjs`; no `src/` change |
+| 6 | Numbers in prose | pass — "real figures unchanged" reproduced: 91 deliveries, accepted stamped n=2 and date-only n=82, both `noData` 0, 28 of 82 at 0 d |
+| 7 | Documentation | pass — B12 annotated, comment matches |
+| 8 | Guardrails and hygiene | pass — lint 17 (cap 17); `dora-lib.mjs` 304 lines, `dora-format.mjs` 52, `dora-lib.test.mjs` 302 |
 | 9 | Footguns | not applicable |
-| 10 | Architecture | pass (`dora-lib.mjs` 302 lines) |
+| 10 | Architecture | pass — no new module or layer |
 
 ## Type check
 
 ```
 type-check: PASS (intent 125, feature)
-  note:  14 file(s), 904 line(s) changed outside intents/.
+  note:  14 file(s), 926 line(s) changed outside intents/.
 ```
+exit 0 (**Coordinator, re-run**: the same).
 
 ## Mutants
 
-| Mutant | Result |
-| --- | --- |
-| M20 `dora-format.mjs:37` split line without the noun | survived (F2) |
-| M21 `dora-format.mjs:28` totals line in the old order | survived (F2) |
-| M22 `dora-lib.mjs:146` `stamped >= 0` → `> 0` | survived (F1) |
-| M24 `dora-lib.mjs:149` `days >= 0` → `> 0` | survived (F1) |
-| M7 drop the date round trip | killed by scan-lib "flags a malformed found: on a fix" |
-| M8 drop `--diff-merges=first-parent` | killed by sdlc-scan-dora "counts the deliveries, charges the follow-up, and reads without writing" |
-| M9 oldest add `<` → `>` | killed by sdlc-scan-dora "measures a proxy restore from the oldest add of intent.md" |
-| M11 negative commit lead kept | killed by dora-lib "treats a negative duration as no data in every group (F2 a 3)" |
-| M12 negative restore kept | killed by the same test |
-| M13 no fallback charge | killed by dora-lib "charges a follow-up whose target was delivered only after it …" |
-| M14 drop `i.type !== 'fix' \|\|` | killed by dora-lib "does not count a feature's follows_up: as a failure" |
-| M17 drop `found: meta.found` | killed by sdlc-scan-dora "counts the deliveries …" |
-| M19a, M19b negative accepted lead kept (stamped, date-only) | killed by dora-lib "treats a negative duration as no data in every group" |
+Full suite (`npx vitest run`) each, one at a time; backed up and restored by copy; `git status --short` empty at the end.
+
+| Mutant | Change | Result | Killing test |
+| --- | --- | --- | --- |
+| M32 | `dora-lib.mjs:248` date-only `noData` filter reads `=== 'stamped'` | **survived** (2398 passed), F1 | none |
+| M20 (r2) | `dora-format.mjs:37` split line `rate(f.failed, f.of)` without the noun | killed | "prints the counts of a section with 20 deliveries (F2, F3)" |
+| M21 (r2) | `dora-format.mjs:28` totals line back to `${rate(f.failed, f.of)} deliveries · from` | killed | same |
+| M22 (r2) | `dora-lib.mjs:146` `stamped >= 0` → `> 0` | killed | "keeps an accepted lead time of zero (F1: same day, same instant)" |
+| M24 (r2) | `dora-lib.mjs:150` `days >= 0` → `> 0` | killed | same |
+| M25 | `:247` stamped group without its `noData` | killed | "treats a negative duration as no data in every group (F2 a 3)", "prints the counts … 20 deliveries" |
+| M26 | `:248` date-only group without its `noData` | killed | "treats a negative duration …" |
+| M27 | `:147` drop `else lead.acceptedNegative = 'stamped'` | killed | "treats a negative duration …", "prints the counts … 20 deliveries" |
+| M28 | `:151` drop `else lead.acceptedNegative = 'days'` | killed | "treats a negative duration …" |
+| M29 | `:247` stamped `noData` filter reads `=== 'days'` | killed | "prints the counts … 20 deliveries" |
+| M30 | `dora-format.mjs:18` `withCounts` never prints `, no data k` | killed | "prints the counts … 20 deliveries" |
+| M31 | `dora-format.mjs:18` `withCounts` without ` · n=${g.n}` | killed | "prints the counts … 20 deliveries" |
 
 ## Verified myself vs. taken on trust
 
-- **Reviewer:** HEAD 29e04ca; read `git diff 341fb16..HEAD`, the amended spec, the plan's answers and Progress, the round-1 report; `npm run verify` exit 0, 154 files, 2396 passed, 2 skipped, lint 17; `check:intent` PASS (14 files, 904 lines); 14 mutants on the full suite, restored by copy, `git status --short` clean; `npm run sdlc:scan` (91 deliveries, 5.06 per week; lead median 6.3 h, n=90, no data 1; accepted date-only median 1 d, n=82, 28 of them 0 d; failure 8 of 91 deliveries (9%); restore proxy median 12.2 h, n=22; game 55, tooling 36); `--sample-due auto --exclude 125` nth = 53, sampled: no; `git merge-tree --write-tree main HEAD` clean.
-- **Coordinator, re-run:** `npm run verify` exit 0, 2396 passed, 2 skipped, 17 warnings; `npm run check:intent` PASS, 14 files, 904 lines; all 14 mutants on the full suite with the reviewer's results and killing tests (M20, M21, M22, M24 survive at 2396 passed; the other ten killed by one test each). A first run was stopped by the system for low memory during M14; `dora-lib.mjs` was restored from its backup after checking it against HEAD (equal ignoring line endings), and M14, M17, M19a, M19b re-ran. `git status --short` clean. Matches the reviewer and the implementer's Progress entry.
-- No second reading: no Reviewed-path hunk this round.
+- **Verified myself (reviewer):** HEAD 4c390b5; diffs `29e04ca..58a09b1`, `5020754..58a09b1` and the branch against `536a60e`; `npm run verify` exit 0, 154 files, 2398 passed, 2 skipped, 17 warnings; `check:intent` PASS, 14 files, 926 lines; the 12 mutants; `npm run sdlc:scan` (91 deliveries, 2026-08-18 → 2026-12-22, 5.04 per week; lead median 6.3 h, n=90, no data 1; failure 8 of 91 (9%); restore proxy median 12.2 h, n=22); `--sample-due auto --exclude 125` gives `sampled: no`; `git merge-tree --write-tree main HEAD` clean.
+- **Coordinator, re-run:** `npm run verify` exit 0, 154 files, 2398 passed, 2 skipped, 17 warnings; `check:intent` PASS, 14 files, 926 lines. M32 survives (2398 passed); M22 and M24 killed by "keeps an accepted lead time of zero" alone; M20 and M21 killed by "prints the counts of a section with 20 deliveries" alone. Restored by copy, status clean. All match the reviewer.
+- **Second reading (fresh `heraklios-reviewer`, hunks, spec and plan only):** both hunks agree.
 - **Taken on trust:** the DORA section's share of the scan time.
