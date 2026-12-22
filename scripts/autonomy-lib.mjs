@@ -262,8 +262,16 @@ export function liveCheckRecordable({ metadata, people = null, evidence, recheck
   if (!live.ok) return no(`the live check does not qualify: ${live.reason}`);
   const header = parseReviewHeader(evidence.reviewText);
   if (header.verdict !== 'attest') return no(`the verdict is ${header.verdict ?? 'missing'}, not attest`);
+  const unread = diffReadProblem(header);
+  if (unread) return no(unread);
   const tier = tierCondition({ reviewHeader: header, metadata, tier: tierOfPaths(evidence.changes ?? []) });
   return tier.ok ? { ok: true } : no(tier.reason);
+}
+
+/** F2: the level never covers a diff a maintainer has to read, so only `diff-read: not-needed` passes. */
+function diffReadProblem(header) {
+  const value = String(header?.['diff-read'] ?? '');
+  return value.startsWith('not-needed') ? null : `the review's diff-read is ${value ? value.split(' ')[0] : 'missing'}, not not-needed`;
 }
 
 /** B9: a recorded by-auto `live_checked:` is re-checked by check:intent against the same rules. */
@@ -298,6 +306,9 @@ const DELIVER_CHECKS = [
   // F5: the undo lowers only main's record, so the branch may still say deliver.
   ({ mainMetadata }) => (String(mainMetadata?.auto_stopped ?? '').startsWith('undone') ? 'main records an undo of this intent (auto_stopped: undone)' : null),
   ({ reviewHeader }) => (reviewHeader?.verdict === 'attest' ? null : `the verdict is ${reviewHeader?.verdict ?? 'missing'}, not attest`),
+  ({ reviewHeader }) => diffReadProblem(reviewHeader),
+  // F14: without the line, delivery could not give the change its sampling slot (B12).
+  ({ reviewHeader }) => (reviewHeader?.sampled ? null : 'the review has no sampled: line'),
   ({ reviewHeader, metadata, tier }) => {
     const t = tierCondition({ reviewHeader, metadata, tier });
     return t.ok ? null : t.reason;

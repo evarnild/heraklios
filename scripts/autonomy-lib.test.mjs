@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  parseAutonomy, parseAutonomyArgs, byAutoLiveCheckedValue, loweredValue, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
+  parseAutonomy, parseAutonomyArgs, byAutoLiveCheckedValue, loweredValue, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, liveCheckRecordable, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
 } from './autonomy-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { reviewText } from './test-support/autonomy-fixtures.mjs';
@@ -172,7 +172,7 @@ describe('tierCondition', () => {
 describe('deliverEligible', () => {
   const all = () => ({
     metadata: { autonomy: `deliver ${STAMP} eric@desk`, live_checked: [], auto_round: '1', auto_stopped: [] },
-    reviewHeader: { verdict: 'attest', tier: 'attested', 'live-check': 'not-needed' },
+    reviewHeader: { verdict: 'attest', tier: 'attested', 'live-check': 'not-needed', 'diff-read': 'not-needed', sampled: 'no' },
     reviewText: '# r\n\nverdict: attest\n\n## Findings\n\n1. minor, resolved.\n\n## Other\n',
     checkIntent: { verdict: 'PASS' },
     tier: { reviewed: false, why: [] },
@@ -193,6 +193,10 @@ describe('deliverEligible', () => {
     ['auto_round 4', (i) => { i.metadata.auto_round = '4'; }, /auto_round is 4/],
     ['auto_stopped red verify', (i) => { i.metadata.auto_stopped = 'red verify'; }, /stopped \(red verify\)/],
     ['a live check owed and not recorded', (i) => { i.reviewHeader['live-check'] = 'owed'; }, /live check is owed/],
+    ['diff-read: needed', (i) => { i.reviewHeader['diff-read'] = 'needed \u2014 many hunks'; }, /diff-read is needed/],
+    ['no diff-read line', (i) => { delete i.reviewHeader['diff-read']; }, /diff-read is missing/],
+    ['no sampled line', (i) => { delete i.reviewHeader.sampled; }, /no sampled: line/],
+    ['main records an undo', (i) => { i.mainMetadata = { auto_stopped: 'undone, rebase needed' }; }, /main records an undo/],
   ];
   it.each(flips)('flipping only %s gives its own reason', (_n, flip, why) => {
     const i = all();
@@ -237,5 +241,20 @@ describe('parseAutonomyArgs and the records (§116)', () => {
     const v = byAutoLiveCheckedValue({ stamp: '2026-12-22T10:00Z', level, round: '2', steps: { listed: [1, 2, 3] }, recheck: [3, 1], me: 'eric@laptop', message: 'a "b"\nc' });
     expect(v).toBe(`2026-12-22T10:00Z by-auto eric@desk    # autonomy: deliver (${STAMP} eric@desk); r2 live check 3/3 agent pass, re-check matched (steps 1, 3); run: eric@laptop "a 'b' c"`);
     expect(loweredValue({ by: 'auto', reason: 'live check #1 owed', was: `deliver ${STAMP} eric@desk` })).toBe(`supervised    # lowered by auto: live check 1 owed, was deliver ${STAMP} eric@desk`);
+  });
+});
+
+describe('liveCheckRecordable and diff-read (F2)', () => {
+  const input = (edit = (t) => t) => ({
+    metadata: { autonomy: `deliver ${STAMP} eric@desk` },
+    people,
+    evidence: { reviewText: edit(reviewText()), reviewedAt: '2026-12-22T10:00:00Z', changes: [] },
+  });
+  it('is ok with diff-read: not-needed', () => expect(liveCheckRecordable(input())).toEqual({ ok: true }));
+  it.each([
+    ['needed', (t) => t.replace('diff-read: not-needed', 'diff-read: needed \u2014 many hunks')],
+    ['missing', (t) => t.replace('diff-read: not-needed\n', '')],
+  ])('refuses a %s diff-read', (word, edit) => {
+    expect(liveCheckRecordable(input(edit))).toMatchObject({ ok: false, reason: expect.stringContaining(`diff-read is ${word}`) });
   });
 });

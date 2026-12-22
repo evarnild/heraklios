@@ -91,3 +91,18 @@ describe('finishing an unbooked auto merge while a batch waits (F8, A2)', { time
     expect(w.ship(['53']).out).toMatch(/say `push main` first/);
   });
 });
+
+describe('what --auto refuses in a review (F2, F14)', { timeout: 120_000 }, () => {
+  it.each([
+    ['diff-read: needed', { diffRead: 'needed \u2014 many hunks' }, /diff-read is needed/],
+    ['no sampled: line', { sampled: null }, /no sampled: line/],
+  ])('stops at the preconditions on %s', (_name, review, why) => {
+    w.makeIntent(65, review);
+    const head = w.head();
+    const r = w.ship(['65', '--auto']);
+    expect(r.status, r.out).toBe(1);
+    expect(r.out).toMatch(why);
+    expect(r.out).toMatch(/STOPPED\s+preconditions/);
+    expect(w.head()).toBe(head);
+  });
+});
