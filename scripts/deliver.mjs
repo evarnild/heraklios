@@ -11,7 +11,9 @@
 // decisions live in deliver-lib.mjs; this file is the git half. Spec: intents/46-ship-skill/spec.md.
 //
 // Run it from the main checkout, on main. It never forces, resets, deletes with
-// -D, stages anything but the files a step wrote, or stops a process.
+// -D, stages anything but the files a step wrote, or stops a process. It pushes
+// the intent's branch only through push-branch, before the merge and before
+// `git branch -d`, when origin's copy is behind it (§127).
 //
 // Test seam, not an option: HERAKLIOS_SHIP_VERIFY, a command line that runs in
 // place of `npm run verify` (deliver.test.mjs sets it in a throwaway repository).
