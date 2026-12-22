@@ -173,23 +173,30 @@ type needs were recorded.
   current conversation, and it covers two things only. First, `live_checked`,
   when the level was set before the round's reviewed commit, the live-check
   result is `pass` with every step line `agent` and `pass`, the re-run of two
-  steps matched, the verdict is `attest` and the tier is Automated or Attested by
-  three agreeing sources. Second, the delivery without a push (`npm run deliver
-  -- <id> --auto`), when also `check:intent` is PASS, no `Needs decision:` or
-  CRITICAL finding is open and no live check is left owed. It never covers
-  `intent_accepted`, `spec_accepted`, `plan_approved` (which `/auto` and
-  `/drain` already cover), an `agent, owner judges` or `owner only` step, an
-  `escalate` verdict, `diff-read: needed`, a Reviewed-tier change, a push, a
-  worktree removal outside `deliver -- --push`, or a rebase. A record made under
-  it reads `<stamp> by-auto <who>`, where `<who>` set the level, with the
-  evidence and the run in its comment. `by-auto` is valid only on
+  steps matched, the verdict is `attest`, the review says `diff-read:
+  not-needed` and the tier is Automated or Attested by three agreeing sources.
+  Second, the delivery without a push (`npm run deliver -- <id> --auto`), when
+  the level is `deliver`, the verdict, `diff-read` and tier are as above,
+  `check:intent` is PASS, no `Needs decision:` or CRITICAL finding is open,
+  `auto_round` is at most 3 and the run is not stopped, the review has its
+  `sampled:` line, and the live check is `not-needed` or already recorded. It
+  never covers `intent_accepted`, `spec_accepted`, `plan_approved` (which
+  `/auto` and `/drain` already cover), an `agent, owner judges` or `owner only`
+  step, an `escalate` verdict, `diff-read: needed`, a Reviewed-tier change, a
+  push, a worktree removal outside `deliver -- --push`, or a rebase. A record
+  made under it reads `<stamp> by-auto <who>`, where `<who>` set the level, with
+  the evidence and the run in its comment. `by-auto` is valid only on
   `live_checked:` and `delivered:`; `check:intent` FAILs it anywhere else and
   re-checks the evidence. Every stop that needs a person lowers the level to
   `supervised` (`npm run autonomy -- lower`), and a maintainer may write
-  `supervised` at any time. The merges wait on local `main` until a maintainer
-  says "push main" (`npm run deliver -- --push`); before that, "undo §<id>" is
-  `npm run deliver -- <id> --undo --words "<their words>"`. A branch cut before
-  §116 does not know `by-auto`: the level is not applied to it.
+  `supervised` at any time; lowering also empties a `by-auto` `live_checked:`.
+  The merges wait on local `main` until a maintainer says "push main" (`npm run
+  deliver -- --push`); before that, "undo §<id>" is `npm run deliver -- <id>
+  --undo --words "<their words>"`, which empties `live_checked:` and leaves a
+  branch that is rebased with the command it prints. A merge that a red `verify`
+  left unbooked is finished by `/deliver <id>`, without a push while a batch
+  waits. A branch cut before §116 does not know `by-auto`: the level is not
+  applied to it.
 - **The orchestrator's gate buttons** (§52, `npm run orchestrator`). Your
   click on a gate button, after its confirm dialog, is you writing the gate
   directly: the page writes `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (the current
@@ -197,7 +204,10 @@ type needs were recorded.
   `intent_accepted` on a draft, `status: accepted`) and commits it under
   your git identity. No agent is involved, and an agent never presses it.
   Its **Auto** button is different: the click, after a confirm that says so,
-  counts as your `/auto <id>` message below. A headless `/auto` session cannot
+  counts as your `/auto <id>` message below (at `autonomy: deliver` its confirm
+  says the run may record the live check and merge into local `main`, never
+  push; "The autonomy level" above). Beside Accept a level choice writes
+  `autonomy:` with your stamp, and "Lower to supervised" lowers it. A headless `/auto` session cannot
   take a "yes" in the conversation, so the click resumes only stops that need
   no answer: no run yet or a closed session; `spec drafted` and `live check
   owed` (record the gate with its button first); `escalate` (the click also
@@ -219,7 +229,8 @@ type needs were recorded.
   intent and that run: a second `/auto <id>` is a new request for the same
   gate and nothing wider. It is not a standing instruction. `intent_accepted`,
   `spec_accepted` (a feature's run stops once for it) and `live_checked`
-  stay yours, and so does `/ship` (`REVIEW-POLICY.md` → "Merging"). A
+  stay yours, and so does `/ship` (`REVIEW-POLICY.md` → "Merging"); the one
+  exception for `live_checked` and the delivery is "The autonomy level" above. A
   subagent still never records a gate; the coordinator writes this one, in
   the conversation that holds your message.
   A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's.
@@ -227,19 +238,20 @@ type needs were recorded.
   result, did the owner-only steps, and approve it". The agent's run (the
   live checker's, or a passing `npm run e2e`) is the check's evidence; your
   approval is the gate. An agent records it only after you approve in the
-  conversation, or say you ran the check yourself.
-- **The marker.** Four forms are recorded. A gate a person wrote carries their
+  conversation, or say you ran the check yourself. The one exception is "The
+  autonomy level" above.
+- **The marker.** Five forms are recorded. A gate a person wrote carries their
   stamp: `intent_accepted: 2026-12-19T10:42Z eric@desk`. A gate an agent wrote
   on their words carries `by-agent` before the person:
   `intent_accepted: 2026-12-19T10:42Z by-agent eric@desk`. The old forms
   `YYYY-MM-DD` (the original owner, computer unknown) and `YYYY-MM-DD by-agent`
-  stay valid forever; no existing `metadata.yml` is rewritten. A fifth form,
+  stay valid forever; no existing `metadata.yml` is rewritten. The fifth,
   `YYYY-MM-DDTHH:MMZ by-auto <handle>@<computer>`, is valid only on
   `live_checked:` and `delivered:` ("The autonomy level" above). The token is part
   of the value, not a comment; a free `# comment` after it is ignored. On a
   branch cut before §110, rebase it first, or write the old gate form
   (`YYYY-MM-DD by-agent`): its own `check:intent` does not know the stamp.
-  `check:intent` counts the four forms as recorded and FAILs any other value
+  `check:intent` counts these as recorded (the fifth only on its two fields) and FAILs any other value
   (`yes`, `TBD`, `by-claude`, a time without `Z` or with seconds, `by-agent`
   with a time and no person, a handle or computer not in `maintainers.yml`);
   `sdlc:scan` lists bad values under "Metadata problems" and counts owner

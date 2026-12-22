@@ -135,8 +135,9 @@ never pushes). Do not touch `metadata.yml`.
 ## 6. Tell the maintainer
 
 Under `autonomy: deliver` in a `/auto` or `/drain` run (`intents/README.md` →
-"The autonomy level"), first try `/auto` step 7's `npm run autonomy -- check <id>
-live-check`; when it records the check, report that instead of asking.
+"The autonomy level"), first run `/auto` step 7's `npm run autonomy -- check <id>
+live-check --recheck <n,m>` and, on exit 0, its `record-live-check` (`check`
+records nothing); when the record is made, report that instead of asking.
 
 One block: the `result:` line, the page link, the owner-only steps (and the
 `agent, owner judges` steps whose evidence they must judge), and "approve it

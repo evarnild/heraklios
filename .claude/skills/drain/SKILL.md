@@ -31,14 +31,15 @@ That is the whole authorisation. It is not a standing instruction, and it
 covers no intent accepted after the message. These stay the maintainers', never
 recorded or done without a maintainer's words naming them:
 
-- `intent_accepted`, `spec_accepted` and `live_checked`;
+- `intent_accepted`, `spec_accepted` and `live_checked` (the one exception for
+  `live_checked` is `intents/README.md` → "The autonomy level");
 - every `/deliver`, merge into `main` or another branch (except `npm run update-branch -- <id>`, which merges `main` into the intent's own branch at `/auto`'s update points, §123), push (except the intent's own branch through `npm run push-branch -- <id>`, never forced, never `main`, never another branch, never a raw `git push`), branch deletion, worktree removal and rebase
   of an intent branch (`npm run deliver` is never run, except
   `npm run deliver -- <id> --dry-run` at `/auto` step 8, and `--auto` there
   under `intents/README.md` → "The autonomy level").
 
 A subagent never records a gate: the coordinator writes the two this skill
-allows, in this conversation. A feature's run still stops once for
+allows (and the `by-auto` live check of `intents/README.md` → "The autonomy level"), in this conversation. A feature's run still stops once for
 `spec_accepted`.
 
 ## 0. Preconditions

@@ -199,7 +199,9 @@ npm run sessions -- --log 30    # the raw event tail
   allow, or auto mode approves, runs without a prompt, and only what would
   prompt reaches the page. Its Auto button's click **counts as the maintainer's
   `/auto <id>` message** (its confirm says so): it authorises
-  `plan_approved` and `auto_authorized` for that one intent and nothing wider.
+  `plan_approved` and `auto_authorized` for that one intent and nothing wider
+  (what that message lets a run do at `autonomy: deliver` is
+  `intents/README.md` → "The autonomy level").
   An Auto click is a bare `/auto <id>`, so it resumes only stops that need no
   answer: no run yet or a closed session; `spec drafted` and `live check owed`
   (record the gate with its button first); `blocked by <n>` and `blocked_by record broken` (it spawns only once

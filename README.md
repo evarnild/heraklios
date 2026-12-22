@@ -1098,7 +1098,9 @@ would prompt reaches the page, where your click is the answer, nothing waiting
 is ever allowed by default, and Stop denies whatever is pending. A session's
 transcript keeps its last 2000 items, in memory. The Auto button's click is
 your `/auto <id>` message: its confirm says it authorises recording
-`plan_approved` (and `auto_authorized`) for that one intent. The click is a
+`plan_approved` (and `auto_authorized`) for that one intent (what that message
+lets a run do at `autonomy: deliver` is `intents/README.md` → "The autonomy
+level"). The click is a
 bare `/auto <id>` to a headless session, so it can resume only the stops that
 need no answer from you: no run yet, or a session closed mid-run; `spec
 drafted` and `live check owed` (record the gate with its button first, then

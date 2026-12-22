@@ -116,3 +116,32 @@ describe('the autonomy level is named where B19 says (§116 AC12)', () => {
     }
   });
 });
+
+// §116 F11: a sentence that states the old rule must name the exception where it
+// stands, or the same rule reads differently by file.
+const OLD_RULE = /never run `\/deliver`|`npm run deliver` is never run|`live_checked` \(the maintainer approves|`live_checked`;|`live_checked` stay yours|`\/deliver` and every merge|you write the one gate|the coordinator writes the two|for that one intent and nothing wider|for that one intent\b.*The click is|or say you ran the check yourself/i;
+/** Paragraphs and list items: the unit a reader takes in with a sentence. */
+const blocks = (text) => text.replace(/\r\n/g, '\n').split(/\n\s*\n|\n(?=\s*(?:[-*]|\d+\.) )/).map(flat);
+export const withoutPointer = (text) => blocks(text).filter((b) => OLD_RULE.test(b) && !b.includes('The autonomy level'));
+
+describe('the old rule is never stated without the level (\u00a7116 F11)', () => {
+  it('the pattern catches a planted bad line', () => {
+    for (const bad of ['Never run `/deliver`, or any merge.', '- `intent_accepted`, `spec_accepted` and `live_checked`;', 'the coordinator writes the two this skill\nallows.', 'authorises them for that one intent and nothing wider.']) {
+      expect(withoutPointer(bad), bad).toHaveLength(1);
+    }
+    expect(withoutPointer('Never run `/deliver` (the exception is "The autonomy level").')).toEqual([]);
+  });
+  it.each(['.claude/skills/auto/SKILL.md', '.claude/skills/drain/SKILL.md', 'intents/README.md', 'CLAUDE.md', 'README.md'])('%s', (file) => {
+    expect(withoutPointer(readFileSync(file, 'utf8'))).toEqual([]);
+  });
+  it('counts five forms, and says what exit 1 and a late stop mean', () => {
+    const readme = flat(readFileSync('intents/README.md', 'utf8'));
+    expect(readme).toContain('Five forms are recorded');
+    expect(readme).not.toContain('counts the four forms');
+    const auto = flat(readFileSync('.claude/skills/auto/SKILL.md', 'utf8'));
+    expect(auto).toMatch(/`npm run autonomy` exits 1, or `--auto` stops at `start` or `preconditions`/);
+    expect(auto).toContain('never after exit 3');
+    expect(auto).toMatch(/ready: `\/deliver <id>` with the verdict/);
+  });
+});
+
