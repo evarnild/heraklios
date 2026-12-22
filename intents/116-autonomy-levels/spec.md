@@ -94,7 +94,8 @@ open question below; they are written in the recommended answer.
   when all of these hold: `autonomy: deliver`; verdict `attest`; B7;
   `check:intent` reports PASS (not ROUTE); no open finding says "Needs
   decision:" or is CRITICAL; `auto_round` ≤ 3 and the run is not stopped; the
-  live check is `not-needed` or was recorded by B6 or by a maintainer.
+  live check is `not-needed` or was recorded by B6 or by a maintainer. It stops
+  at `start` while another id's merge on `main` is unbooked, naming that id *(A5)*.
   `--auto` runs `live-check` (n/a), preconditions, merge, verify and
   bookkeeping as today, and **skips push and remove**. Its bookkeeping writes
   `delivered: <stamp> by-auto <who>` (B9) and recomputes `sampled:` (B12).
@@ -147,7 +148,10 @@ open question below; they are written in the recommended answer.
   `review.md` with a recorded `sample-result:` does not stop it: that file stays on
   `main` with its result *(A1)*. A `/deliver <id>` of an auto merge that a red
   `verify` left unbooked runs `verify` and the bookkeeping while a batch waits, and
-  does not push: it goes out, and is cleaned up, with "push main" *(A2)*.
+  does not push: it goes out, and is cleaned up, with "push main" *(A2)*. An undone
+  merge and its revert block nothing: a `/deliver <id>` of another intent brings
+  `main` up to date and goes on when the only unpushed merges of other ids are undone
+  ones, and "push main" verifies and sends them when nothing else waits *(A4)*.
 - **B15 — Several ready at once.** The drain auto-delivers one intent at a time
   (a delivery is a heavy step), blockers first, then by id (`nextLaunches`'
   order). Each later one is re-checked from B8 against the new `main`: a branch
@@ -311,6 +315,8 @@ Each becomes a code comment (or a policy sentence) where it is implemented.
 - **A1** (2026-12-22T15:57Z, eric@new-lenovo: "/auto 116 F7 b, F8 a, F9 a", review round 1 F7 b): the undo of a delivery whose sampled read is recorded keeps `review.md` on `main` with its `sample-result:`. Changes B14.
 - **A2** (same words, F8 a): `/deliver <id>` finishes an auto merge left unbooked by a red `verify`, without pushing, while a batch waits. An exception to G2, for that id only. Changes B14.
 - **A3** (same words, F9 a): lowering empties a `by-auto` `live_checked:`; an undo empties any `live_checked:`. Changes B5 and B14.
+- **A4** (2026-12-22T21:27Z, eric@new-lenovo: "/auto 116 F7 a, F8 a", review round 2 F7 a): an undone merge blocks no other delivery. `/deliver <id>` merges a moved `origin/main` and goes on when the only unpushed merges of other ids are undone ones, and "push main" verifies and sends undone merges when nothing else waits. Changes B14, and adds the case to §113's rule in `REVIEW-POLICY.md` → "Merging".
+- **A5** (same words, F8 a): `--auto` stops at `start` while another id's merge is unbooked, naming it. Changes B8.
 
 ## Out of scope
 

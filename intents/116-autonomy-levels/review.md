@@ -5,7 +5,7 @@
 
 **Verdict.** rework — 17 findings need rework, 2 of them your decision.
 
-**You.** Answer F7 and F8 in the coordinator terminal: `/auto 116 F7 a, F8 a` takes the recommendations.
+**You.** Nothing open: F7, F8 are answered in `spec.md` → Decisions, A4 and A5.
 
 verdict: rework
 tier: reviewed
@@ -85,7 +85,7 @@ Blocks: yes.
 
 Needs decision:
 a) both: `/deliver <id>` brings `main` up to date and goes on when the only unpushed merges of other ids are undone ones, and "push main" also verifies and sends undone merges when nothing else waits · b) only "push main" sends them; `/deliver` keeps its stop and tells you to say it
-Recommend a: an undone merge and its revert are safe to publish together, and `/deliver` already does so when `origin/main` has not moved. It adds a case to §113's rule in `REVIEW-POLICY.md` → "Merging".
+Recommend a: an undone merge and its revert are safe to publish together, and `/deliver` already does so when `origin/main` has not moved. It adds a case to §113's rule in `REVIEW-POLICY.md` → "Merging". → taken: a
 
 **F8 · MEDIUM** `scripts/deliver-auto.mjs:29`, `scripts/deliver-push.mjs:55-67` — `--auto` starts while another intent's merge is unbooked, and then neither can be finished.
 - A person's `/deliver 61` goes red, then `62 --auto` goes green. Now `/deliver 61`, "push main", `undo §61` and `/deliver 62` all refuse. The only way out is to undo §62, which was fine.
@@ -94,7 +94,7 @@ Recommend a: an undone merge and its revert are safe to publish together, and `/
 Blocks: yes.
 Needs decision:
 a) `--auto` stops at `start` while another id's merge is unbooked, naming it · b) `/deliver <id>` finishes any unbooked merge without a push while a batch or another unbooked merge waits
-Recommend a: it is the smaller change, and it matches B15, where a red verify ends a drain's automatic deliveries.
+Recommend a: it is the smaller change, and it matches B15, where a red verify ends a drain's automatic deliveries. → taken: a
 
 **F9 · LOW** `scripts/deliver.mjs:90`, `scripts/deliver-push.mjs:29-34` (`unpushed`) — the waiting merges are read before the fetch, and an unknown `origin/main` counts as "nothing waits". In a clone without that ref, `/deliver 62` published an unbooked §61, and in a second run a waiting batch. Rare, but it fails open.
 
