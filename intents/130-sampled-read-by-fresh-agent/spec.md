@@ -49,6 +49,8 @@ Recommend a: nothing unjudged is published, and the other maintainer can still r
 ### Answers and amendments
 
 - 2026-12-22T14:45Z eric@new-lenovo: "130 all recommended, spec accepted 130" — Q1 a, Q2 a (replaces §116's plan G5), Q3 a, Q4 a, Q5 a.
+- A1 2026-12-22T14:54Z eric@new-lenovo: "130 G1 a G2 a" (plan G1) — B9: a withheld account is published once its fix is delivered, by `--publish`.
+- A2 2026-12-22T14:54Z eric@new-lenovo: "130 G1 a G2 a" (plan G2) — B11: only a `/drain` that names no ids runs reads.
 
 ## Sources that apply
 
@@ -107,12 +109,12 @@ State at `7a058903`: 16 delivered intents have `sampled: yes` in the current hea
   - adds the `sample-result:` line to the header of `review.md`, every other byte unchanged;
   - adds `sample.md`: the account, the coordinator's marks, and `judged: <stamp> by-agent <who>` with the words, local paths replaced as `/live-check` does.
 
-  It does not push. It then deletes the folder, or names it for deletion by hand. It refuses a result `check:intent` would reject, an intent that is not owed, and a missing account. `--own-read` records a maintainer's own read without an account, and `sample.md` then says a person read it. With `--withhold`, for a defect that lets someone else read, write or run something on a maintainer's computer, `sample.md` and the result say only `found — security defect, details withheld until the fix is delivered`, and the folder is kept.
+  It does not push. It then deletes the folder, or names it for deletion by hand. It refuses a result `check:intent` would reject, an intent that is not owed, and a missing account. `--own-read` records a maintainer's own read without an account, and `sample.md` then says a person read it. With `--withhold`, for a defect that lets someone else read, write or run something on a maintainer's computer, `sample.md` and the result say only `found — security defect, details withheld until the fix is delivered`, and the folder is kept. Once the fix is delivered, `npm run sample -- <id> --publish --words "<their words>"` replaces the neutral `sample.md` with the full account in a second commit and removes the folder; the `sample-result:` line stays, and `npm run sample` lists withheld folders until then *(A1)*.
 - **B10** *(Q4)* After `found`, the coordinator offers `/intent --fix` with `follows_up: <id>` for each defect still on `main`, and runs it only when asked. For a withheld defect the fix intent stays neutral too. For a confirmed CRITICAL or HIGH that the review missed, it also proposes one checker change, written in `sample.md` under `## What the review should have had`. Nothing changes a tier, a pass or the rate by itself.
 
 **Where it shows**
 
-- **B11** *(Q1)* `/drain`: when no intent can move, it runs due reads one after another, at most two per drain, auto-delivered changes first and then the oldest merge. Each read is a heavy step (it installs and runs tests). A read never delays a run or a stop.
+- **B11** *(Q1)* `/drain`, when it names no ids *(A2)*: when no intent can move, it runs due reads one after another, at most two per drain, auto-delivered changes first and then the oldest merge. Each read is a heavy step (it installs and runs tests). A read never delays a run or a stop.
 - **B12** *(Q3)* The rates, `--sample-due` and the slot set at delivery are unchanged.
 - **B13** `npm run inbox` (and so `npm run sessions` and the orchestrator) shows:
   - one item per account waiting for judgement: the proposed result and the account's path, `say: sampled read §<id> clean` (or `found — <what>`);

@@ -8,19 +8,19 @@ stop, fix the plan, and re-approve — don't push through.
 
 ## Decisions
 
-What you decide: Answer G1-G2 (or say all recommended), then `plan_approved`.
+What you decide: Nothing open: G1-G2 are answered below.
 
 ### Gaps
 
 **G1. What happens to a withheld account once its fix is delivered** (B9 `--withhold`, S3)
 B9 withholds the details "until the fix is delivered" and keeps the folder. The result is already recorded by then, so the read is no longer owed, nothing lists the folder, and no command publishes it.
 a) `npm run sample -- <id> --publish --words "<words>"`: on a maintainer's words, a second commit replaces the neutral `sample.md` with the full account and removes the folder. The `sample-result:` line stays as it is, and `npm run sample` lists the withheld folders until then · b) never published: `sample.md` keeps the neutral line, `npm run sample` lists the folder, and `--discard` removes it
-Recommend a: it keeps the promise the public line makes, for one flag that reuses the text builder of `--record`.
+Recommend a: it keeps the promise the public line makes, for one flag that reuses the text builder of `--record`. → taken: a
 
 **G2. Does a `/drain` that names ids also run due reads?** (B11, S7)
 B11 says "`/drain`". A drain narrowed to some ids is not mentioned.
 a) only a bare `/drain` runs reads; the inbox lists them either way · b) every drain, narrowed or not
-Recommend a: a maintainer who names ids has limited that run to them, and an unasked read costs an `npm ci` and tests.
+Recommend a: a maintainer who names ids has limited that run to them, and an unasked read costs an `npm ci` and tests. → taken: a
 
 ### Weak points
 
@@ -33,7 +33,7 @@ Recommend a: a maintainer who names ids has limited that run to them, and an una
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:54Z eric@new-lenovo: "130 G1 a G2 a" — G1 a, G2 a (spec A1, A2).
 
 ## Goal
 
