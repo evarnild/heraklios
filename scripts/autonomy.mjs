@@ -7,20 +7,18 @@
 //   record-live-check <id> --recheck <n,m> --run "<message>" [--trailer <line>]...
 //   lower <id> --reason "<reason>"          write `autonomy: supervised`, uncommitted
 // Exit: 0 eligible/done, 1 refused or error, 2 not eligible, 3 the branch predates the level.
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { branchHasAutonomy, evidenceOf, tryGit } from './autonomy-io.mjs';
 import { byAutoLiveCheckedValue, deliverEligible, emptyAutoLiveCheck, liveCheckRecordable, liveCheckSteps, loweredValue, parseAutonomy, parseAutonomyArgs, tierOfPaths } from './autonomy-lib.mjs';
+import { runCheckIntent } from './deliver-auto.mjs';
+import { worktreeRowOf } from './deliver-cleanup.mjs';
 import { commitMessage, insertAfterKey, setKeys } from './deliver-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { whoami, readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, stampNow } from './maintainers-lib.mjs';
 import { commitPaths, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
-import { parseWorktreeList } from './session-lib.mjs';
 
-const here = dirname(fileURLToPath(import.meta.url));
 const done = (code, text) => {
   (code === 0 ? console.log : console.error)(text);
   process.exit(code);
@@ -38,8 +36,8 @@ try {
   done(1, e.message);
 }
 
-/** The worktree path holding the branch, or null. */
-const worktreeOf = (branch) => parseWorktreeList(git(root, 'worktree', 'list', '--porcelain')).find((w) => w.branch === branch)?.path ?? null;
+/** The path of the worktree (not the main checkout) holding the branch, or null. */
+const worktreeOf = (branch) => worktreeRowOf(root, branch)?.path ?? null;
 
 /** Has main merged this intent's branch? Then main's record is the one the queue reads (after `--auto`). */
 const mergedOnMain = (branch) =>
@@ -51,17 +49,12 @@ function metadataFile(dir) {
   return { file: join(wt ?? root, dir, 'metadata.yml'), wt };
 }
 
-function runCheckIntent(branch) {
-  const r = spawnSync(process.execPath, [join(here, 'check-intent.mjs'), branch], { cwd: root, encoding: 'utf8' });
-  return { verdict: r.status === 0 ? 'PASS' : r.status === 2 ? 'ROUTE' : 'FAIL' };
-}
-
 function judge() {
   const ev = evidenceOf(root, found.branch, found.dir);
   const evidence = { reviewText: ev.reviewText, reviewedAt: ev.reviewedAt, changes: ev.changes };
   if (args.what === 'deliver') {
     const onMain = tryGit(root, 'show', `main:${found.dir}/metadata.yml`);
-    return deliverEligible({ mainMetadata: onMain === null ? null : parseMetadata(onMain), metadata: found.metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(found.branch), tier: tierOfPaths(ev.changes), people });
+    return deliverEligible({ mainMetadata: onMain === null ? null : parseMetadata(onMain), metadata: found.metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(root, found.branch, ev.reviewText ?? ''), tier: tierOfPaths(ev.changes), people });
   }
   return liveCheckRecordable({ metadata: found.metadata, people, evidence, recheck: args.recheck });
 }
