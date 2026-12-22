@@ -331,12 +331,21 @@ Each pass reports `pass`, `findings`, or `not run` (with why).
    fitted to the one worked example rather than the general sentence is the
    failure §18 made twice — look for it.
 4. **Tests prove the rule, not only pass.** Enumerate mutations from the
-   diff, one per changed behavioural line; run each with `npm run mutant --
-   --file <path> --find <text> --replace <text>` (§128: it runs the full suite,
-   guards the harness by checking that the file changed, and restores by copy;
-   never `git checkout --`), confirm something fails, and end with `git status
-   --short` clean. Report killed/survived per line. Fixes must carry a test that
-   failed before the fix.
+   diff, one per changed behavioural line; run each with `MSYS_NO_PATHCONV=1
+   npm run mutant -- --file <path> --find <text> --replace <text>` (§128: it
+   runs the full suite, guards the harness by checking that the file changed,
+   and restores by copy; never `git checkout --`), confirm something fails, and
+   end with `git status --short` clean. Report killed/survived per line. Fixes
+   must carry a test that failed before the fix.
+   In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
+   `--replace` that starts with `/` can be changed on the way in. In
+   PowerShell leave it out. `no result` (exit 1) means a red run that named no
+   failing test, for example a crashed worker: run it again. For `killed by a
+   load error`, compare the `applied` line with the mutant you meant. A mutant
+   that does not parse proves nothing: fix the text and run it again. On a
+   branch cut before §128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1
+   node <main checkout>/scripts/mutant.mjs` with the same options from the
+   worktree, the main checkout written as `C:/…`.
 5. **Engine/presentation boundary and conventions** (`CLAUDE.md`): rule logic
    in `src/engine`/`src/data` with tests; `GameState` mutations push history
    first; die rolls and phase changes stay undo boundaries; `GameState` shape

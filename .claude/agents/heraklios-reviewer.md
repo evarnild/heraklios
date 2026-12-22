@@ -34,16 +34,26 @@ you make to the code: it is restored right away, you end with `git status
 never `git checkout --`:
 
 ```bash
-npm run mutant -- --file src/engine/foo.ts --find 'a > b' --replace 'a >= b' --name M1
+MSYS_NO_PATHCONV=1 npm run mutant -- --file src/engine/foo.ts --find 'a > b' --replace 'a >= b' --name M1
 git status --short                        # must be empty
 ```
 
 It takes only a tracked, unmodified file and a one-line `--find` that occurs
 exactly once; writes a backup and a record under the git dir before it touches
 the file; runs `npm test` (the FULL suite); restores by copy and checks the
-hash. It prints one line: `killed by <test>` (exit 0) or `survived` (exit 3);
-exit 1 is a refusal and 4 a failed restore, neither a result. `killed, test
-unreadable` names no test and can also be a suite that crashed: run it again.
+hash. It prints the text it applied and then one result line: `killed by
+<test>` (exit 0) or `survived` (exit 3); exit 1 is a refusal or no result and 4
+a failed restore, neither a result.
+In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
+`--replace` that starts with `/` can be changed on the way in. In PowerShell
+leave it out. `no result` (exit 1) means a red run that named no failing test,
+for example a crashed worker: run it again. For `killed by a load error`,
+compare the `applied` line with the mutant you meant. A mutant that does not
+parse proves nothing: fix the text and run it again. On a branch cut before
+§128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
+checkout>/scripts/mutant.mjs` with the same options from the worktree, the
+main checkout written as `C:/…`.
+
 If a run was interrupted, `npm run mutant -- --status` shows the record and
 `npm run mutant -- --restore` brings the file back (`docs/runbook.md` §4). Never
 write under `.git/heraklios/` yourself.

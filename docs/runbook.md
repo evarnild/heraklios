@@ -290,6 +290,11 @@ npm run mutant -- --status    # no mutant, or file, name, age and whether its pi
 npm run mutant -- --restore   # restores by copy and checks the hash
 ```
 
+On a branch cut before §128 there is no `mutant` script (`Missing script`): use
+the main checkout's, from the worktree, as `node
+<main checkout>/scripts/mutant.mjs --status` (the main checkout written as
+`C:/…`).
+
 A refusal changes nothing:
 
 - **the process that applied the mutant is still running**: a run is in

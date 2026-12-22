@@ -143,7 +143,8 @@ to 5 without a prompt between them, and ends at step 6's door:
   experiment has no plan.
 - **It builds and reviews.** It spawns the worktree, launches the
   implementer, runs `/review`, and re-runs the reviewer's commands and
-  surviving mutants itself before it writes `review.md`. A finding marked
+  surviving mutants itself before it writes `review.md` (`npm run verify` only
+  when its record does not already cover the reviewed commit, §128 B4). A finding marked
   "Needs rework:" (mechanical) goes back to the implementer; one marked
   "Needs decision:" stops the run. At most three review rounds, counting
   rounds after a failed live check.

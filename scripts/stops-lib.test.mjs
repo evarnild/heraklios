@@ -51,6 +51,7 @@ describe('stopKind', () => {
   it('the mutant stop is a known red stop (§128 B12)', () => {
     expect(isKnownStop('mutant left in worktree')).toBe(true);
     expect(stopKind('mutant left in worktree')).toBe('red');
+    expect(stopKind('mutant left in worktree, was: decision needed')).toBe('red'); // the start of the text sorts it
   });
   it('the two update stops are known stops (§123 B20)', () => {
     expect(isKnownStop('update from main red')).toBe(true);

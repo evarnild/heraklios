@@ -66,8 +66,10 @@ before.
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
 3. Report every id the drain covers. An intent not in the list is not covered.
 4. In the worktree of each covered intent that has one, run `npm run mutant --
-   --status`. A record is handled as `/auto` step 1 does (§128): restored, or
-   that intent stops with `auto_stopped: mutant left in worktree`.
+   --status`. One that a session or one of your own agents is using is skipped.
+   Handle the answer as `/auto` step 1 does (§128): a run in progress is left
+   for the next pass with nothing written, never a stop; a leftover is restored;
+   only a restore refused for another reason, or failed, stops that intent.
 
 ## 2. A pass
 

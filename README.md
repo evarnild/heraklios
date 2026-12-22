@@ -1230,6 +1230,24 @@ first-parent line, so `main`'s commits are not listed as the branch's own. The s
 `Branch updates from main: <n>` and `check:intent` a note `updates from main: <n>`,
 neither counted as a change or as rework.
 
+## The verify record and mutant runs (§128)
+
+`npm run verify` writes one record of each run under the worktree's git dir
+(never committed), and `npm run verify:covered -- --commit <hash>` says whether
+the latest one covers that commit: green, run on that same HEAD with a clean tree
+before and after, and the same `node_modules` and Node version. On `covered`,
+`/auto`'s re-check does not run verify a second time; on anything else it does.
+Everyone else always runs verify.
+
+`npm run mutant -- --file <path> --find <text> --replace <text>` applies one
+mutant, runs the suite and restores the file by copy, after writing a backup and
+a record first. In Git Bash put `MSYS_NO_PATHCONV=1` in front, or a text that
+starts with `/` is changed on the way in; the command prints the text it applied.
+A run that named no failing test is no result, not a kill. If a run is
+interrupted, the record stays: `npm run sessions` shows `mutant`, `npm run
+verify` and `npm run deliver` refuse, and `npm run mutant -- --restore` brings
+the file back (`docs/runbook.md` §4).
+
 ## Drain and the inbox
 
 `/drain` (a coordinator skill, `.claude/skills/drain/SKILL.md`) runs `/auto`'s
