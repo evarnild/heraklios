@@ -23,7 +23,7 @@ import {
   resolveSharedCounts,
   stalenessLine,
 } from './main-sync-lib.mjs';
-import { git, withMessageFile } from './session-io.mjs';
+import { commitPaths, withMessageFile } from './session-io.mjs';
 import { parseReviewFields, runOf, sampleDue } from './scan-lib.mjs';
 import { checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
 
@@ -267,9 +267,7 @@ export function commitEdits(root, edits, message) {
   const rels = edits.map((x) => x.rel);
   try {
     for (const x of edits) writeFileSync(x.file, x.after);
-    git(root, 'add', '--', ...rels);
-    withMessageFile(message, (file) => git(root, 'commit', '-q', '-F', file, '--', ...rels));
-    return git(root, 'rev-parse', '--short', 'HEAD');
+    return commitPaths(root, rels, message);
   } catch (e) {
     for (const x of edits) writeFileSync(x.file, x.before);
     run(root, ['restore', '--staged', '--', ...rels]);
