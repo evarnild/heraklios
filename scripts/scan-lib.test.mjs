@@ -398,3 +398,11 @@ describe('auto-delivered as a run kind (§116 AC9)', () => {
     expect(unrecordedReads([{ sampled: 'yes', sampleResult: null }, { sampled: 'yes', sampleResult: 'clean' }, { sampled: 'no', sampleResult: null }])).toBe(1);
   });
 });
+
+describe('§116: a reverted auto-delivery whose review left main with the revert', () => {
+  it('counts against the tier read before the revert', () => {
+    const intents = [{ id: '7', merged: null, gates: {}, revertedTier: 'attested' }];
+    const reverts = [{ subject: 'Revert §7: T (auto-delivered, undone before push)' }];
+    expect(qualityByRun({ intents, reverts, mergedInWindow: () => false })['auto-delivered']).toEqual({ attested: { changes: 0, followUps: 0, reverts: 1 } });
+  });
+});

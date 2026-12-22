@@ -116,7 +116,7 @@ export function qualityByTier({ intents, reverts, mergedInWindow }, runKind = nu
   }
   // §116 B18: an undo empties `merged:`, so the reverted auto-delivered change is not in `tierOf`; its subject
   // says `(auto-delivered`, and it counts against its review's tier under that run kind.
-  const reviewTier = new Map(intents.filter((i) => i.review?.tier).map((i) => [String(i.id), i.review.tier]));
+  const reviewTier = new Map(intents.map((i) => [String(i.id), i.review?.tier ?? i.revertedTier]).filter(([, tier]) => tier));
   for (const c of reverts) {
     const id = /§\s?(\d+)/.exec(c.subject)?.[1];
     if (id && /\(auto-delivered/.test(c.subject)) {

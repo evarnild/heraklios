@@ -125,6 +125,15 @@ describe('npm run autonomy (§116)', () => {
     expect(readFileSync(join(it6.path, it6.dir, 'metadata.yml'), 'utf8')).toBe(text);
   });
 
+  it('lower writes main\u2019s record once main has merged the branch (after --auto)', () => {
+    const it9 = makeIntent(9);
+    git(repo, 'merge', '-q', '--no-ff', it9.branch, '-m', 'Merge \u00a79: Thing 9');
+    expect(cli('lower', '9', '--reason', 'red verify after the auto merge').status).toBe(0);
+    expect(readFileSync(join(repo, it9.dir, 'metadata.yml'), 'utf8')).toContain('autonomy: supervised');
+    expect(git(it9.path, 'status', '--porcelain')).toBe('');
+    git(repo, 'commit', '-q', '-am', 'lowered');
+  });
+
   it('a branch that predates the level exits 3', () => {
     makeIntent(7, { predates: true });
     expect(cli('check', '7', 'live-check', '--recheck', '1,3').status).toBe(3);

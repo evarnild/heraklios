@@ -279,3 +279,11 @@ describe('the update check on a behind branch (§123 B19)', () => {
     expect(items([entry(1)], [{ id: 1, behind: 2 }]).find((i) => i.kind === 'behind')).toMatchObject({ answer: 'rebase 1' });
   });
 });
+
+describe('§116 answers for the two auto-delivery reds', () => {
+  it('names rebase for an undone change and undo for a red verify after the auto merge', () => {
+    expect(inboxItems([at(4, 'undone, rebase needed')]).map((i) => i.answer)).toEqual(['rebase 4']);
+    expect(inboxItems([at(4, 'red verify after the auto merge')])[0].answer).toBe('undo §4, or clear the cause and `/deliver 4`');
+    expect(inboxItems([at(4, 'red verify')])[0].answer).toBe('say the cause is cleared, then `/drain`');
+  });
+});

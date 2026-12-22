@@ -41,9 +41,13 @@ try {
 /** The worktree path holding the branch, or null. */
 const worktreeOf = (branch) => parseWorktreeList(git(root, 'worktree', 'list', '--porcelain')).find((w) => w.branch === branch)?.path ?? null;
 
-/** Where intent `id`'s metadata.yml lives now: its worktree once spawned, else the main checkout. */
+/** Has main merged this intent's branch? Then main's record is the one the queue reads (after `--auto`). */
+const mergedOnMain = (branch) =>
+  tryGit(root, 'merge-base', '--is-ancestor', branch, 'main') !== null && !!tryGit(root, 'log', 'main', '--merges', '--format=%h', `--grep=^Merge \u00a7${args.id}:`);
+
+/** Where intent `id`'s metadata.yml lives now: its worktree once spawned and until it is merged, else the main checkout. */
 function metadataFile(dir) {
-  const wt = found ? worktreeOf(found.branch) : null;
+  const wt = found && !mergedOnMain(found.branch) ? worktreeOf(found.branch) : null;
   return { file: join(wt ?? root, dir, 'metadata.yml'), wt };
 }
 

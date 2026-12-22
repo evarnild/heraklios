@@ -47,6 +47,13 @@ const ID_WORDS = {
   update: (id) => `update ${id}`,
 };
 
+/** §116: an undone change waits for its rebase (G1); a red verify after `--auto` may be undone (B15). */
+function redWords(id, stop) {
+  if (stop.startsWith('undone')) return `rebase ${id}`;
+  if (stop.startsWith('red verify after the auto merge')) return `undo §${id}, or clear the cause and \`/deliver ${id}\``;
+  return 'say the cause is cleared, then `/drain`';
+}
+
 /** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
 export function answerWords(kind, id, entry, stop = '') {
   if (ID_WORDS[kind]) return ID_WORDS[kind](id);
@@ -58,7 +65,7 @@ export function answerWords(kind, id, entry, stop = '') {
     case 'diff-read':
       return `read the diff, then /auto ${id}`;
     case 'red':
-      return 'say the cause is cleared, then `/drain`';
+      return redWords(id, stop);
     case 'live-check':
       return `live check approved ${id}, then /deliver ${id}`;
     case 'ready':

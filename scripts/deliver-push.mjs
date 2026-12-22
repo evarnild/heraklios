@@ -1,0 +1,187 @@
+// §116 B14: the git half of `deliver --push` and `deliver --undo`. The
+// decisions are deliver-batch-lib.mjs's. It pushes only through main-sync.mjs's
+// one loop, and undoes by a revert commit: it rewrites nothing.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { BATCH_WAITS, batchOf, clearPushedStops, mergedIds, pushPlan, undoPlan, unfinishedOf, wasUndone } from './deliver-batch-lib.mjs';
+import { cleanup, errText, gitOk, Stop } from './deliver-cleanup.mjs';
+import { commitMessage } from './deliver-lib.mjs';
+import { fetchOrigin } from './branch-copy-io.mjs';
+import { readOwed } from './inbox-lib.mjs';
+import { parseMetadata } from './intent-check-lib.mjs';
+import { commitEdits, mergeOriginAndRecheck, pushWithRetry, recheckMain, runVerify } from './main-sync.mjs';
+import { whoami } from './maintainers-io.mjs';
+import { stampNow } from './maintainers-lib.mjs';
+import { findIntentDir, git, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
+import { branchFor, pathKey } from './session-lib.mjs';
+
+const lines = (text) => text.split(/\r?\n/).filter(Boolean);
+const subjectsOf = (root, range) => lines(git(root, 'log', '--format=%s', range));
+
+/** `main`'s record of intent `id`, parsed, or an empty one. */
+function metaOnMain(root, id) {
+  const dir = findIntentDir(root, id);
+  return dir && gitOk(root, 'cat-file', '-e', `main:${dir}/metadata.yml`) ? parseMetadata(git(root, 'show', `main:${dir}/metadata.yml`)) : {};
+}
+
+/** The unpushed subjects (newest first) and the records of the intents they merge. */
+function unpushed(root) {
+  if (!gitOk(root, 'rev-parse', '--verify', '-q', 'origin/main')) return { subjects: [], metaById: {} };
+  const subjects = subjectsOf(root, 'origin/main..main');
+  return { subjects, metaById: Object.fromEntries(mergedIds(subjects).map((id) => [id, metaOnMain(root, id)])) };
+}
+
+/** The auto-delivered ids waiting to be pushed (as origin was last fetched). */
+export const waitingBatch = (root) => batchOf(unpushed(root));
+
+/** G2 and G1: why a plain `deliver <id>` may not start, or null. */
+export function startProblem(root, loc) {
+  const id = loc.metadata.id;
+  const batch = waitingBatch(root);
+  if (batch.length) return `${BATCH_WAITS} (${batch.map((i) => `§${i}`).join(', ')}).`;
+  const undone = loc.branchExists && gitOk(root, 'merge-base', '--is-ancestor', loc.branch, 'main') && wasUndone(subjectsOf(root, 'main'), id);
+  return undone ? `§${id} was undone on main; rebase its branch onto main and have it reviewed again first ("rebase ${id}").` : null;
+}
+
+/** Where it runs, who runs it, and a fresh origin. Returns this clone's person. */
+function startChecks(root) {
+  if (pathKey(git(process.cwd(), 'rev-parse', '--show-toplevel')) !== pathKey(root)) throw new Stop('start', `run from the main checkout (${root}), not from a worktree.`);
+  const current = git(root, 'rev-parse', '--abbrev-ref', 'HEAD');
+  if (current !== 'main') throw new Stop('start', `the main checkout is on "${current}", not main.`);
+  const who = whoami(root);
+  if (!who.ok) throw new Stop('start', who.error);
+  if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin.');
+  const fetched = fetchOrigin(root);
+  if (!fetched.ok) throw new Stop('start', `git fetch origin failed (nothing changed): ${fetched.detail}`);
+  return who.who;
+}
+
+/** What the remove step needs about intent `id`, with a clean record on main. */
+function locate(root, id) {
+  const dir = findIntentDir(root, id);
+  if (!dir) throw new Stop('start', `no intents/${id}-*/ on main.`);
+  const dirty = git(root, 'status', '--porcelain', '--', dir);
+  if (dirty) throw new Stop('start', `${dir} has uncommitted changes on main (another session's work?):\n${dirty}`);
+  const metadata = metaOnMain(root, id);
+  const onBranch = readIntentMetadataFromBranch(root, id);
+  const branch = onBranch?.branch ?? branchFor({ type: metadata.type, id, slug: metadata.slug });
+  return { dir, metadata, branch, branchExists: !!onBranch };
+}
+
+/** Refuses, before anything is written, a batch that may not go out. */
+function checkBatch(root, batch, locs) {
+  const open = unfinishedOf(unpushed(root));
+  if (open.length) throw new Stop('start', `${open.map((i) => `§${i}`).join(', ')} is merged but not booked (a red verify?): finish it (/deliver) or undo it first. Nothing was pushed.`);
+  const owedReads = batch.filter((id, i) => {
+    const file = `main:${locs[i].dir}/review.md`;
+    return gitOk(root, 'cat-file', '-e', file) && readOwed(git(root, 'show', file));
+  });
+  const plan = pushPlan({ batch, owedReads });
+  if (!plan.ok) throw new Stop('start', plan.message);
+}
+
+/** G3: one record commit, before the push, so it goes out with the batch. */
+function recordPushed(root, batch, locs, trailers) {
+  const edits = locs.map((loc) => {
+    const file = join(root, loc.dir, 'metadata.yml');
+    const before = readFileSync(file, 'utf8');
+    return { rel: `${loc.dir}/metadata.yml`, file, before, after: clearPushedStops(before) };
+  }).filter((e) => e.after !== e.before);
+  if (edits.length) commitEdits(root, edits, commitMessage(`${batch.map((i) => `§${i}`).join(', ')}: auto-delivered, pushed`, trailers));
+}
+
+/** `deliver --push`: the maintainer's "push main". Returns what is left for them, or null. */
+export function runPush(root, { trailers }, say) {
+  startChecks(root);
+  const batch = waitingBatch(root);
+  if (!batch.length) {
+    say('n/a', 'push', 'nothing auto-delivered waits to be pushed; nothing was done');
+    return null;
+  }
+  const locs = batch.map((id) => locate(root, id));
+  checkBatch(root, batch, locs);
+  say('note', 'batch', batch.map((i) => `§${i}`).join(', '));
+  const ctx = { id: batch[0], stamp: stampNow(), trailers, loc: null, rerun: 'npm run deliver -- --push' };
+  // §113 F1: main is verified before every push, after origin's commits are merged in when it moved.
+  if (Number(git(root, 'rev-list', '--count', 'main..origin/main')) > 0) {
+    mergeOriginAndRecheck(root, ctx);
+    say('done', 'verify', 'merged origin/main into main; verify is green on main');
+  } else say('done', 'verify', recheckMain(root, ctx, null));
+  recordPushed(root, batch, locs, trailers);
+  say('done', 'push', pushWithRetry(root, ctx));
+  const left = batch.map((id, i) => {
+    const c = cleanup(root, id, locs[i]);
+    say(c.left ? 'LEFT' : 'done', 'remove', `§${id}: ${c.text}`);
+    return c.left;
+  }).filter(Boolean);
+  return left.join('; ') || null;
+}
+
+/** The newest `Merge §<id>:` commit on main, or null. */
+function mergeOf(root, id) {
+  const found = lines(git(root, 'log', 'main', '--merges', '--format=%H%x09%s')).map((l) => l.split('\t')).find(([, s]) => s.startsWith(`Merge §${id}:`));
+  return found?.[0] ?? null;
+}
+
+/** Puts the tree back after a revert that cannot be finished: only what the reverts staged. */
+function abortRevert(root) {
+  if (gitOk(root, 'revert', '--abort')) return;
+  const staged = lines(git(root, 'diff', '--cached', '--name-only'));
+  if (staged.length) git(root, 'restore', '--source=HEAD', '--staged', '--worktree', '--', ...staged);
+}
+
+/** Writes intent record `rel`; a revert may have removed its whole folder. */
+function writeRecord(root, rel, text) {
+  mkdirSync(dirname(join(root, rel)), { recursive: true });
+  writeFileSync(join(root, rel), text);
+  git(root, 'add', '--', rel);
+}
+
+/** One `git revert --no-commit`; a conflict on the record alone is settled with `record`. */
+function revertStep(root, args, { rel, text, id }) {
+  let failure = null;
+  try {
+    git(root, 'revert', '--no-commit', ...args);
+  } catch (e) {
+    failure = errText(e);
+  }
+  const conflicted = lines(git(root, 'diff', '--name-only', '--diff-filter=U'));
+  const others = conflicted.filter((p) => p !== rel);
+  if (others.length || (failure && !conflicted.length)) {
+    abortRevert(root);
+    throw new Stop('undo', `the revert of §${id} ${others.length ? `conflicts in ${others.join(', ')}` : `failed: ${failure}`}. It was aborted; main is unchanged.\nBy hand in the main checkout: git revert ${args.join(' ')}, resolve, empty merged: and delivered:, set status: in-review, git commit.`);
+  }
+  if (conflicted.length) writeRecord(root, rel, text);
+}
+
+/**
+ * `deliver <id> --undo`: the maintainer's "undo §<id>". One commit that reverts
+ * the delivery and puts the record back to review. The bookkeeping commit is
+ * reverted with the merge: it is part of the delivery (its `sampled:` line and
+ * lint cap would otherwise conflict with the revert, or leave verify red).
+ */
+export function runUndo(root, id, { words, trailers }, say) {
+  const who = startChecks(root);
+  if (!gitOk(root, 'diff', '--cached', '--quiet')) throw new Stop('start', 'the main checkout has staged changes (another session\'s work?): commit or unstage them first.');
+  const loc = locate(root, id);
+  const merge = mergeOf(root, id);
+  if (!merge || wasUndone(subjectsOf(root, 'main'), id)) throw new Stop('start', `main holds no delivery of §${id} to undo.`);
+  const rel = `${loc.dir}/metadata.yml`;
+  const file = join(root, rel);
+  if (!existsSync(file)) throw new Stop('start', `${rel} is missing on main.`);
+  const plan = undoPlan({ metadataText: readFileSync(file, 'utf8'), id, title: loc.metadata.title, who, words, mergeOnOrigin: gitOk(root, 'merge-base', '--is-ancestor', merge, 'origin/main') });
+  if (!plan.ok) throw new Stop('start', plan.message);
+  const book = lines(git(root, 'log', '--format=%H%x09%s', `${merge}..main`)).map((l) => l.split('\t')).find(([, s]) => s.startsWith(`§${id}: merged (`))?.[0];
+  const record = { rel, text: plan.text, id };
+  if (book) revertStep(root, [book], record);
+  revertStep(root, ['-m', '1', merge], record);
+  writeRecord(root, rel, plan.text);
+  withMessageFile(commitMessage(plan.subject, trailers), (f) => git(root, 'commit', '-q', '-F', f));
+  say('done', 'undo', `reverted ${merge.slice(0, 7)} in ${git(root, 'rev-parse', '--short', 'HEAD')}; §${id} is in review again (supervised), its branch and worktree are kept`);
+  try {
+    say('done', 'verify', runVerify(root).text);
+  } catch (e) {
+    throw new Stop('verify', `the undo is committed on main, and verify is red there. Nothing was pushed.\n${e.message}`);
+  }
+  return `rebase §${id}'s branch onto main before it is delivered again`;
+}

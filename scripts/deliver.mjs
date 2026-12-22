@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // `npm run deliver -- <id> [--live-checked "<maintainer's words>"] [--dry-run] [--cleanup] [--auto] [--trailer "<line>"]...`
+// `npm run deliver -- --push` and `npm run deliver -- <id> --undo --words "<words>"` (§116 B14, deliver-push.mjs).
 //
 // Ships a reviewed intent the way REVIEW-POLICY.md → "Merging" says: record the
 // live check (only on the maintainer's word), check the merge preconditions from
@@ -20,6 +21,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { autoGate, runCheckIntent } from './deliver-auto.mjs';
+import { runPush, runUndo, startProblem } from './deliver-push.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -81,6 +83,10 @@ function checkStart(root, loc, { dryRun, auto }) {
   if (!who.ok) throw new Stop('start', who.error);
   me = who.who;
   checkMetadataClean(root, loc);
+  // §116 G2: a plain delivery would push the waiting batch with it. A dry run only says so.
+  const held = auto ? null : startProblem(root, loc);
+  if (held && !dryRun) throw new Stop('start', held);
+  if (held) say('note', 'start', held);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
   // §116 G4: `--auto` changes only local main, so it neither fetches nor compares; `push main` does the one sync.
@@ -331,23 +337,28 @@ function main() {
     console.error(`ship: ${e.message}`);
     process.exit(1);
   }
-  if (!opts.id) {
-    console.error('usage: npm run deliver -- <id> [--live-checked "<maintainer\'s words>"] [--dry-run] [--cleanup] [--auto] [--trailer "<line>"]...');
+  if (!opts.id && !opts.push) {
+    console.error('usage: npm run deliver -- <id> [--live-checked "<maintainer\'s words>"] [--dry-run] [--cleanup] [--auto] [--trailer "<line>"]...\n       npm run deliver -- --push | <id> --undo --words "<maintainer\'s words>"');
     process.exit(1);
   }
   const root = mainCheckout(process.cwd());
   let step = 'start';
   let left = null;
   try {
-    const loc = locate(root, opts.id);
-    checkStart(root, loc, opts);
-    const { wt, state } = readState(root, opts.id, loc, opts);
-    loc.state = state;
-    if (opts.dryRun) {
-      dryRun(root, loc, planSteps(state));
-    } else {
+    if (opts.push || opts.undo) {
       step = 'run';
-      left = execute(root, opts.id, loc, opts, wt);
+      left = opts.push ? runPush(root, opts, say) : runUndo(root, opts.id, opts, say);
+    } else {
+      const loc = locate(root, opts.id);
+      checkStart(root, loc, opts);
+      const { wt, state } = readState(root, opts.id, loc, opts);
+      loc.state = state;
+      if (opts.dryRun) {
+        dryRun(root, loc, planSteps(state));
+      } else {
+        step = 'run';
+        left = execute(root, opts.id, loc, opts, wt);
+      }
     }
     finish(root, opts, 'shipped', opts.dryRun ? 'dry run' : left ?? 'complete', left);
   } catch (e) {
@@ -358,12 +369,13 @@ function main() {
 }
 
 function finish(root, opts, event, detail, left, failed = false) {
-  const title = opts.dryRun ? `§${opts.id} dry run (nothing changed)` : `§${opts.id} ${failed ? 'ship stopped' : 'ship report'}`;
+  const what = opts.push ? 'push main' : `§${opts.id}`;
+  const title = opts.dryRun ? `${what} dry run (nothing changed)` : `${what} ${failed ? 'ship stopped' : 'ship report'}`;
   console.log([title, ...log].join('\n'));
   if (left) console.log(`\nLeft for you: ${left}`);
   if (!opts.dryRun) {
     try {
-      appendEvent(root, { event, id: String(opts.id), detail: detail.slice(0, 200) });
+      appendEvent(root, { event, id: String(opts.id ?? ''), detail: detail.slice(0, 200) });
     } catch {
       // the log is a convenience; a missing one must not hide the report
     }

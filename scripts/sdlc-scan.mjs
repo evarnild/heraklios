@@ -94,6 +94,16 @@ const changes = outcomeChanges(log);
 const branchUpdates = updateMergeCounts(git('log', 'main', '--merges', `--since=${since}`, '--format=%s').split('\n').filter(Boolean));
 const referencesIntent = (s) => /§\s?\d+/.test(s) || /\b(feat|fix|refactor|adjust|exp)\/\d+-/.test(s);
 const reverts = changes.filter((c) => /^Revert\b/.test(c.subject));
+// §116 B14: an undo removes the review.md the merge brought, so its tier is read from just before the revert.
+for (const c of reverts.filter((r) => /\(auto-delivered/.test(r.subject))) {
+  const intent = intents.find((i) => String(i.id) === /§\s?(\d+)/.exec(c.subject)?.[1]);
+  if (!intent || intent.review) continue;
+  try {
+    intent.revertedTier = parseReviewFields(git('show', `${c.hash}^:intents/${intent.dir}/review.md`)).tier;
+  } catch {
+    // no review before the revert: nothing to count it against
+  }
+}
 // Measure from the later of --since and the first change, so a young repo's
 // throughput isn't diluted by weeks before it existed.
 const firstChange = changes.length ? changes[changes.length - 1].date : since;

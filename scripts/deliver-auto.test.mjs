@@ -156,3 +156,150 @@ describe('deliver --auto', { timeout: 90_000 }, () => {
     expect(read('intents', '28-t28', 'review.md')).toContain('sampled: yes');
   });
 });
+
+const auto = (id, opts) => {
+  const w = makeIntent(id, opts);
+  const r = ship([String(id), '--auto']);
+  expect(r.status, r.out).toBe(0);
+  return w;
+};
+/** The coordinator's commit after --auto (/auto step 8). */
+const stopPending = (id) => {
+  const file = join(repo, 'intents', `${id}-t${id}`, 'metadata.yml');
+  writeFileSync(file, `${readFileSync(file, 'utf8')}auto_stopped: delivered, push pending\n`);
+  git(repo, 'commit', '-q', '-am', `§${id}: auto stopped: delivered, push pending`);
+};
+
+describe('deliver --push', { timeout: 90_000 }, () => {
+  it('pushes the batch, empties its stop, and removes worktree and branch', () => {
+    const w = auto(31);
+    stopPending(31);
+    const r = ship(['--push']);
+    expect(r.status, r.out).toBe(0);
+    expect(originMain()).toBe(head());
+    expect(existsSync(w.path)).toBe(false);
+    expect(git(repo, 'branch', '--list', w.branch)).toBe('');
+    expect(meta(31)).toMatch(/^auto_stopped:$/m);
+    expect(git(repo, 'log', '--format=%s', '-1')).toBe('§31: auto-delivered, pushed');
+  });
+
+  it('merges a moved origin/main first and still pushes', () => {
+    auto(32);
+    const other = join(sandbox, 'other');
+    git(sandbox, 'clone', '-q', origin, other);
+    writeFileSync(join(other, 'x.txt'), 'x\n');
+    git(other, 'add', '.');
+    git(other, 'commit', '-q', '-m', 'other computer');
+    git(other, 'push', '-q', 'origin', 'main');
+    const r = ship(['--push']);
+    expect(r.status, r.out).toBe(0);
+    expect(originMain()).toBe(head());
+    expect(existsSync(join(repo, 'x.txt'))).toBe(true);
+  });
+
+  it('refuses while a sampled read is owed, naming it, and pushes once it is recorded', () => {
+    auto(33);
+    auto(34); // the second auto-delivered change is sampled
+    const before = originMain();
+    const main = head();
+    const r = ship(['--push']);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/sampled diff read is owed.*§34/);
+    expect(originMain()).toBe(before);
+    expect(head()).toBe(main);
+    const file = join(repo, 'intents', '34-t34', 'review.md');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('sampled: yes', 'sampled: yes\nsample-result: clean'));
+    git(repo, 'commit', '-q', '-am', '§34: sampled read clean');
+    const again = ship(['--push']);
+    expect(again.status, again.out).toBe(0);
+    expect(originMain()).toBe(head());
+  });
+
+  it('refuses a red main, and does nothing on an empty batch', () => {
+    expect(ship(['--push']).out).toMatch(/nothing auto-delivered waits/);
+    auto(35);
+    const before = originMain();
+    const r = ship(['--push'], VERIFY_RED);
+    expect(r.status).toBe(1);
+    expect(originMain()).toBe(before);
+  });
+
+  it('a plain delivery of another intent stops while the batch waits (G2); its dry run only notes it', () => {
+    auto(36);
+    makeIntent(37);
+    const before = head();
+    const r = ship(['37']);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/STOPPED\s+start\s+auto-delivered changes wait to be pushed: say `push main` first \(§36\)/);
+    expect(head()).toBe(before);
+    const dry = ship(['37', '--dry-run']);
+    expect(dry.status, dry.out).toBe(0);
+    expect(dry.out).toMatch(/note\s+start\s+auto-delivered changes wait/);
+  });
+});
+
+describe('deliver --undo', { timeout: 90_000 }, () => {
+  it('reverts one commit before the push, keeps the branch, and leaves verify green', () => {
+    const w = auto(41);
+    stopPending(41);
+    const r = ship(['41', '--undo', '--words', 'undo 41']);
+    expect(r.status, r.out).toBe(0);
+    expect(git(repo, 'log', '--format=%s', '-1')).toBe('Revert §41: Thing 41 (auto-delivered, undone before push)');
+    expect(existsSync(join(repo, 'docs', 't41.md'))).toBe(false);
+    expect(meta(41)).toMatch(/^status: in-review$/m);
+    expect(meta(41)).toMatch(/^merged:$/m);
+    expect(meta(41)).toMatch(/^delivered:$/m);
+    expect(meta(41)).toMatch(/^autonomy: supervised {4}# undone: tester@desk: "undo 41"$/m);
+    expect(meta(41)).toMatch(/^auto_stopped: undone, rebase needed$/m);
+    expect(git(repo, 'status', '--porcelain')).toBe('');
+    expect(existsSync(w.path)).toBe(true);
+    // §113's plain delivery would take the undone branch for merged
+    expect(ship(['41']).out).toMatch(/was undone on main/);
+    expect(ship(['41', '--undo', '--words', 'again']).out).toMatch(/no delivery of §41 to undo/);
+  });
+
+  it('reverts a sampled delivery, whose review.md the bookkeeping rewrote', () => {
+    auto(42);
+    auto(43);
+    expect(read('intents', '43-t43', 'review.md')).toContain('sampled: yes');
+    const r = ship(['43', '--undo', '--words', 'undo 43']);
+    expect(r.status, r.out).toBe(0);
+    expect(existsSync(join(repo, 'docs', 't43.md'))).toBe(false);
+    expect(existsSync(join(repo, 'docs', 't42.md'))).toBe(true);
+  });
+
+  it('undoes a merge a red verify left unbooked', () => {
+    makeIntent(44);
+    expect(ship(['44', '--auto'], VERIFY_RED).status).toBe(1);
+    const r = ship(['44', '--undo', '--words', 'undo 44']);
+    expect(r.status, r.out).toBe(0);
+    expect(existsSync(join(repo, 'docs', 't44.md'))).toBe(false);
+  });
+
+  it('aborts a conflicting revert and leaves main as it was', () => {
+    auto(45);
+    writeFileSync(join(repo, 'docs', 't45.md'), 'changed since\n');
+    git(repo, 'commit', '-q', '-am', 'later edit');
+    const before = head();
+    const r = ship(['45', '--undo', '--words', 'undo 45']);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/conflicts in docs\/t45\.md/);
+    expect(head()).toBe(before);
+    expect(git(repo, 'status', '--porcelain')).toBe('');
+  });
+
+  it('refuses once the merge is on origin/main', () => {
+    auto(46);
+    expect(ship(['--push']).status).toBe(0);
+    const r = ship(['46', '--undo', '--words', 'undo 46']);
+    expect(r.status).toBe(1);
+    expect(r.out).toMatch(/on origin\/main: the forward fix is a new intent/);
+  });
+});
+
+describe('the push source (§116)', () => {
+  it('has no force, lease or + refspec', () => {
+    const source = readFileSync(join(here, 'deliver-push.mjs'), 'utf8');
+    expect(source).not.toMatch(/--force|--force-with-lease|'\+|--hard|'reset'/);
+  });
+});
