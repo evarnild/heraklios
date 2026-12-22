@@ -236,3 +236,7 @@ for the table (not `--json`). Diverged in `deliver-sync.test.mjs` (the §511 tes
 `-1` (F11), then fast-forwards `main` and asserts the reviewed, clean line. The branch is also pushed in
 the test: the check rows come from the queue, which lists an intent from `main` or `origin` only, so a
 worktree whose intent is on neither gets no behind line.
+
+**Subtask 3 (2026-12-22).** The sessions, drain and auto skills, `CLAUDE.md`, `REVIEW-POLICY.md` and
+`README.md` (also: the inbox's `send §<id> the merge notice` item). The B21 sentence is unchanged.
+T4 `behind-advice-docs.test.mjs`, 7 tests; `update-rules-docs.test.mjs` green unchanged.

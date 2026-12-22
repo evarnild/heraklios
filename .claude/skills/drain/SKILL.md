@@ -114,7 +114,7 @@ before.
   merge unblocked. An open branch now behind `main` is brought up to date by its
   own run at that run's next update point (`/auto` step 5 item 1a, step 7, step 8: `npm run
   update-branch -- <id>`, a merge of `main` into the branch, never a rebase); a conflict shows in
-  the inbox as `rebase <id>`, for a maintainer to ask for: the drain never rebases and never
+  the inbox as `merge main into <id>`, for a maintainer to ask for: the drain never rebases and never
   resolves a conflict. A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.

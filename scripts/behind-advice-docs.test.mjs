@@ -1,0 +1,34 @@
+// §126 T4: the skills and the policy name the same actions the tools print.
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { CONFLICT_COMMANDS, LINE_HEADS, NOTICE } from './behind-advice-lib.mjs';
+
+/** Whitespace collapsed and quote marks dropped, so a wrapped or quoted sentence matches. */
+const flat = (f) => readFileSync(f, 'utf8').replace(/\s+/g, ' ').replace(/(?:^| )> /g, ' ');
+
+describe('the /sessions skill (§126)', () => {
+  const skill = flat('.claude/skills/sessions/SKILL.md');
+  it('lists every behind line as npm run sessions prints it', () => {
+    for (const head of LINE_HEADS) expect(skill).toContain(head);
+  });
+  it('drafts the merge notice, sent on the owner word, and no rebase notice', () => {
+    expect(skill).toContain(NOTICE);
+    expect(skill).toContain("Send it only on the owner's word");
+    expect(skill).not.toContain('Rebase `<branch>`');
+    expect(skill).not.toMatch(/rebase notice/);
+  });
+});
+
+describe('the other places name the merge route (§126)', () => {
+  for (const f of ['.claude/skills/drain/SKILL.md', '.claude/skills/auto/SKILL.md', 'CLAUDE.md', 'README.md']) {
+    it(`${f} says merge main into <id>, never rebase <id>`, () => {
+      expect(flat(f)).toContain('merge main into <id>');
+      expect(flat(f)).not.toContain('`rebase <id>');
+    });
+  }
+  it('REVIEW-POLICY.md gives the worktree commands in its conflict sentence', () => {
+    const sentence = /A merge that conflicts is aborted.*?The one conflict deliver settles/.exec(flat('REVIEW-POLICY.md'))?.[0] ?? '';
+    for (const command of CONFLICT_COMMANDS) expect(sentence).toContain(`\`${command}\``);
+    expect(sentence).not.toContain('git rebase origin/main');
+  });
+});

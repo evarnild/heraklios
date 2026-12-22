@@ -30,18 +30,32 @@ Run from the main checkout. This skill reads; it changes nothing.
 2. **Ready for review.** `status: in-review` rows. Suggest `/review <branch>`
    for each. When several are ready, suggest merging in this order: fewest
    files touched first, then the lower review tier. Each merge makes the
-   others rebase, so the cheap ones go first.
-3. **Behind main.** Two lines (§113): `Behind main (rebase before review)` is
-   for rows with no committed attest or escalate review (a rework verdict or no review). Write the rebase notice only for those:
-   *"main moved (§<merged id> delivered by <who>). Rebase `<branch>` on main
-   and re-run `npm run verify`."* (`<who>` is in the `origin/main moved:` line
-   above the table when the other computer delivered; leave it out when
-   unknown.) `Behind main, reviewed (deliver merges it as is; do not rebase)`
-   is for rows with a committed attest or escalate review: send nothing,
-   because a rebase would void the review. If your harness can message other
-   local sessions (ListAgents / SendMessage), send it to that session.
-   Otherwise give the owner the text to paste. `npm run sessions` fetches
-   `origin` first (§112; `--no-fetch` skips it).
+   others need an update, so the cheap ones go first.
+3. **Behind main.** One line per action and review state (§126; reviewed means
+   a committed attest or escalate review), printed as `npm run sessions` has them:
+   - `Behind main (update <id>)`
+   - `Behind main, reviewed (update <id>: keeps the review; deliver also merges it as is)`
+   - `Behind main, conflicts (merge main into <id>)`
+   - `Behind main, reviewed, conflicts (merge main into <id>, then /review: a new round)`
+   - `Behind main, held by a session (send §<id> the merge notice)`
+   - `Behind main, reviewed, held by a session (send §<id> the merge notice)`
+
+   Send nothing for an `update <id>` row: it is brought up to date by a merge
+   (`npm run update-branch -- <id>`), at a run's next update point or on the
+   owner's "update <id>". For a `merge main into <id>` or a
+   `send §<id> the merge notice` row only, draft the merge notice:
+
+   > main moved (§<merged id> delivered by <who>). Merge `main` into `<branch>`
+   > (`git merge main`, never a rebase), resolve any conflict, `npm run verify`,
+   > commit, then `npm run push-branch -- <id>`.
+
+   Send it only on the owner's word (`send §<id> the merge notice`, or
+   `merge main into <id>`), never by yourself. (`<who>` is in the
+   `origin/main moved:` line above the table when the other computer delivered;
+   leave it out when unknown.) If your harness can message other local sessions
+   (ListAgents / SendMessage), send it to that session then. Otherwise give the
+   owner the text to paste. `npm run sessions` fetches `origin` first (§112;
+   `--no-fetch` skips it).
 4. **Stale.** Sessions idle or closed for more than a day with work not
    `in-review`, and worktrees whose branch is merged (suggest
    `/spawn <id> --remove`).
@@ -50,6 +64,7 @@ Keep it short: one line per session unless something is wrong.
 
 ## After a merge
 
-When the owner says they merged §N: run step 1, send or draft the rebase
-notice for every open session now behind `main`, and suggest
+When the owner says they merged §N: run step 1, report the behind lines,
+draft the merge notice for each `merge main into <id>` or
+`send §<id> the merge notice` row (sent only on the owner's word), and suggest
 `/spawn N --remove`.

@@ -119,7 +119,7 @@ the build step, then round 1.
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
-| update from main conflict | the maintainer rebases (their own request), then follows `REVIEW-POLICY.md` → "Merging" rule 1: a rebase past a review is a new round; a conflict on a branch with no review yet goes on at step 5 item 1a |
+| update from main conflict | the maintainer asks for `merge main into <id>` (their own request); past a review, the resolved merge is a new round (`REVIEW-POLICY.md` → "Merging" rule 1 accepts only a clean merge, §123 B14); a conflict on a branch with no review yet goes on at step 5 item 1a |
 | red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
@@ -206,7 +206,8 @@ table marks "no new round" does not come through here):
    - `up to date` or `skipped: <reason>`: go on;
    - `conflict` or `not clean`: **stop** with `auto_stopped: update from main conflict`
      and report the paths and the `main` commits the script lists. You never resolve it;
-     the maintainer rebases;
+     the maintainer asks for `merge main into <id>`; past a review, the resolved merge is a
+     new round (B14 accepts only a clean merge);
    - `red`: **stop** with `auto_stopped: update from main red`, naming the failure.
    Put one line in the run's report: `§<id> update from main: <result>`.
 2. Write `auto_round: <n>` into the branch's `metadata.yml` and commit it
