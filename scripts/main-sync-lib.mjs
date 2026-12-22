@@ -3,6 +3,7 @@
 // that says which unpushed commits it may carry (§111: records under intents/
 // only; §113 adds its own, wider one).
 
+import { CONFLICT_COMMANDS } from './behind-advice-lib.mjs';
 
 /** The only push ever made: this branch to this remote, no flag. */
 export const PUSH_ARGS = Object.freeze(['push', 'origin', 'main']);
@@ -211,6 +212,12 @@ export function idsIn(subjects) {
   return ids;
 }
 
+/** §126: the conflict route as the delivery stop prints it, one command per line. */
+function mergeRoute(id, paths) {
+  const [merge, ...rest] = CONFLICT_COMMANDS.map((c) => c.replace('<id>', id));
+  return [merge, `(resolve ${paths.join(', ')}, then git add the resolved files)`, ...rest].map((l) => `  ${l}`).join('\n');
+}
+
 /** The stop text of a merge that conflicts beyond the shared counts, with the exact commands. */
 export function conflictStop({ into, from, paths, ids, branch, id, before }) {
   const who = ids.length ? ` (changed on main since by ${ids.map((i) => `§${i}`).join(', ')})` : '';
@@ -220,9 +227,7 @@ export function conflictStop({ into, from, paths, ids, branch, id, before }) {
   }
   return `${head}
 Run these in the intent's worktree:
-  git fetch origin && git rebase origin/main
-  (resolve ${paths.join(', ')}, git rebase --continue)
-  npm run verify
+${mergeRoute(id, paths)}
 then /review ${branch} (a new round: the resolution is unreviewed), and deliver again.`;
 }
 

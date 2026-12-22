@@ -413,10 +413,30 @@ describe('origin/main moved (§113 B13)', () => {
 });
 
 describe('behindLines (§113 B14)', () => {
-  const row = (id, behind, reviewed, state = 'idle') => ({ id, behind, reviewed, session: { state } });
-  it('splits on the committed review: attest or escalate is reviewed, do not rebase', () => {
-    const lines = behindLines([row('1', 2, false), row('2', 1, true), row('3', 0, false), row('4', 5, false, 'closed'), { id: null, behind: 9, session: { state: 'idle' } }]);
-    expect(lines).toEqual(['Behind main (rebase before review): §1 (-2)', 'Behind main, reviewed (deliver merges it as is; do not rebase): §2 (-1)']);
+  const row = (id, behind, reviewed, state = 'idle', check = { result: 'would update' }) => ({ id, behind, reviewed, check, session: { state } });
+  const conflict = { result: 'conflict', paths: ['a'] };
+  it('splits on the action and the committed review, ids in the input order', () => {
+    const lines = behindLines([
+      row('7', 1, true, 'idle', conflict),
+      row('1', 2, false),
+      row('2', 1, true),
+      row('3', 0, false),
+      row('4', 5, false, 'closed'),
+      row('5', 3, false, 'idle', conflict),
+      row('6', 3, false, 'idle', { result: 'skipped', key: 'session', reason: 'x' }),
+      row('8', 3, false),
+      { id: null, behind: 9, session: { state: 'idle' } },
+    ]);
+    expect(lines).toEqual([
+      'Behind main (update <id>): §1 (-2), §8 (-3)',
+      'Behind main, reviewed (update <id>: keeps the review; deliver also merges it as is): §2 (-1)',
+      'Behind main, conflicts (merge main into <id>): §5 (-3)',
+      'Behind main, reviewed, conflicts (merge main into <id>, then /review: a new round): §7 (-1)',
+      'Behind main, held by a session (send §<id> the merge notice): §6 (-3)',
+    ]);
+  });
+  it('leaves out a row with no check, and one with nothing to do', () => {
+    expect(behindLines([row('1', 2, false, 'idle', null), row('2', 1, false, 'idle', { result: 'up to date' })])).toEqual([]);
   });
   it('prints one line only when only one kind exists', () => {
     expect(behindLines([row('2', 1, true)])).toHaveLength(1);
