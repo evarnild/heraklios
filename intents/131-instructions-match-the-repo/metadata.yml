@@ -3,10 +3,10 @@ id: 131
 slug: instructions-match-the-repo
 holder: eric@new-lenovo
 type: fix
-status: draft
+status: accepted
 title: The agent instructions match the repo and each other
 review_tier:
-intent_accepted:
+intent_accepted: 2026-12-22T14:45Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 131"
 spec_accepted:
 plan_approved:
 live_checked:

@@ -43,7 +43,7 @@ Agents read these files as orders, and some of the orders are wrong:
 
 ## Assumptions I made
 
-- **For you to confirm (point 7): should Codex follow the same rules as Claude?** a) yes: `AGENTS.md` points to `CLAUDE.md` for pushes, gates and the skill list · b) no, Codex stays stricter, and `AGENTS.md` says that this is on purpose. Recommend a: the Codex implementer file already allows `push-branch`, so today Codex has two answers.
+- **For you to confirm (point 7): should Codex follow the same rules as Claude?** a) yes: `AGENTS.md` points to `CLAUDE.md` for pushes, gates and the skill list · b) no, Codex stays stricter, and `AGENTS.md` says that this is on purpose. Recommend a: the Codex implementer file already allows `push-branch`, so today Codex has two answers. → taken: a (2026-12-22T14:45Z eric@new-lenovo: "131 a").
 - **Point 6** becomes "Pushes only the intent's own branch, through `npm run push-branch`; never merges or touches main." It allows nothing that §112 did not.
 - **Point 2:** `/review`'s newer text is the rule, and the older agent text is the mistake.
 - Not an adjustment: it touches more than 5 files.
