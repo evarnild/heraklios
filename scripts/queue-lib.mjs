@@ -2,6 +2,7 @@
 // each intent's metadata.yml instead of hand-kept in a file. Kept free
 // of git/fs calls so it can be unit-tested; see queue-lib.test.mjs. The git
 // half is queue.mjs.
+import { parseAutonomy } from './autonomy-lib.mjs';
 import { findCycles, isMerged, openChain, parseBlockers } from './blockers-lib.mjs';
 import { autoSummary, gateSummary, isRecorded } from './session-lib.mjs';
 import { holderParts } from './branch-copy-lib.mjs';
@@ -154,6 +155,7 @@ export function queueData(entries, { knownIds = [] } = {}) {
       gates: gateSummary(e.metadata),
       live_checked: isRecorded(e.metadata.live_checked),
       auto: autoSummary(e.metadata),
+      autonomy: parseAutonomy(e.metadata.autonomy).state, // §116: supervised | deliver | malformed
       source: e.source,
       holder: e.holder ?? null,
       where: e.where ?? null,

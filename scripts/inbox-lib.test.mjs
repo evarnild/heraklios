@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { behindRows, formatInbox, inboxItems, waitingSection } from './inbox-lib.mjs';
+import { behindRows, formatInbox, inboxItems, readOwed, waitingSection } from './inbox-lib.mjs';
+import { owedReadsOf } from './inbox-io.mjs';
 
 const entry = (id, over = {}) => ({ id, title: `T${id}`, status: 'in-review', gates: 'I·S·P', auto: '', merged: null, blocked_by: [], blocked_by_open: [], ...over });
 const at = (id, stop, over = {}) => entry(id, { auto: `auto · r1 · ${stop}`, ...over });
@@ -185,5 +186,47 @@ describe('inboxItems and holder: (\u00a7110 F2)', () => {
   it('lists an unstopped held intent too (the drain would otherwise move it)', () => {
     expect(inboxItems([entry(6, { holder: 'ana@laptop' })], { me }).map((i) => i.kind)).toEqual(['held']);
     expect(inboxItems([entry(6, { holder: 'ana@laptop' })]).map((i) => i.kind)).toEqual(['uncovered']);
+  });
+});
+
+describe('the push and the owed reads (§116 AC8)', () => {
+  const shipped = (id, over = {}) => entry(id, { status: 'done', merged: 'abc1234', auto: 'auto · delivered, push pending', ...over });
+  it('two delivered entries give one push main item, with the answer push main', () => {
+    const items = inboxItems([shipped(7), shipped(5)], { pushPending: [shipped(7), shipped(5)] });
+    const push = items.filter((i) => i.kind === 'push');
+    expect(push).toHaveLength(1);
+    expect(push[0]).toMatchObject({ stop: 'push main: §5, §7 auto-delivered', answer: 'push main', rank: 6.6 });
+    expect(items).toHaveLength(1);
+  });
+  it('an owed read is one item before the push, and no read means no item', () => {
+    const items = inboxItems([shipped(5)], { pushPending: [shipped(5)], owedReads: [{ id: 5, title: 'T5' }] });
+    expect(items.map((i) => i.kind)).toEqual(['owed-read', 'push']);
+    expect(items[0]).toMatchObject({ stop: 'sampled read owed', rank: 6.3, answer: '`sampled read §5 clean` (or `found — <what>`)' });
+    expect(inboxItems([shipped(5)], { pushPending: [shipped(5)] }).map((i) => i.kind)).toEqual(['push']);
+    expect(inboxItems([shipped(5)], {})).toEqual([]);
+  });
+  it('keeps the existing ranks, and puts the reads and the push after a delivery', () => {
+    const items = inboxItems([at(6, 'ready for /deliver')], { owedReads: [{ id: 3, title: 'x' }], pushPending: [shipped(5)] });
+    expect(items.map((i) => `${i.rank}:${i.kind}`)).toEqual(['6:ready', '6.3:owed-read', '6.6:push']);
+  });
+  it('readOwed: sampled yes and no sample-result, header only', () => {
+    expect(readOwed('verdict: attest\nsampled: yes\n\n## x\n')).toBe(true);
+    expect(readOwed('sampled: yes\nsample-result: clean\n')).toBe(false);
+    expect(readOwed('sampled: no\n')).toBe(false);
+    expect(readOwed('sampled: no\n\n## Notes\nsampled: yes\n')).toBe(false);
+    expect(readOwed(null)).toBe(false);
+  });
+  describe('owedReadsOf (G5): only after §116 merged', () => {
+    const log = ['h9', 'h8', 'h116', 'h7'].map((h) => `${h}fffffff`).join('\n'); // newest first
+    const reviews = { '9-a': 'sampled: yes\n', '8-b': 'sampled: yes\nsample-result: clean\n', '7-c': 'sampled: yes\n', '116-x': 'sampled: yes\n' };
+    const io = { tryGit: (...a) => (a[0] === 'log' ? log : reviews[a[1].replace('main:intents/', '').split('/')[0]] ?? null) };
+    const rows = [['9', 'a', 'h9ffffff'], ['8', 'b', 'h8ffffff'], ['116', 'x', 'h116fff'], ['7', 'c', 'h7ffffff']].map(([id, slug, merged]) => ({ id: Number(id), slug, title: `T${id}`, merged }));
+    it('lists a later read, not an answered one, not an older one', () => {
+      expect(owedReadsOf('/r', io, rows).map((r) => r.id).sort()).toEqual([116, 9]);
+    });
+    it('lists none while §116 is not merged', () => {
+      expect(owedReadsOf('/r', io, rows.filter((r) => r.id !== 116))).toEqual([]);
+    });
+    void io;
   });
 });

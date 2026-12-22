@@ -3,7 +3,7 @@
 // links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
 // both list the same items (B9).
 import { parseBranch } from './intent-check-lib.mjs';
-import { RANKS, answerWords, behindRows, inboxItems } from './inbox-lib.mjs';
+import { RANKS, answerWords, behindRows, inboxItems, readOwed } from './inbox-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
@@ -37,6 +37,25 @@ function sessionRows(root) {
 }
 
 /**
+ * §116 B13, G5: the shipped intents whose review on main owes a sampled read,
+ * only those merged at or after §116's own merge (the older backlog is counted
+ * by `sdlc:scan`, not listed). Before §116 is merged there are none. Rank is
+ * the position on main's first-parent history, 0 newest, so "after" is a smaller number.
+ */
+export function owedReadsOf(root, io, shipped) {
+  const cut = (shipped.find((e) => Number(e.id) === 116)?.merged ?? null);
+  if (!cut) return [];
+  const log = (io.tryGit('log', '--first-parent', '--format=%H', 'main') ?? '').split(/\r?\n/).filter(Boolean);
+  const rank = (hash) => (hash ? log.findIndex((h) => h.startsWith(hash)) : -1);
+  const cutRank = rank(cut);
+  if (cutRank < 0) return [];
+  return shipped
+    .filter((e) => rank(e.merged) >= 0 && rank(e.merged) <= cutRank)
+    .filter((e) => readOwed(io.tryGit('show', `main:intents/${e.id}-${e.slug}/review.md`)))
+    .map((e) => ({ id: e.id, title: e.title }));
+}
+
+/**
  * The inbox items for the repository at `root`. `behind` is computed here
  * (`git rev-list --count <branch>..main` per open intent with a branch), so
  * `npm run inbox` and `npm run sessions` list the same `rebase <id>` items.
@@ -62,7 +81,8 @@ export function loadInbox(root) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
+  const pushPending = (groups.shipped ?? []).filter((e) => stopKind(parseAutoColumn(e.auto).stopped) === 'delivered');
+  const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself, pushPending, owedReads: owedReadsOf(root, io, groups.shipped ?? []) });
   // An unknown clone must not look normal (§110 R6-3): one item first, naming what whoami says.
   if (!who.ok) items.unshift({ id: 0, title: 'This clone has no known person', stop: who.error, kind: 'whoami', answer: answerWords('whoami', 0), rank: RANKS.whoami });
   return items;

@@ -3,6 +3,7 @@
 // page's panel all print this, none keeps its own copy. Pure: the queue's
 // `--json` rows in, ranked items out. The git half is inbox-io.mjs.
 import { blockerIds, heldByOther, gateClearsStop, idKey, inScope } from './drain-lib.mjs';
+import { parseReviewHeader } from './autonomy-lib.mjs';
 import { branchFor } from './session-lib.mjs';
 import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
@@ -14,7 +15,9 @@ export const RANKS = {
   'spec-gate': 3,
   'live-check': 4,
   'by-hand': 5,
+  'owed-read': 6.3, // §116 B13: a sampled diff read the maintainer owes, before the push it blocks
   ready: 6,
+  push: 6.6, // §116 B11: auto-delivered merges wait for "push main"
   uncovered: 7,
   draft: 7,
   behind: 8,
@@ -48,6 +51,10 @@ export function answerWords(kind, id, entry, stop = '') {
       return `live check approved ${id}, then /deliver ${id}`;
     case 'ready':
       return `/deliver ${id}`;
+    case 'push':
+      return 'push main';
+    case 'owed-read':
+      return `\`sampled read §${id} clean\` (or \`found — <what>\`)`;
     case 'by-hand':
       return `say how to continue §${id} by hand`;
     case 'behind':
@@ -93,6 +100,15 @@ export function behindRows(entries, countOf) {
   return rows;
 }
 
+/**
+ * §116 B13: does this review (its text) owe a sampled diff read? `sampled: yes`
+ * and no `sample-result:` in the current round's header.
+ */
+export function readOwed(reviewText) {
+  const h = parseReviewHeader(reviewText ?? '');
+  return h.sampled === 'yes' && !h['sample-result'];
+}
+
 /** One inbox item for intent `e`, with `id` as its row names it (the answer quotes that id). */
 const makeItem = (id, e, stop, kind, rank) => ({ id: Number(id), title: e.title ?? '', stop, kind, answer: answerWords(kind, id, e, stop), rank });
 
@@ -117,6 +133,16 @@ function sessionItem(row, e) {
   return makeItem(row.id, e, `session needs you${detail}`, 'needs-you', RANKS[KIND_RANK['needs-you']]);
 }
 
+/** §116: one `owed-read` item per owed read, and one `push main` item naming every auto-delivered entry. */
+function pushItems(pushPending = [], owedReads = []) {
+  const items = owedReads.map((r) => ({ id: Number(r.id), title: r.title ?? '', stop: 'sampled read owed', kind: 'owed-read', answer: answerWords('owed-read', r.id), rank: RANKS['owed-read'] }));
+  if (pushPending.length) {
+    const ids = pushPending.map((e) => Number(e.id)).sort((x, y) => x - y);
+    items.push({ id: ids[0], title: 'auto-delivered changes wait to be pushed', stop: `push main: ${ids.map((i) => `§${i}`).join(', ')} auto-delivered`, kind: 'push', answer: answerWords('push', ids[0]), rank: RANKS.push });
+  }
+  return items;
+}
+
 /**
  * Ranked items `{ id, title, stop, kind, answer, rank, link? }` for every
  * intent that waits on a maintainer, from queue rows. Options: `me` (this clone's
@@ -124,11 +150,13 @@ function sessionItem(row, e) {
  * instead of its stop, since the drain skips it, §110 F2); `sessions`, rows
  * `{ id, session: { state, detail } }` (one in `needs you` is an item); `behind`, the
  * rows `{ id, behind }` (a row with `behind > 0` is a `rebase <id>`
- * item); `reviewLinks`, `{ [id]: url }` of a live-check stop's evidence page.
+ * item); `reviewLinks`, `{ [id]: url }` of a live-check stop's evidence page;
+ * `pushPending`, the shipped entries whose stop is `delivered` (one `push main`
+ * item names them all); `owedReads`, `[{ id, title }]` (one `owed-read` item each, §116).
  * Within a rank, an intent with fewer open ancestors comes first (a blocker
  * before the intents it blocks, B8's delivery order), then by id.
  */
-export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = [], me = null } = {}) {
+export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = [], me = null, pushPending, owedReads } = {}) {
   const blockers = blockerIds(entries);
   const items = [];
   const byId = new Map(entries.map((e) => [idKey(e.id), e]));
@@ -147,6 +175,7 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
     items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
   }
   for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
+  items.push(...pushItems(pushPending, owedReads));
   const depth = (item) => (byId.get(idKey(item.id))?.blocked_by_open ?? []).length;
   return items.filter(Boolean).sort((a, b) => a.rank - b.rank || depth(a) - depth(b) || a.id - b.id);
 }
