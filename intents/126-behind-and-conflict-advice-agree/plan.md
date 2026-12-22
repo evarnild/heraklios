@@ -245,3 +245,7 @@ T4 `behind-advice-docs.test.mjs`, 7 tests; `update-rules-docs.test.mjs` green un
 the delivery stop, then `push-branch` exits 0; the rebase control is `rejected`; inbox and sessions name
 `update 7` and `merge main into 8`. The sandbox intents carry a test file, so deliver's `check:intent`
 precondition passes, and intent 7 is pushed. `verify` is left to the coordinator (memory).
+
+**Close (2026-12-22).** Run one file set at a time, not the full suite: 19 files with 349 tests, then
+`deliver-sync`, `deliver-update`, `inbox-io` and `holder` with 59 tests, all passed. `npm run lint`: 0
+errors, 17 warnings (the cap). `npm run verify` not run here.
