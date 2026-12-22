@@ -6,7 +6,7 @@
 // commits ahead/behind main, uncommitted files, and what its Claude Code
 // session last did (from the hook-written event log). Sessions waiting on
 // the owner sort first. `--log` tails the event log instead; `--json` prints
-// the rows as data (the orchestrator's input, §52). it fetches origin first
+// the rows as data (the orchestrator's input, §52). It fetches origin first
 // (§112 B7); `--no-fetch` (the orchestrator's call) touches no network. The "Waiting on you"
 // section (§115) is the inbox, `npm run inbox`; `--json` stays the rows.
 import { existsSync } from 'node:fs';
