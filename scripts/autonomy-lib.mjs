@@ -242,24 +242,34 @@ export function autonomyProblems({ metadata, people = null, evidence = null }) {
 }
 
 /**
- * §116 B6, B9: a `by-auto` `live_checked:` is valid only when the level is
- * `deliver` set by the same person before the reviewed commit, the review's
- * live check is all-agent and passed, the verdict is `attest`, and the tier is
- * Automated or Attested. `evidence` is `{ reviewText, reviewedAt, changes }`
- * (null: the caller could not read it, which fails).
+ * §116 B6: may the coordinator record `live_checked:` by-auto? Only when the
+ * level is `deliver` (set by `who`, when given), was set strictly before the
+ * reviewed commit, the review's live check is all-agent and passed (with the
+ * re-run of two or more distinct steps, when `recheck` is given), the verdict
+ * is `attest`, and the tier is Automated or Attested by three sources.
+ * `evidence` is `{ reviewText, reviewedAt, changes }`; null fails, as does
+ * anything it lacks.
+ * @returns {{ok:boolean, reason?:string}}
  */
-function autoLiveCheckProblems(metadata, level, lc, evidence) {
-  const say = (why) => [`live_checked: a by-auto value needs ${why}; got ${JSON.stringify(metadata.live_checked)}.`];
-  if (level.state !== 'deliver' || level.who !== lc.who) return say(`autonomy: deliver set by ${lc.who}`);
-  if (!evidence?.reviewText) return say('a committed review.md to check against');
-  if (!evidence.reviewedAt || Number.isNaN(minuteOf(evidence.reviewedAt))) return say('the review\'s reviewed-commit, which was not found');
-  if (!(minuteOf(level.stamp) < minuteOf(evidence.reviewedAt))) return say(`the level set before the reviewed commit (${level.stamp} is not earlier than ${evidence.reviewedAt})`);
-  const live = liveCheckEligible(evidence.reviewText);
-  if (!live.ok) return say(`an all-agent passed live check (${live.reason})`);
+export function liveCheckRecordable({ metadata, people = null, evidence, recheck = null, who = null }) {
+  const no = (reason) => ({ ok: false, reason });
+  const level = parseAutonomy(metadata?.autonomy, people);
+  if (level.state !== 'deliver' || (who && level.who !== who)) return no(`autonomy is not deliver${who ? ` set by ${who}` : ''}`);
+  if (!evidence?.reviewText) return no('there is no committed review.md to check against');
+  if (!evidence.reviewedAt || Number.isNaN(minuteOf(evidence.reviewedAt))) return no("the review's reviewed-commit was not found");
+  if (!(minuteOf(level.stamp) < minuteOf(evidence.reviewedAt))) return no(`the level was not set before the reviewed commit (${level.stamp} is not earlier than ${evidence.reviewedAt})`);
+  const live = liveCheckEligible(evidence.reviewText, { recheck });
+  if (!live.ok) return no(`the live check does not qualify: ${live.reason}`);
   const header = parseReviewHeader(evidence.reviewText);
-  if (header.verdict !== 'attest') return say(`the verdict attest (it is ${header.verdict ?? 'missing'})`);
+  if (header.verdict !== 'attest') return no(`the verdict is ${header.verdict ?? 'missing'}, not attest`);
   const tier = tierCondition({ reviewHeader: header, metadata, tier: tierOfPaths(evidence.changes ?? []) });
-  return tier.ok ? [] : say(`an Automated or Attested change (${tier.reason})`);
+  return tier.ok ? { ok: true } : no(tier.reason);
+}
+
+/** B9: a recorded by-auto `live_checked:` is re-checked by check:intent against the same rules. */
+function autoLiveCheckProblems(metadata, level, lc, evidence) {
+  const r = liveCheckRecordable({ metadata, evidence, who: lc.who });
+  return r.ok ? [] : [`live_checked: a by-auto value is not allowed: ${r.reason}; got ${JSON.stringify(metadata.live_checked)}.`];
 }
 
 // ---- B8: when an intent may auto-deliver -----------------------------------------------
@@ -322,4 +332,68 @@ export function deliverEligible({ metadata, reviewHeader, reviewText, checkInten
     if (reason !== null) return { ok: false, reason };
   }
   return { ok: true };
+}
+
+// ---- B9: the records the coordinator and the orchestrator write ---------------------------
+
+const oneLine = (text) => String(text).replace(/\s+/g, ' ').replace(/"/g, "'").trim();
+
+/**
+ * The value of a by-auto `live_checked:` line (B9): the stamp and the person who
+ * set the level, then the evidence in a comment. `level` is `parseAutonomy`'s
+ * result, `me` the person whose coordinator ran it.
+ */
+export function byAutoLiveCheckedValue({ stamp, level, round, steps, recheck, me, message }) {
+  const n = steps.listed.length;
+  const levelText = `${level.stamp} ${level.by === 'agent' ? 'by-agent ' : ''}${level.who}`;
+  return `${stamp} by-auto ${level.who}    # autonomy: deliver (${levelText}); r${round} live check ${n}/${n} agent pass, re-check matched (steps ${[...recheck].sort((a, b) => a - b).join(', ')}); run: ${me} "${oneLine(message)}"`;
+}
+
+/** The value `lower` writes (B5, B17): `supervised` and why, with the level it replaces. */
+export function loweredValue({ by, reason, was }) {
+  return `supervised    # lowered by ${by}: ${oneLine(reason).replace(/#/g, '')}, was ${was}`;
+}
+
+const AUTONOMY_USAGE = `usage: npm run autonomy -- check <id> live-check --recheck <n,m>
+       npm run autonomy -- check <id> deliver
+       npm run autonomy -- record-live-check <id> --recheck <n,m> --run "<the run's message>" [--trailer <line>]...
+       npm run autonomy -- lower <id> --reason "<reason>"`;
+
+const FLAGS = {
+  '--recheck': (out, v) => { out.recheck = v.split(',').map(Number); },
+  '--run': (out, v) => { out.run = v; },
+  '--reason': (out, v) => { out.reason = v; },
+  '--trailer': (out, v) => { out.trailers.push(v); },
+};
+
+/** The one thing each command still needs, as [missing?, message]. */
+const NEEDS = [
+  (o) => o.recheck?.some((n) => !Number.isInteger(n) || n < 1) && '--recheck is a comma list of step numbers',
+  (o) => o.cmd === 'record-live-check' && (!o.recheck || !o.run) && 'record-live-check needs --recheck and --run',
+  (o) => o.cmd === 'lower' && !o.reason && 'lower needs --reason',
+  (o) => o.cmd === 'check' && o.what === 'live-check' && !o.recheck && 'check live-check needs --recheck',
+];
+
+/**
+ * Reads the command line of `npm run autonomy`. Returns
+ * `{ cmd, id, what?, recheck?, run?, reason?, trailers }` or `{ error }`.
+ */
+export function parseAutonomyArgs(argv) {
+  const [cmd, id, ...rest] = argv;
+  const bad = (why) => ({ error: `${why}\n${AUTONOMY_USAGE}` });
+  if (!['check', 'record-live-check', 'lower'].includes(cmd)) return bad(`unknown command ${JSON.stringify(cmd)}`);
+  if (!/^\d+$/.test(id ?? '')) return bad('an intent id is required');
+  const out = { cmd, id: String(Number(id)), trailers: [] };
+  if (cmd === 'check') {
+    out.what = rest.shift();
+    if (!['live-check', 'deliver'].includes(out.what)) return bad('check needs live-check or deliver');
+  }
+  for (let i = 0; i < rest.length; i += 2) {
+    const set = FLAGS[rest[i]];
+    if (!set) return bad(`unknown flag ${rest[i]}`);
+    if (rest[i + 1] === undefined) return bad(`${rest[i]} needs a value`);
+    set(out, rest[i + 1]);
+  }
+  const problem = NEEDS.map((f) => f(out)).find(Boolean);
+  return problem ? bad(problem) : out;
 }

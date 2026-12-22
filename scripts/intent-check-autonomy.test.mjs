@@ -75,22 +75,22 @@ describe('a by-auto live_checked (AC2)', () => {
     expect(check()).toEqual('');
   });
   const bad = [
-    ['the level is supervised', { autonomy: 'supervised' }, undefined, /autonomy: deliver set by eric@desk/],
-    ['the level was set by another person', { autonomy: `deliver ${S} eric@laptop` }, undefined, /autonomy: deliver set by eric@desk/],
-    ['the level stamp equals the reviewed commit minute', { autonomy: 'deliver 2026-12-21T14:30Z eric@desk' }, undefined, /before the reviewed commit/],
-    ['the level is later than the reviewed commit', { autonomy: 'deliver 2026-12-21T15:00Z eric@desk' }, undefined, /before the reviewed commit/],
+    ['the level is supervised', { autonomy: 'supervised' }, undefined, /autonomy is not deliver set by eric@desk/],
+    ['the level was set by another person', { autonomy: `deliver ${S} eric@laptop` }, undefined, /autonomy is not deliver set by eric@desk/],
+    ['the level stamp equals the reviewed commit minute', { autonomy: 'deliver 2026-12-21T14:30Z eric@desk' }, undefined, /not set before the reviewed commit/],
+    ['the level is later than the reviewed commit', { autonomy: 'deliver 2026-12-21T15:00Z eric@desk' }, undefined, /not set before the reviewed commit/],
     ['a judged step', {}, { reviewText: reviewText({ steps: ['1. **[agent, owner judges]** a'], lines: ['- step 1 [agent, owner judges]: pass'] }) }, /judged/],
     ['a failing step', {}, { reviewText: reviewText({ lines: ['- step 1 [agent]: pass', '- step 2 [agent]: fail', '- step 3 [agent]: pass'] }) }, /did not pass/],
-    ['the tier is reviewed', {}, { reviewText: reviewText().replace('tier: attested', 'tier: reviewed') }, /Automated or Attested/],
-    ['the verdict is escalate', {}, { reviewText: reviewText().replace('verdict: attest', 'verdict: escalate') }, /verdict attest/],
+    ['the tier is reviewed', {}, { reviewText: reviewText().replace('tier: attested', 'tier: reviewed') }, /tier is reviewed/],
+    ['the verdict is escalate', {}, { reviewText: reviewText().replace('verdict: attest', 'verdict: escalate') }, /not attest/],
     ['a REVIEW-POLICY.md path in the diff', {}, { changes: [{ path: 'REVIEW-POLICY.md', lines: [] }] }, /Reviewed/],
     ['review_tier: reviewed', { review_tier: 'reviewed' }, undefined, /review_tier/],
     ['no reviewed commit found', {}, { reviewedAt: null }, /reviewed-commit/],
-    ['no review at all', {}, null, /committed review\.md/],
+    ['no review at all', {}, null, /no committed review\.md/],
   ];
   it.each(bad)('FAILs when %s', (_n, over, ev, why) => {
     const e = ev === null ? check(over, null) : check(over, evidence(ev ?? {}));
-    expect(e).toMatch(/live_checked: a by-auto value needs/);
+    expect(e).toMatch(/live_checked: a by-auto value is not allowed/);
     expect(e).toMatch(why);
   });
   it.each(['intent_accepted', 'spec_accepted', 'plan_approved', 'auto_authorized'])('FAILs by-auto on %s even with a qualifying level', (f) => {

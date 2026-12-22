@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  parseAutonomy, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
+  parseAutonomy, parseAutonomyArgs, byAutoLiveCheckedValue, loweredValue, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
 } from './autonomy-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { reviewText } from './test-support/autonomy-fixtures.mjs';
@@ -219,5 +219,23 @@ describe('deliverEligible', () => {
   it('openBlockingFindings reads the current round only, and only Findings', () => {
     const text = '## Findings\n\n1. Needs decision: x\n2. fine\n\n## Notes\n\nCRITICAL here is not a finding\n\n# Round 1 (history)\n\n## Findings\n\nCRITICAL old\n';
     expect(openBlockingFindings(text)).toEqual(['1. Needs decision: x']);
+  });
+});
+
+describe('parseAutonomyArgs and the records (§116)', () => {
+  it('reads each command', () => {
+    expect(parseAutonomyArgs(['check', '116', 'live-check', '--recheck', '1,3'])).toMatchObject({ cmd: 'check', id: '116', what: 'live-check', recheck: [1, 3] });
+    expect(parseAutonomyArgs(['check', '116', 'deliver'])).toMatchObject({ what: 'deliver' });
+    expect(parseAutonomyArgs(['record-live-check', '116', '--recheck', '1,3', '--run', 'm', '--trailer', 'a', '--trailer', 'b'])).toMatchObject({ run: 'm', trailers: ['a', 'b'] });
+    expect(parseAutonomyArgs(['lower', '116', '--reason', 'x'])).toMatchObject({ reason: 'x' });
+  });
+  it.each([[[]], [['nope', '1']], [['check', 'x', 'deliver']], [['check', '1', 'other']], [['check', '1', 'live-check']], [['record-live-check', '1', '--recheck', '1,2']], [['lower', '1']], [['lower', '1', '--reason']], [['lower', '1', '--bogus', 'x']], [['check', '1', 'live-check', '--recheck', '1,x']]])('refuses %j with the usage', (argv) => {
+    expect(parseAutonomyArgs(argv).error).toMatch(/usage: npm run autonomy/);
+  });
+  it('writes the by-auto line and the lowered line', () => {
+    const level = { state: 'deliver', stamp: STAMP, by: 'owner', who: 'eric@desk' };
+    const v = byAutoLiveCheckedValue({ stamp: '2026-12-22T10:00Z', level, round: '2', steps: { listed: [1, 2, 3] }, recheck: [3, 1], me: 'eric@laptop', message: 'a "b"\nc' });
+    expect(v).toBe(`2026-12-22T10:00Z by-auto eric@desk    # autonomy: deliver (${STAMP} eric@desk); r2 live check 3/3 agent pass, re-check matched (steps 1, 3); run: eric@laptop "a 'b' c"`);
+    expect(loweredValue({ by: 'auto', reason: 'live check #1 owed', was: `deliver ${STAMP} eric@desk` })).toBe(`supervised    # lowered by auto: live check 1 owed, was deliver ${STAMP} eric@desk`);
   });
 });
