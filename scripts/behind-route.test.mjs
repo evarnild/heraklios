@@ -74,7 +74,7 @@ describe('the conflict route (§126)', { timeout: 180_000 }, () => {
     expect(stop.stdout).toMatch(/STOPPED\s+merge/);
     const block = /Run these in the intent's worktree:\r?\n([\s\S]*?)\r?\nthen \/review/.exec(stop.stdout)?.[1] ?? '';
     const commands = block.split(/\r?\n/).map((l) => l.trim());
-    expect(commands).toEqual(['git merge --no-commit main', '(resolve docs/t8.md, then git add the resolved files)', 'npm run verify', 'git commit', 'npm run push-branch -- 8']);
+    expect(commands).toEqual(['git merge --no-commit main', '(resolve docs/t8.md, then git add the resolved files)', 'npm run verify', 'git commit --no-edit', 'npm run push-branch -- 8']);
     const [merge, , , commit] = commands;
     expect(follow(s, merge)).toBeNull(); // the conflict
     write(s.path, 'docs/t8.md', 'resolved\n');

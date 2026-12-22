@@ -214,7 +214,8 @@ export function idsIn(subjects) {
 
 /** §126: the conflict route as the delivery stop prints it, one command per line. */
 function mergeRoute(id, paths) {
-  const [merge, ...rest] = CONFLICT_COMMANDS.map((c) => c.replace('<id>', id));
+  // the resolve line below stands for the list's `git add`, with the conflicted paths
+  const [merge, ...rest] = CONFLICT_COMMANDS.filter((c) => !c.startsWith('git add ')).map((c) => c.replace('<id>', id));
   return [merge, `(resolve ${paths.join(', ')}, then git add the resolved files)`, ...rest].map((l) => `  ${l}`).join('\n');
 }
 

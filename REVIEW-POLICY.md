@@ -284,7 +284,8 @@ up to date before it merges anything:
   runs on the merge result. A merge that conflicts is aborted (`main` stays
   as it was) and stops with the paths, the `§<id>`s that touched them and the
   commands to run in the worktree (`git merge --no-commit main`, resolve,
-  `npm run verify`, `git commit`, `npm run push-branch -- <id>`, then `/review <branch>`: a new
+  `git add <resolved files>`, `npm run verify`, `git commit --no-edit`,
+  `npm run push-branch -- <id>`, then `/review <branch>`: a new
   round; never a rebase, which `push-branch` cannot follow). The one conflict deliver settles itself is the shared counts:
   `package.json` differing only in `--max-warnings` and
   `scripts/size-baseline.json` take the higher number, recorded in the merge

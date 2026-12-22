@@ -2,7 +2,7 @@
 // sessions` and the session-event hook. Kept free of git/fs calls so it can
 // be unit-tested; see session-lib.test.mjs. The workflow it serves is written
 // down for humans in CLAUDE.md → "Parallel sessions".
-import { behindAdvice, lineHead, LINE_HEADS } from './behind-advice-lib.mjs';
+import { behindAdvice, lineHead, LINE_HEADS, RESOLVE_ANY } from './behind-advice-lib.mjs';
 import { parseAuto, parseGate, PREFIX_TO_TYPE, TYPE_RULES } from './intent-check-lib.mjs';
 import { ageText, deliveriesText } from './main-sync-lib.mjs';
 
@@ -372,7 +372,7 @@ export function sessionBrief({ id, slug, type, branch, intentDir, port, coordina
 - When \`npm run verify\` is green and the work is done, set \`status: in-review\` in
   \`metadata.yml\`, commit, and say so. The coordinator runs \`/review\` and the owner merges.
 - On the owner's merge notice (\`main\` moved), run \`git merge --no-commit main\` in this worktree, never a rebase
-  (push-branch never forces a push); resolve any conflict, \`npm run verify\`, \`git commit\`, then
+  (push-branch never forces a push); ${RESOLVE_ANY}, \`npm run verify\`, \`git commit --no-edit\`, then
   \`npm run push-branch -- ${id}\`. A clean merge keeps a committed review (§123); a conflict resolved
   after a review means a new review round (§113).
 `;

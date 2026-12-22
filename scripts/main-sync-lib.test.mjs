@@ -184,7 +184,7 @@ describe('resolveSharedCounts', () => {
 describe('conflictStop and idsIn', () => {
   it('names the paths, the ids and the worktree commands ending in /review', () => {
     const t = conflictStop({ into: 'main', from: 'feat/7-x', paths: ['docs/c.md'], ids: ['5'], branch: 'feat/7-x', id: '7', before: 'abcdef123' });
-    for (const needle of ['docs/c.md', '§5', 'git merge --no-commit main', 'npm run verify', 'git commit', 'npm run push-branch -- 7', '/review feat/7-x', 'abcdef1']) expect(t).toContain(needle);
+    for (const needle of ['docs/c.md', '§5', 'git merge --no-commit main', 'git add the resolved files', 'npm run verify', 'git commit --no-edit', 'npm run push-branch -- 7', '/review feat/7-x', 'abcdef1']) expect(t).toContain(needle);
     expect(t).not.toContain('rebase');
   });
   it('an origin merge conflict points at the main checkout and the re-run', () => {
@@ -244,6 +244,6 @@ describe('the docs say it (B17, B19)', () => {
   });
   it('the spawned brief says to merge main, never to rebase (§126)', () => {
     expect(doc('scripts/session-lib.mjs')).toMatch(/run \\`git merge --no-commit main\\` in this worktree, never a rebase/);
-    expect(doc('scripts/session-lib.mjs')).toMatch(/resolve any conflict, \\`npm run verify\\`, \\`git commit\\`, then/);
+    expect(doc('scripts/session-lib.mjs')).toMatch(/\$\{RESOLVE_ANY\}, \\`npm run verify\\`, \\`git commit --no-edit\\`, then/);
   });
 });

@@ -3,11 +3,16 @@
 // the spawned brief). Pure and a leaf: no git, no fs, no import.
 
 /** The commands of the conflict route, run in the intent's worktree: verify before commit, as `update-branch` does. Never a rebase: push-branch never forces (§112). */
-export const CONFLICT_COMMANDS = Object.freeze(['git merge --no-commit main', 'npm run verify', 'git commit', 'npm run push-branch -- <id>']);
+export const CONFLICT_COMMANDS = Object.freeze(['git merge --no-commit main', 'git add <resolved files>', 'npm run verify', 'git commit --no-edit', 'npm run push-branch -- <id>']);
+
+/** The step between the merge and verify, in the notice and in the spawned brief: without the `git add`, the commit fails. */
+export const RESOLVE_ANY = 'resolve any conflict and `git add` the resolved files';
 
 /** The merge notice a coordinator drafts and sends only on the owner's word. */
 export const NOTICE =
-  'main moved (§<merged id> delivered by <who>). Merge `main` into `<branch>` (`git merge --no-commit main`, never a rebase), resolve any conflict, `npm run verify`, `git commit`, then `npm run push-branch -- <id>`.';
+  'main moved (§<merged id> delivered by <who>). Merge `main` into `<branch>` (`git merge --no-commit main`, never a rebase), ' +
+  RESOLVE_ANY +
+  ', `npm run verify`, `git commit --no-edit`, then `npm run push-branch -- <id>`.';
 
 const notHere = (c) => c?.result === 'up to date' || (c?.result === 'skipped' && ['no-own-commits', 'holder'].includes(c.key));
 
