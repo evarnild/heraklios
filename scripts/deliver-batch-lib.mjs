@@ -53,6 +53,19 @@ export function pushPlan({ batch, owedReads }) {
   return { ok: false, message: `a sampled diff read is owed before the push: ${each}. Nothing was changed or pushed.` };
 }
 
+/**
+ * F4: what to tell whoever holds an undone branch. Its commits are already in
+ * `main` under the revert, so a plain rebase drops them; `base` is the merge
+ * base of the undone merge's two parents, `where` the branch's worktree or null.
+ */
+export function rebaseAdvice({ base, branch, where }) {
+  return [
+    `Rebase it first (a maintainer's "rebase <id>"), ${where ? `in ${where}` : 'with the branch checked out'}:`,
+    `  git rebase --reapply-cherry-picks --onto main ${base} ${branch}`,
+    "A plain rebase drops the work: these commits are already in main, under the revert. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:` and `live_checked:` lines. Then a new review round.",
+  ].join('\n');
+}
+
 const emptyKey = (text, key) => text.replace(new RegExp(`^${key}:[^\\r\\n]*`, 'm'), `${key}:`);
 
 /** `key: value`, after `after` (or after `status:` in a record without that line). */

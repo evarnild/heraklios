@@ -3,8 +3,8 @@
 // one loop, and undoes by a revert commit: it rewrites nothing.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { automatic, BATCH_WAITS, batchOf, clearPushedStops, mergedIds, pushPlan, undoPlan, unfinishedOf, wasUndone } from './deliver-batch-lib.mjs';
-import { cleanup, errText, gitOk, Stop } from './deliver-cleanup.mjs';
+import { automatic, BATCH_WAITS, batchOf, clearPushedStops, mergedIds, pushPlan, rebaseAdvice, undoPlan, unfinishedOf, wasUndone } from './deliver-batch-lib.mjs';
+import { cleanup, errText, gitOk, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { commitMessage } from './deliver-lib.mjs';
 import { fetchOrigin } from './branch-copy-io.mjs';
 import { readOwed } from './inbox-lib.mjs';
@@ -61,11 +61,25 @@ export function startCheck(root, loc) {
   return { problem: problem ?? undoneProblem(root, loc), holdPush: false };
 }
 
-/** G1: why a plain `deliver <id>` of an undone branch may not start, or null. */
-function undoneProblem(root, loc) {
+/** The command that keeps the work of `branch`, whose delivery `merge` was (or is being) undone. */
+function adviceFor(root, merge, branch) {
+  const base = git(root, 'rev-parse', '--short', git(root, 'merge-base', `${merge}^1`, `${merge}^2`));
+  return rebaseAdvice({ base, branch, where: worktreeRowOf(root, branch)?.path ?? null });
+}
+
+/**
+ * G1, F4, F5: why `loc`'s branch may not be delivered after an undo (plain or
+ * `--auto`), or null. While the undone merge's second parent is on the branch's
+ * own first-parent line, a merge would bring back only what was committed after
+ * it, whatever was added since. (Every branch rebased onto `main` also holds
+ * that commit, through the merge, so plain ancestry cannot tell them apart.)
+ */
+export function undoneProblem(root, loc) {
   const id = loc.metadata.id;
-  const undone = loc.branchExists && gitOk(root, 'merge-base', '--is-ancestor', loc.branch, 'main') && wasUndone(subjectsOf(root, 'main'), id);
-  return undone ? `§${id} was undone on main; rebase its branch onto main and have it reviewed again first ("rebase ${id}").` : null;
+  if (!loc.branchExists || !wasUndone(subjectsOf(root, 'main'), id)) return null;
+  const merge = mergeOf(root, id);
+  if (!merge || !lines(git(root, 'rev-list', '--first-parent', loc.branch, `^${merge}^1`)).includes(git(root, 'rev-parse', `${merge}^2`))) return null;
+  return `§${id} was undone on main and its branch still holds the reverted commits. ${adviceFor(root, merge, loc.branch)}`;
 }
 
 /** Where it runs, who runs it, and a fresh origin. Returns this clone's person. */
@@ -198,6 +212,7 @@ export function runUndo(root, id, { words, trailers }, say) {
   const plan = undoPlan({ metadataText: readFileSync(file, 'utf8'), id, title: loc.metadata.title, who, words, waiting, mergeOnOrigin: gitOk(root, 'merge-base', '--is-ancestor', merge, 'origin/main') });
   if (!plan.ok) throw new Stop('start', plan.message);
   const book = lines(git(root, 'log', '--format=%H%x09%s', `${merge}..main`)).map((l) => l.split('\t')).find(([, s]) => s.startsWith(`§${id}: merged (`))?.[0];
+  const advice = loc.branchExists ? `\n${adviceFor(root, merge, loc.branch)}` : '';
   const record = { rel, text: plan.text, id };
   if (book) revertStep(root, [book], record);
   revertStep(root, ['-m', '1', merge], record);
@@ -209,5 +224,5 @@ export function runUndo(root, id, { words, trailers }, say) {
   } catch (e) {
     throw new Stop('verify', `the undo is committed on main, and verify is red there. Nothing was pushed.\n${e.message}`);
   }
-  return `rebase §${id}'s branch onto main before it is delivered again`;
+  return `rebase §${id}'s branch onto main before it is delivered again.${advice}`;
 }

@@ -295,6 +295,8 @@ const AUTO_MAX_ROUND = 3;
 /** B8's conditions in order; each returns a reason when it is false, else null. */
 const DELIVER_CHECKS = [
   ({ level }) => (level.state === 'deliver' ? null : 'autonomy is not deliver'),
+  // F5: the undo lowers only main's record, so the branch may still say deliver.
+  ({ mainMetadata }) => (String(mainMetadata?.auto_stopped ?? '').startsWith('undone') ? 'main records an undo of this intent (auto_stopped: undone)' : null),
   ({ reviewHeader }) => (reviewHeader?.verdict === 'attest' ? null : `the verdict is ${reviewHeader?.verdict ?? 'missing'}, not attest`),
   ({ reviewHeader, metadata, tier }) => {
     const t = tierCondition({ reviewHeader, metadata, tier });
@@ -325,8 +327,8 @@ const DELIVER_CHECKS = [
  * needed or recorded. Returns at the first false one, with its reason.
  * @returns {{ok:boolean, reason?:string}}
  */
-export function deliverEligible({ metadata, reviewHeader, reviewText, checkIntent, tier, people = null }) {
-  const ctx = { metadata, reviewHeader, reviewText, checkIntent, tier, level: parseAutonomy(metadata?.autonomy, people) };
+export function deliverEligible({ metadata, reviewHeader, reviewText, checkIntent, tier, people = null, mainMetadata = null }) {
+  const ctx = { metadata, reviewHeader, reviewText, checkIntent, tier, mainMetadata, level: parseAutonomy(metadata?.autonomy, people) };
   for (const check of DELIVER_CHECKS) {
     const reason = check(ctx);
     if (reason !== null) return { ok: false, reason };

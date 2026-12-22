@@ -22,7 +22,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { autoGate, runCheckIntent } from './deliver-auto.mjs';
 import { PUSH_PENDING } from './deliver-batch-lib.mjs';
-import { runPush, runUndo, startCheck } from './deliver-push.mjs';
+import { runPush, runUndo, startCheck, undoneProblem } from './deliver-push.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -86,7 +86,7 @@ function checkStart(root, loc, { dryRun, auto }) {
   me = who.who;
   checkMetadataClean(root, loc);
   // §116 G2: a plain delivery would push the waiting batch with it. A dry run only says so.
-  const { problem: held, holdPush } = auto ? { problem: null, holdPush: false } : startCheck(root, loc);
+  const { problem: held, holdPush } = auto ? { problem: undoneProblem(root, loc), holdPush: false } : startCheck(root, loc);
   if (held && !dryRun) throw new Stop('start', held);
   if (held) say('note', 'start', held);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');

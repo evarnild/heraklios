@@ -60,7 +60,8 @@ function judge() {
   const ev = evidenceOf(root, found.branch, found.dir);
   const evidence = { reviewText: ev.reviewText, reviewedAt: ev.reviewedAt, changes: ev.changes };
   if (args.what === 'deliver') {
-    return deliverEligible({ metadata: found.metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(found.branch), tier: tierOfPaths(ev.changes), people });
+    const onMain = tryGit(root, 'show', `main:${found.dir}/metadata.yml`);
+    return deliverEligible({ mainMetadata: onMain === null ? null : parseMetadata(onMain), metadata: found.metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(found.branch), tier: tierOfPaths(ev.changes), people });
   }
   return liveCheckRecordable({ metadata: found.metadata, people, evidence, recheck: args.recheck });
 }
