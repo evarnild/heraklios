@@ -26,7 +26,7 @@ follows_up:              # fix only: id of the intent whose change caused this d
 found:                   # fix only: when the defect was found, YYYY-MM-DDTHH:MMZ (UTC) or YYYY-MM-DD; written by /intent --fix; a fact, not a gate
 links:
   - docs/sdlc-grid.md    the Build row: "no hook blocks an unsafe action"
-  - intents/112-branches-pushed-in-progress    push-branch, the one push an agent may make
+  - intents/112-pushed-intent-branches    push-branch, the one push an agent may make
   # - plan-history.md#19-...    related history
   # - intents/26-ai-sdlc-kit    related intent
 # Hard prerequisites only: "cannot be built correctly until that intent is
