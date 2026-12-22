@@ -3,13 +3,13 @@
 
 **What changed.** The round-2 rework adds the zero-boundary tests (F1) and a 20-delivery `doraLines` test for the printed counts (F2); each accepted lead-time group gets a `noData` count, printed `, no data k` and carried in `--json` (F3 a); the "recent" comment and spec B12 say the age is measured from `now` (F4 a).
 
-**Verdict.** rework — one LOW finding, mechanical: mutant M32 survives on a line this round changed. Round 3 was the last, so the run is out of rounds.
+**Verdict.** escalate — round 3's one rework, F1 (mutant M32), is fixed by hand after the round (see `## Decisions applied after round 3`), so nothing needs rework. Reviewed tier: read `## Read before approving` (both skill hunks: second reading agrees), then approve.
 
-**You.** Say whether F1 is fixed by hand (for example "125 F1 by hand"); then `/deliver 125` once it is re-checked (no live check is owed). The branch is behind `main` (§112 merged), which merges cleanly.
+**You.** After KonMari, `/deliver 125` (no live check is owed). The branch is behind `main` (§112 merged), which merges cleanly.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 4c390b5
+reviewed-commit: d57886a
 round: 3
 sampled: no
 run: auto
@@ -19,7 +19,7 @@ diff-read: not-needed
 ## Findings
 
 **F1 · LOW** `scripts/dora-lib.mjs:248`, `scripts/dora-lib.test.mjs:283-293` — mutant M32 survives: the date-only group's `noData` filter reading `x.lead.acceptedNegative === 'stamped'` passes the full suite (2398 passed). The F2 a (3) test has exactly one negative in each group, so the two counts are equal and a cross-wiring cannot show; the 20-delivery test checks only the stamped line. The mirror, M29, is killed.
-Needs rework: in "prints the counts of a section with 20 deliveries (F2, F3)", add `expect(d.leadTime.acceptedDateOnly.noData).toBe(0)` (or that the date-only line does not contain "no data"); that fixture has one negative stamped gate and none date-only.
+Fixed by hand (2e4187f), see below. Was: Needs rework: in "prints the counts of a section with 20 deliveries (F2, F3)", add `expect(d.leadTime.acceptedDateOnly.noData).toBe(0)` (or that the date-only line does not contain "no data"); that fixture has one negative stamped gate and none date-only.
 
 **F2 · LOW** — the branch is not on `origin`: it was cut before §112, so it has no `push-branch` script.
 Worth a look: it is pushed by delivery; nothing else reads it from the other computer.
@@ -77,6 +77,12 @@ Not needed: no rule-1 path and no `.claude/settings.json` in the diff; AC12 is a
 - The DORA section's share of the scan time (about 0.2 s of 14.8 s), on trust.
 - Carried over: `--since` with a value that is not a date; `num()` on a multi-valued `follows_up:`; the commit lead time's zero boundary (`dora-lib.mjs:140`, `h >= 0`, unchanged); a malformed `intent_accepted` (neither counted nor no data; no B rule says otherwise); the `dateOnlyGates` limit counts kept date-only values only, unpinned.
 - Semantic interaction with §112 beyond `git merge-tree` (clean).
+
+## Decisions applied after round 3 (2e4187f, d57886a)
+
+- The owner: "125 F1 by hand". 2e4187f adds to "prints the counts of a section with 20 deliveries (F2, F3)": `acceptedDateOnly.noData` is 0, `acceptedStamped.noData` is 1, and the date-only printed line holds no "no data".
+- **Coordinator, re-run** at d57886a: M32 (`dora-lib.mjs:248` date-only filter `=== 'stamped'`) killed by that test alone (1 failed, 2397 passed); restored by copy, status clean. `npm run verify` exit 0, 154 files, 2398 passed, 2 skipped, 17 warnings; `check:intent` PASS, 14 files, 930 lines.
+- F2 and F3 stay "Worth a look".
 
 ## Earlier rounds
 
