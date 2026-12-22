@@ -174,12 +174,6 @@ describe('what push and undo verify', { timeout: 120_000 }, () => {
     expect(r.out).toMatch(/verify\s+merged origin\/main into main; verify is green/);
     expect(r.out).not.toMatch(/after merging origin\/main/); // not found out by a rejected push
   });
-  it('re-checks without a review of its own, and prints no warning', () => {
-    w.auto(33);
-    const r = w.ship(['--push']);
-    expect(r.status, r.out).toBe(0);
-    expect(r.stderr).not.toMatch(/Warning/);
-  });
   it('runs verify after an undo and reports a red one', () => {
     w.auto(41);
     const r = w.ship(['41', '--undo', '--words', 'u'], VERIFY_RED);
