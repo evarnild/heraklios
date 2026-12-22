@@ -67,7 +67,7 @@ Run from the main checkout. This skill reads; it changes nothing.
    The commands it runs are
    (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
    On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
-   `merge main into <id>` only starts the merge: the run goes on with `/auto <id>` or `/drain`.
+   `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` (its own commit on the branch, then `npm run push-branch -- <id>`), so the run goes on with `/auto <id>` or `/drain`.
    While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
    (`<who>` is in the
    `origin/main moved:` line above the table when the other computer delivered;

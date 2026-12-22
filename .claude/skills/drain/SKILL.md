@@ -64,7 +64,7 @@ before.
    person, as `/auto` step 1 writes it)
    and commit it (`§<id>: auto run started` or `auto run resumed`). The
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
-   While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
+   While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word. For the drain, such an intent has stopped for this drain and is named in its last output, so the loop can end.
 3. Report every id the drain covers. An intent not in the list is not covered.
 
 ## 2. A pass
@@ -125,7 +125,7 @@ before.
   The commands it runs are
   (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
   On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
-  `merge main into <id>` only starts the merge: the run goes on with `/auto <id>` or `/drain`.
+  `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` (its own commit on the branch, then `npm run push-branch -- <id>`), so the run goes on with `/auto <id>` or `/drain`.
   A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.
