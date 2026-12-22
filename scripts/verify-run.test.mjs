@@ -27,9 +27,12 @@ const run = (env = {}) => {
   assertInTemp(repo);
   return spawnSync(process.execPath, [CLI], { cwd: repo, env: { ...GIT_ENV, HERAKLIOS_VERIFY_STEPS: JSON.stringify(SEAM), ...env }, encoding: 'utf8', timeout: 60_000 });
 };
+// npm's own variables are dropped: `npm run -s` above this suite sets the
+// loglevel for every npm below, which changed what the child printed.
+const npmEnv = () => Object.fromEntries(Object.entries(GIT_ENV).filter(([k]) => !/^npm_/i.test(k)));
 const npm = (script, env = {}) => {
   assertInTemp(repo);
-  return spawnSync(`npm run ${script}`, { cwd: repo, shell: true, env: { ...GIT_ENV, ...env }, timeout: 60_000 });
+  return spawnSync(`npm run ${script}`, { cwd: repo, shell: true, env: { ...npmEnv(), ...env }, timeout: 60_000 });
 };
 
 beforeAll(() => {
