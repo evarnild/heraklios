@@ -2,6 +2,7 @@
 // behind main, the sessions waiting on the owner and the live-check evidence
 // links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
 // both list the same items (B9).
+import { waitingBatch } from './deliver-push.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
 import { RANKS, answerWords, behindRows, inboxItems, readOwed } from './inbox-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -96,7 +97,9 @@ export function loadInbox(root, { noMergeCheck = false } = {}) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  const pushPending = (groups.shipped ?? []).filter((e) => stopKind(parseAutoColumn(e.auto).stopped) === 'delivered');
+  // §116 B11, F10: the merges waiting in origin/main..main, and the stop (a failed push has already emptied it, G3).
+  const waiting = waitingBatch(root).map(Number);
+  const pushPending = (groups.shipped ?? []).filter((e) => waiting.includes(Number(e.id)) || stopKind(parseAutoColumn(e.auto).stopped) === 'delivered');
   const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself, pushPending, owedReads: owedReadsOf(root, io, groups.shipped ?? []) });
   // An unknown clone must not look normal (§110 R6-3): one item first, naming what whoami says.
   if (!who.ok) items.unshift({ id: 0, title: 'This clone has no known person', stop: who.error, kind: 'whoami', answer: answerWords('whoami', 0), rank: RANKS.whoami });
