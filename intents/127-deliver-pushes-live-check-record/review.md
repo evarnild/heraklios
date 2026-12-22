@@ -5,7 +5,7 @@
 
 **Verdict.** rework — 3 findings need rework, 1 of them your decision.
 
-**You.** Answer F1: `/auto 127 F1 a` takes the recommendation. F2 and F3 need nothing from you and go back to the implementer in the same rework.
+**You.** Nothing open: F1 is answered in `plan.md` → Answers and amendments.
 
 verdict: rework
 tier: attested
@@ -27,7 +27,7 @@ diff-read: not-needed
 No commit is lost, because `origin/<b>` holds them all. With a worktree present, spawn's `--remove` still refuses first. `deliver.test.mjs` pins the old refusal ("refuses --cleanup on a branch that is not merged, and keeps it"), but only for a branch that was never pushed.
 Needs decision:
 a) in `removeBranches`, push only when `<b>` is already in `main` (`git merge-base --is-ancestor <b> main`), and add a test for a pushed, unmerged branch with an unpushed commit · b) keep it as is, since origin holds the commits, and say so in the comment · c) make `--cleanup` refuse every unmerged branch before touching anything. This also closes an older case: a fully pushed, unmerged branch already loses its local copy on `main`'s scripts.
-Recommend a: it restores the old refusal and narrows G1's condition by one clause. I tried it in a scratch copy: the unmerged case stops again with the new safe text, and a delivery whose first push failed still ends `done remove`. c goes beyond this fix.
+Recommend a: it restores the old refusal and narrows G1's condition by one clause. I tried it in a scratch copy: the unmerged case stops again with the new safe text, and a delivery whose first push failed still ends `done remove`. c goes beyond this fix. → taken: a
 
 **F2 · MEDIUM** `scripts/deliver-branch-push.test.mjs`, `scripts/deliver-lib.test.mjs` — five behaviours the plan names are not proven: their mutants survive the full suite. The code is right today in the four I ran by hand or read; only the tests are missing.
 Needs rework: add these assertions, each of which kills the named mutant.

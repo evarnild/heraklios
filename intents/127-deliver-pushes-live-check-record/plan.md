@@ -42,6 +42,8 @@ Recommend a: REVIEW-POLICY "Merging" already lets the coordinator push the branc
 ### Answers and amendments
 
 - 2026-12-22T14:11Z eric@new-lenovo: "127 all recommended" — G1 a, G2 a, G3 a, G4 a, G5 a.
+- 2026-12-22T21:27Z eric@new-lenovo: "/auto 127 F1 a" (review round 1, F1 a):
+  - F1: before `git branch -d`, `removeBranches` pushes only when `<b>` is already in `main` (`git merge-base --is-ancestor <b> main`), so `--cleanup` on an unmerged branch refuses as it did before. This narrows G1's second point by one clause. A test covers a pushed, unmerged branch with an unpushed commit.
 
 ## Goal
 
