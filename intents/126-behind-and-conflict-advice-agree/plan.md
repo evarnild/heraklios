@@ -371,3 +371,7 @@ After the review of the by-hand change (2026-12-22): only `update from main conf
 stop stays; the past review is the one of round `auto_round`; the three places that limit the dry run allow the
 resume check. One new test and two changed pins, seen failing first; 12 mutants killed; the same ten test files,
 234 passed.
+
+Correction (2026-12-22): the stop is also cleared when the merge makes the review of round `auto_round` past, so
+`live check owed`, `ready for /deliver` and `escalate` lead to the new round decision F4 asks for. The pin failed
+first; the condition dropped in each of four places is killed; ten test files, 234 passed.
