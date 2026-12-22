@@ -379,3 +379,37 @@ export function remoteRemoveVerdict({ branch, fetched = true, remoteExists, remo
   if (!pushOk) return { text: `could not delete origin/${branch}`, left: `run: ${command}` };
   return { text: `deleted origin/${branch}`, left: null };
 }
+
+/**
+ * §127 G2, G3: what a push of the intent's branch through push-branch means,
+ * by its exit status (0 ok, 3 origin not reached, anything else, null
+ * included, a failure), `at` the merge (before it) or the remove step.
+ *
+ * @returns {{kind:'done'|'note'|'stop'|'left', text:string, left?:string}}
+ */
+export function branchPushVerdict({ status, output, branch, id, at }) {
+  const said = (output ?? '').replace(/^push-branch: /gm, '').trim() || `push-branch ended with status ${status}`;
+  const cleanupRun = `npm run deliver -- ${id} --cleanup`;
+  const kept = `kept ${branch} and origin/${branch}`;
+  if (status === 0) return { kind: 'done', text: said };
+  if (status === 3) {
+    return at === 'merge'
+      ? { kind: 'note', text: 'origin not reached; the remove step pushes it' }
+      : { kind: 'left', text: `${kept}: origin not reached`, left: `when origin is reachable, run: ${cleanupRun}` };
+  }
+  return at === 'merge'
+    ? { kind: 'stop', text: `${said}\nNothing was merged. Clear the cause, then re-run: npm run deliver -- ${id}` }
+    : { kind: 'left', text: `${kept}: the push failed`, left: `${said}\nthen run: ${cleanupRun}` };
+}
+
+/** §127 G3: the text of a refused `git branch -d`, without git's hints (they name a forced delete), with safe commands. */
+export function branchDeleteRefusal({ branch, id, gitText }) {
+  const said = gitText.split(/\r?\n/).filter((l) => !/^hint:/.test(l) && !/branch -D/.test(l)).join('\n').trim();
+  return [
+    `git branch -d ${branch} refused: ${said}`,
+    'Look, then run again:',
+    `  git log --oneline main..${branch}`,
+    `  git branch -vv --list ${branch}`,
+    `  npm run deliver -- ${id} --cleanup`,
+  ].join('\n');
+}
