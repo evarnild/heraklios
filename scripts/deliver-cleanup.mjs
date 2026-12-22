@@ -7,6 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runPushBranch } from './branch-copy-io.mjs';
 import { removeEvidence } from './deliver-evidence.mjs';
 import { remoteRemoveVerdict, remoteStartVerdict } from './deliver-lib.mjs';
 import { git } from './session-io.mjs';
@@ -60,6 +61,23 @@ export function remoteStartProblem(root, loc) {
   const remoteExists = remoteTip(root, loc.branch) !== null;
   const remoteInLocal = !remoteExists || gitOk(root, 'merge-base', '--is-ancestor', `origin/${loc.branch}`, loc.branch);
   return remoteStartVerdict({ branch: loc.branch, remoteExists, remoteInLocal });
+}
+
+/**
+ * §127 G1: pushes <b> through push-branch when origin/<b> exists and is a strict
+ * ancestor of <b> (the live-check commit, or any other unpushed commit of the
+ * intent), so that `git branch -d`, which compares with the upstream, is not
+ * refused for it. A branch origin does not have is never pushed. Returns null
+ * when there is nothing to push, else push-branch's `{ status, output }`.
+ */
+export function pushBranchIfBehind(root, loc) {
+  const b = loc.branch;
+  if (!loc.branchExists || !gitOk(root, 'rev-parse', '--verify', '-q', `refs/heads/${b}`)) return null;
+  const remote = remoteTip(root, b);
+  if (remote === null || remote === git(root, 'rev-parse', `refs/heads/${b}`)) return null;
+  if (!gitOk(root, 'merge-base', '--is-ancestor', remote, `refs/heads/${b}`)) return null;
+  const r = runPushBranch(root, String(loc.metadata.id));
+  return { status: r.status, output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
 
 /** B17 dry run: what the remove step would do about origin/<b> (as last fetched). */

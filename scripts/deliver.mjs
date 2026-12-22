@@ -20,7 +20,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
-import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
+import { cleanup, errText, gitOk, leftoverFolder, pushBranchIfBehind, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -30,6 +30,7 @@ import { appendEvent, commitPaths, findIntentDir, git, mainCheckout, readIntentM
 import { branchFor, pathKey } from './session-lib.mjs';
 import {
   acceptedUpdateLines,
+  branchPushVerdict,
   checkPreconditions,
   commitMessage,
   isBookkept,
@@ -276,6 +277,15 @@ function priorMergeHint(root, id) {
   }
 }
 
+/** §127 G1, G2: pushes the intent's branch before the merge; rejected or refused stops while main is untouched. */
+function pushBeforeMerge(root, loc) {
+  const pushed = pushBranchIfBehind(root, loc);
+  if (!pushed) return;
+  const v = branchPushVerdict({ ...pushed, branch: loc.branch, id: loc.metadata.id, at: 'merge' });
+  if (v.kind === 'stop') throw new Stop('push-branch', v.text);
+  say(v.kind, 'push-branch', v.text);
+}
+
 /** Steps 1 to 3: live check, preconditions, merge. Throws Stop. */
 function beforeMerge(root, loc, opts, wt) {
   if (loc.state.merged) return say('skipped', 'merge', 'already merged into main');
@@ -286,6 +296,7 @@ function beforeMerge(root, loc, opts, wt) {
   if (opts.liveChecked !== null && !loc.state.liveCheckRecorded) {
     say('done', 'live-check', recordLiveCheck(root, loc, wt, opts, opts.trailers));
   }
+  pushBeforeMerge(root, loc);
   const { result, checkIntent, commits } = evaluatePreconditions(root, loc, true);
   if (!result.ok) throw new Stop('preconditions', `${result.failed}: ${result.message}\n${checkIntent?.output ?? ''}${priorMergeHint(root, id)}`);
   for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
