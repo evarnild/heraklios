@@ -11,29 +11,29 @@ every recommendation below is taken; a line that depends on one is marked *(Q<n>
 
 ## Decisions
 
-What you decide: Answer Q1-Q5 (or say all recommended), then `spec_accepted`.
+What you decide: Nothing open: Q1-Q5 are answered below.
 
 ### Open questions
 
 **Q1. How does a review find the same rule worded differently in another file?** (B7, B8)
 a) a script lists the places, the reviewer writes "agrees" or "differs" for each · b) only a reading instruction in pass 7 · c) a script that fails the build on a disagreement
-Recommend a: b is what missed §110 R3-1 and §126; no script can judge meaning, so c would fail on correct text.
+Recommend a: b is what missed §110 R3-1 and §126; no script can judge meaning, so c would fail on correct text. → taken: a
 
 **Q2. Where is an open LOW finding or surviving mutant stopped?** (B14)
 a) in `deliver`, as a precondition (its dry run shows it before you are asked to ship) · b) in `check:intent` · c) a rule for the reviewer only
-Recommend a: it also covers §116's automatic delivery; b would turn a branch red in the middle of its rounds; c is today's situation.
+Recommend a: it also covers §116's automatic delivery; b would turn a branch red in the middle of its rounds; c is today's situation. → taken: a
 
 **Q3. What closes such a finding?** (B13)
 a) a fix, or a follow-up intent that names it · b) the same, or your own words accepting it as it is
-Recommend a: it is the Outcome you accepted. It will be felt: 17 of the 21 current reports from §104 to §125 have at least one "Worth a look". b is lighter but changes the Outcome.
+Recommend a: it is the Outcome you accepted. It will be felt: 17 of the 21 current reports from §104 to §125 have at least one "Worth a look". b is lighter but changes the Outcome. → taken: a
 
 **Q4. Who drafts the follow-up intent in an `/auto` run?** (B15)
 a) the run stops with the leftovers listed and the words to say; you ask for the intent · b) the run drafts it and claims its id by itself
-Recommend a: claiming an id pushes `main`, and the policy allows that push only because you asked for `/intent`. b saves a stop but widens that exception.
+Recommend a: claiming an id pushes `main`, and the policy allows that push only because you asked for `/intent`. b saves a stop but widens that exception. → taken: a
 
 **Q5. Do the scripts that push, delete, merge or rebase move to the Reviewed tier?** (B16)
 a) yes, 16 named files · b) no, they stay Attested, but their hunks get a second reading · c) no change
-Recommend a: with §116, b would still let a change to `deliver` be delivered by `deliver` without you. All 8 deliveries from §104 to §125 that touched these files were Reviewed anyway; §127 is the first that would not be.
+Recommend a: with §116, b would still let a change to `deliver` be delivered by `deliver` without you. All 8 deliveries from §104 to §125 that touched these files were Reviewed anyway; §127 is the first that would not be. → taken: a
 
 ### Weak points
 
@@ -47,7 +47,7 @@ Recommend a: with §116, b would still let a change to `deliver` be delivered by
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:48Z eric@new-lenovo: "129 all recommended, spec accepted 129" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a.
 
 ## Sources that apply
 
