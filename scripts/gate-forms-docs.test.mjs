@@ -160,7 +160,7 @@ describe('the skills say where the record is read and made (\u00a7116)', () => {
     expect(skill('live-check')).not.toContain('record-live-check');
     expect(skill('auto')).toContain('This is the only place the record is made');
     expect(skill('auto')).toMatch(/Exit 1 \(of either command\): stop with `live check owed`/);
-    expect(skill('auto')).toContain('is not something in the way');
+    expect(skill('auto')).toContain('Only a line marked `WOULD STOP` or `STOPPED` is in the way');
     expect(skill('auto')).toContain('A stop at `bookkeeping`');
     expect(skill('auto')).toMatch(/emptied a `by-auto` `live_checked:` it is not ready/);
   });

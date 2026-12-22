@@ -379,8 +379,9 @@ The run ends at a merge-ready branch: the verdict is `attest`, or
 after that stop), the live
 check is recorded or `not-needed`, and `npm run deliver -- <id> --dry-run`
 (run from the main checkout) shows nothing in the way. It changes nothing
-and does not even fetch. A `note start auto-delivered changes wait to be
-pushed` line is not something in the way: it is the batch, which `--auto` joins.
+and does not even fetch. Only a line marked `WOULD STOP` or `STOPPED` is in
+the way: a `note` line, such as `note start auto-delivered changes wait to be
+pushed`, is not (it is the batch, which `--auto` joins).
 Report:
 
 > ready: `/deliver <id>`
