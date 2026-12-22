@@ -108,7 +108,10 @@ export function doraWindow({ since, now, deployments: deps }) {
 /** B3: count, per week and per UTC month. */
 export function frequency(deps, window) {
   const byMonth = {};
-  for (const d of deps) byMonth[utcDate(d.time).slice(0, 7)] = (byMonth[utcDate(d.time).slice(0, 7)] ?? 0) + 1;
+  for (const d of deps) {
+    const month = utcDate(d.time).slice(0, 7);
+    byMonth[month] = (byMonth[month] ?? 0) + 1;
+  }
   return { count: deps.length, perWeek: Number((deps.length / window.weeks).toFixed(2)), byMonth };
 }
 
