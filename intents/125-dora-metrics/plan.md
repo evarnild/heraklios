@@ -32,6 +32,8 @@ Lines that depend on G1 are marked *(G1)* and written as if a is taken.
 ### Answers and amendments
 
 - G1 → taken: a (eric@new-lenovo, 2026-12-21: "125 g1 a"); now in `spec.md` B12. The *(G1)* lines stand as written.
+- Review round 1, F1 → a and F2 → a (eric@new-lenovo, 2026-12-21: "125 f1 a f2 a"); now in `spec.md` B14 and `## Amendments`. F1: the compact split line stays, every metric stays in `--json`. F2: the three readings stand as implemented, and the accepted lead times (`dora-lib.mjs:143-144`) also treat a negative duration as no data; one test for each reading (kills M11, M12, M13).
+- Review round 2, F3 → a and F4 → a (eric@new-lenovo, 2026-12-22: "125 F3 a F4 a", answered "yes"); now in `spec.md` B12 and `## Amendments`. F3: each accepted group gets a `noData` count of the negative values it leaves out, printed `, no data k` by `withCounts` and carried in `--json`; the F2 a test asserts `noData: 1`. F4: the comment at `dora-lib.mjs:25` reads "less than 28 days old at the scan's instant `now`, F2 a (1)".
 
 ## Goal
 
@@ -234,3 +236,33 @@ Re-read on `main` at `4f553f0`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (0-6), one phase
+
+Commits: fe5bf3d (subtask 1, `found:`), cfaffd1 (dora-lib, dora-format, dora-io, wiring), the tests commit (dora-lib.test.mjs, sdlc-scan-dora.test.mjs), the docs commit (subtask 5). See `git log feat/125-dora-metrics`.
+
+Shipped: `foundProblem` in `intent-check-lib.mjs`, called by `checkNamedFields` and `metadataProblems`; `scripts/dora-lib.mjs` (deployments, own commits, window, frequency, lead time, failures, restores, area/tier, limits, `computeDora`); `scripts/dora-format.mjs` (text, B11); `scripts/dora-io.mjs` (three read-only `git log` calls, 64 MB buffer); `sdlc-scan.mjs` gains the `found` field, `report.dora` and the printed section at the end; template, `intents/README.md`, `sdlc.md`, `/intent` (0.1.6 -> 0.1.7) and `/grid` (0.1.2 -> 0.1.3), and the empty `### DORA (from sdlc:scan)` table in `docs/sdlc-grid.md`.
+
+Subtask 0: base `536a60e` (§124 merged); the cited lines were still where the plan says (small drift only). §111, §113, §123 not merged, so nothing depends on them. §124's `/intent` 0.1.6 was applied by taking +1.
+
+Tests: `scripts/` 764 passed before the final run; full `npm run verify` green: 154 files, 2392 passed, 2 skipped; lint 17 warnings (cap 17, unchanged); `check:intent` PASS. New: 24 in `dora-lib.test.mjs`, 3 in `sdlc-scan-dora.test.mjs`, 6 `found:` tests across the two existing files. Four mutants tried on the lib (own-commit exclusion, anchor, recent boundary, percent threshold in the wrong file): the first three are killed; the fourth targeted the wrong file and was not run on `dora-format.mjs`.
+
+Subtask 6 sweep (this repo, read-only): 90 deliveries (window 2026-08-18 -> 2026-12-21, 5.01 per week); lead time median 6.2 h, p25-p75 0.7-18.4 h, longest 16.8 d (§85), n=89, no data 1; change failure 8 of 90 (9%) from 10 follow-up fixes and 0 reverts, fixes naming no cause 12; restore (drafted proxy) median 12.2 h, n=22; found: none yet. These match the spec's figures at `4438e19` (about 86 deliveries, median about 6 h, 10 follow-ups naming 8 targets, 0 reverts). The text and `--json` output before the section/key are identical to the captures taken before the change (only a blank separator line is the section's own), and `--sample-due auto` prints the same. `sdlc:scan` takes about 14 s here, of which about 0.2 s is the DORA section (the rest is existing `isCommit` calls, unchanged).
+
+Divergences: (1) the formatter is in `dora-format.mjs` from the start (the plan's fallback), its tests in `dora-lib.test.mjs`; (2) `README.md` has no `sdlc:scan` text, so nothing moved out of Known simplifications; the `found:` and DORA text is documented in `intents/README.md`, `sdlc.md` and the skills; (3) "recent" is measured against `now`'s instant, not the date's midnight; (4) the `byHand` limit and the window's clamp both read the in-window deployments only.
+
+### 2026-12-21 — round 1 rework (review F1-F8)
+
+Commits: e8a2bbb (code, tests), and the commit carrying this entry. See `git log feat/125-dora-metrics`.
+
+Fixed: F1 a (no code change; the compact split line already carries what the amended B14 lists). F2 a: the accepted lead times (stamped, date-only) now treat a negative duration as no data (`leadOf`); one test (`treats a negative duration as no data in every group`) covers the commit lead, both accepted lead times and both restore groups, one covers the fallback charge. F3: fix §4 carries `found: 2026-12-09T10:00Z` in the AC10 repo and the test asserts `dora.restore.found.n === 1`. F4: AC10 asserts the areas (§1 game, §3 tooling, §5 game). F5: AC10 gets §6 (a fix) whose `intent.md` is added, removed and added again; the proxy restore is 264 h, from the first add. F6: `2026-02-30` added to the malformed `found:` list. F7: `feat('9', { followsUp: '7' })` case (no failure); in AC10 `Merge §5: five` sits on the `side` line and reaches `main` only through `Merge origin/main into main (…)`'s second parent, and §5 is asserted in `deployments`. F8: `rate(k, n, noun)` prints `8 of 90 deliveries (9%)`, used by the totals and the split lines; test added.
+
+Tests: `npm run verify` green, 154 files, 2396 passed, 2 skipped; lint 17 (cap 17); `check:intent` PASS (14 files, 904 lines). New: 4 in `dora-lib.test.mjs` (feature follows_up, fallback charge, negative durations, word order inside the rate test), 1 in `sdlc-scan-dora.test.mjs`; AC10's repo has five deliveries now (§1, §3, §4, §5, §6).
+
+Mutants (each run once on the full suite, restored by copy, `git status --short` clean): M7 killed by scan-lib "flags a malformed found: on a fix"; M8 killed by sdlc-scan-dora "counts the deliveries…"; M9 killed by sdlc-scan-dora "measures a proxy restore from the oldest add of intent.md"; M11, M12 killed by dora-lib "treats a negative duration as no data in every group"; M13 killed by "charges a follow-up whose target was delivered only after it…"; M14 killed by "does not count a feature's follows_up: as a failure"; M17 killed by sdlc-scan-dora "counts the deliveries…"; two more of my own (accepted lead, stamped and date-only, negative kept) killed by the negative-durations test.
+
+Divergences: none from the plan.
+
+- 2026-12-22, review round 2 rework (commit ada1cf3): F1 `dora-lib.test.mjs` "keeps an accepted lead time of zero" (stamped equal to delivery, date-only same day, both `[0]`); F2 "prints the counts of a section with 20 deliveries" (totals line `: k of n deliveries (p%) · from`, split line `failure k of n deliveries`); F3 a each accepted lead-time group has `noData` (negative values left out), printed `, no data k` by `withCounts`, in `--json`; the F2 a (3) test asserts `noData: 1` in both; F4 a the `RECENT_DAYS` comment now says `now`, F2 a (1). Mutants, full suite: M20 and M21 killed by the F2 test, M22 and M24 by the F1 test, dropping the stamped noData count killed by two tests, dropping the date-only count by the F2 a (3) test; each restored by copy. `npm run sdlc:scan` real figures unchanged (no negative accepted lead time in this repo, so no new "no data" text). 154 files, 2398 passed, 2 skipped, lint 17 warnings. No divergence from the plan. Not pushed (branch predates §112).
+
+- 2026-12-22, review round 3, F1 fixed by hand (commit 2e4187f): the "20 deliveries" test in `dora-lib.test.mjs` now asserts `acceptedDateOnly.noData` is 0, `acceptedStamped.noData` is 1 and the date-only printed line has no "no data". M32 (line 248 date-only filter `days` to `stamped`) fails that test (28 passed, 1 failed on the file), restored by copy. 154 files, 2398 passed, 2 skipped, lint 17 warnings. Not pushed (branch predates §112).

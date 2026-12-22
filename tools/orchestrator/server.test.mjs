@@ -213,6 +213,20 @@ describe('spawn and remove (spec B4)', () => {
 });
 
 describe('GET /api/state (spec B3)', () => {
+  it('carries origin/main moving from the main row of sessions --json, in the same two script calls (§113 B16)', async () => {
+    const moved = { ahead: 2, deliveries: [{ id: '60', who: 'eric@new-lenovo' }], ageSeconds: 120 };
+    const main = { id: null, branch: 'main', path: ROOT, status: null, originMain: moved, session: { state: 'no events', since: null, ageSeconds: null, detail: '' } };
+    const { runner, handle } = setup({ answer: scriptsAnswer(QUEUE, [...SESSIONS, main]) });
+    const body = payload(await handle(get('/api/state')));
+    expect(body.originMain).toEqual(moved);
+    expect(body.originMainLine).toBe('origin/main moved: +2 (§60 delivered by eric@new-lenovo), fetched 2 min ago — npm run deliver brings main up to date, or git merge --ff-only origin/main');
+    expect(runner.calls).toHaveLength(3); // queue, sessions, inbox: nothing added
+    expect(Array.isArray(body.worktrees)).toBe(true);
+    const quiet = payload(await setup().handle(get('/api/state')));
+    expect(quiet.originMain).toBeNull();
+    expect(quiet.originMainLine).toBeNull();
+  });
+
   it('runs queue --json and sessions --json and derives each next step, the owner first', async () => {
     const { runner, handle } = setup();
     const res = await handle(get('/api/state'));

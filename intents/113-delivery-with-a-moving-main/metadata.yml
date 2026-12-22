@@ -3,21 +3,23 @@ id: 113
 slug: delivery-with-a-moving-main
 holder: eric@new-lenovo
 type: feature
-status: accepted
+status: done
 title: Delivery copes with main moving on the other computer, and the shared counts stay right
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 spec_accepted: 2026-12-19 by-agent    # owner: "spec accepted 111 112 113"
 plan_approved: 2026-12-20 by-agent    # auto: owner "/auto 113" (auto_authorized 2026-12-19); gaps settled, owner: "accept all recommendations from 110 112 and 113"
-live_checked:
-merged:
+live_checked: 2026-12-22T10:34Z by-agent eric@new-lenovo    # eric@new-lenovo: "113 live checked /deliver 113"
+merged: b36bd56    # merged on eric@new-lenovo's explicit request
+delivered: 2026-12-22T10:37Z eric@new-lenovo
 konmari:
-auto_authorized: 2026-12-21T13:55Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
-auto_round:
-auto_stopped:
+auto_authorized: 2026-12-21T15:07Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 113"
+auto_round: 3
+auto_stopped: live check owed
 follows_up:
 links:
   - intents/46-ship-skill    the deliver script this changes
   - intents/110-two-people-two-computers    part of the same set
 blocked_by:
   - 110    the bookkeeping records who delivered, named the way §110 decides
+  - 112    sessions' fetch and the shared helper homes follow §112 (review F3 a)

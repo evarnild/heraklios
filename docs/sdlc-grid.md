@@ -72,6 +72,11 @@ under-count the failure class that matters most here — wrong rules that
 surface weeks later as a follow-up fix — so also read the number of
 follow-up fix intents linked to an earlier intent.
 
+### DORA (from sdlc:scan)
+
+| Date | Window | Deliveries per week | Lead time (median) | Change failure | Time to restore (median, group) |
+| --- | --- | --- | --- | --- | --- |
+
 ## What each level means here
 
 | Stage | L1 · by hand | L2 · codified | L3 · triggered | L4 · closed loop |

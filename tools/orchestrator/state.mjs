@@ -5,7 +5,7 @@
 // owners of the data (spec B12).
 import { join } from 'node:path';
 import { liveCheckResult, parseAuto, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
-import { branchFor } from '../../scripts/session-lib.mjs';
+import { branchFor, originMovedLine } from '../../scripts/session-lib.mjs';
 import { holderVerdict } from '../../scripts/holder-lib.mjs';
 import { autoLaunch, blockedRow, buttonsVerdict, heldElsewhere, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
 
@@ -86,7 +86,7 @@ export async function heldReasonFor(deps, id) {
 }
 
 /**
- * The whole dashboard payload: `{ root, me, intents, worktrees, problems, inbox }`
+ * The whole dashboard payload: `{ root, me, intents, worktrees, problems, inbox, originMain, originMainLine }`
  * (`me`: this clone's person from `whoami`; `inbox`: what `npm run inbox -- --json` says waits on a maintainer, §115 B9, shown as is). Each intent is
  * the queue's row plus `group`, `next` (`nextStep`), `worktree`, `location`
  * and `session`, with what waits on a maintainer first.
@@ -120,7 +120,10 @@ export async function loadState(deps) {
       return { ...intent, next, worktree, location, session, review: read.reviewHeader?.verdict ?? null, autoStopped, holding, autoLaunch: autoLaunch(autoStopped, intent.id, holding), blocked: blockedRow(intent), buttons: buttonsVerdict(intent) };
     }),
   );
-  return { root, me: me.ok ? { who: me.who } : { error: me.error }, intents: waitingOnOwner(intents), worktrees, problems, inbox, fetchedAt: deps.fetcher?.last() ?? null };
+  // §113 B16: the origin/main summary rides on the main checkout's own row (one field, the array stays); the line is worded by sessions' own function.
+  const originMain = worktrees.find((w) => w.originMain)?.originMain ?? null;
+  const originMainLine = originMain ? originMovedLine(originMain) : null;
+  return { root, me: me.ok ? { who: me.who } : { error: me.error }, intents: waitingOnOwner(intents), worktrees, problems, inbox, originMain, originMainLine, fetchedAt: deps.fetcher?.last() ?? null };
 }
 
 /** Finds one intent in a loaded state, or null. */

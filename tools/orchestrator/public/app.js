@@ -188,6 +188,9 @@ function renderState(state) {
     w.session.ageSeconds === null ? w.session.state : `${w.session.state} (${w.session.ageSeconds}s)`,
     w.port ? String(w.port) : '',
   ]);
+  // §113 B16: origin/main has commits main lacks (the server words the line)
+  $('origin-moved').textContent = state.originMainLine ?? '';
+  $('origin-moved').hidden = !state.originMainLine;
   $('worktree-table').replaceChildren(table(['§', 'branch', 'status', 'gates', '±main', 'pushed', 'dirty', 'session', 'port'], rows));
 }
 

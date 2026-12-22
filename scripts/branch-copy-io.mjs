@@ -61,7 +61,8 @@ function recordFetch(root) {
 /**
  * B7. `git fetch --prune --quiet origin`, capped at 15 s, never prompting.
  * `{ skipped: true }` with `--no-fetch` or no origin; `{ ok: true }`; or
- * `{ ok: false, line }` with B7's one line (the caller prints it to stderr).
+ * `{ ok: false, line, detail }` with B7's one line (the caller prints it to stderr)
+ * and git's whole message (§113 B1 shows it).
  */
 export function fetchOrigin(root, { noFetch = false } = {}) {
   if (noFetch || !hasOrigin(root)) return { ok: true, skipped: true, line: null };
@@ -76,7 +77,7 @@ export function fetchOrigin(root, { noFetch = false } = {}) {
     return { ok: true, skipped: false, line: null };
   }
   const why = r.error ? (r.error.code === 'ETIMEDOUT' ? 'timed out' : r.error.message) : (r.stderr.trim().split(/\r?\n/).pop() || `exit ${r.status}`);
-  return { ok: false, skipped: false, line: notReachedLine(why, lastFetch(root)) };
+  return { ok: false, skipped: false, line: notReachedLine(why, lastFetch(root)), detail: (r.error ? r.error.message : r.stderr).trim() };
 }
 
 /**

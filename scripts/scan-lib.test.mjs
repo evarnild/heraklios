@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { outcomeChanges, updateMergeCounts, artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand } from './scan-lib.mjs';
+import { outcomeChanges, updateMergeCounts, artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand, unionReviews } from './scan-lib.mjs';
 
 const intent = (over = {}) => ({ id: '1', merged: null, gates: {}, ...over });
 
@@ -36,6 +36,21 @@ describe('metadataProblems and the maintainers list', () => {
     expect(metadataProblems([intent({ holder: 'bob@desk' })], () => true, people)).toMatchObject([{ field: 'holder', value: 'bob@desk' }]);
     expect(metadataProblems([intent({ holder: 'eric@desk' })], () => true, people)).toEqual([]);
     expect(metadataProblems([intent({ delivered: '2026-12-19T10:42Z bob@desk' })], () => true, people)).toMatchObject([{ field: 'delivered' }]);
+  });
+});
+
+describe('metadataProblems and found: (§125 B10)', () => {
+  const fields = (over) => metadataProblems([intent(over)], () => true).filter((x) => x.field === 'found').length;
+  it('flags a malformed found: on a fix', () => {
+    for (const found of ['2026-12-21T10:00', '2026-13-01', '2026-02-30', 'yesterday', '2026-12-21T25:00Z', '2026-12-21T10:00Z by-agent x@y']) {
+      expect(fields({ type: 'fix', found }), found).toBe(1);
+    }
+  });
+  it('flags a valid found: on a non-fix', () => {
+    expect(fields({ type: 'feature', found: '2026-12-21' })).toBe(1);
+  });
+  it('lists nothing for absent, empty or valid values on a fix', () => {
+    for (const found of [undefined, '', [], '2026-12-21', '2026-12-21T10:00Z']) expect(fields({ type: 'fix', found }), String(found)).toBe(0);
   });
 });
 
@@ -318,5 +333,24 @@ describe('branch updates from main, counted apart (\u00a7123 B18)', () => {
   it('never counts them, or a plan-only commit, as a change', () => {
     const log = subjects.map((subject) => ({ subject })).concat([{ subject: 'Plan: x' }]);
     expect(outcomeChanges(log).map((c) => c.subject)).toEqual(['Merge \u00a75: t', '\u00a75: work']);
+  });
+});
+
+describe('unionReviews and sample-due with origin/main (§113 B10)', () => {
+  const rv = (id, run = 'auto') => ({ id, verdict: 'attest', run });
+  it('has no duplicate by id, counts remote-only reviews, and the local copy wins', () => {
+    const local = [{ ...rv('1'), tier: 'local' }, rv('2')];
+    const remote = [{ ...rv('2'), tier: 'remote' }, rv('3')];
+    const u = unionReviews(local, remote);
+    expect(u.map((r) => String(r.id))).toEqual(['1', '2', '3']);
+    expect(u.find((r) => r.id === '2').tier).toBeUndefined();
+    expect(unionReviews(local, [{ ...rv(1) }]).length).toBe(2); // 1 and '1' are the same id
+  });
+  it('sampleDueCommand counts the union and says so; without remote reviews its output is unchanged', () => {
+    const intents = [{ id: '1', review: { verdict: 'attest', run: 'auto' } }];
+    const r = sampleDueCommand(['--sample-due', 'auto'], intents, [rv('2'), rv('1')]);
+    expect(r.stdout).toBe('sample-due auto: nth approved auto change = 3, every 3, sampled: yes (counted with origin/main as last fetched)');
+    expect(sampleDueCommand(['--sample-due', 'auto'], intents).stdout).not.toContain('origin/main');
+    expect(sampleDueCommand(['--sample-due', 'auto'], intents, []).stdout).toContain('= 2,');
   });
 });

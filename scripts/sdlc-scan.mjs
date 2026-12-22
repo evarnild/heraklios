@@ -13,8 +13,12 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
+import { reviewsOnRef } from './main-sync.mjs';
 import { parseMaintainers } from './maintainers-lib.mjs';
-import { artefactOrigins, gateShares, metadataProblems, outcomeChanges, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand, updateMergeCounts } from './scan-lib.mjs';
+import { doraLines } from './dora-format.mjs';
+import { readDoraRecords } from './dora-io.mjs';
+import { computeDora } from './dora-lib.mjs';
+import { outcomeChanges, updateMergeCounts, artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -62,11 +66,13 @@ if (existsSync('intents')) {
     const followsUp = typeof meta.follows_up === 'string' ? meta.follows_up : null;
     const merged = typeof meta.merged === 'string' ? meta.merged : null;
     const gates = Object.fromEntries(GATE_FIELDS.map((k) => [k, meta[k]]));
-    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates, holder: meta.holder, delivered: meta.delivered });
+    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates, holder: meta.holder, delivered: meta.delivered, found: meta.found });
   }
 }
 // --- `--sample-due`: the sampling rule, nothing else -----------------------
-const sampleDueOut = sampleDueCommand(args, intents);
+// §113 B10: with --sample-due, the reviews on origin/main (as last fetched) count too; this never fetches.
+const remote = args.includes('--sample-due') ? reviewsOnRef(process.cwd(), 'origin/main') : null;
+const sampleDueOut = sampleDueCommand(args, intents, remote === null ? null : remote.map((r) => ({ id: r.id, ...parseReviewFields(r.text) })));
 if (sampleDueOut) {
   if (sampleDueOut.stderr) console.error(sampleDueOut.stderr);
   if (sampleDueOut.stdout) console.log(sampleDueOut.stdout);
@@ -149,6 +155,8 @@ const report = {
   perRun,
   problems,
   gateShares: gateShares(intents),
+  // §125: read-only, from local main (dora-io.mjs); printed after everything else.
+  dora: computeDora({ ...readDoraRecords(process.cwd(), intents), intents, since, now: new Date() }),
 };
 
 if (asJson) {
@@ -186,4 +194,5 @@ if (asJson) {
     if (!rows.length) console.log(`${run}: none`);
     for (const [tier, q] of rows) console.log(`${run} · ${tier}: ${q.changes} change(s) · ${q.followUps} follow-up fix(es) · ${q.reverts} revert(s)`);
   }
+  for (const l of doraLines(r.dora)) console.log(l);
 }

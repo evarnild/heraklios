@@ -13,7 +13,10 @@ import {
   mergeMessage,
   parseShipArgs,
   planSteps,
+  ratchetEdits,
   routeReasonStated,
+  setSampled,
+  warningCount,
   remoteRemoveVerdict,
   remoteStartVerdict,
 } from './deliver-lib.mjs';
@@ -397,6 +400,70 @@ describe('parseShipArgs', () => {
     expect(parseShipArgs(['7', '--dry-run', '--trailer', 't'])).toMatchObject({ id: '7', dryRun: true, trailers: ['t'] });
     expect(() => parseShipArgs(['7', '--live-checked', ' '])).toThrow(/maintainer words/);
     expect(() => parseShipArgs(['7', 'x'])).toThrow(/unexpected/);
+  });
+});
+
+describe('warningCount (B8)', () => {
+  it('reads W from the stylish summary', () => {
+    expect(warningCount('> eslint . --max-warnings 17\n\n✖ 15 problems (0 errors, 15 warnings)\n')).toBe(15);
+    expect(warningCount('✖ 1 problem (0 errors, 1 warning)')).toBe(1);
+  });
+  it('a green lint with the echo line and no summary is 0', () => {
+    expect(warningCount('> eslint . --max-warnings 17\n\n> vitest run\n')).toBe(0);
+  });
+  it("anything else is 'unreadable'", () => {
+    expect(warningCount('')).toBe('unreadable');
+    expect(warningCount('all green')).toBe('unreadable');
+    expect(warningCount(undefined)).toBe('unreadable');
+  });
+});
+
+describe('ratchetEdits (B8)', () => {
+  const pkg = (n) => `{\n  "scripts": {\n    "lint": "eslint . --max-warnings ${n}"\n  }\n}\n`;
+  const bl = (o) => `${JSON.stringify(o, null, 2)}\n`;
+  it('lowers the cap to the warning count, and never raises it', () => {
+    const r = ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 15 });
+    expect(r.pkg).toBe(pkg(15));
+    expect(r.lines).toEqual(['lint cap 17 -> 15']);
+    expect(ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 20 }).pkg).toBeUndefined();
+    expect(ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 17 }).pkg).toBeUndefined();
+  });
+  it('leaves the cap alone, and says so, when the output was unreadable', () => {
+    const r = ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 'unreadable' });
+    expect(r.pkg).toBeUndefined();
+    expect(r.lines[0]).toMatch(/left alone/);
+  });
+  it('lowers a ceiling to the measured length, removes an entry at or under 500 or gone, keeps one at its ceiling', () => {
+    const baselineText = bl({ a: 900, b: 700, c: 600, d: 800 });
+    const r = ratchetEdits({ pkgText: null, baselineText, measured: { a: 880, b: 500, d: 800 }, warnings: 0 });
+    expect(JSON.parse(r.baseline)).toEqual({ a: 880, d: 800 });
+    expect(r.lines).toEqual(['size-baseline a 900 -> 880', 'size-baseline b 700 -> removed', 'size-baseline c 600 -> removed']);
+  });
+  it('never raises a ceiling and writes nothing when nothing changes', () => {
+    const r = ratchetEdits({ pkgText: pkg(17), baselineText: bl({ a: 900 }), measured: { a: 950 }, warnings: 17 });
+    expect(r.baseline).toBeUndefined();
+    expect(r.lines).toEqual([]);
+  });
+});
+
+describe('setSampled (B9)', () => {
+  const review = '# r\n\nverdict: attest\nsampled: no\nrun: auto\n\n## x\nsampled: no in the body\n';
+  it('changes only the sampled: header line, byte for byte', () => {
+    expect(setSampled(review, true)).toBe(review.replace('sampled: no\nrun', 'sampled: yes\nrun'));
+    expect(setSampled(setSampled(review, true), false)).toBe(review);
+  });
+  it('keeps CRLF', () => {
+    expect(setSampled('a\r\nsampled: no\r\nb\r\n', true)).toBe('a\r\nsampled: yes\r\nb\r\n');
+  });
+  it('throws without a sampled: line', () => {
+    expect(() => setSampled('verdict: attest\n', true)).toThrow(/sampled/);
+  });
+});
+
+describe('commitMessage with a note', () => {
+  it('puts the note before the trailers', () => {
+    expect(commitMessage('s', ['T: x'], 'Resolved the shared counts: y')).toBe('s\n\nResolved the shared counts: y\n\nT: x\n');
+    expect(commitMessage('s', [], 'n')).toBe('s\n\nn\n');
   });
 });
 

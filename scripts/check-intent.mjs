@@ -17,6 +17,8 @@ import { blockerState, parseBlockers } from './blockers-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
+import { lintCapOf, sharedFilesCheck } from './main-sync-lib.mjs';
+import { measureRef } from './main-sync.mjs';
 import { budgetVerdict, checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
 import { countUpdateMerges } from './update-branch-lib.mjs';
 
@@ -114,13 +116,7 @@ function measureBudgeted() {
     }
     return out;
   }
-  const paths = git('ls-tree', '-r', '--name-only', branch).split('\n').filter((p) => p && isBudgeted(p));
-  const raw = execFileSync('git', ['cat-file', '--batch'], {
-    input: paths.map((p) => `${branch}:${p}\n`).join(''),
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  const texts = parseCatFileBatch(raw, paths.length);
-  return Object.fromEntries(paths.map((p, i) => [p, countLines(texts[i] ?? '')]));
+  return measureRef(process.cwd(), branch); // the same measuring deliver's post-merge check uses (§113 B7)
 }
 function checkSizeBudget(type) {
   const branchText = fromBranch ? tryGit('show', `${branch}:${BASELINE}`) : existsSync(BASELINE) ? readFileSync(BASELINE, 'utf8') : null;
@@ -178,6 +174,14 @@ if (intentDir && result.type) {
   const budget = checkSizeBudget(result.type);
   result.errors.push(...budget.errors);
   result.routes.push(...budget.routes);
+}
+// §113 B17, B18: the lint cap only goes down on a branch; OVERVIEW.md and the grid are edited on main only.
+{
+  const pkgNow = fromBranch ? tryGit('show', `${branch}:package.json`) : existsSync('package.json') ? readFileSync('package.json', 'utf8') : null;
+  const pkgBase = tryGit('show', `${mergeBase}:package.json`);
+  const shared = sharedFilesCheck({ diff, capBranch: pkgNow === null ? null : lintCapOf(pkgNow), capBase: pkgBase === null ? null : lintCapOf(pkgBase) });
+  result.errors.push(...shared.errors);
+  result.routes.push(...shared.routes);
 }
 if (fromBranch && intentDir && git('rev-parse', '--abbrev-ref', 'HEAD') === branch) {
   // Branch mode reads git, so a review.md or live_checked: date still sitting
