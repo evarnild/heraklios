@@ -3,13 +3,13 @@
 
 **What changed.** Since round 3 (8377762): 095411a fixes round-3 F2 (step 8 lists `not clean`); d5bb20d merges `main` (§113, §125) into the branch (round-3 F1 a), five conflicts resolved by keeping both sides; 98d983c drops an import the merge left unused; 271fba8 is Progress. Against the new `main` the branch's own change is line for line what it was, bar the import lists and one blank line.
 
-**Verdict.** rework — the merge is sound (§123's acceptance still works under §113's sync, proved by a real sandbox delivery through a B3 carry; §125's DORA does not count update merges, B18), but F1 and F4 need your decision and F3 is a mechanical fix the second reading asks for.
+**Verdict.** escalate (after the decisions below) — the merge is sound (§123's acceptance still works under §113's sync, proved by a real sandbox delivery through a B3 carry; §125's DORA does not count update merges, B18). Round 4 said rework for F1, F3 and F4; F1 went to §126, F3 and F4 b were fixed by hand (see "Decisions applied after round 4").
 
-**You.** Answer F1 (recommend b: a follow-up intent), F4 (recommend b: say it in the skill) and say whether F3 is fixed by hand; then the live check, still owed, on the branch as it then is.
+**You.** The live check, still owed: steps 1-3 by an agent, step 4 yours, on 188ea28.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 271fba8
+reviewed-commit: 188ea28
 round: 4
 sampled: no
 run: manual
@@ -38,6 +38,14 @@ Recommend b: the error is on the safe side and the real run decides.
 Not a finding, for delivery: d5bb20d is a hand-resolved merge on the first-parent line; B14 rightly refuses it as "not a clean merge", so `reviewed-commit` is 271fba8 (after it). The merge's subject is not `§123: update from main (`, so B18's count and the `check:intent` note leave it out, as they should for a maintainer's merge.
 
 Round-3 findings: F1 a closed by d5bb20d; F2 closed by 095411a (N1 and N8 now killed); F3 (wording mutants N2-N4) not taken.
+
+## Decisions applied after round 4 (eric@new-lenovo, 2026-12-22: "123 F1 b F4 b F3 by hand")
+
+- **F1 → b:** §123 stays as specified; the follow-up is §126 ("The behind and conflict advice agrees everywhere, and never asks for a rebase a push cannot follow"), accepted, plan approved, blocked by §123.
+- **F3, by hand (9d81982):** `scripts/dora-lib.mjs` imports `updateSubjectRe` from `update-branch-lib.mjs` and sets `UPDATE_RE = updateSubjectRe()`; the docstring names the DORA count. Mutant (`update from main` → `update from mainX` inside `updateSubjectRe`): killed by `dora-lib.test.mjs` (1 failed).
+- **F4 → b (23c1a5b):** `.claude/skills/deliver/SKILL.md` step 5 says a dry run judges an update merge against local `main` as last fetched; the skill is 0.1.2.
+- **F2:** not taken (worth a look).
+- **Coordinator, re-run** on 188ea28: `npm run verify` exit 0, 173 files, 2729 passed, 2 skipped, 17 warnings (cap 17); `check:intent` FAIL only on the owed live check, 43 files, 1801 lines outside `intents/`. `reviewed-commit` moves to 188ea28 (after the hand-resolved merge d5bb20d, which B14 rightly refuses as not clean).
 
 ## The change
 
