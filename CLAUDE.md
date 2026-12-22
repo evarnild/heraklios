@@ -33,6 +33,8 @@ npm run update-branch -- <id>  # merge main into a clean, locally held intent br
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
 npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make, besides `/intent`'s claim (§111)
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
+                         # §116: <id> --auto (merge, no push), --push ("push main"), <id> --undo --words "…" ("undo §<id>")
+npm run autonomy -- check|record-live-check|lower <id>  # §116: the coordinator's side of `autonomy: deliver`; never raises a level
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
 npm run inbox      # everything that waits on the owner, ranked, with the words that move it (--json); §115
 npm run sessions   # what every worktree/session is doing (--json for data, --log for the event tail)
@@ -99,7 +101,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   is blocked, a worktree held by another session, a sixth open session or an
   agent error, and ends at "ready:
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
-  `live_checked` without the maintainer's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
+  `live_checked` without the maintainer's yes; the `/auto` authorisation covers neither. The one exception is an intent a maintainer set to `autonomy: deliver` (`intents/README.md` → "The autonomy level", §116). A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
   A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on a maintainer, with the words that move it. It leaves out an intent another person holds (§110 B10).
 - An agent records a gate (`metadata.yml`) only on a maintainer's request in
   the current conversation, as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`
@@ -107,7 +109,11 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   does (`intents/README.md` → "Who edits what"). Old `YYYY-MM-DD` and
   `YYYY-MM-DD by-agent` values stay valid. Each intent has a `holder:` on
   `main`; `/spawn` and `/auto` refuse one another person holds (`npm run hold`).
-- Merges into `main` are local. An agent merges, pushes, deletes a branch
+  `by-auto` records exist only under `intents/README.md` → "The autonomy level"
+  (§116), and no agent ever raises an intent's `autonomy:`.
+- Merges into `main` are local. (Under "The autonomy level", §116, a `/auto` or
+  `/drain` run may merge without pushing, and "push main" sends the batch.)
+  An agent merges, pushes, deletes a branch
   or removes a worktree only when a maintainer explicitly asks for that action
   in the current conversation, never on its own initiative, and only after
   the preconditions in `REVIEW-POLICY.md` → "Merging". One exception (§112):
@@ -131,7 +137,8 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   did the owner-only steps, and approve it", and is recorded, by that maintainer or
   by an agent on their request, before the merge (`REVIEW-POLICY.md` → "Live
   checks"). The agent's run is the check's evidence; the maintainer's approval is
-  the gate. The only exception, when all of these
+  the gate (but see `intents/README.md` → "The autonomy level" for an all-agent
+  check at `autonomy: deliver`). The only exception to owing the check, when all of these
   hold (`REVIEW-POLICY.md` → "When the smoke suite stands in"): the check
   is owed by the path rule alone; a named `npm run e2e` scenario already
   covers the changed behaviour; the change is neither new nor visual; and

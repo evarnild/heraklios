@@ -76,3 +76,43 @@ describe('the /drain authorisation sentence is identical in four files (\u00a711
     for (const other of rest) expect(other).toBe(first);
   });
 });
+
+// §116 AC12: the autonomy level is written once and pointed at, and no document
+// tells an agent to raise it or to write `by-auto` on another field.
+const NAMED_BY_B19 = [
+  'intents/README.md', 'REVIEW-POLICY.md', 'CLAUDE.md', 'sdlc.md',
+  '.claude/skills/auto/SKILL.md', '.claude/skills/drain/SKILL.md', '.claude/skills/deliver/SKILL.md',
+  '.claude/skills/live-check/SKILL.md', '.claude/skills/intent/SKILL.md', 'intents/_templates/metadata.yml',
+];
+export const RAISE_RE = /\b(?:agent|coordinator|script|run|drain)s?\b (?:may|can|should|shall|must|will) (?:also |then )?(?:raises?|sets?|writes?) (?:the (?:autonomy )?level|`?autonomy\b)/i;
+const sentences = (text) => flat(text).split(/(?<=\.)\s/);
+export const byAutoElsewhere = (text) =>
+  sentences(text).filter((s) => s.includes('by-auto') && /intent_accepted|spec_accepted|plan_approved|auto_authorized/.test(s) && !/\bnever\b|\bFAIL/.test(s));
+
+describe('the autonomy level is named where B19 says (§116 AC12)', () => {
+  it('has the bullet once, in intents/README.md', () => {
+    expect(readFileSync('intents/README.md', 'utf8').split('**The autonomy level (§116).**')).toHaveLength(2);
+  });
+  it('every file B19 names mentions autonomy and points at the bullet', () => {
+    for (const f of NAMED_BY_B19) {
+      const text = flat(readFileSync(f, 'utf8'));
+      expect(text, f).toContain('autonomy');
+      expect(text, f).toContain('The autonomy level');
+    }
+  });
+  it('the patterns catch planted bad lines', () => {
+    for (const bad of ['The coordinator may raise the level.', 'an agent can set autonomy to deliver', 'the script should then write `autonomy: deliver`', 'A drain may\nraise the autonomy level.']) {
+      expect(RAISE_RE.test(flat(bad)), bad).toBe(true);
+    }
+    expect(RAISE_RE.test('No agent, run, memory or brief ever raises it')).toBe(false);
+    expect(byAutoElsewhere('Record plan_approved as `<stamp> by-auto <who>`.')).toHaveLength(1);
+    expect(byAutoElsewhere('`by-auto` is never valid on plan_approved.')).toHaveLength(0);
+  });
+  it('no file instructs either', () => {
+    for (const f of files()) {
+      const text = readFileSync(f, 'utf8');
+      expect(RAISE_RE.test(flat(text)), f).toBe(false);
+      expect(byAutoElsewhere(text), f).toEqual([]);
+    }
+  });
+});

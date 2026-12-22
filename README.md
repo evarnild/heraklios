@@ -1111,6 +1111,16 @@ incomplete`) is answered in a coordinator terminal with `/auto <id>` plus the
 answer: the page disables Auto for it, with the reason, and the server refuses
 the launch too. `out of rounds` is refused likewise: the intent continues by hand.
 
+An intent a maintainer set to `autonomy: deliver` (`intents/README.md` → "The
+autonomy level"; by their words, or the level choice beside the page's Accept
+button) needs less of them when it is low-risk: a `/auto` or `/drain` run may
+record an all-agent live check itself (`by-auto`) and merge the change into local
+`main` with `npm run deliver -- <id> --auto`. Nothing is pushed. The inbox then
+lists "push main" (`npm run deliver -- --push`, refused while a sampled diff read
+is owed), and until then `npm run deliver -- <id> --undo --words "…"` reverts it.
+Every stop that needs a person lowers the intent to `supervised`, the page has a
+button that does the same, and `npm run sdlc:scan` counts these changes apart.
+
 An intent whose `metadata.yml` lists `blocked_by:` intents not yet merged into
 `main` shows `blocked by §a, §b (§c)` under its title, with each reason on
 hover, and the queue's problems (a cycle, a broken record) show in a line above

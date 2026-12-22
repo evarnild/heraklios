@@ -34,7 +34,8 @@ recorded or done without a maintainer's words naming them:
 - `intent_accepted`, `spec_accepted` and `live_checked`;
 - every `/deliver`, merge into `main` or another branch (except `npm run update-branch -- <id>`, which merges `main` into the intent's own branch at `/auto`'s update points, §123), push (except the intent's own branch through `npm run push-branch -- <id>`, never forced, never `main`, never another branch, never a raw `git push`), branch deletion, worktree removal and rebase
   of an intent branch (`npm run deliver` is never run, except
-  `npm run deliver -- <id> --dry-run` at `/auto` step 8).
+  `npm run deliver -- <id> --dry-run` at `/auto` step 8, and `--auto` there
+  under `intents/README.md` → "The autonomy level").
 
 A subagent never records a gate: the coordinator writes the two this skill
 allows, in this conversation. A feature's run still stops once for
@@ -87,6 +88,11 @@ before.
    names, and an `npm run update-branch` (§123), which runs `npm run verify`. Each agent's brief names the heavy step it may run, and the next
    heavy step starts only after that agent reports. Keep the `/auto` step 10
    safety rules in every brief, unchanged.
+   **Automatic deliveries** (`autonomy: deliver`, `intents/README.md` → "The
+   autonomy level") run one at a time, blockers first, then by id (`nextDelivery`
+   in `scripts/drain-lib.mjs`), each checked again against the new `main`. A red
+   `verify` after one ends this drain's automatic deliveries: the others stop at
+   `ready for /deliver`. A drain never pushes: "push main" is a maintainer's.
 5. **Never poll, and set no timer.** A background agent's completion starts
    the next step of that run. Keep only each agent's report in your context;
    each run's state is its `metadata.yml` (`auto_round`, `auto_stopped`).

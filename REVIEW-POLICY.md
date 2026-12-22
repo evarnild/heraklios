@@ -69,7 +69,10 @@ show that it runs, so moving them to Reviewed would not close the gap.
   and count toward the counter from §104 on, which moves where the next sample
   falls, not the rate (1 in 5 — volume here is low, so
   1 in 20 would never fire; 1 in 3 for auto, which has no owner prompt
-  between its steps). `npm run sdlc:scan -- --sample-due <auto|manual>
+  between its steps). A change delivered by auto (`autonomy: deliver`,
+  `intents/README.md` → "The autonomy level") is a third kind,
+  `auto-delivered`, sampled every second change, and an owed read of one blocks
+  "push main". `npm run sdlc:scan -- --sample-due <auto|manual|auto-delivered>
   --exclude <id>` says whether the change under review is the one (it counts
   the reviews on `origin/main` as last fetched too, so run `git fetch -q origin`
   first; the answer is a forecast). Mark it
@@ -85,7 +88,7 @@ show that it runs, so moving them to Reviewed would not close the gap.
   them). A defect found opens a fix intent with `follows_up: <id>`, as
   before. A sampled read is not a gate.
 - **Quality per tier.** `npm run sdlc:scan` (and so `/grid`) counts, per
-  tier and per run kind (`auto` | `manual`), follow-up fixes — fix intents whose `follows_up:` names the
+  tier and per run kind (`auto` | `auto-delivered` | `manual`), follow-up fixes — fix intents whose `follows_up:` names the
   intent whose change caused the defect, which `/intent` sets when the cause
   is known — and
   reverts whose subject names the reverted `§`. If attested changes need
@@ -200,7 +203,10 @@ you** before the merge (§104).
   orchestrator's button (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`), or by an
   agent on their words in the conversation (`YYYY-MM-DDTHH:MMZ by-agent
   <handle>@<computer>`, with the page link). Any maintainer may approve it,
-  including one who did not hold the intent; they read the committed copy. When another person holds the intent, say so and get a confirming yes before recording (`intents/README.md` → "Any maintainer, any gate"). **`live_checked:` means: "I
+  including one who did not hold the intent; they read the committed copy. One
+  exception, written once in `intents/README.md` → "The autonomy level": under
+  `autonomy: deliver` the coordinator records it `by-auto` when every step is
+  `agent` and passed. When another person holds the intent, say so and get a confirming yes before recording (`intents/README.md` → "Any maintainer, any gate"). **`live_checked:` means: "I
   read the live-check result, did the owner-only steps, and approve it."** An
   agent's run is the check's evidence; your approval is the gate. If the
   evidence for an `agent, owner judges` step is not enough, say so and that
@@ -223,6 +229,17 @@ live checker still never pushes. A second exception (§123): merging `main` into
 names and does not carry over to the next one. "Go ahead" in reply to a
 summary that proposed the merge counts; a standing instruction from an
 earlier session, a memory or a `CLAUDE.local.md` brief does not.
+
+**The autonomy level (§116)** (`intents/README.md`, the bullet of that name).
+Under `autonomy: deliver`, inside a `/auto` or `/drain` run, that run message is
+the request for `npm run deliver -- <id> --auto`: preconditions, `--no-ff` merge,
+`verify` and bookkeeping, with no push and no removal. A maintainer's "push main"
+is the request for `npm run deliver -- --push`: it refuses while a sampled read
+of the batch is owed or a merge is unbooked, verifies `main`, pushes it (never
+forced) and removes the pushed worktrees and branches. Before the push, "undo
+§<id>" is the request for `npm run deliver -- <id> --undo --words "…"`, a revert
+commit. While auto-delivered merges wait to be pushed, a plain `deliver <id>`
+stops and says so: a request covers only the change it names.
 
 A second exception (§111), narrow: `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent, a hold
 or abandon push, needs a request that names it.

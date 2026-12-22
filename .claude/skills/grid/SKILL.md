@@ -23,6 +23,7 @@ line of `docs/sdlc-grid.md`.
 
 ```bash
 npm run -s sdlc:scan            # readiness, intents, stamps, verdicts, outcome
+                                # (auto-delivered changes, their fixes and reverts; by-auto gates; §116)
 git log --first-parent main --since=<last grid date> --oneline
 ```
 

@@ -26,11 +26,12 @@ to another id, and it covers none of these, which stay the maintainer's:
 
 - `intent_accepted` (the run starts from an accepted intent);
 - `spec_accepted` (a feature stops once for it, step 2);
-- `live_checked` (the maintainer approves the live-check result, step 7);
+- `live_checked` (the maintainer approves the live-check result, step 7; the one exception is step 7's path under `intents/README.md` → "The autonomy level");
 - `/deliver` and every merge, push, branch deletion and worktree removal (the one push you do make is the intent's own branch through `npm run push-branch -- <id>`, steps 1, 5, 5a, 8 and 9: never forced, never `main`, never another branch). The one merge you do run is `npm run update-branch -- <id>` (steps 5, 7 and 8, §123): it merges `main` into the intent's own branch (never a rebase, never another branch, never a conflict resolved), and the maintainer's `/auto <id>` or `/drain` message is that request, for that intent and that run.
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>
---dry-run` at step 8. A subagent never records a gate: you write the one gate
+--dry-run` at step 8, and `npm run deliver -- <id> --auto` at step 8 under
+`intents/README.md` → "The autonomy level" (§116). You never raise a level. A subagent never records a gate: you write the one gate
 this skill allows, in this conversation.
 
 ## 0. Check the preconditions, and stop with the reason if one fails
@@ -116,6 +117,9 @@ the build step, then round 1.
 | live check owed | step 7: if the maintainer approves the live-check result and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
+| delivered, push pending | nothing to resume: report that "push main" sends it and "undo §<id>" reverts it (`/deliver`) |
+| undone, rebase needed | only after the maintainer's "rebase <id>": their rebase onto `main`, then **a new round** |
+| red verify after the auto merge | the maintainer chooses: "undo §<id>", or the cause cleared and their `/deliver <id>` |
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
@@ -330,6 +334,14 @@ a finding, and it goes to rework first (step 5, against the same cap).
   is recorded as today, on the maintainer's request (`deliver` also takes it with
   `--live-checked`); it means "I read the live-check result, did the
   owner-only steps, and approve it". Then continue to step 8.
+- **Under `autonomy: deliver`** (`intents/README.md` → "The autonomy level"),
+  before that stop: `npm run autonomy -- check <id> live-check --recheck <n,m>`
+  (the two steps you re-ran). Exit 0: `npm run autonomy -- record-live-check
+  <id> --recheck <n,m> --run "<the maintainer's /auto or /drain message>"
+  --trailer "<your attribution line>"`, `npm run push-branch -- <id>`, and go on
+  to step 8. Exit 2: stop with `live check owed` as below (step 9 lowers the
+  level). Exit 3: the branch predates §116; say "branch predates §116: autonomy
+  not applied", do not lower, stop as below.
 - Defect: the maintainer describes it and says to rework. Resume the implementer
   with that description and continue the loop at step 5 (it is the next
   round, against the same cap).
@@ -358,6 +370,20 @@ and does not even fetch. Report:
 
 > ready: `/deliver <id>`
 
+**Under `autonomy: deliver`** (`intents/README.md` → "The autonomy level"), a
+clean dry run is not the end. Run `npm run autonomy -- check <id> deliver`. On
+exit 0, run `npm run deliver -- <id> --auto --trailer "<your attribution line>"`
+from the main checkout (a heavy step: it runs `verify`; in a drain, one at a
+time). It merges, keeps the worktree and branch, and pushes nothing. Then write
+`auto_stopped: delivered, push pending` into the intent's `metadata.yml` **on
+`main`**, commit it (`§<id>: auto stopped: delivered, push pending`) and report
+"push main" and "undo §<id>". A red `verify` after the merge: write
+`auto_stopped: red verify after the auto merge` on `main`, lower the level, and
+report "undo §<id>"; nothing is undone by you. A conflict: the same as `ship
+dry-run blocked`, with the commands `deliver` printed. Exit 2: the run ends at
+"ready: `/deliver <id>`" as above, with the reason, and the level is lowered.
+Exit 3: as above with "branch predates §116: autonomy not applied", not lowered.
+
 with the verdict, tier, round count, the dry-run's report, and the
 sampling line (`sampled: yes` means a post-merge full read is due). If the
 dry-run shows something in the way, stop with `auto_stopped: ship dry-run
@@ -374,6 +400,12 @@ another branch, never a raw `git push`.
 
 On each stop, before you report:
 
+0. If the intent is at `autonomy: deliver` and the stop needs a person (every
+   stop except `blocked by`, `blocked_by record broken`, `spec drafted` and
+   `delivered`: `lowersAutonomy` in `scripts/stops-lib.mjs`), and also whenever
+   step 7's or step 8's check says not eligible, run `npm run autonomy -- lower
+   <id> --reason "<reason>"` (`intents/README.md` → "The autonomy level"). It
+   edits `metadata.yml` without committing; the stop commit below carries it.
 1. Write `auto_round: <n>` (the number of the round in progress or just
    finished, never above 3) and `auto_stopped: <reason>` into the branch's
    `metadata.yml` (on `main` before the branch exists) and commit it,
@@ -416,11 +448,16 @@ Put these in the brief of each agent you launch, and keep them yourself:
 - the implementer sets `status: in-review` and appends to `## Progress` only;
 - `heraklios-konmari` (step 5a) additionally: never edits `spec.md`, `plan.md`, a gate, an `auto_*` field or `konmari:`; changes only the diff's lines and the code they duplicate; changes no test assertion; adds no dependency.
 
+Your own exception, never an agent's: `npm run deliver -- <id> --auto` at step 8
+under "The autonomy level". The briefs keep the rule above as written.
+
 Not for a brief, your own rule: `npm run update-branch` at steps 5, 7 and 8 is yours alone, never an agent's, and never while an agent works in the worktree.
 
 ## 11. Counting (B14)
 
 Every `review.md` of a run says `run: auto`. `sampled:` comes from
 `npm run sdlc:scan -- --sample-due auto --exclude <id>`: every third
-approved (attested or reviewed) auto-run change gets a post-merge full read. `npm run sdlc:scan`
+approved (attested or reviewed) auto-run change gets a post-merge full read
+(a change delivered by auto, "The autonomy level", is counted on its own, every
+second one, and delivery sets its `sampled:`). `npm run sdlc:scan`
 splits follow-up fixes and reverts by tier and run kind.

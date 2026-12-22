@@ -16,7 +16,8 @@ You are the **coordinator** (the main checkout). The policy is
 `intents/104-report-first-review-agent-live-check/spec.md` (B10 to B21).
 `live_checked:` is **not** yours to record: it is the maintainer's approval of the
 page this skill publishes (policy → "Who records it"), and you write it only
-on their words, as `/deliver` and `intents/README.md` say.
+on their words, as `/deliver` and `intents/README.md` say. The one exception is
+`intents/README.md` → "The autonomy level" (step 6).
 
 ## 0. Preconditions (stop and say which failed)
 
@@ -104,7 +105,11 @@ In `review.md`'s `## Live check` (keep the steps), add:
 
 - `result: pass`, `fail`, or `pass pending owner` (the agent's steps pass
   and an owner-only step or an `agent, owner judges` step is open);
-- one line per step: its tag and its result;
+- one line per step, under the `result:` line, in exactly this form (§116 B10;
+  `npm run autonomy` reads it, and any other form never qualifies):
+  `- step <n> [<tag>]: <pass|fail|not done>`, then optionally ` — <text>`, where
+  `<tag>` is `agent`, `agent, owner judges` or `owner only` (no reason inside
+  the brackets) and `<n>` is the step's number in the list above;
 - the page link.
 
 Also commit a **copy of the evidence** in the intent folder, so a maintainer on
@@ -126,6 +131,10 @@ commit on the branch, on top of the reviewed commit
 never pushes). Do not touch `metadata.yml`.
 
 ## 6. Tell the maintainer
+
+Under `autonomy: deliver` in a `/auto` or `/drain` run (`intents/README.md` →
+"The autonomy level"), first try `/auto` step 7's `npm run autonomy -- check <id>
+live-check`; when it records the check, report that instead of asking.
 
 One block: the `result:` line, the page link, the owner-only steps (and the
 `agent, owner judges` steps whose evidence they must judge), and "approve it

@@ -27,6 +27,23 @@ the maintainer didn't name. If no id was given, ask for it; don't guess one from
 `npm run queue` or the sessions list. A request for one id doesn't carry over to
 another.
 
+## Auto-delivered changes: push main, undo
+
+Under `intents/README.md` → "The autonomy level" (§116) a run may have merged
+into local `main` without pushing (`autonomy: deliver`).
+
+- **"push main"** is the request for `npm run deliver -- --push --trailer "…"`
+  (no id). It refuses while a sampled read of the batch is owed (relay the
+  words: `sampled read §<id> clean`) or a merge is unbooked; else it verifies
+  `main`, pushes and removes the pushed worktrees and branches.
+- **"undo §<id>"**, before the push, is the request for `npm run deliver -- <id>
+  --undo --words "<their words>" --trailer "…"`: one revert commit, the intent
+  back in review at `supervised`, its branch kept. Its branch is then rebased (a
+  maintainer's "rebase <id>") and reviewed again before any delivery. Once on
+  `origin/main` it refuses: the forward fix is a new intent.
+- **While such merges wait**, `/deliver <id>` stops with "say `push main` first".
+  Relay it; never push them on your own.
+
 ## Run it
 
 1. **The live check.** Add `--live-checked "<the maintainer's words>"` only when

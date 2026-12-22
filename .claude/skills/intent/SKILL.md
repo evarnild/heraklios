@@ -110,6 +110,8 @@ writing anything (§111 B5). Its result is this clone's `<handle>@<computer>`.
    subagent). The claim may renumber the draft; use the id it reports from here on.
 5. There is no queue row to add: `npm run queue` is generated from the
    `metadata.yml` you just wrote, and lists the intent under Queued once it is committed.
+   Your report may propose an autonomy level (`intents/README.md` → "The
+   autonomy level"); the proposal records nothing, and `autonomy:` stays empty.
 6. If the material came from a GitHub issue, offer to post the sharpened
    problem statement back to it — don't post without a yes.
 

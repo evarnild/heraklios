@@ -161,6 +161,35 @@ type needs were recorded.
   `heraklios-reviewer`, any `Agent`-tool worker) never records a gate: your
   request is not in its conversation. A spawned session is a conversation
   with you, so the rule applies there.
+- **The autonomy level (§116).** `autonomy:` in `metadata.yml` is empty or
+  `supervised` (today's gates), or `deliver <stamp> [by-agent] <who>`. It is the
+  record of a maintainer's words in the conversation that gave them, set under
+  the gate rule: words naming the level and the intent ("accept 121, autonomy
+  deliver", "autonomy deliver 121"), or a "yes" to an agent's message that
+  proposed it for that id; it may be given with `intent_accepted` or any time
+  before the run's last review round. No agent, run, memory or brief ever raises
+  it, also not back after a lowering; `/intent` may propose it, and a proposal
+  records nothing. Acting on it needs a `/auto <id>` or `/drain` message in the
+  current conversation, and it covers two things only. First, `live_checked`,
+  when the level was set before the round's reviewed commit, the live-check
+  result is `pass` with every step line `agent` and `pass`, the re-run of two
+  steps matched, the verdict is `attest` and the tier is Automated or Attested by
+  three agreeing sources. Second, the delivery without a push (`npm run deliver
+  -- <id> --auto`), when also `check:intent` is PASS, no `Needs decision:` or
+  CRITICAL finding is open and no live check is left owed. It never covers
+  `intent_accepted`, `spec_accepted`, `plan_approved` (which `/auto` and
+  `/drain` already cover), an `agent, owner judges` or `owner only` step, an
+  `escalate` verdict, `diff-read: needed`, a Reviewed-tier change, a push, a
+  worktree removal outside `deliver -- --push`, or a rebase. A record made under
+  it reads `<stamp> by-auto <who>`, where `<who>` set the level, with the
+  evidence and the run in its comment. `by-auto` is valid only on
+  `live_checked:` and `delivered:`; `check:intent` FAILs it anywhere else and
+  re-checks the evidence. Every stop that needs a person lowers the level to
+  `supervised` (`npm run autonomy -- lower`), and a maintainer may write
+  `supervised` at any time. The merges wait on local `main` until a maintainer
+  says "push main" (`npm run deliver -- --push`); before that, "undo §<id>" is
+  `npm run deliver -- <id> --undo --words "<their words>"`. A branch cut before
+  §116 does not know `by-auto`: the level is not applied to it.
 - **The orchestrator's gate buttons** (§52, `npm run orchestrator`). Your
   click on a gate button, after its confirm dialog, is you writing the gate
   directly: the page writes `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (the current
@@ -204,7 +233,9 @@ type needs were recorded.
   on their words carries `by-agent` before the person:
   `intent_accepted: 2026-12-19T10:42Z by-agent eric@desk`. The old forms
   `YYYY-MM-DD` (the original owner, computer unknown) and `YYYY-MM-DD by-agent`
-  stay valid forever; no existing `metadata.yml` is rewritten. The token is part
+  stay valid forever; no existing `metadata.yml` is rewritten. A fifth form,
+  `YYYY-MM-DDTHH:MMZ by-auto <handle>@<computer>`, is valid only on
+  `live_checked:` and `delivered:` ("The autonomy level" above). The token is part
   of the value, not a comment; a free `# comment` after it is ignored. On a
   branch cut before §110, rebase it first, or write the old gate form
   (`YYYY-MM-DD by-agent`): its own `check:intent` does not know the stamp.

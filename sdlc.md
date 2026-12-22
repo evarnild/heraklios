@@ -136,7 +136,7 @@ to 5 without a prompt between them, and ends at step 6's door:
 
 - **Your message is a request to record one gate.** `/auto <id>` is your
   request to record that intent's `plan_approved` (as a `by-agent` stamp
-  naming this clone's person, with a comment naming the request). `spec_accepted`, `live_checked` and `/deliver` stay yours.
+  naming this clone's person, with a comment naming the request). `spec_accepted`, `live_checked` and `/deliver` stay yours (unless you set the intent to `autonomy: deliver`: `intents/README.md` → "The autonomy level").
 - **`/drain` is that request for several intents.** A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's. It runs the same steps and stops for the same reasons, and ends with `npm run inbox`.
 - **A feature stops once, at the spec**, for your `spec_accepted`; a yes
   continues the run. A fix or refactor has no spec; an adjustment or
@@ -162,6 +162,7 @@ to 5 without a prompt between them, and ends at step 6's door:
   `auto_stopped` into `metadata.yml`, shows in `npm run sessions` and
   `npm run queue` as `auto · r<n> · <reason>`, and sends a push notification
   when the session has the tool.
+- **With `autonomy: deliver`** (your words only; `intents/README.md` → "The autonomy level") a qualifying run records the live check, merges into local `main` and waits for "push main"; "undo §<id>" reverts before that.
 - **It ends at "ready: `/deliver <id>`"**, after `npm run deliver -- <id>
   --dry-run` shows nothing in the way, and never ships. Closing the session
   pauses it; `/auto <id>` in a new one resumes from the recorded round.
