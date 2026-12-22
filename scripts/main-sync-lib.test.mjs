@@ -209,6 +209,8 @@ describe('the docs say it (B17, B19)', () => {
     expect(t).toMatch(/git fetch -q origin/);
     expect(t).toMatch(/stop if `origin\/main` has commits `main` lacks/);
     expect(t).toMatch(/on `main` only/);
+    expect(t).toMatch(/holds a merge commit \(a\s+delivery whose push failed\), first finish it with `npm run deliver -- <that id>`/);
+    expect(t).not.toMatch(/or `git rebase origin\/main` of the unpushed/);
   });
   it('REVIEW-POLICY.md describes the fetch, the fast-forward, the retry and what the request covers', () => {
     const t = doc('REVIEW-POLICY.md');

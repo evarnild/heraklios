@@ -3,7 +3,7 @@ name: grid
 description: Draft or update heraklios's AI-native SDLC grid (docs/sdlc-grid.md) — the L0–L4 level per stage (Intent, Design, Build, Test, Deploy, Maintain), the evidence behind each, the outcome measures, and the two stages to move next. Use at the start of a quarter, after a pilot change, or when asked "where does heraklios stand".
 metadata:
   owner: evarnild
-  version: 0.1.2
+  version: 0.1.3
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -71,7 +71,9 @@ Edit on `main` only, never on an intent branch, and only on an up-to-date
 `main` (§113 B17): run `git fetch -q origin` first, and stop if `origin/main` has commits `main` lacks
 (`main` behind or diverged) (tell the owner to bring it up to date: `npm run deliver` does, or
 `git merge --ff-only origin/main` when `main` is only behind; for a diverged `main`
-the next delivery carries it (B3), or `git rebase origin/main` of the unpushed local commits). Then update `docs/sdlc-grid.md` in place: the grid table, evidence column, a new
+the next delivery carries it (B3); if `origin/main..main` holds a merge commit (a
+delivery whose push failed), first finish it with `npm run deliver -- <that id>`,
+and never `git rebase origin/main` it, which would flatten that merge). Then update `docs/sdlc-grid.md` in place: the grid table, evidence column, a new
 dated row in the measures table, the two moves, and a dated changelog line.
 Tell the user what moved since last time, what you could not verify, and
 which levels you scored lower than they might expect, and why.
