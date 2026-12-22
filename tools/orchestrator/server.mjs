@@ -66,7 +66,7 @@ export function createHandler(given) {
   const sessions = deps.sessions ?? null;
 
   const actions = createActions({ deps, sessions, json, refuse, output, parseBody });
-  const { exclusive, running, spawnRoute, shipRoute, gateRoute } = actions;
+  const { exclusive, running, spawnRoute, shipRoute, gateRoute, lowerRoute } = actions;
 
   async function staticFile(pathname) {
     const entry = STATIC[pathname];
@@ -96,7 +96,9 @@ export function createHandler(given) {
       m = /^\/api\/ship\/([^/]+)$/.exec(path);
       if (m) return validId(m[1]) ? await shipRoute(m[1], url.searchParams.get('dry') === '1', request) : refuse(400, 'Bad id');
       m = /^\/api\/gate\/([^/]+)\/([a-z_]+)$/.exec(path);
-      if (m) return validId(m[1]) ? await gateRoute(m[1], m[2]) : refuse(400, 'Bad id');
+      if (m) return validId(m[1]) ? await gateRoute(m[1], m[2], request) : refuse(400, 'Bad id');
+      m = /^\/api\/autonomy\/([^/]+)\/lower$/.exec(path);
+      if (m) return validId(m[1]) ? await lowerRoute(m[1]) : refuse(400, 'Bad id');
       return (await extra.post(path, request)) ?? refuse(404, 'Not found');
     } catch (e) {
       return refuse(500, e instanceof Error ? e.message : String(e));

@@ -660,3 +660,52 @@ describe('an intent held by the other computer (§112 B16, AC7)', () => {
     expect(i.buttons.spawn).toEqual({ allowed: true, reason: null });
   });
 });
+
+describe('the autonomy level routes (§116 AC11)', () => {
+  const LEVEL = 'deliver 2026-10-20T08:00Z eric@desk';
+  const withLevel = { [`${WT}/intents/52-orch/metadata.yml`]: metaText({ autonomy: LEVEL }) };
+  it('lower commits one file and writes the comment', async () => {
+    const { runner, fs, handle } = setup({ files: withLevel });
+    const res = await handle(post('/api/autonomy/52/lower'));
+    expect(payload(res)).toEqual({ ok: true, output: '§52: autonomy lowered to supervised (orchestrator)' });
+    expect(fs.writes).toHaveLength(1);
+    expect(fs.writes[0][1]).toContain(`autonomy: supervised    # lowered by eric@desk (orchestrator), was ${LEVEL}`);
+    const rel = 'intents/52-orch/metadata.yml';
+    expect(runner.calls.filter((c) => c.cmd[0] === 'git').map((c) => c.cmd.slice(0, 2).concat(c.cmd.slice(-2)))).toEqual([
+      ['git', 'add', '--', rel],
+      ['git', 'commit', '--', rel],
+    ]);
+  });
+  it('lower refuses when the level is not deliver, writing nothing', async () => {
+    const { runner, fs, handle } = setup();
+    const res = await handle(post('/api/autonomy/52/lower'));
+    expect(res.status).toBe(409);
+    expect(fs.writes).toEqual([]);
+    expect(runner.calls.filter((c) => c.cmd[0] === 'git')).toEqual([]);
+  });
+  it('the gate route accepts supervised or deliver with intent_accepted and nothing else', async () => {
+    for (const level of ['full', 'by-auto', 5]) {
+      const { fs, handle } = setup();
+      expect((await handle(post('/api/gate/29/intent_accepted', { autonomy: level }))).status, String(level)).toBe(400);
+      expect(fs.writes).toEqual([]);
+    }
+    const other = setup();
+    expect((await other.handle(post('/api/gate/52/spec_accepted', { autonomy: 'deliver' }))).status).toBe(400);
+    expect(other.fs.writes).toEqual([]);
+    const { fs, handle } = setup();
+    expect((await handle(post('/api/gate/29/intent_accepted', { autonomy: 'deliver' }))).status).toBe(200);
+    expect(fs.writes).toHaveLength(1);
+    expect(fs.writes[0][1]).toContain(`autonomy: deliver ${STAMP}`);
+    expect(fs.writes[0][1]).toContain(`intent_accepted: ${STAMP}`);
+  });
+  it('no route runs deliver --push, --undo or --auto', async () => {
+    const { runner, handle } = setup({ files: withLevel });
+    await handle(post('/api/ship/52?dry=1'));
+    await handle(post('/api/ship/52', { live: 'x' }));
+    await handle(post('/api/autonomy/52/lower'));
+    await handle(post('/api/gate/29/intent_accepted', { autonomy: 'deliver' }));
+    for (const bad of ['--push', '--undo', '--auto']) {
+      expect(runner.calls.some((c) => c.cmd.includes(bad)), bad).toBe(false);
+    }
+  });
+});

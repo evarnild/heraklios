@@ -6,7 +6,8 @@
 // intents/README.md, REVIEW-POLICY.md and the skills; this only reads them.
 import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
-import { setKeys } from '../../scripts/deliver-lib.mjs';
+import { insertAfterKey, setKeys } from '../../scripts/deliver-lib.mjs';
+import { parseAutonomy } from '../../scripts/autonomy-lib.mjs';
 import { BLOCKER_STOPS, BY_HAND, DELIVERED, DIFF_READ, LIVE_CHECK, NEEDS_ANSWER, READY, SPEC_GATE, startsWithAny } from '../../scripts/stops-lib.mjs';
 import { parseNamedStamp } from '../../scripts/maintainers-lib.mjs';
 
@@ -97,14 +98,45 @@ export function gateAllowed(gate, { metadata, specExists, planExists, reviewHead
  * untouched. `value` is the person's own stamp, `YYYY-MM-DDTHH:MMZ
  * <handle>@<computer>` (§110 B7; intents/README.md → "Who edits what"): the
  * click is that person's own act, so never the by-agent form, and never a bare date.
+ *
+ * §116 B17: with `{ autonomy: 'deliver' }` and the `intent_accepted` gate, the
+ * same person's stamp also sets `autonomy: deliver <value>` in the same text,
+ * so both land in one commit. `'supervised'` writes nothing (it is the
+ * default); any other level, or any other gate, throws.
  */
-export function gateWrite(text, gate, value) {
+export function gateWrite(text, gate, value, { autonomy = 'supervised' } = {}) {
   if (!GATE_FIELDS.includes(gate)) throw new Error(`${gate} is not a gate`);
   if (parseNamedStamp(value)?.by !== 'owner') throw new Error(`value must be YYYY-MM-DDTHH:MMZ <handle>@<computer>, got "${value}"`);
+  if (!['supervised', 'deliver'].includes(autonomy)) throw new Error(`autonomy must be supervised or deliver, got "${autonomy}"`);
+  if (autonomy === 'deliver' && gate !== 'intent_accepted') throw new Error('the autonomy level is chosen only with intent_accepted');
   const keys = { [gate]: value };
   // Accepting a draft intent also moves it to accepted (intents/README.md, "Who edits what"); no other gate or status is touched (§58).
   if (gate === 'intent_accepted' && /^status:[ \t]*draft[ \t]*(#.*)?\r?$/m.test(text)) keys.status = 'accepted';
-  return setKeys(text, keys);
+  const out = setKeys(text, keys);
+  return autonomy === 'deliver' ? setAutonomy(out, `deliver ${value}`) : out;
+}
+
+/** `autonomy:` after `review_tier:` (or `status:` for an old file), replacing a line already there. */
+function setAutonomy(text, value) {
+  try {
+    return insertAfterKey(text, 'review_tier', 'autonomy', value);
+  } catch {
+    return insertAfterKey(text, 'status', 'autonomy', value);
+  }
+}
+
+/**
+ * §116 B17: the text with `autonomy: supervised` and why, for the page's
+ * "Lower to supervised" button. `value` is the person's own stamp. Throws
+ * unless the level is `deliver` (there is nothing to lower).
+ */
+export function lowerWrite(text, value) {
+  const named = parseNamedStamp(value);
+  if (named?.by !== 'owner') throw new Error(`value must be YYYY-MM-DDTHH:MMZ <handle>@<computer>, got "${value}"`);
+  const m = /^autonomy:[ \t]*(.*?)[ \t]*(?:#.*)?\r?$/m.exec(text);
+  const level = parseAutonomy(m?.[1] ?? '');
+  if (level.state !== 'deliver') throw new Error('the autonomy level is not deliver: nothing to lower');
+  return setAutonomy(text, `supervised    # lowered by ${named.who} (orchestrator), was ${m[1]}`);
 }
 
 // --- The next step (spec B3) -----------------------------------------------

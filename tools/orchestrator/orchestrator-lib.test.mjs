@@ -6,6 +6,7 @@ import {
   foreignOrigin,
   gateAllowed,
   gateWrite,
+  lowerWrite,
   buttonsVerdict,
   heldElsewhere,
   nextStep,
@@ -523,5 +524,27 @@ describe('autoLaunch and the autonomy level (§116)', () => {
     expect(autoLaunch('live check owed', '116', null, 'deliver').confirmText).toMatch(/autonomy: deliver: the run may record the live check and merge into local main, never push/);
     expect(autoLaunch('live check owed', '116', null, 'supervised').confirmText).not.toMatch(/autonomy/);
     expect(autoLaunch('live check owed', '116').confirmText).not.toMatch(/autonomy/);
+  });
+});
+
+describe('gateWrite with a level, and lowerWrite (§116 AC11)', () => {
+  const text = ['id: 52', 'status: draft', 'review_tier:', 'intent_accepted:', 'spec_accepted:', 'live_checked:', ''].join('\n');
+  it('writes both lines in one text, the level after review_tier, only with intent_accepted', () => {
+    const out = gateWrite(text, 'intent_accepted', STAMP, { autonomy: 'deliver' });
+    expect(out.split('\n')).toEqual(['id: 52', 'status: accepted', 'review_tier:', `autonomy: deliver ${STAMP}`, `intent_accepted: ${STAMP}`, 'spec_accepted:', 'live_checked:', '']);
+    expect(gateWrite(text, 'intent_accepted', STAMP, { autonomy: 'supervised' })).toBe(gateWrite(text, 'intent_accepted', STAMP));
+    expect(gateWrite(text, 'intent_accepted', STAMP)).not.toMatch(/autonomy/);
+  });
+  it('throws for any other gate or any other level', () => {
+    for (const gate of ['spec_accepted', 'plan_approved', 'live_checked']) expect(() => gateWrite(text, gate, STAMP, { autonomy: 'deliver' })).toThrow(/only with intent_accepted/);
+    for (const level of ['full', 'by-auto', '', 'DELIVER']) expect(() => gateWrite(text, 'intent_accepted', STAMP, { autonomy: level })).toThrow(/supervised or deliver/);
+  });
+  it('lowerWrite writes supervised with the comment, and refuses unless the level is deliver', () => {
+    const raised = gateWrite(text, 'intent_accepted', STAMP, { autonomy: 'deliver' });
+    const out = lowerWrite(raised, '2026-10-25T10:00Z eric@laptop');
+    expect(out.split('\n')).toContain(`autonomy: supervised    # lowered by eric@laptop (orchestrator), was deliver ${STAMP}`);
+    expect(() => lowerWrite(out, STAMP)).toThrow(/nothing to lower/);
+    expect(() => lowerWrite(text, STAMP)).toThrow(/nothing to lower/);
+    expect(() => lowerWrite(raised, '2026-10-25')).toThrow(/YYYY-MM-DDTHH:MMZ/);
   });
 });

@@ -76,11 +76,26 @@ let fetchedAt = null; // when the orchestrator last fetched origin (§112 B7)
 function gateButton(intent) {
   const gate = intent.next.gate;
   if (!gate) return null;
-  return gated(intent, 'gate', button(`Record ${gate}`, async () => {
+  // §116 B17: the level is chosen with intent_accepted only, `supervised` by default; the server writes it with the gate in one commit.
+  const level = gate === 'intent_accepted' ? el('select', { 'aria-label': 'autonomy level' }, el('option', { value: 'supervised', text: 'supervised' }), el('option', { value: 'deliver', text: 'autonomy: deliver' })) : null;
+  const record = gated(intent, 'gate', button(`Record ${gate}`, async () => {
+    const deliver = level?.value === 'deliver';
     const ok = confirm(
-      `Record ${gate} for §${intent.id} (${intent.title})?\n\nThis writes the current UTC time and ${me?.who ?? 'your <handle>@<computer> (not set up: it will refuse)'} (you did it, not an agent) and commits it.`,
+      `Record ${gate} for §${intent.id} (${intent.title})?\n\nThis writes the current UTC time and ${me?.who ?? 'your <handle>@<computer> (not set up: it will refuse)'} (you did it, not an agent) and commits it.` +
+        (deliver ? '\n\nIt also sets autonomy: deliver: the coordinator may record the live check when every step is agent-only and passed, and merge into local main without pushing, inside a /auto or /drain you start.' : ''),
     );
-    if (ok) await act(`Record ${gate} for §${intent.id}`, 'POST', `/api/gate/${intent.id}/${gate}`);
+    if (ok) await act(`Record ${gate} for §${intent.id}`, 'POST', `/api/gate/${intent.id}/${gate}`, level ? { autonomy: level.value } : undefined);
+  }));
+  return level ? el('span', { class: 'gate-level' }, level, record) : record;
+}
+
+/** §116 B17: lowering needs no confirm text beyond the question; the route refuses unless the level is `deliver`. */
+function lowerButton(intent) {
+  if (intent.autonomy !== 'deliver') return null;
+  return gated(intent, 'gate', button('Lower to supervised', async () => {
+    if (confirm(`Lower §${intent.id} to autonomy: supervised? This writes your name and commits it.`)) {
+      await act(`Lower §${intent.id} to supervised`, 'POST', `/api/autonomy/${intent.id}/lower`);
+    }
   }));
 }
 
@@ -133,7 +148,7 @@ function launchButtons(intent) {
 
 function intentActions(intent) {
   const ship = intent.status === 'in-review' ? gated(intent, 'ship', button('Ship…', () => startShip(intent))) : null;
-  return el('div', { class: 'actions' }, gateButton(intent), spawnButtons(intent), launchButtons(intent), ship);
+  return el('div', { class: 'actions' }, gateButton(intent), lowerButton(intent), spawnButtons(intent), launchButtons(intent), ship);
 }
 
 /** The "where" cell: elsewhere (holder), origin, main, the worktree's branch or a bare branch (§112 B16). */
@@ -156,7 +171,7 @@ function intentRow(intent) {
       intent.blocked?.text ? el('div', { class: 'blocked', text: intent.blocked.text, title: intent.blocked.reasons.join('\n') }) : null,
     ),
     intent.status ?? '',
-    [intent.gates, intent.auto].filter(Boolean).join('  '),
+    [intent.gates, intent.auto, intent.autonomy === 'deliver' ? 'autonomy: deliver' : ''].filter(Boolean).join('  '),
     whereText(intent),
     intent.session ?? '',
     next,
