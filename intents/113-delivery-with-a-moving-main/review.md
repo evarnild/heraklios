@@ -49,6 +49,13 @@ owed by rule 3 (AC11's orchestrator line; untouched by the rework; no `src/` pat
 2. [agent, owner judges] In A, `npm run orchestrator -- --port 5399`: the same line above the Worktrees table, gone after `git merge --ff-only origin/main` and a refresh; a screenshot of each. Press no gate, Auto, Implementer or Review button.
 3. [owner only — this machine's credential helper and the real origin] On the next real delivery, `npm run deliver` pushes without a prompt (`GIT_TERMINAL_PROMPT=0`), and the report shows the sync and ratchet lines.
 
+result: pass pending owner (round 3, commit b57b1d1, after KonMari; a fresh `heraklios-live-checker` in two disposable clones of a bare origin made from that commit)
+- 1 [agent]: pass — B's delivery merged §990, bookkept and pushed; A's first `sessions` run printed `origin/main moved: +4 (§990 delivered by tester@clone-b), fetched 0s ago — …`, the row `+2/-4` and `Behind main, reviewed (deliver merges it as is; do not rebase): §991 (-4)`; `--no-fetch` left `origin/main` unchanged. **Coordinator, re-run** in the same sandbox: a fetch moved `origin/main` 9b8b6bb → 087870e with `origin/main moved: +1 …` and the Behind line at `-6`; `--no-fetch` after a further push left it at 087870e. Agrees.
+- 2 [agent, owner judges]: recorded — the moved line between the Worktrees heading and its table (and `/api/state.originMainLine`), gone after `git merge --ff-only origin/main` and a reload; two screenshots.
+- 3 [owner only]: not done.
+- Page: https://claude.ai/artifact/Dje2DBKLAdqJXL7c4qAcS3 (private). Copy: `live-check/result.md`, `live-check/step-2a-orchestrator-moved.png`, `live-check/step-2b-orchestrator-after-ff.png`.
+- Seen, outside the steps: after the fast-forward, "Waiting on you" (CLI and page) lists `§991 · behind main by 5 · say: rebase 991` under the Behind line's "do not rebase" for the same reviewed branch: opposite advice (the inbox's `rebase <id>` is §115's; §123 changes it to an update by merge). B's first delivery stopped at `remove` because the checker never pushed the test branch; after `push-branch` the re-run resumed (a setup artefact).
+
 ## Not checked
 
 - The orchestrator page line (the live check); a real push to GitHub and the 15 s fetch cap against the real origin.
