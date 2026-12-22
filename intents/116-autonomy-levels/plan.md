@@ -762,3 +762,13 @@ Branch `feat/116-autonomy-levels` at `8af6d408`. Commits, one per subtask: 1 `f7
 - Subtask 13 (policy text, skills, README) is Phase B in the plan and is not built: `README.md` stays as it is until then.
 
 **Phase gate (subtask 9).** `merged:` on `main`: §112 `b9e69d8`, §113 `b36bd56`, §111 empty (status accepted, its branch is in review). **Phase B waits for §111.** Not built: subtasks 10 to 14. `status` stays `accepted`; no rebase was done.
+
+### 2026-12-22 — main merged into the branch
+
+Merge `f1fe919a` (`git merge --no-ff main`, at the owner's request "merge main into 116"; no rebase), bringing §111, §123, §125 and §113. Six conflicts, each resolved by keeping both sides:
+- `check-intent.mjs`: §116's by-auto evidence and `checkChange(..., evidence)`, then §123's `updates from main` note.
+- `sdlc-scan.mjs`, `scan-lib.test.mjs`, `stops-lib.test.mjs`: the imports of both.
+- `stops-lib.mjs`: `delivered` and `conflict` kinds; `isKnownStop` lists `DELIVERED` and `CONFLICT`. §123's two update stops lower the level (they need a person), which `lowersAutonomy` already gives; the test now walks `CONFLICT` too.
+- `inbox-lib.test.mjs`: both `describe` blocks (a dead `void io;` removed).
+
+`package-lock.json` did not change. `npm run verify`: 179 test files, 2983 passed, 2 skipped; lint 17 warnings, cap 17.
