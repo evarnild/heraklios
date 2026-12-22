@@ -824,3 +824,24 @@ Commits: 10 `c3501660`, 11 `6548e751`, 12 `b600bc98`, 13 `fbace100`.
 - F1: the refusal for another id's unbooked merge comes after `main` is brought up to date, so a diverged `main` still gets §113's stop (its AC3). Two older `deliver.test.mjs` cases now reset the sandbox after leaving a merge unbooked.
 - F6: `drain-lib.mjs` and `session-routes.mjs` each lost one dead branch.
 - Divergence 8 above no longer holds (F10).
+
+### 2026-12-22 — rework after review round 2
+
+**Commits.** 9b7605c7, 66e286f3, 69a00a15 and the F18 wording commit after it.
+
+**The shared root (F1 to F5).** `storyOf` (`deliver-batch-lib.mjs`, pure) reads an intent's merges, bookings and reverts from main's commit subjects; `main-story.mjs` (new) is its git half. Undo, the start checks, `--auto`, both `check` kinds, the inbox, "push main" and `check:intent` ask it, not the branch tip or the newest merge.
+
+**Per finding.** "story" is `deliver-story.test.mjs`, "record" is `deliver-main-record.test.mjs`.
+- F1 (story): undo reverts every merge of the id that is not on origin, with its bookkeeping.
+- F2 (record): `--auto` and both `check` kinds refuse on main's unbooked merge, or on a lowering or undo there with no later level; `lower` writes main's record whenever main holds a standing merge; `/auto` steps 0 and 1.
+- F3 (story): a `live_checked:` from before the undo counts as not recorded.
+- F4 (story): a branch that took `main` in is rebuilt with `git switch -C` and `git cherry-pick` of its own commits; the inbox says `rebase <id>`.
+- F5 (story): the by-hand text prints the reverts, every record line and the commit subject.
+- F6 (`autonomy-lib.test.mjs`): a tagged list item is a step at any indent and marker; each step needs its own number.
+- F7, A4 (story, `main-sync-lib.test.mjs`): an undone merge blocks nothing; "push main" sends it.
+- F8, A5, F9, F10, F12 (record): as in the finding.
+- F11, F14, F17, F18 (`gate-forms-docs.test.mjs`): the texts; `check … live-check` refuses a recorded gate (record).
+- F13 (`autonomy-lib.test.mjs`): `--run` takes the words without the slash.
+- F15: c1, c44, b6 and b8 are killed. The other survivors were not tried again.
+
+**Tests.** The two new files: 16 of their first 20 cases failed on 79bc16d5's scripts; all 21 pass now. Single files only; `eslint scripts tools/orchestrator` is clean; `check:intent` fails only on the owed live check.
