@@ -22,7 +22,10 @@ const ONLY_STARTS = '`merge main into <id>` only starts the merge: the run goes 
 const ROUTE = '(`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`)';
 
 /** §126 F9: the one merge an implementer may make, in its own definition and in /spawn's brief. */
-const EXCEPTION = "only when launched for the owner's `merge main into <id>`, quoted in the brief, it merges `main` into the intent's own branch, in its worktree, and nothing else.";
+const EXCEPTION = "only when launched for the owner's `merge main into <id>`, quoted in the brief, it merges `main` into the intent's own branch, in its worktree, pushes that branch with `npm run push-branch -- <id>`, and does nothing else.";
+
+/** The same exception in /spawn's brief, which speaks to the implementer. */
+const BRIEF_EXCEPTION = "only when you are launched for the owner's `merge main into <id>`, quoted in this brief, you merge `main` into the intent's own branch, in your worktree, push that branch with `npm run push-branch -- <id>`, and do nothing else.";
 
 /** The `/auto` resume row and step 5 item 1a of the update conflict. */
 const autoPlaces = () => {
@@ -96,8 +99,14 @@ describe('the other places name the merge route (§126)', () => {
     }
     expect(flat('.claude/agents/heraklios-implementer.md')).toContain('Never pushes or touches main, and merges only as rule 6 allows.');
     expect(flat('.claude/skills/spawn/SKILL.md')).toContain(
-      `The brief also says: "the coordinator may merge \`main\` into the branch between steps, never while you work; you never do, with one exception: ${EXCEPTION}"`,
+      `The brief also says: "the coordinator may merge \`main\` into the branch between steps, never while you work; you never do, with one exception: ${BRIEF_EXCEPTION}"`,
     );
+  });
+  it('the exception adds a push and keeps every push limit beside it (F9, F4)', () => {
+    for (const f of ['.claude/agents/heraklios-implementer.md', '.codex/agents/heraklios-implementer.toml']) {
+      expect(flat(f)).toContain('push only the intent\'s own branch through `npm run push-branch -- <id>` (never forced, never');
+      expect(flat(f)).toMatch(/\(never forced, never `?main`?, never another branch, never a raw `?git push`?\)/);
+    }
   });
   it('the spawned brief keeps the owner word and the review limits (F11, F14)', () => {
     const brief = flatText(sessionBrief({ id: '7', slug: 's', type: 'fix', branch: 'fix/7-s', intentDir: 'intents/7-s', port: 5207, coordinatorPath: '/repo' }));

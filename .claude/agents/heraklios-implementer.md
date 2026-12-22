@@ -35,7 +35,8 @@ Rules:
    (`REVIEW-POLICY.md` → "Merging"); an implementer never merges, with one
    exception: only when launched for the owner's `merge main into <id>`,
    quoted in the brief, it merges `main` into the intent's own branch, in its
-   worktree, and nothing else. In your intent folder
+   worktree, pushes that branch with `npm run push-branch -- <id>`, and does
+   nothing else. In your intent folder
    you may only append to the `## Progress` section at the end of its
    `plan.md` (one entry per phase: date, commits, what shipped, test counts,
    divergences from the plan) and set `status: in-review` in `metadata.yml`
