@@ -181,3 +181,31 @@ Divergences:
 - `sessionsData`'s session object moved to a helper to keep 17 warnings.
 - Not changed: `CLAUDE.md`'s command list (no subtask names it) and the
   orchestrator page's `dirty` cell, which does not show `mutant`.
+
+### 2026-12-22 — rework after review round 1 (implementer)
+
+Commits: `55d87abf` (F1), `5eec1bb1` (F2/A1, F12, F3), `e25303ba` (F4, F5,
+F6/A2, F12, F13/A3, F14/A4, F15, F16, F17 in the texts).
+
+Shipped: a red run with no named test is `no result`, exit 1; `npm run mutant`
+prints the text it applied; every recipe carries `MSYS_NO_PATHCONV=1` and the
+load-error rule; mutants on a branch without the script run with the main
+checkout's script; a run in progress is never a stop; the mutant stop keeps an
+earlier reason; e2e mutants are copied first; the README paragraph.
+
+Tests, run file by file: verify-run 11, mutant-lib 49, mutant 15,
+mutant-rules-docs 28, stops-lib 34, templates-docs 20, push-rules-docs 11,
+gate-forms-docs 6, update-rules-docs 32, claim-docs 8. The mutants R5, R7, I4,
+L12, M1, M5, M8, M9, T3, K1, K2, L9, T4 (and T6, X4, X5) are killed; T3 and T4
+were re-aimed at the moved lines. The full suite and verify were not run
+(memory). `check:intent`: FAIL only because the live check is owed.
+
+Divergences:
+- **Not done: the two `CLAUDE.md` command lines of A2.** The implementer may
+  not change `CLAUDE.md` on an agent's message; left to the coordinator.
+- `suiteOutcome` in `mutant-lib.mjs` now holds the line and exit code (testable
+  without a signal); `restoreNow` takes an injected writer.
+- The texts add to A3: a mutant left by the main checkout's script on an old
+  branch is found with that script's `--status`.
+- In Git Bash the main checkout's script path must be `C:/…`: the `/c/…` form
+  fails with the prefix.
