@@ -20,7 +20,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
-import { cleanup, errText, gitOk, leftoverFolder, pushBranchIfBehind, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
+import { branchPushDryNote, cleanup, errText, gitOk, leftoverFolder, pushBranchIfBehind, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -250,16 +250,19 @@ function readKonmari(root, loc) {
 
 function dryRun(root, loc, steps) {
   const ev = evidenceFolders(root, loc.metadata.id)[1].join(', ');
+  // check:intent would fail only because the live check is not recorded yet; the run records it first.
+  const pending = loc.state.liveCheckRequested && !loc.state.liveCheckRecorded;
+  const push = branchPushDryNote(root, loc, pending && !loc.state.merged);
   for (const s of steps) {
-    const extra = s.id === 'remove' ? `${ev ? `; would delete live-check evidence ${ev}` : ''}; ${remoteDryNote(root, loc)}` : '';
+    const first = push ? `; would push ${loc.branch} first` : '';
+    const extra = s.id === 'remove' ? `${ev ? `; would delete live-check evidence ${ev}` : ''}; ${remoteDryNote(root, loc)}${first}` : '';
     say(s.status === 'done' || s.status === 'n/a' ? s.status : 'would', s.id, s.label + extra);
   }
   // The KonMari step informs and never blocks (§61 B19).
   const konmari = konmariLine({ type: loc.metadata.type, metadata: loc.metadata, konmariText: readKonmari(root, loc) });
   if (konmari) say('note', 'konmari', konmari.replace(/^konmari: /, ''));
+  if (push) say('note', 'push-branch', push);
   if (loc.state.merged) return;
-  // check:intent would fail only because the live check is not recorded yet; the run records it first.
-  const pending = loc.state.liveCheckRequested && !loc.state.liveCheckRecorded;
   const { result, checkIntent, commits } = evaluatePreconditions(root, loc, !pending);
   for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
   const note = pending ? ' (review only; check:intent runs after the live check is recorded)' : ` (check:intent ${checkIntent.verdict})`;

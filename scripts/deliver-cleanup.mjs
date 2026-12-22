@@ -63,6 +63,28 @@ export function remoteStartProblem(root, loc) {
   return remoteStartVerdict({ branch: loc.branch, remoteExists, remoteInLocal });
 }
 
+/** How many commits origin/<b> (as last fetched) lacks of <b>, when a push would send them; else 0. */
+function aheadOfOrigin(root, loc) {
+  const b = loc.branch;
+  if (!loc.branchExists || !gitOk(root, 'rev-parse', '--verify', '-q', `refs/heads/${b}`)) return 0;
+  const remote = remoteTip(root, b);
+  if (remote === null || !gitOk(root, 'merge-base', '--is-ancestor', remote, `refs/heads/${b}`)) return 0;
+  return Number(git(root, 'rev-list', '--count', `${remote}..refs/heads/${b}`));
+}
+
+/**
+ * §127 G4 dry run: what would be pushed, or null. `pending` says the run
+ * records the live check first, which is itself a commit to push.
+ */
+export function branchPushDryNote(root, loc, pending) {
+  const b = loc.branch;
+  if (!loc.branchExists || remoteTip(root, b) === null) return null;
+  const ahead = aheadOfOrigin(root, loc);
+  const would = `would push ${b} to origin/${b} (push-branch)`;
+  if (ahead) return `${would} (${ahead} commit${ahead === 1 ? '' : 's'} origin/${b} lacks)`;
+  return pending ? `${would} after recording the live check` : null;
+}
+
 /**
  * §127 G1: pushes <b> through push-branch when origin/<b> exists and is a strict
  * ancestor of <b> (the live-check commit, or any other unpushed commit of the
@@ -71,11 +93,7 @@ export function remoteStartProblem(root, loc) {
  * when there is nothing to push, else push-branch's `{ status, output }`.
  */
 export function pushBranchIfBehind(root, loc) {
-  const b = loc.branch;
-  if (!loc.branchExists || !gitOk(root, 'rev-parse', '--verify', '-q', `refs/heads/${b}`)) return null;
-  const remote = remoteTip(root, b);
-  if (remote === null || remote === git(root, 'rev-parse', `refs/heads/${b}`)) return null;
-  if (!gitOk(root, 'merge-base', '--is-ancestor', remote, `refs/heads/${b}`)) return null;
+  if (!aheadOfOrigin(root, loc)) return null;
   const r = runPushBranch(root, String(loc.metadata.id));
   return { status: r.status, output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
 }
