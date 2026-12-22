@@ -185,7 +185,7 @@ export function onMergeConflict(root, { into, from, before, id, branch = null, s
     throw new Stop(step, `git merge failed (main left at ${before.slice(0, 7)}): ${cause}`);
   }
   const resolved = paths.map((path) => ({ path, r: resolveSharedCounts({ path, base: stageRaw(root, 1, path), ours: stageRaw(root, 2, path), theirs: stageRaw(root, 3, path) }) }));
-  if (paths.length && resolved.every((x) => x.r)) {
+  if (resolved.every((x) => x.r)) {
     for (const x of resolved) writeFileSync(join(root, x.path), x.r.text);
     run(root, ['add', '--', ...paths]);
     const note = `Resolved the shared counts: ${resolved.map((x) => x.r.line).filter(Boolean).join('; ')}`;
