@@ -41,6 +41,15 @@ describe('syncPlan (shared with §111)', () => {
     expect(syncPlan('diverged', [c('a')], accept).action).toBe('rebase-then-push');
     expect(syncPlan('ahead', [c('x'), c('a')], accept).refused.map((r) => r.hash)).toEqual(['x']);
   });
+  it('a behind main has nothing local to send (§111)', () => {
+    expect(syncPlan('behind', [], accept).action).toBe('none');
+  });
+  it('lists every refused commit, not only the first (§111)', () => {
+    const both = (commit) => (commit.hash === 'x' || commit.hash === 'y' ? `bad ${commit.hash}` : null);
+    const plan = syncPlan('ahead', [c('x'), c('a'), c('y')], both);
+    expect(plan.refused.map((r) => r.hash)).toEqual(['x', 'y']);
+    expect(plan.refused[0].reason).toBe('bad x');
+  });
   it('an intents-only predicate (§111) refuses a src/ commit', () => {
     const intentsOnly = (commit) => (commit.files.every((f) => f.path.startsWith('intents/')) ? null : 'not a record');
     const code = { ...c('z'), files: [{ status: 'M', path: 'src/x.ts' }] };
@@ -56,6 +65,11 @@ describe('push', () => {
       expect(() => assertSafePush(bad)).toThrow();
     }
   });
+  it('refuses every force, delete or other ref (§111)', () => {
+    for (const bad of [['push', '-f', 'origin', 'main'], ['push', 'origin', 'main:other'], ['push', 'origin', 'feat/1-x'], ['push', '--delete', 'origin', 'main'], ['push', '--mirror', 'origin', 'main']]) {
+      expect(() => assertSafePush(bad), bad.join(' ')).toThrow();
+    }
+  });
   it('pushOutcome: a rejection is a race only when origin/main is not contained in main', () => {
     expect(pushOutcome({ ok: true, originInMain: false })).toBe('pushed');
     expect(pushOutcome({ ok: false, originInMain: false })).toBe('race');
@@ -64,6 +78,15 @@ describe('push', () => {
   it('reads a non-fast-forward rejection (§111)', () => {
     expect(pushRejection(' ! [rejected] main -> main (fetch first)')).toBe('non-fast-forward');
     expect(pushRejection('fatal: Authentication failed')).toBe('other');
+  });
+  it('reads the other git messages (§111)', () => {
+    expect(pushRejection(' ! [rejected]        main -> main (non-fast-forward)')).toBe('non-fast-forward');
+    expect(pushRejection('Updates were rejected because the remote contains work that you do not have locally.')).toBe('non-fast-forward');
+    expect(pushRejection("remote: error: cannot lock ref 'refs/heads/main': is at 523d548 but expected 8fd4bfe\n ! [remote rejected] main -> main (failed to update ref)")).toBe('non-fast-forward');
+    expect(pushRejection("remote: error: cannot lock ref 'refs/heads/main': Unable to create 'main.lock': File exists")).toBe('other');
+    expect(pushRejection('remote: error: protected branch hook declined')).toBe('other');
+    expect(pushRejection('fatal: Could not resolve host: github.com')).toBe('other');
+    expect(pushRejection(' ! [remote rejected] main -> main (pre-receive hook declined)')).toBe('other');
   });
 });
 

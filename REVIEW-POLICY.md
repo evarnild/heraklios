@@ -224,6 +224,9 @@ names and does not carry over to the next one. "Go ahead" in reply to a
 summary that proposed the merge counts; a standing instruction from an
 earlier session, a memory or a `CLAUDE.local.md` brief does not.
 
+A second exception (§111), narrow: `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent, a hold
+or abandon push, needs a request that names it.
+
 Before the merge check, `review.md` and any `live_checked:` date are
 **committed to the branch**: the check reads the branch from git, so an
 uncommitted report or date is invisible to it. (`check:intent <branch>`

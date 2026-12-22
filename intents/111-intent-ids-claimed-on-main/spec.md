@@ -32,9 +32,10 @@ claim push.
 
 **Counting ids across both computers**
 
-- **B1 — `--next-id` fetches first.** `npm run queue -- --next-id` runs
-  `git fetch origin` (never `--prune`, never a push) before counting, unless
-  given `--no-fetch`. stdout stays one bare number; every warning goes to stderr.
+- **B1 — `--next-id` fetches first** (*amended, fetch a*). `npm run queue -- --next-id`
+  fetches through §112's fetch (B7 of §112: `git fetch --prune --quiet origin`,
+  15 s cap, never a push) before counting, unless given `--no-fetch`; §111 has no
+  fetch of its own. stdout stays one bare number; every warning goes to stderr.
 - **B2 — It counts the remote.** On top of today's sources it counts the
   `intents/` folders on `origin/main` and on every remote intent branch
   (`refs/remotes/origin/feat/*`, `fix/*`, `refactor/*`, `adjust/*`, `exp/*`),
@@ -42,10 +43,11 @@ claim push.
 - **B3 — `OVERVIEW.md` and `plan-history.md` still count.** Their `§N` keep
   counting (local `main`, working copy, and now `origin/main`), with the
   existing `§6.13` → 6 rule: ids from before `intents/` live only there.
-- **B4 — No remote, or offline.** When there is no `origin` remote or the fetch
+- **B4 — No remote, or offline** (*amended, F4 a*). When there is no `origin` remote or the fetch
   fails, `--next-id` still prints the local count and writes to stderr one line:
   `not fetched (<reason>): §<n> is unclaimed until npm run claim -- <n> succeeds`.
-  The listing modes (`npm run queue`, `--json`) are unchanged and never fetch.
+  The listing modes (`npm run queue`, `--json`) fetch through §112's fetch
+  (§112 B7), not one of §111's own; `--no-fetch` skips it.
 
 **The claim**
 
@@ -217,3 +219,8 @@ claim push.
   refuses elsewhere rather than committing to `main` from a worktree.
 - The fetch is `git fetch origin` with git's own credentials; no token or
   `gh` call is added.
+
+## Amendments
+
+- 2026-12-21, eric@new-lenovo: "111 fetch a, merge main into 111 and 113" — with §112 on `main`, B1 uses §112's single fetch (with `--prune`) instead of its own fetch without `--prune`. An id only on a remote branch deleted from origin is no longer counted; `deliver` deletes a branch only after merging it, so its folder is on `main` and still counted. `main` is merged into the branch (not rebased).
+- 2026-12-22, eric@new-lenovo: "111 F1 F2 F5, F3 a F4 a" (answered "yes") — B4: the listing modes no longer "never fetch". Since §112, `npm run queue` and `--json` fetch through §112's fetch, the same one `--next-id` and the claim use; §111 adds no fetch of its own.

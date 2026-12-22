@@ -82,6 +82,7 @@ if (intent) {
   const done = commitHolder(root, id, intent, me.who, trailers);
   if (!done.ok) fail(done.why);
   console.log(`\u00a7${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+  console.log(`on main, not pushed: npm run claim -- ${id} pushes it (on your request)`);
 } else {
   console.log(`main has no intents/${id}-*/ folder; \u00a7${id} is held on its branch only (main is not pushed from here).`);
 }

@@ -1148,11 +1148,24 @@ computer stops delivery with "run `npm ci`, then re-run".
 `held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
 `whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
 
+Two computers never draft the same id (§111): `npm run queue -- --next-id`
+fetches `origin` first (the same fetch as `queue`, §112's: `--prune`, 15 s cap; `--no-fetch` skips it) and also counts
+`origin/main` and the remote intent branches. `/intent` then runs `npm run
+claim -- <id>`, which commits the new folder alone on `main` with its holder,
+rebases any unpushed record commits (files under `intents/` only; anything else
+makes it refuse) onto `origin/main`, and pushes `main`, never forced and never
+another ref, at most 3 tries. If the other computer took the id first, the
+draft (only the folder, nothing cites it yet) is renumbered and the report says
+so. Offline, without an `origin`, or with `/intent --no-claim`, the folder stays
+committed and unclaimed and the report says how to claim it later; `npm run
+claim -- <id> --status` reads the last fetch. An abandoned claimed folder stays
+on `main` and its id is never reused.
+
 Intent branches are pushed while in progress (§112), so the other computer can
 see the work. `npm run push-branch -- <id>` pushes exactly the intent's own
 branch to `origin` (never forced, never `main`, never another branch, never with
 a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
-with exit 0, 0, 1, 3). It is the one push an agent may make: `npm run spawn` runs
+with exit 0, 0, 1, 3). It is the one push an agent may make, besides `/intent`'s claim (§111): `npm run spawn` runs
 it once the worktree exists, the coordinator after each commit it makes on a
 branch, and the implementer after each `## Progress` entry and its `in-review`
 commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`

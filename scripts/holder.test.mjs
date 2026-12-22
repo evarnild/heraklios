@@ -75,6 +75,7 @@ describe('npm run spawn and the holder', { timeout: 60_000 }, () => {
     const r = run(SPAWN, ['51', '--no-install']);
     expect(r.status, r.stderr).toBe(0);
     expect(git(repo, 'log', '--format=%s', '-3', 'main').split('\n')).toContain('\u00a751: held by tester@desk');
+    expect(r.stdout).toContain('npm run claim -- 51');
     expect(metaOnMain(51)).toContain('slug: s51\nholder: tester@desk\ntype: fix');
     // the branch was created after the commit, so it inherits the holder
     expect(git(repo, 'show', 'fix/51-s51:intents/51-s51/metadata.yml')).toContain('holder: tester@desk');
@@ -125,6 +126,7 @@ describe('npm run hold', { timeout: 60_000 }, () => {
     expect(r.stdout).toMatch(/held by tester@desk/);
     expect(r.stdout).toMatch(/not pushed/);
     expect(r.stdout).toMatch(/once main is pushed/);
+    expect(r.stdout).toContain('npm run claim -- 60');
     expect(metaOnMain(60)).toBe(before.replace('holder: tester@laptop', 'holder: tester@desk'));
     expect(git(repo, 'log', '-1', '--format=%s', 'main')).toBe('\u00a760: held by tester@desk');
     expect(git(repo, 'show', '--name-only', '--format=', 'main')).toBe('intents/60-s60/metadata.yml');

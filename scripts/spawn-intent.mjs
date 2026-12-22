@@ -120,7 +120,10 @@ function claimHolder(root, seen, branch) {
   if (!intent) return console.warn(`spawn: main has no intents/${id}-*/ folder, so the holder is not recorded. Commit the intent on main first.`);
   const trailers = args.flatMap((a, i) => (args[i - 1] === '--trailer' ? [a] : []));
   const done = commitHolder(root, id, intent, me.who, trailers);
-  if (done.ok) console.log(`§${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+  if (done.ok) {
+    console.log(`§${id} is now held by ${me.who} (${done.hash} on main, not pushed).`);
+    console.log(`on main, not pushed: npm run claim -- ${id} pushes it (on your request)`);
+  }
   else console.warn(`spawn: the holder was not recorded: ${done.why}.`);
 }
 
