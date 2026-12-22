@@ -33,6 +33,7 @@ Lines that depend on G1 are marked *(G1)* and written as if a is taken.
 
 - G1 → taken: a (eric@new-lenovo, 2026-12-21: "125 g1 a"); now in `spec.md` B12. The *(G1)* lines stand as written.
 - Review round 1, F1 → a and F2 → a (eric@new-lenovo, 2026-12-21: "125 f1 a f2 a"); now in `spec.md` B14 and `## Amendments`. F1: the compact split line stays, every metric stays in `--json`. F2: the three readings stand as implemented, and the accepted lead times (`dora-lib.mjs:143-144`) also treat a negative duration as no data; one test for each reading (kills M11, M12, M13).
+- Review round 2, F3 → a and F4 → a (eric@new-lenovo, 2026-12-22: "125 F3 a F4 a", answered "yes"); now in `spec.md` B12 and `## Amendments`. F3: each accepted group gets a `noData` count of the negative values it leaves out, printed `, no data k` by `withCounts` and carried in `--json`; the F2 a test asserts `noData: 1`. F4: the comment at `dora-lib.mjs:25` reads "less than 28 days old at the scan's instant `now`, F2 a (1)".
 
 ## Goal
 
