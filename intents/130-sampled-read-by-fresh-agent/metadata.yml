@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.8
+id: 130
+slug: sampled-read-by-fresh-agent
+holder: eric@new-lenovo
+type: feature
+status: draft
+title: Sampled changes are read after merge by a fresh agent, and a maintainer judges its account
+review_tier: reviewed
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+found:
+links:
+  - intents/104-report-first-review-agent-live-check    the sampling rule and the fresh-agent live check
+  - intents/129-review-passes-fit-kit-work    drafted with this one; edits the same policy
+blocked_by:
