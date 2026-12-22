@@ -22,7 +22,7 @@ const REVERT_RE = /^Revert\b/;
 // Deliveries before this were merged by hand: `f19bb2b` (§46) added
 // `scripts/ship.mjs` (`npm run ship`, later `deliver`) on 2026-10-22T13:09+02:00.
 export const SCRIPTED_SINCE = '2026-10-22T11:09Z';
-// G1 a (spec B12): a delivery less than 28 days old at the window's "to" is recent.
+// G1 a (spec B12): a delivery less than 28 days old at the scan's instant `now`, F2 a (1), is recent.
 export const RECENT_DAYS = 28;
 
 const ms = (iso) => Date.parse(iso);
@@ -134,7 +134,7 @@ export function group(entries, noData = 0) {
 /** B4, B5 for one deployment. I5: the lead time starts at the branch's oldest own commit's author time (it survives a rebase). */
 function leadOf(d, byHash) {
   const own = ownCommits(byHash, d.commit);
-  const lead = { commit: null, accepted: null };
+  const lead = { commit: null, accepted: null, acceptedNegative: null };
   if (own.length) {
     const h = (d.time - Math.min(...own.map((c) => ms(c.authorTime)))) / HOUR;
     if (h >= 0) lead.commit = h;
@@ -144,9 +144,11 @@ function leadOf(d, byHash) {
   if (g.state === 'recorded' && g.time) {
     const stamped = (d.time - ms(`${g.date}T${g.time}:00Z`)) / HOUR;
     if (stamped >= 0) lead.accepted = { stamped };
+    else lead.acceptedNegative = 'stamped';
   } else if (g.state === 'recorded') {
     const days = Math.round((ms(`${utcDate(d.time)}T00:00:00Z`) - ms(`${g.date}T00:00:00Z`)) / DAY);
     if (days >= 0) lead.accepted = { days };
+    else lead.acceptedNegative = 'days';
   }
   return lead;
 }
@@ -242,8 +244,8 @@ function metricsFor(set, window) {
     frequency: frequency(set, window),
     leadTime: {
       commit: group(lead((x) => x.lead.commit), set.filter((x) => x.lead.commit == null).length),
-      acceptedStamped: group(accepted('stamped')),
-      acceptedDateOnly: group(accepted('days')),
+      acceptedStamped: group(accepted('stamped'), set.filter((x) => x.lead.acceptedNegative === 'stamped').length),
+      acceptedDateOnly: group(accepted('days'), set.filter((x) => x.lead.acceptedNegative === 'days').length),
     },
     changeFailure: {
       failed: failed.length,

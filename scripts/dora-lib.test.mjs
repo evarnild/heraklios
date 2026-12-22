@@ -165,10 +165,19 @@ describe('failures and restore (B6 to B8)', () => {
       drafted: { '21-x': '2026-12-05T00:00:00Z' },
     });
     expect(d.leadTime.commit).toMatchObject({ values: [], noData: 5 });
-    expect(d.leadTime.acceptedStamped.values).toEqual([]);
-    expect(d.leadTime.acceptedDateOnly.values).toEqual([]);
+    expect(d.leadTime.acceptedStamped).toMatchObject({ values: [], noData: 1 });
+    expect(d.leadTime.acceptedDateOnly).toMatchObject({ values: [], noData: 1 });
     expect(d.restore.found).toMatchObject({ values: [], noData: 1 });
     expect(d.restore.proxy).toMatchObject({ values: [], noData: 1 });
+  });
+  it('keeps an accepted lead time of zero (F1: same day, same instant)', () => {
+    const d = computeDora({
+      ...base(),
+      commits: [mg('2', '2026-12-02T10:00:00Z', 'm2'), mg('3', '2026-12-02T10:00:00Z', 'm3')],
+      intents: [feat('2', { gates: { intent_accepted: '2026-12-02T10:00Z eric@desk' } }), feat('3', { gates: { intent_accepted: '2026-12-02' } })],
+    });
+    expect(d.leadTime.acceptedStamped).toMatchObject({ values: [0], noData: 0 });
+    expect(d.leadTime.acceptedDateOnly).toMatchObject({ values: [0], noData: 0 });
   });
   it('restores from found: (stamp, date-only) and from the draft time, in separate groups', () => {
     const commits = [mg('20', '2026-12-21T08:00:00Z', 'm20'), mg('21', '2026-12-21T08:00:00Z', 'm21'), mg('22', '2026-12-21T08:00:00Z', 'm22'), mg('23', '2026-12-21T08:00:00Z', 'm23')];
@@ -270,6 +279,17 @@ describe('limits (B12) and the JSON shape (B15)', () => {
     expect(Object.keys(d.leadTime)).toEqual(['commit', 'acceptedStamped', 'acceptedDateOnly']);
     expect(Object.keys(d.deployments[0])).toEqual(['id', 'hash', 'time', 'timeSource', 'area', 'tier']);
     expect(group([{ id: 1, value: 3 }, { id: 2, value: 1 }, { id: 3, value: 2 }]).values).toEqual([1, 2, 3]);
+  });
+  it('prints the counts of a section with 20 deliveries (F2, F3)', () => {
+    const ids = Array.from({ length: 20 }, (_, i) => String(i + 1));
+    const d = dora({
+      commits: ids.map((id) => mg(id, '2026-12-01T10:00:00Z', `m${id}`)),
+      intents: ids.map((id) => feat(id, id === '1' ? { gates: { intent_accepted: '2026-12-05T10:00Z eric@desk' } } : {})),
+    });
+    const lines = doraLines(d);
+    expect(lines.find((l) => l.includes('change failure rate'))).toMatch(/: \d+ of \d+ deliveries \(\d+%\) · from/);
+    expect(lines.find((l) => l.startsWith('  game:') || l.startsWith('  tooling:'))).toMatch(/failure \d+ of \d+ deliveries/);
+    expect(lines.find((l) => l.includes('stamped gate'))).toContain('n=0, no data 1');
   });
   it('prints the section lines', () => {
     const d = dora({ commits: [mg('1', '2026-12-01T10:00:00Z', 'm1')], intents: [feat('1')] });
