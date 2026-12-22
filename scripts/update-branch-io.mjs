@@ -11,7 +11,7 @@ import { describeBranch, intentRefs, verdictFor } from './branch-copy-io.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { git, readEvents, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
 import { branchFor, latestEventByWorktree, parseWorktreeList, pathKey, sessionState, worktreePathFor } from './session-lib.mjs';
-import { mergeVerdict, parseMergeTree, updateDecision, updateMessage } from './update-branch-lib.mjs';
+import { mergeVerdict, parseMergeTree, updateDecision, updateMessage, updateSubjectRe } from './update-branch-lib.mjs';
 
 /** A live session holds the worktree in these states (`started` too: it can prompt at any moment). */
 const HOLDING = new Set(['working', 'idle', 'needs you', 'started']);
@@ -80,7 +80,7 @@ export function readFacts(root, id, { noMergeCheck = false } = {}) {
     // An operation in progress stages changes of its own: it is reported as the operation, not as a dirty tree.
     facts.dirty = !op && Boolean(run(wt.path, 'status', '--porcelain', '--untracked-files=no').stdout);
     facts.operation = op?.name ?? null;
-    facts.leftoverUpdate = op?.name === 'merge' && op.subject.startsWith(`\u00a7${id}: update from main (`);
+    facts.leftoverUpdate = op?.name === 'merge' && updateSubjectRe(id).test(op.subject);
     const latest = latestEventByWorktree(readEvents(root)).get(pathKey(wt.path));
     facts.sessionHeld = HOLDING.has(sessionState(latest).state);
   }
