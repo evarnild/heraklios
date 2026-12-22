@@ -119,7 +119,7 @@ the build step, then round 1.
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
-| update from main conflict | On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review this is a new round (`REVIEW-POLICY.md` → "Merging" rule 1 accepts only a clean merge, §123 B14); a conflict on a branch with no review yet goes on at step 5 item 1a |
+| update from main conflict | On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review this is a new round (`REVIEW-POLICY.md` → "Merging" rule 1 accepts only a clean merge, §123 B14); the commands are in step 5 item 1a; a conflict on a branch with no review yet goes on at step 5 item 1a |
 | red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
@@ -208,7 +208,8 @@ table marks "no new round" does not come through here):
      and report the paths and the `main` commits the script lists. You never resolve it.
      On the owner's `merge main into <id>`, the coordinator launches an implementer in the
      worktree to merge `main`, resolve, verify, commit and push the branch; past a review
-     this is a new round (B14 accepts only a clean merge);
+     this is a new round (B14 accepts only a clean merge). The commands it runs are
+     (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`);
    - `red`: **stop** with `auto_stopped: update from main red`, naming the failure.
    Put one line in the run's report: `§<id> update from main: <result>`.
 2. Write `auto_round: <n>` into the branch's `metadata.yml` and commit it

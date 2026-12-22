@@ -371,8 +371,8 @@ export function sessionBrief({ id, slug, type, branch, intentDir, port, coordina
   never a raw \`git push\` (after each \`## Progress\` commit and after the \`in-review\` commit).
 - When \`npm run verify\` is green and the work is done, set \`status: in-review\` in
   \`metadata.yml\`, commit, and say so. The coordinator runs \`/review\` and the owner merges.
-- On the owner's merge notice (\`main\` moved), run \`git merge main\` in this worktree, never a rebase
-  (push-branch never forces a push); resolve any conflict, \`npm run verify\`, commit, then
+- On the owner's merge notice (\`main\` moved), run \`git merge --no-commit main\` in this worktree, never a rebase
+  (push-branch never forces a push); resolve any conflict, \`npm run verify\`, \`git commit\`, then
   \`npm run push-branch -- ${id}\`. A clean merge keeps a committed review (§123); a conflict resolved
   after a review means a new review round (§113).
 `;

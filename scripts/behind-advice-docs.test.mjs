@@ -23,6 +23,7 @@ describe('the /sessions skill (§126)', () => {
   });
   it('drafts the merge notice, sent on the owner word, and no rebase notice', () => {
     expect(skill).toContain(NOTICE);
+    expect(NOTICE).toMatch(/`git merge --no-commit main`.*`npm run verify`, `git commit`, then `npm run push-branch -- <id>`/);
     expect(skill).toContain("Send it only on the owner's word");
     expect(skill).not.toContain('Rebase `<branch>`');
     expect(skill).not.toMatch(/rebase notice/);
@@ -50,6 +51,11 @@ describe('the other places name the merge route (§126)', () => {
   it('the /drain and /sessions skills name who merges (F4)', () => {
     for (const f of ['.claude/skills/drain/SKILL.md', '.claude/skills/sessions/SKILL.md']) expect(flat(f)).toContain(WHO_MERGES);
   });
+  it('the /auto, /drain and /sessions skills give the commands, verify before commit (F5)', () => {
+    for (const f of ['.claude/skills/auto/SKILL.md', '.claude/skills/drain/SKILL.md', '.claude/skills/sessions/SKILL.md']) {
+      expect(flat(f)).toContain('(`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`)');
+    }
+  });
   it('/auto step 10 excepts only the implementer launched for that request (F4)', () => {
     expect(flat('.claude/skills/auto/SKILL.md')).toContain(
       "you never do, except an implementer launched for the owner's `merge main into <id>`: it merges `main` into the intent's own branch, in its worktree, and nothing else",
@@ -57,7 +63,10 @@ describe('the other places name the merge route (§126)', () => {
   });
   it('REVIEW-POLICY.md gives the worktree commands in its conflict sentence', () => {
     const sentence = /A merge that conflicts is aborted.*?The one conflict deliver settles/.exec(flat('REVIEW-POLICY.md'))?.[0] ?? '';
-    for (const command of CONFLICT_COMMANDS) expect(sentence).toContain(`\`${command}\``);
+    const at = CONFLICT_COMMANDS.map((command) => sentence.indexOf(`\`${command}\``));
+    expect(CONFLICT_COMMANDS).toEqual(['git merge --no-commit main', 'npm run verify', 'git commit', 'npm run push-branch -- <id>']);
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(sentence).not.toContain('git rebase origin/main');
   });
 });

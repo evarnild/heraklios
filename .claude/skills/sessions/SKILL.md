@@ -50,8 +50,8 @@ Run from the main checkout. This skill reads; it changes nothing.
    `send §<id> the merge notice` row only, draft the merge notice:
 
    > main moved (§<merged id> delivered by <who>). Merge `main` into `<branch>`
-   > (`git merge main`, never a rebase), resolve any conflict, `npm run verify`,
-   > commit, then `npm run push-branch -- <id>`.
+   > (`git merge --no-commit main`, never a rebase), resolve any conflict,
+   > `npm run verify`, `git commit`, then `npm run push-branch -- <id>`.
 
    Send it only on the owner's word (`send §<id> the merge notice`, or
    `merge main into <id>` where a session holds the worktree), never by
@@ -59,7 +59,10 @@ Run from the main checkout. This skill reads; it changes nothing.
    On the owner's `merge main into <id>`, the coordinator launches an
    implementer in the worktree to merge `main`, resolve, verify, commit and push
    the branch; past a review this is a new round (that launch is the
-   coordinator's act on the request; this skill only reads). (`<who>` is in the
+   coordinator's act on the request; this skill only reads). The commands it
+   runs are
+   (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`).
+   (`<who>` is in the
    `origin/main moved:` line above the table when the other computer delivered;
    leave it out when unknown.) If your harness can message other local sessions
    (ListAgents / SendMessage), send it to that session then. Otherwise give the

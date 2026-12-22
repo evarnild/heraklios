@@ -118,7 +118,8 @@ before.
   resolves a conflict.
   On the owner's `merge main into <id>`, the coordinator launches an implementer in the
   worktree to merge `main`, resolve, verify, commit and push the branch; past a review
-  this is a new round. A branch
+  this is a new round. The commands it runs are
+  (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`). A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.
 

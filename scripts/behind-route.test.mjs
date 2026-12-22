@@ -57,6 +57,13 @@ function reviewedAndConflicting() {
   return { ...s, path: b.path };
 }
 
+/** Runs one printed `git ...` command in the worktree; a conflicting merge leaves it open. */
+function follow(s, command) {
+  const args = command.split(' ').slice(1);
+  if (args[0] === 'merge') return s.git.try(s.path, ...args);
+  return s.git.env(s.path, { GIT_EDITOR: 'true' }, ...args);
+}
+
 const deliver = (s) => run(s.repo, 'deliver.mjs', ['8'], { HERAKLIOS_SHIP_VERIFY: VERIFY_OK });
 
 describe('the conflict route (§126)', { timeout: 180_000 }, () => {
@@ -67,11 +74,14 @@ describe('the conflict route (§126)', { timeout: 180_000 }, () => {
     expect(stop.stdout).toMatch(/STOPPED\s+merge/);
     const block = /Run these in the intent's worktree:\r?\n([\s\S]*?)\r?\nthen \/review/.exec(stop.stdout)?.[1] ?? '';
     const commands = block.split(/\r?\n/).map((l) => l.trim());
-    expect(commands).toEqual(['git merge main', '(resolve docs/t8.md, then git add the resolved files)', 'git commit', 'npm run verify', 'npm run push-branch -- 8']);
-    expect(s.git.try(s.path, 'merge', 'main')).toBeNull(); // the conflict
+    expect(commands).toEqual(['git merge --no-commit main', '(resolve docs/t8.md, then git add the resolved files)', 'npm run verify', 'git commit', 'npm run push-branch -- 8']);
+    const [merge, , , commit] = commands;
+    expect(follow(s, merge)).toBeNull(); // the conflict
     write(s.path, 'docs/t8.md', 'resolved\n');
     s.git(s.path, 'add', 'docs/t8.md');
-    s.git.env(s.path, { GIT_EDITOR: 'true' }, 'commit', '-q');
+    expect(s.git(s.path, 'rev-parse', 'MERGE_HEAD')).toBeTruthy(); // `npm run verify` runs on the uncommitted merge
+    follow(s, commit);
+    expect(s.git(s.path, 'log', '-1', '--format=%P').split(' ')).toHaveLength(2);
     const pushed = run(s.path, 'push-branch.mjs', ['8']);
     expect(pushed.status, out(pushed)).toBe(0);
     expect(pushed.stdout).toContain('pushed');

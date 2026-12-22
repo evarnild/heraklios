@@ -48,7 +48,7 @@ describe('the behind advice agrees across the surfaces', () => {
       if (c.check !== CONFLICT) return;
       it('the delivery stop and the spawned brief name the merge route', () => {
         for (const text of [stopText(), brief()]) {
-          expect(text).toContain('git merge main');
+          expect(text).toContain('git merge --no-commit main');
           expect(text).toContain('npm run push-branch -- 1');
           expect(text).not.toMatch(NO_REBASE);
         }

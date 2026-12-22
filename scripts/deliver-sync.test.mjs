@@ -326,7 +326,7 @@ describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { 
     const r = ship(a, ['201']);
     expect(r.status, out(r)).toBe(1);
     expect(r.stdout).toMatch(/STOPPED\s+merge/);
-    for (const needle of ['docs/c.md', '§202', 'git merge main', 'npm run push-branch -- 201', '/review feat/201-t201']) expect(r.stdout).toContain(needle);
+    for (const needle of ['docs/c.md', '§202', 'git merge --no-commit main', 'npm run push-branch -- 201', '/review feat/201-t201']) expect(r.stdout).toContain(needle);
     expect(stateOf(a)).toEqual(before);
     expect(existsSync(join(a, '.git', 'MERGE_HEAD'))).toBe(false);
     expect(git(a, 'rev-parse', w.branch)).toBe(w.tip);

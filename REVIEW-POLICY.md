@@ -283,8 +283,8 @@ up to date before it merges anything:
   rebased: `reviewed-commit` stays an ancestor, so rule 1 holds, and verify
   runs on the merge result. A merge that conflicts is aborted (`main` stays
   as it was) and stops with the paths, the `§<id>`s that touched them and the
-  commands to run in the worktree (`git merge main`, resolve, `git commit`,
-  `npm run verify`, `npm run push-branch -- <id>`, then `/review <branch>`: a new
+  commands to run in the worktree (`git merge --no-commit main`, resolve,
+  `npm run verify`, `git commit`, `npm run push-branch -- <id>`, then `/review <branch>`: a new
   round; never a rebase, which `push-branch` cannot follow). The one conflict deliver settles itself is the shared counts:
   `package.json` differing only in `--max-warnings` and
   `scripts/size-baseline.json` take the higher number, recorded in the merge
