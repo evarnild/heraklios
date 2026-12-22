@@ -1,0 +1,25 @@
+# generated-by: heraklios/intent@0.1.8
+id: 130
+slug: sampled-read-by-fresh-agent
+holder: eric@new-lenovo
+type: feature
+status: accepted
+title: Sampled changes are read after merge by a fresh agent, and a maintainer judges its account
+review_tier: reviewed
+intent_accepted: 2026-12-22T14:35Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 129 130"
+spec_accepted: 2026-12-22T14:45Z by-agent eric@new-lenovo    # eric@new-lenovo: "130 all recommended, spec accepted 130"
+plan_approved: 2026-12-22T14:54Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 130" (auto_authorized 2026-12-22T14:54Z)
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized: 2026-12-22T14:54Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 130"
+auto_round:
+auto_stopped: blocked by 116
+follows_up:
+found:
+links:
+  - intents/104-report-first-review-agent-live-check    the sampling rule and the fresh-agent live check
+  - intents/129-review-passes-fit-kit-work    drafted with this one; edits the same policy
+blocked_by:
+  - 116    its owed-read inbox item, push refusal and undo are the code this changes
