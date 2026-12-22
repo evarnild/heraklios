@@ -85,7 +85,7 @@ export function automatic(text) {
 
 /**
  * B14 and G1: what `undo §<id>` writes. The record goes back to review at
- * `supervised`, with `merged:` and `delivered:` empty and the `undone` stop;
+ * `supervised`, with `merged:`, `delivered:` and `live_checked:` empty and the `undone` stop;
  * the subject says `(auto-delivered` so the scan counts the revert. Refuses a
  * merge origin already has, and one a person delivered (`waiting`: it is in the
  * push batch all the same, A2).
@@ -94,7 +94,8 @@ export function automatic(text) {
 export function undoPlan({ metadataText, id, title, who, words, mergeOnOrigin, waiting = false }) {
   if (mergeOnOrigin) return { ok: false, message: `the merge of §${id} is on origin/main: the forward fix is a new intent.` };
   if (!waiting && !automatic(metadataText)) return { ok: false, message: `§${id} was not delivered by auto, so there is nothing for --undo to do.` };
-  let text = emptyKey(emptyKey(setKeys(metadataText, { status: 'in-review' }), 'merged'), 'delivered');
+  let text = setKeys(metadataText, { status: 'in-review' });
+  for (const key of ['merged', 'delivered', 'live_checked']) text = emptyKey(text, key); // A3: the new round's live check is approved again
   text = setAfter(text, 'review_tier', 'autonomy', `supervised    # undone: ${who}: "${words.replace(/\s+/g, ' ').replace(/"/g, "'")}"`);
   text = setAfter(text, 'auto_round', 'auto_stopped', 'undone, rebase needed');
   return { ok: true, text, subject: `Revert §${id}: ${title} (auto-delivered, undone before push)` };

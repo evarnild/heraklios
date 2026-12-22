@@ -12,7 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { branchHasAutonomy, evidenceOf, tryGit } from './autonomy-io.mjs';
-import { byAutoLiveCheckedValue, deliverEligible, liveCheckRecordable, liveCheckSteps, loweredValue, parseAutonomy, parseAutonomyArgs, tierOfPaths } from './autonomy-lib.mjs';
+import { byAutoLiveCheckedValue, deliverEligible, emptyAutoLiveCheck, liveCheckRecordable, liveCheckSteps, loweredValue, parseAutonomy, parseAutonomyArgs, tierOfPaths } from './autonomy-lib.mjs';
 import { commitMessage, insertAfterKey, setKeys } from './deliver-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { whoami, readMaintainersText } from './maintainers-io.mjs';
@@ -100,13 +100,18 @@ function lower() {
   if (!existsSync(file)) done(1, `autonomy: ${file} does not exist`);
   const text = readFileSync(file, 'utf8');
   const current = parseMetadata(text).autonomy;
-  if (parseAutonomy(current).state !== 'deliver') done(0, `autonomy: \u00a7${args.id} is already supervised; nothing to lower`);
+  const emptied = emptyAutoLiveCheck(text); // A3: a by-auto record is invalid without the level
+  if (parseAutonomy(current).state !== 'deliver') {
+    if (emptied === text) done(0, `autonomy: \u00a7${args.id} is already supervised; nothing to lower`);
+    writeFileSync(file, emptied);
+    done(0, `\u00a7${args.id} is already supervised; emptied its by-auto live_checked in ${file} (not committed)`);
+  }
   const value = loweredValue({ by: 'auto', reason: args.reason, was: current });
   let next;
   try {
-    next = insertAfterKey(text, 'review_tier', 'autonomy', value);
+    next = insertAfterKey(emptied, 'review_tier', 'autonomy', value);
   } catch {
-    next = insertAfterKey(text, 'status', 'autonomy', value);
+    next = insertAfterKey(emptied, 'status', 'autonomy', value);
   }
   writeFileSync(file, next);
   done(0, `lowered \u00a7${args.id} to supervised in ${file} (not committed: the stop commit carries it)`);

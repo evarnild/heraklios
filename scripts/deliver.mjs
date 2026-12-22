@@ -21,6 +21,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { autoGate, runCheckIntent } from './deliver-auto.mjs';
+import { staleAutoLiveCheck } from './autonomy-lib.mjs';
 import { PUSH_PENDING } from './deliver-batch-lib.mjs';
 import { runPush, runUndo, startCheck, undoneProblem } from './deliver-push.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
@@ -118,7 +119,8 @@ function readState(root, id, loc, opts) {
     wt,
     state: {
       liveCheckRequested: opts.liveChecked !== null,
-      liveCheckRecorded: parseGate(loc.metadata.live_checked).state === 'recorded',
+      // §116 A3: a by-auto record without its level counts as not recorded, so a person's words replace it.
+      liveCheckRecorded: parseGate(loc.metadata.live_checked).state === 'recorded' && !staleAutoLiveCheck(loc.metadata),
       merged,
       bookkept,
       // Not "pushed" before the bookkeeping commit: main will still move.

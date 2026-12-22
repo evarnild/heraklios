@@ -351,6 +351,12 @@ export function byAutoLiveCheckedValue({ stamp, level, round, steps, recheck, me
   return `${stamp} by-auto ${level.who}    # autonomy: deliver (${levelText}); r${round} live check ${n}/${n} agent pass, re-check matched (steps ${[...recheck].sort((a, b) => a - b).join(', ')}); run: ${me} "${oneLine(message)}"`;
 }
 
+/** A3: empties a `by-auto` `live_checked:` line, so a maintainer approves the live check instead; a person's value stays. */
+export const emptyAutoLiveCheck = (text) => text.replace(/^live_checked:[ \t]*[^#\r\n]*?[ \t]by-auto[ \t][^\r\n]*/m, 'live_checked:');
+
+/** A3: is `live_checked:` a `by-auto` record whose level is no longer `deliver`? A person's approval replaces it. */
+export const staleAutoLiveCheck = (metadata) => parseNamedStamp(String(metadata?.live_checked ?? ''))?.by === 'auto' && parseAutonomy(metadata.autonomy).state !== 'deliver';
+
 /** The value `lower` writes (B5, B17): `supervised` and why, with the level it replaces. */
 export function loweredValue({ by, reason, was }) {
   return `supervised    # lowered by ${by}: ${oneLine(reason).replace(/#/g, '')}, was ${was}`;

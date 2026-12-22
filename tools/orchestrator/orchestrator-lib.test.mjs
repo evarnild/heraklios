@@ -539,6 +539,13 @@ describe('gateWrite with a level, and lowerWrite (§116 AC11)', () => {
     for (const gate of ['spec_accepted', 'plan_approved', 'live_checked']) expect(() => gateWrite(text, gate, STAMP, { autonomy: 'deliver' })).toThrow(/only with intent_accepted/);
     for (const level of ['full', 'by-auto', '', 'DELIVER']) expect(() => gateWrite(text, 'intent_accepted', STAMP, { autonomy: level })).toThrow(/supervised or deliver/);
   });
+  it('lowerWrite empties a by-auto live_checked and keeps a person\u2019s (A3)', () => {
+    const raised = gateWrite(text, 'intent_accepted', STAMP, { autonomy: 'deliver' });
+    const byAuto = raised.replace('live_checked:', `live_checked: 2026-10-25T09:00Z by-auto eric@desk    # evidence`);
+    expect(lowerWrite(byAuto, STAMP).split('\n')).toContain('live_checked:');
+    const person = raised.replace('live_checked:', `live_checked: ${STAMP}    # said by-auto once`);
+    expect(lowerWrite(person, STAMP)).toContain(`live_checked: ${STAMP}    # said by-auto once`);
+  });
   it('lowerWrite writes supervised with the comment, and refuses unless the level is deliver', () => {
     const raised = gateWrite(text, 'intent_accepted', STAMP, { autonomy: 'deliver' });
     const out = lowerWrite(raised, '2026-10-25T10:00Z eric@laptop');
