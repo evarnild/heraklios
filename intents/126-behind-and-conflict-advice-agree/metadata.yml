@@ -13,9 +13,9 @@ live_checked:
 merged:
 delivered:
 konmari:
-auto_authorized: 2026-12-22T14:34Z by-agent eric@new-lenovo    # eric@new-lenovo: "126 all recommended /auto 126"
-auto_round: 1
-auto_stopped: decision needed
+auto_authorized: 2026-12-22T16:00Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
+auto_round: 2
+auto_stopped:
 follows_up: 113
 found: 2026-12-22
 links:
