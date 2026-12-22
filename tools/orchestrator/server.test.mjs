@@ -711,3 +711,37 @@ describe('the autonomy level routes (§116 AC11)', () => {
     }
   });
 });
+
+describe('the autonomy level on the page\u2019s routes (\u00a7116 F6)', () => {
+  const LEVEL = 'deliver 2026-10-20T08:00Z eric@desk';
+  const withLevel = { [`${WT}/intents/52-orch/metadata.yml`]: metaText({ autonomy: LEVEL }) };
+
+  it('lower refuses without a known person, writing nothing', async () => {
+    const { fs, handle } = setup({ files: withLevel, whoami: () => ({ ok: false, error: 'This clone has no computer name.' }) });
+    const res = await handle(post('/api/autonomy/52/lower'));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toBe('This clone has no computer name.');
+    expect(fs.writes).toEqual([]);
+  });
+
+  it('lower refuses a session that starts while the state loads', async () => {
+    let asked = 0;
+    const { fs, handle } = setup({ files: withLevel, sessions: { runningFor: () => asked++ > 0, list: () => [] } });
+    const res = await handle(post('/api/autonomy/52/lower'));
+    expect(res.status).toBe(409);
+    expect(fs.writes).toEqual([]);
+  });
+
+  it('the commit message says the level was chosen', async () => {
+    const { handle } = setup();
+    const res = await handle(post('/api/gate/29/intent_accepted', { autonomy: 'deliver' }));
+    expect(payload(res).output).toBe('\u00a729: intent_accepted recorded with autonomy: deliver (orchestrator)');
+  });
+
+  it('a row carries the level, and its Auto confirm says what a run may do', async () => {
+    const { handle } = setup({ files: withLevel });
+    const row = payload(await handle(get('/api/state'))).intents.find((i) => i.id === 52);
+    expect(row.autonomy).toBe('deliver');
+    expect(row.autoLaunch.confirmText).toMatch(/autonomy: deliver: the run may record the live check and merge into local main/);
+  });
+});

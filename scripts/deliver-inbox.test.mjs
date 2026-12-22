@@ -76,3 +76,46 @@ describe('owed reads are cut at \u00a7116\u2019s merge by date (F12, G5)', { tim
     expect(owedReadsOf(w.repo, { tryGit }, shipped).map((r) => r.id).sort()).toEqual([116, 117, 130]);
   });
 });
+
+describe('the inbox reads the repository (B11, B13)', { timeout: 120_000 }, () => {
+  const items = () => JSON.parse(w.run('inbox.mjs', ['--json']).stdout);
+
+  it('keeps "push main" from the stop alone, when the merges are not in origin/main..main', () => {
+    w.auto(93);
+    w.stop(93);
+    w.git(w.repo, 'update-ref', '-d', 'refs/remotes/origin/main');
+    expect(pushItem()).toMatchObject({ stop: 'push main: §93 auto-delivered' });
+  });
+
+  it('lists an owed sampled read', () => {
+    w.auto(116);
+    w.auto(117); // the second auto-delivered change is sampled
+    expect(items().filter((i) => i.kind === 'owed-read').map((i) => i.id)).toEqual([117]);
+  });
+});
+
+describe('sdlc:scan reads the by-auto records (B12, B18)', { timeout: 120_000 }, () => {
+  const scan = () => {
+    const r = w.run('sdlc-scan.mjs', ['--json']);
+    expect(r.status, r.out).toBe(0);
+    return JSON.parse(r.stdout);
+  };
+  beforeEach(() => {
+    w.put(w.repo, 'package.json', '{"scripts":{}}\n');
+    w.commit(w.repo, 'package.json');
+  });
+
+  it('counts an auto-delivered change in its own kind, with no metadata problem', () => {
+    w.auto(94);
+    const report = scan();
+    expect(report.perRun['auto-delivered']).toEqual({ attested: { changes: 1, followUps: 0, reverts: 0 } });
+    expect(report.perRun.manual).toEqual({});
+    expect(report.problems).toEqual([]);
+  });
+
+  it('counts its undo, from the review as it was before the revert', () => {
+    w.auto(95);
+    expect(w.ship(['95', '--undo', '--words', 'u']).status).toBe(0);
+    expect(scan().perRun['auto-delivered']).toEqual({ attested: { changes: 0, followUps: 0, reverts: 1 } });
+  });
+});

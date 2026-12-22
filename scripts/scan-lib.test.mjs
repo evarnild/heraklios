@@ -406,3 +406,11 @@ describe('§116: a reverted auto-delivery whose review left main with the revert
     expect(qualityByRun({ intents, reverts, mergedInWindow: () => false })['auto-delivered']).toEqual({ attested: { changes: 0, followUps: 0, reverts: 1 } });
   });
 });
+
+describe('a by-auto delivered: in the scan\u2019s metadata problems (\u00a7116)', () => {
+  const intent = { id: '1', merged: null, gates: {}, delivered: '2026-12-22T09:00Z by-auto eric@desk' };
+  it('is fine under the matching level, and a problem without it', () => {
+    expect(metadataProblems([{ ...intent, autonomy: 'deliver 2026-12-01T10:00Z eric@desk' }], () => true)).toEqual([]);
+    expect(metadataProblems([intent], () => true)).toMatchObject([{ field: 'delivered' }]);
+  });
+});

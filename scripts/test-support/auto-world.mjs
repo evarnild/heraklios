@@ -39,9 +39,10 @@ export function createWorld() {
   const ship = (args, verify = VERIFY_OK) => run('deliver.mjs', args, { verify });
   const dirOf = (id) => `intents/${id}-t${id}`;
   const read = (...p) => readFileSync(join(repo, ...p), 'utf8');
-  const commit = (cwd, message) => {
+  /** Commits everything under `cwd`; `date` sets the commit time. */
+  const commit = (cwd, message, date = null) => {
     git(cwd, 'add', '-A');
-    git(cwd, 'commit', '-q', '-m', message);
+    execFileSync('git', ['commit', '-q', '-m', message], { cwd, env: date ? { ...GIT_ENV, GIT_COMMITTER_DATE: date } : GIT_ENV, stdio: 'ignore' });
   };
   /** Writes `text` to `rel` under `cwd`, making its folder. */
   const put = (cwd, rel, text) => {
@@ -53,7 +54,7 @@ export function createWorld() {
   const change = (cwd, rel, edit) => put(cwd, rel, edit(readFileSync(join(cwd, rel), 'utf8')));
 
   /** An intent at `autonomy: deliver` with an attested review, on its branch and worktree. `files` are extra work files. */
-  function makeIntent(id, { autonomy = LEVEL, files = {}, ...review } = {}) {
+  function makeIntent(id, { autonomy = LEVEL, files = {}, date = null, ...review } = {}) {
     const branch = `feat/${id}-t${id}`;
     const path = join(sandbox, 'heraklios-wt', `${id}-t${id}`);
     git(repo, 'worktree', 'add', '-q', '-b', branch, path, 'main');
@@ -62,7 +63,7 @@ export function createWorld() {
     for (const f of ['intent.md', 'spec.md', 'plan.md']) put(path, `${dir}/${f}`, `# §${id} ${f}\n`);
     put(path, `docs/t${id}.md`, `work ${id}\n`);
     for (const [rel, text] of Object.entries(files)) put(path, rel, text);
-    commit(path, `§${id}: work`);
+    commit(path, `§${id}: work`, date);
     const reviewed = git(path, 'rev-parse', '--short', 'HEAD');
     put(path, `${dir}/review.md`, reviewOf(id, reviewed, review));
     commit(path, `§${id}: review`);
@@ -97,7 +98,8 @@ export function createWorld() {
     },
     /** The coordinator's commit on main after `--auto` (`/auto` step 8, or its red-verify stop). */
     stop(id, reason = 'delivered, push pending') {
-      change(repo, `${dirOf(id)}/metadata.yml`, (t) => `${t.replace(/^auto_stopped:.*\n/m, '')}auto_stopped: ${reason}\n`);
+      // an authorised run, as `/auto` records it, so the queue shows the stop
+      change(repo, `${dirOf(id)}/metadata.yml`, (t) => `${t.replace(/^auto_(stopped|authorized):.*\n/gm, '')}auto_authorized: 2026-12-01T10:00Z by-agent tester@desk\nauto_stopped: ${reason}\n`);
       commit(repo, `§${id}: auto stopped: ${reason}`);
     },
     destroy() {

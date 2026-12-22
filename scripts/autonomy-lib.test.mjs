@@ -279,3 +279,25 @@ describe('every numbered item of the live check is a step (F3)', () => {
     expect(liveCheckEligible(steps('1. [agent] a', '2. [agent] b', '  3. Owner: do it'))).toMatchObject({ ok: false });
   });
 });
+
+describe('boundaries the wiring relies on (F6)', () => {
+  const recordable = (over) => ({
+    metadata: { autonomy: `deliver ${STAMP} eric@desk` },
+    people,
+    evidence: { reviewText: reviewText(), reviewedAt: '2026-12-22T10:00:00Z', changes: [] },
+    ...over,
+  });
+  it('refuses a step line whose tag differs from its listed step, even when the listed one is agent', () => {
+    const text = reviewText({ lines: ['- step 1 [agent]: pass', '- step 2 [agent, owner judges]: pass', '- step 3 [agent]: pass'] });
+    expect(liveCheckEligible(text)).toMatchObject({ ok: false, reason: expect.stringContaining('different tag') });
+  });
+  it('liveCheckRecordable passes the re-run steps to the live check', () => {
+    expect(liveCheckRecordable(recordable({ recheck: [1] }))).toMatchObject({ ok: false, reason: expect.stringContaining('two or more') });
+    expect(liveCheckRecordable(recordable({ recheck: [1, 3] }))).toEqual({ ok: true });
+  });
+  it('allows round 3', () => {
+    const metadata = { autonomy: `deliver ${STAMP} eric@desk`, auto_round: '3' };
+    const reviewHeader = { verdict: 'attest', tier: 'attested', 'live-check': 'not-needed', 'diff-read': 'not-needed', sampled: 'no' };
+    expect(deliverEligible({ metadata, reviewHeader, reviewText: '', checkIntent: { verdict: 'PASS' }, tier: { reviewed: false, why: [] }, people })).toEqual({ ok: true });
+  });
+});

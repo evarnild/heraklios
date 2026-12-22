@@ -40,7 +40,7 @@ export function sessionRoutes({ deps, sessions, running, exclusive, parseBody, r
     if (intent.buttons?.[role] && !intent.buttons[role].allowed) return refuse(409, intent.buttons[role].reason);
     // An Auto click cannot carry the owner's answer, so a stop that needs one is refused here too (F13).
     if (role === 'auto') {
-      const gate = autoLaunch(intent.autoStopped, id, intent.holding ?? null, intent.autonomy);
+      const gate = autoLaunch(intent.autoStopped, id, intent.holding ?? null); // the level changes only the page's confirm text
       if (!gate.allowed) return refuse(409, gate.reason);
     }
     const worktreePath = intent.worktree.path ?? undefined;

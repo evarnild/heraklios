@@ -249,3 +249,15 @@ describe('blocked_by in the queue', () => {
     expect(formatQueue([entry(1, 'accepted')])).not.toContain('blocked');
   });
 });
+
+describe('the queue row\u2019s autonomy (\u00a7116)', () => {
+  it('says supervised, deliver or malformed', () => {
+    const rows = queueData([
+      entry(1, 'accepted', { autonomy: 'deliver 2026-12-01T10:00Z eric@desk' }),
+      entry(2, 'accepted'),
+      entry(3, 'accepted', { autonomy: 'full' }),
+    ]);
+    const all = Object.entries(rows).flatMap(([k, v]) => (k === 'problems' ? [] : v));
+    expect(Object.fromEntries(all.map((r) => [r.id, r.autonomy]))).toEqual({ 1: 'deliver', 2: 'supervised', 3: 'malformed' });
+  });
+});

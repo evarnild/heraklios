@@ -61,7 +61,8 @@ export function gateClearsStop(entry, kind) {
  * Can the drain start or resume `/auto` for this intent now (B2, B5)? All of:
  * in scope; no open blocker; its stop is none, `blocked by <n>` (clear, as no
  * blocker is open), a stop whose gate is now recorded, or `ready for /deliver`
- * (the dry run, once per drain and again after `main` moves, F3); and no
+ * (the dry run, once per drain and again after `main` moves, F3), never
+ * `delivered` (§116: it waits for the maintainer's "push main"); and no
  * session the drain did not start holds its worktree (`heldBy`: ids).
  * An intent another person holds (`holder:` is not `me`) never moves (§110 F2).
  * `dryRun`: `{ [id]: main's tip at that intent's dry run this drain }` and
@@ -76,8 +77,6 @@ export function canMove(entry, { heldBy = [], namedIds = [], dryRun = {}, mainTi
   if (kind === 'ready') {
     const at = dryRun[idKey(entry.id)];
     if (at !== undefined && at === mainTip) return false;
-  } else if (kind === 'delivered') {
-    return false; // §116: merged into local main, waiting for the maintainer's "push main": nothing for the drain to move
   } else if (kind !== 'none' && kind !== 'blocker' && !gateClearsStop(entry, kind)) return false;
   return !heldBy.map(idKey).includes(idKey(entry.id));
 }
