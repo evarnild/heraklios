@@ -15,7 +15,7 @@ delivered:
 konmari:
 auto_authorized: 2026-12-22T14:54Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 130"
 auto_round:
-auto_stopped:
+auto_stopped: blocked by 116
 follows_up:
 found:
 links:
