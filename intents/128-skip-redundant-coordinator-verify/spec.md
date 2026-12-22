@@ -56,6 +56,7 @@ Recommend a: in a hash-matched case a restore is exact and loses nothing; any ot
 ### Answers and amendments
 
 - 2026-12-22T14:15Z eric@new-lenovo: "128 all recommended, spec accepted" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a.
+- 2026-12-22T14:32Z eric@new-lenovo: "128 G1 a" (plan G1) — B13 and AC9 cover only the files that carry the mutant rule today: `.claude/agents/heraklios-{reviewer,konmari}.md`, `.codex/agents/heraklios-konmari.toml`, `/review`, `/auto`, `/konmari` and `REVIEW-POLICY.md` pass 4. The two implementer files and `.codex/agents/heraklios-reviewer.toml` (read-only) stay as they are, and AC9 also asserts that the Codex reviewer still says "Do not modify files".
 
 ## Sources that apply
 

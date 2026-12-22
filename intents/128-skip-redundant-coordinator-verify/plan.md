@@ -15,7 +15,7 @@ What you decide: Answer G1 (or say all recommended), then `plan_approved`.
 **G1. B13/AC9 name agent files that carry no mutant recipe** (B13, AC9, S9)
 At `e905e8be`, `.claude/agents/heraklios-implementer.md` and `.codex/agents/heraklios-implementer.toml` hold no mutant recipe or rule. `.codex/agents/heraklios-reviewer.toml` holds none either, and it is `sandbox_mode = "read-only"` with "Do not modify files." (:3, :11), so it cannot run `npm run mutant`, which writes the file and `.git/heraklios/`.
 a) AC9 pins the files that carry the rule today: `.claude/agents/heraklios-{reviewer,konmari}.md`, `.codex/agents/heraklios-konmari.toml`, `/review` §3, `/auto` steps 6 and 10, `/konmari` §3 and Safety, and `REVIEW-POLICY.md` pass 4. The implementer files and the Codex reviewer stay as they are; AC9 also asserts that the Codex reviewer still says "Do not modify files" · b) add an `npm run mutant` line to all five agent files, as the spec lists them; the Codex reviewer's line would then contradict its read-only sandbox, and the implementers would gain a rule for a step they never run
-Recommend a: the intent's outcome names "reviewer, coordinator and KonMari check", and b writes instructions that one agent cannot follow and two never need.
+Recommend a: the intent's outcome names "reviewer, coordinator and KonMari check", and b writes instructions that one agent cannot follow and two never need. → taken: a
 
 ### Weak points
 
@@ -26,7 +26,7 @@ Recommend a: the intent's outcome names "reviewer, coordinator and KonMari check
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:32Z eric@new-lenovo: "128 G1 a" — G1 a.
 
 ## Goal
 
