@@ -99,7 +99,7 @@ export function updateMessage({ id, mainShort, run = null, trailers = [] }) {
   return `${subject}\n\n${body[0]}${lines.length ? `\n\n${lines.join('\n')}` : ''}\n`;
 }
 
-/** The update merge's subject: `§<id>: update from main (` (B18). One home, the scan and check:intent import it. */
+/** The update merge's subject: `§<id>: update from main (` (B18). One home, the scan, the DORA count and check:intent import it. */
 export const updateSubjectRe = (id = null) => new RegExp(`^\u00a7${id === null ? '(\\d+)' : String(id)}: update from main \\(`);
 
 /** `{ total, byId }` of update-merge subjects; with `id`, only that intent's. */

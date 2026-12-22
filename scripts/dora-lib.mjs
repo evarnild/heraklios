@@ -6,6 +6,7 @@
 // A commit is `{hash, parents, authorTime, commitTime, subject}` (times are
 // ISO strings with any offset; everything below is turned into UTC).
 import { foundProblem, foundTime, parseGate } from './intent-check-lib.mjs';
+import { updateSubjectRe } from './update-branch-lib.mjs';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -16,7 +17,7 @@ const DAY = 24 * HOUR;
 // update merges do not match.
 export const DELIVERY_RE = /^Merge §(\d+):/;
 export const ORIGIN_MERGE_RE = /^Merge origin\/main into main \(/;
-export const UPDATE_RE = /^§\d+: update from main \(/;
+export const UPDATE_RE = updateSubjectRe();
 const REVERT_RE = /^Revert\b/;
 
 // Deliveries before this were merged by hand: `f19bb2b` (§46) added
