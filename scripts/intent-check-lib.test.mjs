@@ -55,6 +55,21 @@ describe('parseMetadata', () => {
   });
 });
 
+describe('checkChange and found: (§125 B10)', () => {
+  const foundErrors = (r) => r.errors.filter((e) => /found/.test(e));
+  it('fails a malformed found:, naming the field', () => {
+    expect(foundErrors(checkChange(base({ metadata: meta({ found: '21/12/2026' }) })))).toHaveLength(1);
+  });
+  it('passes a metadata file with no found: line, and valid forms', () => {
+    expect(foundErrors(checkChange(base()))).toEqual([]);
+    expect(foundErrors(checkChange(base({ metadata: meta({ found: '2026-12-21T10:00Z' }) })))).toEqual([]);
+  });
+  it('fails found: on a non-fix', () => {
+    const r = checkChange(base({ branch: 'feat/27-drift-log', metadata: meta({ type: 'feature', spec_accepted: '2026-10-07', found: '2026-12-21' }) }));
+    expect(foundErrors(r).join()).toMatch(/fix only/);
+  });
+});
+
 describe('checkChange', () => {
   it('passes a well-formed fix', () => {
     const r = checkChange(base());

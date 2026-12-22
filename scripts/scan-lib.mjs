@@ -1,7 +1,7 @@
 // Pure logic behind the metadata checks of `npm run sdlc:scan` (§31). Kept
 // free of git/fs calls so it can be unit-tested; see scan-lib.test.mjs. The
 // git lookup is injected as `isCommit`.
-import { deliveredProblem, diffReadNeeded, GATE_FIELDS, holderProblem, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
+import { deliveredProblem, diffReadNeeded, foundProblem, GATE_FIELDS, holderProblem, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
 
 // Anything else never reaches git: a value starting with `-` would be read as an option.
 const HASH_RE = /^[0-9a-f]{7,40}$/;
@@ -30,6 +30,8 @@ export function metadataProblems(intents, isCommit, people = null) {
     if (h) problems.push({ id: i.id, field: 'holder', value: i.holder, why: h });
     const d = deliveredProblem(i.delivered, people);
     if (d) problems.push({ id: i.id, field: 'delivered', value: i.delivered, why: d });
+    const f = foundProblem(i.found, i.type);
+    if (f) problems.push({ id: i.id, field: 'found', value: i.found, why: f });
   }
   return problems;
 }

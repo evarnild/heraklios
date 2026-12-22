@@ -14,6 +14,9 @@ import { join } from 'node:path';
 import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers } from './maintainers-lib.mjs';
+import { doraLines } from './dora-format.mjs';
+import { readDoraRecords } from './dora-io.mjs';
+import { computeDora } from './dora-lib.mjs';
 import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
@@ -62,7 +65,7 @@ if (existsSync('intents')) {
     const followsUp = typeof meta.follows_up === 'string' ? meta.follows_up : null;
     const merged = typeof meta.merged === 'string' ? meta.merged : null;
     const gates = Object.fromEntries(GATE_FIELDS.map((k) => [k, meta[k]]));
-    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates, holder: meta.holder, delivered: meta.delivered });
+    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates, holder: meta.holder, delivered: meta.delivered, found: meta.found });
   }
 }
 // --- `--sample-due`: the sampling rule, nothing else -----------------------
@@ -147,6 +150,8 @@ const report = {
   perRun,
   problems,
   gateShares: gateShares(intents),
+  // §125: read-only, from local main (dora-io.mjs); printed after everything else.
+  dora: computeDora({ ...readDoraRecords(process.cwd(), intents), intents, since, now: new Date() }),
 };
 
 if (asJson) {
@@ -183,4 +188,5 @@ if (asJson) {
     if (!rows.length) console.log(`${run}: none`);
     for (const [tier, q] of rows) console.log(`${run} · ${tier}: ${q.changes} change(s) · ${q.followUps} follow-up fix(es) · ${q.reverts} revert(s)`);
   }
+  for (const l of doraLines(r.dora)) console.log(l);
 }
