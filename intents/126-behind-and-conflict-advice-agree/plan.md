@@ -55,6 +55,10 @@ Recommend a: the intent's constraint says merges of intent branches "stay the ow
   - F3: `CLAUDE.md` says a merge notice is sent only for a conflict or a branch a session holds, on the owner's word (replaces the sentence in subtask 3).
   - F4: on the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review the result is a new round. The `/auto`, `/drain` and `/sessions` skills say so.
   - F5: every text of the conflict route verifies before it commits, as `update-branch` does (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`).
+- 2026-12-22T17:43Z eric@new-lenovo: "/auto 126 F9 a, F10 a, F14 a" (review round 2, F9 a, F10 a, F14 a):
+  - F9: rule 6 of `heraklios-implementer` in `.claude/agents/` and `.codex/agents/`, and the brief in `/spawn` step 5, carry the exception `/auto` step 10 has: only when launched for the owner's `merge main into <id>`, quoted in the brief, the implementer merges `main` into the intent's own branch, in its worktree, and nothing else. "Do NOT merge" stays.
+  - F10: one meaning per phrase, in `CLAUDE.md`, `/sessions`, `/auto` and `/drain`. `merge main into <id>` launches the implementer; `send §<id> the merge notice` sends the notice. If a session holds the worktree when `merge main into <id>` arrives, the coordinator launches nothing and answers with the other phrase. `/sessions` drafts a notice only for held rows. This replaces the sentence of F3 above, and the held-worktree exception of the first rework.
+  - F14: every text of the route says to resolve and `git add` the resolved files; on a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports; `merge main into <id>` only starts the merge, and the run goes on with `/auto <id>` or `/drain`.
 
 ## Goal
 

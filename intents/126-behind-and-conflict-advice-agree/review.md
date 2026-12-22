@@ -5,7 +5,7 @@
 
 **Verdict.** rework — 4 findings need rework, 3 of them your decision.
 
-**You.** Answer F9, F10 and F14: `126 F9 a, F10 a, F14 a /auto 126` takes the recommendations. The next round is the third and last of this run.
+**You.** Nothing open: F9, F10 and F14 are answered below. The next round is the third and last of this run.
 
 verdict: rework
 tier: reviewed
@@ -26,7 +26,7 @@ diff-read: not-needed
 
 Needs decision:
 a) add to rule 6 of both definitions, and to `/spawn`'s brief, the exception `/auto` step 10 already has: only when launched for the owner's `merge main into <id>`, quoted in the brief, it merges `main` into the intent's own branch, in its worktree, and nothing else. Pin all three in `scripts/behind-advice-docs.test.mjs`, and keep "Do NOT merge" (`scripts/update-rules-docs.test.mjs:49` pins it) · b) leave the definitions, and only have the skills say that the brief quotes the owner's words
-Recommend a: an agent that reads "never merges" in its own definition may refuse whatever the brief says.
+Recommend a: an agent that reads "never merges" in its own definition may refuse whatever the brief says. → taken: a
 
 **F10 · MEDIUM** `CLAUDE.md:210`, `.claude/skills/sessions/SKILL.md:49-60,80-81`, `.claude/skills/auto/SKILL.md:122,209`, `.claude/skills/drain/SKILL.md:119` — `merge main into <id>` has two meanings, because F3's sentence and F4's rule disagree.
 - `CLAUDE.md` says those words send a merge notice for a conflict. The skills say they launch an implementer.
@@ -36,7 +36,7 @@ Recommend a: an agent that reads "never merges" in its own definition may refuse
 
 Needs decision:
 a) one meaning per phrase, in all four places. `merge main into <id>` launches the implementer. `send §<id> the merge notice` sends the notice. If a session holds the worktree when `merge main into <id>` arrives, the coordinator launches nothing and answers with the other phrase. `/sessions` drafts a notice only for held rows · b) if a session holds the worktree, either phrase sends the notice, written in all four places · c) keep the draft on conflict rows as text you can paste, and only add the launch to `CLAUDE.md`
-Recommend a: the printed lines already give each case its own phrase, so nothing has to be guessed. The first reviewer recommended b, which has the same effect for a held worktree without the extra step. Both a and b replace the sentence of the plan's F3 amendment.
+Recommend a: the printed lines already give each case its own phrase, so nothing has to be guessed. The first reviewer recommended b, which has the same effect for a held worktree without the extra step. Both a and b replace the sentence of the plan's F3 amendment. → taken: a
 
 **F11 · LOW** `scripts/session-lib.mjs:374,376`, `.claude/skills/sessions/SKILL.md:57,81`, `REVIEW-POLICY.md:288`, `README.md:1221,1248` — seven changed sentences can be turned round with the whole suite green (S8, S9, D8, D10, D13, D15, D16 under `## Mutants`). The two that matter most are the "only on the owner's word" limits in the spawned brief (S9) and in `/sessions` "After a merge" (D10). D15 and D16 put rebase advice back in the README, which the plan's mutation check says must fail a test.
 Needs rework: pin those sentences in `scripts/behind-advice-docs.test.mjs` (the brief through `sessionBrief`). If F10 changes one of them, pin the new text. Must kill S8, S9, D8, D10, D13, D15 and D16.
@@ -58,7 +58,7 @@ Worth a look.
 
 Needs decision:
 a) every place says "resolve and `git add`"; on a red `verify` the implementer commits and pushes nothing, leaves the merge in place and reports; the phrase only starts the merge, and the run goes on with `/auto <id>` or `/drain` · b) leave the texts as they are
-Recommend a: each is the careful reading of what is already there, and an agent should not have to guess.
+Recommend a: each is the careful reading of what is already there, and an agent should not have to guess. → taken: a
 
 ## The change
 
