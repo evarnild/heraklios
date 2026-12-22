@@ -126,7 +126,7 @@ the build step, then round 1.
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
 | delivered, push pending | nothing to resume: report that "push main" sends it and "undo §<id>" reverts it (`/deliver`) |
-| undone, rebase needed | only after the maintainer's "rebase <id>": in the branch's worktree, run the commands `npm run deliver -- <id> --dry-run` prints (a rebase with `--reapply-cherry-picks`, or, when the branch took `main` in after the undo, `git switch -C <branch> main` and a `git cherry-pick`; a plain rebase drops the work), then **a new round** |
+| undone, rebase needed | only after the maintainer's "rebase <id>": in the branch's worktree, run the commands `npm run deliver -- <id> --dry-run` prints (a rebase with `--reapply-cherry-picks`, or, when the branch took `main` in, `git switch -C <branch> main` and a `git cherry-pick`; a plain rebase drops the work), then **a new round** |
 | red verify after the auto merge | the maintainer chooses: "undo §<id>", or the cause cleared and their `/deliver <id>` |
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |

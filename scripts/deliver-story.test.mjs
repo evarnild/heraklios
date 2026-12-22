@@ -68,6 +68,24 @@ describe('an undo takes back every merge of the id (F1)', { timeout: 120_000 }, 
   });
 });
 
+describe('a branch that took main in between two red merges', { timeout: 120_000 }, () => {
+  it('is rebuilt from its own commits, and every one of them comes back', () => {
+    const made = w.makeIntent(61, { drafted: true });
+    stopped(w.ship(['61'], VERIFY_RED), /STOPPED\s+verify/);
+    if (w.tryIn(made.path, 'merge', '--no-ff', 'main', '-m', '§61: update from main (x)').status !== 0) w.settle(made.path, 'merge', 'theirs');
+    w.git(made.path, 'commit', '-q', '--allow-empty', '-m', '§61: auto run resumed');
+    w.rework(made, { 'docs/t61-b.md': 'b\n' });
+    stopped(w.ship(['61'], VERIFY_RED), /STOPPED\s+verify/);
+    const r = w.ship(['61', '--undo', '--words', 'undo it']);
+    ok(r);
+    expect(w.followAdvice(made, r.out)).toEqual(['switch', 'cherry-pick']);
+    expect(changed(made)).toEqual(expect.arrayContaining(['docs/t61.md', 'docs/t61-b.md']));
+    w.rework(made, { 'docs/t61-c.md': 'c\n' });
+    ok(w.ship(['61']));
+    expect(['t61', 't61-b', 't61-c'].map((f) => w.onOrigin(`docs/${f}.md`))).toEqual([true, true, true]);
+  });
+});
+
 describe('a live check approved before an undo does not come back (F3)', { timeout: 120_000 }, () => {
   const APPROVED = '2020-01-01T00:00Z by-agent tester@desk    # tester@desk: "looks right"';
   it('through the printed rebase: check:intent and deliver ask for a new one, and --live-checked replaces it', () => {

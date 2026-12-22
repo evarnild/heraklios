@@ -64,15 +64,15 @@ export function autoStartProblem(root, loc) {
 
 /**
  * The command that keeps the work of `branch`, whose deliveries `merges`
- * (oldest first) were, or are being, undone by `revert`. A branch that already
- * holds the revert (an update from main) cannot be rebased: its own commits
- * are picked again onto main.
+ * (oldest first) were, or are being, undone. A branch that took main in cannot
+ * be rebased: a rebase replays what the update brought, the undo among it, and
+ * that drops work. Its own commits are picked again onto main.
  */
-function adviceFor(root, merges, revert, branch) {
+function adviceFor(root, merges, branch) {
   const [{ hash: oldest }] = merges;
   const base = git(root, 'rev-parse', '--short', git(root, 'merge-base', `${oldest}^1`, `${oldest}^2`));
   const where = worktreeRowOf(root, branch)?.path ?? null;
-  if (!revert || !gitOk(root, 'merge-base', '--is-ancestor', revert, branch)) return rebaseAdvice({ base, branch, where });
+  if (!git(root, 'rev-list', '--merges', `${base}..${branch}`)) return rebaseAdvice({ base, branch, where });
   const delivered = (c) => merges.some((m) => gitOk(root, 'merge-base', '--is-ancestor', c, `${m.hash}^2`));
   const commits = lines(git(root, 'rev-list', '--reverse', '--no-merges', '--first-parent', `${base}..${branch}`))
     .filter((c) => delivered(c) || !gitOk(root, 'merge-base', '--is-ancestor', c, 'main'))
@@ -95,7 +95,7 @@ export function undoneProblem(root, loc) {
   if (!story.undone || !story.group.length) return null;
   const own = lines(git(root, 'rev-list', '--first-parent', loc.branch, `^${story.group[0].hash}^1`));
   if (!story.group.some((m) => own.includes(git(root, 'rev-parse', `${m.hash}^2`)))) return null;
-  return `§${id} was undone on main and its branch still holds the reverted commits. ${adviceFor(root, story.group, story.revert, loc.branch)}`;
+  return `§${id} was undone on main and its branch still holds the reverted commits. ${adviceFor(root, story.group, loc.branch)}`;
 }
 
 /** Where it runs, who runs it, and a fresh origin. Returns this clone's person. */
@@ -270,7 +270,7 @@ export function runUndo(root, id, { words, trailers }, say) {
   for (const r of records) writeRecord(root, r.rel, r.text); // the merge revert removes review.md: a recorded read is kept
   withMessageFile(commitMessage(plan.subject, trailers), (f) => git(root, 'commit', '-q', '-F', f));
   say('done', 'undo', `reverted ${story.live.map((m) => m.hash.slice(0, 7)).join(', ')} in ${git(root, 'rev-parse', '--short', 'HEAD')}; §${id} is in review again (supervised), its branch and worktree are kept`);
-  const advice = loc.branchExists ? `\n${adviceFor(root, story.live, null, loc.branch)}` : '';
+  const advice = loc.branchExists ? `\n${adviceFor(root, story.live, loc.branch)}` : '';
   try {
     say('done', 'verify', runVerify(root).text);
   } catch (e) {

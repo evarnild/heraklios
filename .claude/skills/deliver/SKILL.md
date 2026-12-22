@@ -45,8 +45,8 @@ into local `main` without pushing (`autonomy: deliver`).
   `sample-result:` stays on `main`, so the reason stays readable. Before any delivery the
   branch is rebased (a maintainer's "rebase <id>"), in its worktree, with the
   command the undo prints: `git rebase --reapply-cherry-picks --onto main <old
-  merge base> <branch>`. A plain rebase drops the work. When the branch already
-  holds the undo (it took `main` in since), the refusal prints `git switch -C
+  merge base> <branch>`. A plain rebase drops the work. When the branch took
+  `main` in, the undo or the refusal prints `git switch -C
   <branch> main` and a `git cherry-pick` of the branch's own commits instead:
   run what is printed, never a rebase from memory. Then a new review
   round. Once on `origin/main` it refuses: the forward fix is a new intent.
