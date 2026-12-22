@@ -241,14 +241,14 @@ export function pushOutcome({ ok, originInMain }) {
   return originInMain ? 'stop' : 'race';
 }
 
-const ageText = (s) => {
+/** A fetch's age in seconds as `42s`, `7 min`, `3 h` or `2 days` (`an unknown time` when null). */
+export const ageText = (s) => {
   if (s === null || s === undefined) return 'an unknown time';
   if (s < 90) return `${Math.round(s)}s`;
   if (s < 5400) return `${Math.round(s / 60)} min`;
   if (s < 129600) return `${Math.round(s / 3600)} h`;
   return `${Math.round(s / 86400)} days`;
 };
-export { ageText };
 
 /** B12: what a dry run says of origin/main, from the last fetch. */
 export function stalenessLine({ ageSeconds, ahead, behind, plan, branchBehind }) {
