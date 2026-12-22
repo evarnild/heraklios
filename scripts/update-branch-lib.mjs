@@ -93,10 +93,8 @@ export function exitCode(result) {
 /** B5. Subject, an optional `Run:` line, then the attribution trailers. */
 export function updateMessage({ id, mainShort, run = null, trailers = [] }) {
   const subject = `\u00a7${id}: update from main (${mainShort})`;
-  const body = run ? [`Run: ${run.replace(/^(\S+)\s+(.*)$/, (_, who, words) => `${who} "${words.replace(/"/g, "'")}"`)}`] : [];
-  if (!body.length) return commitMessage(subject, trailers);
-  const lines = trailers.map((t) => t.trim()).filter(Boolean);
-  return `${subject}\n\n${body[0]}${lines.length ? `\n\n${lines.join('\n')}` : ''}\n`;
+  const note = run ? `Run: ${run.replace(/^(\S+)\s+(.*)$/, (_, who, words) => `${who} "${words.replace(/"/g, "'")}"`)}` : '';
+  return commitMessage(subject, trailers, note);
 }
 
 /** The update merge's subject: `§<id>: update from main (` (B18). One home, the scan, the DORA count and check:intent import it. */
