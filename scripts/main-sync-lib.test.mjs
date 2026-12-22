@@ -209,8 +209,10 @@ describe('the docs say it (B17, B19)', () => {
     expect(t).toMatch(/git fetch -q origin/);
     expect(t).toMatch(/stop if `origin\/main` has commits `main` lacks/);
     expect(t).toMatch(/on `main` only/);
-    expect(t).toMatch(/holds a merge commit \(a\s+delivery whose push failed\), first finish it with `npm run deliver -- <that id>`/);
-    expect(t).not.toMatch(/or `git rebase origin\/main` of the unpushed/);
+    expect(t).toMatch(/holds a merge commit, it is\s+normally a delivery that did not finish: `npm run deliver -- <that id>` finishes it/);
+    expect(t).toMatch(/git log origin\/main\.\.main` before delivering anything/);
+    expect(t).toMatch(/never `git rebase origin\/main` it, which would flatten that merge/);
+    expect(t).toMatch(/every commit in\s+`origin\/main\.\.main` is a non-merge commit, `git rebase origin\/main` of them is the safe/);
   });
   it('REVIEW-POLICY.md describes the fetch, the fast-forward, the retry and what the request covers', () => {
     const t = doc('REVIEW-POLICY.md');
