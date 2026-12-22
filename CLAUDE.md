@@ -62,7 +62,9 @@ Lint correctness rules are errors; the guardrails from the agent guidelines
 ≤4, no `console` outside `scripts/`) are warnings, capped by `--max-warnings`
 in `package.json` at today's count so new violations fail `verify`. The cap
 counts warnings, not locations: if you remove warnings, lower the cap in the
-same commit, or a later change can spend the slack. Never raise it.
+same commit, or a later change can spend the slack. Never raise it
+(`check:intent` fails a branch that does, and `npm run deliver` lowers a cap
+left above the warning count when it books a delivery).
 
 ## How work flows
 

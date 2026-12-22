@@ -16,16 +16,16 @@
 // Test seam, not an option: HERAKLIOS_SHIP_VERIFY, a command line that runs in
 // place of `npm run verify` (deliver.test.mjs sets it in a throwaway repository).
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
+import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
-import { appendEvent, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch } from './session-io.mjs';
+import { appendEvent, commitPaths, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
 import { branchFor, pathKey } from './session-lib.mjs';
 import {
   checkPreconditions,
@@ -45,25 +45,6 @@ const CHECK_INTENT = join(here, 'check-intent.mjs');
 
 // Who is delivering (§110): resolved once, in checkStart, from this clone's git config.
 let me = null;
-
-/** Runs `fn(path)` with `text` in a temporary file (messages go by -F, never by stdin: the §35 slip). */
-function withMessageFile(text, fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'ship-msg-'));
-  const file = join(dir, 'message.txt');
-  writeFileSync(file, text);
-  try {
-    return fn(file);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
-
-/** Commits exactly `paths` (pathspec form: anything else staged by another session stays out). */
-function commitPaths(cwd, paths, message) {
-  git(cwd, 'add', '--', ...paths);
-  withMessageFile(message, (file) => git(cwd, 'commit', '-q', '-F', file, '--', ...paths));
-  return git(cwd, 'rev-parse', '--short', 'HEAD');
-}
 
 // ---- inspecting the repository ------------------------------------------------
 
@@ -102,11 +83,9 @@ function checkStart(root, loc, dryRun) {
   me = who.who;
   checkMetadataClean(root, loc);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
-  // --dry-run does not fetch (it changes nothing, remote-tracking refs included): origin/main is as last fetched.
-  if (!dryRun) gitOk(root, 'fetch', '-q', 'origin');
-  if (gitOk(root, 'rev-parse', '--verify', '-q', 'origin/main') && !gitOk(root, 'merge-base', '--is-ancestor', 'origin/main', 'main')) {
-    throw new Stop('start', 'origin/main has commits that main lacks, so the push would be rejected. Bring main up to date with origin first, then re-run.');
-  }
+  // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
+  const branch = loc.branchExists ? loc.branch : null;
+  for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
   const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
   if (behind) throw new Stop('start', behind);
 }
@@ -199,23 +178,15 @@ function recordLiveCheck(root, loc, wt, opts, trailers) {
 
 function mergeBranch(root, loc, trailers) {
   const before = git(root, 'rev-parse', 'HEAD');
+  const message = (note = '') => mergeMessage(loc.metadata.id, loc.metadata.title, trailers, note);
   try {
-    withMessageFile(mergeMessage(loc.metadata.id, loc.metadata.title, trailers), (file) =>
-      git(root, 'merge', '--no-ff', loc.branch, '-F', file),
-    );
+    withMessageFile(message(), (file) => git(root, 'merge', '--no-ff', loc.branch, '-F', file));
   } catch (e) {
-    gitOk(root, 'merge', '--abort'); // leaves main as it was; nothing of anyone's work is dropped
-    throw new Stop('merge', `git merge failed (main left at ${before.slice(0, 7)}): ${errText(e)}`);
+    // B5/B6: the shared counts are settled here; any other conflict aborts the merge (main stays as it was) and stops with the commands
+    const opts = { into: 'main', from: loc.branch, before, id: loc.metadata.id, branch: loc.branch, step: 'merge', message, cause: errText(e) };
+    say('note', 'merge', onMergeConflict(root, opts));
   }
   return git(root, 'rev-parse', 'HEAD');
-}
-
-function runVerify(root) {
-  const command = process.env.HERAKLIOS_SHIP_VERIFY || 'npm run verify';
-  const r = spawnSync(command, { cwd: root, shell: true, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (r.status === 0) return `\`${command}\` is green on main`;
-  const tail = `${r.stdout ?? ''}${r.stderr ?? ''}`.trim().split(/\r?\n/).slice(-25).join('\n');
-  throw new Stop('verify', `\`${command}\` failed on main AFTER the merge. Nothing was undone, pushed or removed; undoing a merge is the owner's call.\n${tail}`);
 }
 
 /** The merge commit of `branch` on main: the commit whose second parent is the branch tip. */
@@ -239,35 +210,19 @@ function bookkeepMetadata(root, loc, hash) {
  * failed write or commit puts the file back and unstages it, so the leftover
  * is never mistaken for another session's work by the next run.
  */
-function bookkeeping(root, loc, trailers) {
+function bookkeeping(root, loc, trailers, output) {
   const id = loc.metadata.id;
   const hash = findMergeCommit(root, loc.branch).slice(0, 7);
+  let shared;
   let edits;
   try {
-    edits = [bookkeepMetadata(root, loc, hash)];
+    shared = sharedCountEdits(root, loc, output); // B8, B9: the cap, the baseline and `sampled:` join this commit
+    edits = [bookkeepMetadata(root, loc, hash), ...shared.edits];
   } catch (e) {
     throw new Stop('bookkeeping', `could not prepare the bookkeeping (nothing was written): ${errText(e)}`);
   }
-  try {
-    for (const x of edits) writeFileSync(x.file, x.after);
-    const message = commitMessage(`§${id}: merged (${hash}); status done; delivered by ${me}`, trailers);
-    const commit = commitPaths(root, edits.map((x) => x.rel), message);
-    return `merged: ${hash}, status done (${commit})`;
-  } catch (e) {
-    for (const x of edits) writeFileSync(x.file, x.before);
-    gitOk(root, 'restore', '--staged', '--', ...edits.map((x) => x.rel));
-    throw new Stop('bookkeeping', `the bookkeeping commit failed; the file was restored and unstaged (the merge stays): ${errText(e)}`);
-  }
-}
-
-function push(root) {
-  const before = gitOk(root, 'rev-parse', '--verify', '-q', 'origin/main') ? git(root, 'rev-parse', '--short', 'origin/main') : 'new';
-  try {
-    git(root, 'push', 'origin', 'main');
-  } catch (e) {
-    throw new Stop('push', `git push origin main was rejected: ${errText(e)} (never forced; fetch, look at origin/main, then re-run).`);
-  }
-  return `pushed origin/main ${before}..${git(root, 'rev-parse', '--short', 'main')}`;
+  const commit = commitEdits(root, edits, commitMessage(`§${id}: merged (${hash}); status done; delivered by ${me}`, trailers));
+  return [`merged: ${hash}, status done (${commit})`, ...shared.lines].join('; ');
 }
 
 // ---- the run ------------------------------------------------------------------
@@ -288,7 +243,6 @@ function readKonmari(root, loc) {
 }
 
 function dryRun(root, loc, steps) {
-  say('note', 'fetch', 'a dry run does not fetch: origin/main is as last fetched');
   const ev = evidenceFolders(root, loc.metadata.id)[1].join(', ');
   for (const s of steps) {
     const extra = s.id === 'remove' ? `${ev ? `; would delete live-check evidence ${ev}` : ''}; ${remoteDryNote(root, loc)}` : '';
@@ -329,20 +283,29 @@ function beforeMerge(root, loc, opts, wt) {
   const { result, checkIntent } = evaluatePreconditions(root, loc, true);
   if (!result.ok) throw new Stop('preconditions', `${result.failed}: ${result.message}\n${checkIntent?.output ?? ''}${priorMergeHint(root, id)}`);
   say('done', 'preconditions', `hold (check:intent ${checkIntent.verdict})`);
+  const behind = branchBehindNote(root, loc.branch);
+  if (behind) say('note', 'merge', behind); // B4: a behind branch is merged as reviewed, never rebased
   say('done', 'merge', `merged ${loc.branch} into main (${mergeBranch(root, loc, opts.trailers).slice(0, 7)})`);
 }
 
 /** Steps 4 to 6: verify, bookkeeping, push. */
 function afterMerge(root, loc, opts) {
-  if (loc.state.bookkept) {
+  const resumed = loc.state.bookkept;
+  if (resumed) {
     say('skipped', 'bookkeeping', 'already on main');
   } else {
-    say('done', 'verify', runVerify(root));
-    say('done', 'bookkeeping', bookkeeping(root, loc, opts.trailers));
+    const verified = runVerify(root);
+    say('done', 'verify', verified.text);
+    say('done', 'bookkeeping', bookkeeping(root, loc, opts.trailers, verified.output));
   }
   // pushed is only ever true once the bookkeeping is on main, so a run that just booked always pushes
   if (loc.state.pushed) say('skipped', 'push', 'origin/main is already at main');
-  else say('done', 'push', push(root));
+  else {
+    const ctx = { id: loc.metadata.id, stamp: stampNow(), trailers: opts.trailers, loc, branch: loc.branch };
+    // F1: a resumed push (bookkept earlier, never pushed) is re-checked first, so B7 holds before every push
+    if (resumed) say('done', 'verify', `re-checked before the resumed push: ${recheckBeforeResume(root, ctx)}`);
+    say('done', 'push', pushWithRetry(root, ctx));
+  }
 }
 
 function execute(root, id, loc, opts, wt) {

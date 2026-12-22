@@ -165,9 +165,11 @@ pushes a branch, reads a remote intent branch or claims an id.
   the rebase notice only for the first kind, naming the delivering computer when
   known: *"main moved (§<id> delivered by <who>). Rebase `<branch>` on main and
   re-run `npm run verify`."*
-- **B15 — `sessions --fetch`.** `npm run sessions -- --fetch` runs `git fetch -q
-  origin` first (a failure is one stderr line, the table still prints). Without
-  it, sessions never touches the network.
+- **B15 — sessions fetches as §112 has it** (*amended, review F3 a*). `npm run
+  sessions` fetches first, through §112's fetch, and `--no-fetch` (the
+  orchestrator's poll) skips it; a failure is one stderr line, the table still
+  prints. §113 adds no `--fetch` flag of its own and uses §112's homes for the
+  shared helpers (`Stop`, `gitOk`, `errText`, the fetch).
 - **B16 — The orchestrator shows it.** The page shows B13's line above its
   worktree list and each row's behind count from B13, from `sessions --json`.
   The JSON's top level stays the array §52 reads; the plan picks how the
@@ -320,9 +322,8 @@ pushes a branch, reads a remote intent branch or claims an id.
   deliver is the push of "code on main" §111 leaves to it. If §111's helper lands
   first, deliver calls it with that wider filter; if not, the `main-sync` pair
   holds the helper and §111 may call it. The plan of whichever lands second adapts.
-- **Sessions do not fetch by default** (B15): `sessions --json` is polled by the
-  orchestrator and must stay offline and fast; the deliveries, `/review`
-  (B10), `sessions --fetch` and §111/§112's own fetches keep `origin/main` fresh.
+- **Sessions fetch by default, as §112 has it** (B15, *amended F3 a*): the
+  orchestrator's poll passes `--no-fetch` and stays offline and fast.
 - **B6 takes the higher side** so the merge never fails verify for the cap alone;
   B8 then removes any slack in the same delivery.
 - **`OVERVIEW.md` and the grid stay hand-edited** (generated was rejected: their
@@ -331,3 +332,7 @@ pushes a branch, reads a remote intent branch or claims an id.
   fetch interval.
 - The three-try limit in B11 is arbitrary; the intent's assumption ("deliveries
   are rare") makes one retry the usual case.
+
+## Amendments
+
+- 2026-12-21, eric@new-lenovo: "113 F1 a F3 a" — review round 1, F3: B15 follows §112 (sessions fetches by default, `--no-fetch` skips; §112's helper homes); §113 merges after §112 and rebases onto it. F1: a resumed push re-runs the full re-check (verify, budget, shared counts, the `package-lock.json` line) before every push, as B7 and B11 require.

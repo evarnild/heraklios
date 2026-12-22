@@ -2,6 +2,8 @@
 // REVIEW-POLICY.md → "Merging", the metadata.yml bookkeeping edit,
 // the resumable step plan and the merge message. No git, no fs: tested in
 // deliver-lib.test.mjs. The git half is scripts/deliver.mjs.
+import { lintCapOf, withLintCap } from './main-sync-lib.mjs';
+import { LIMIT } from './size-budget-lib.mjs';
 
 /** The seven steps of a ship run, in order (spec B5). */
 export const STEPS = [
@@ -250,14 +252,15 @@ export function isBookkept(metadata) {
 }
 
 /** Commit message: subject, then the caller's attribution lines after a blank line (spec B9). */
-export function commitMessage(subject, trailers = []) {
+export function commitMessage(subject, trailers = [], note = '') {
   const lines = trailers.map((t) => t.trim()).filter(Boolean);
-  return lines.length ? `${subject}\n\n${lines.join('\n')}\n` : `${subject}\n`;
+  const body = [note, lines.join('\n')].filter(Boolean).join('\n\n');
+  return body ? `${subject}\n\n${body}\n` : `${subject}\n`;
 }
 
 /** The merge commit message (spec B5.3). */
-export function mergeMessage(id, title, trailers = []) {
-  return commitMessage(`Merge §${id}: ${title}`, trailers);
+export function mergeMessage(id, title, trailers = [], note = '') {
+  return commitMessage(`Merge §${id}: ${title}`, trailers, note);
 }
 
 /**
@@ -284,6 +287,62 @@ export function liveCheckFolders(id, names) {
   if (!/^\d+$/.test(String(id))) return [];
   const own = new RegExp(`^${id}-r\\d+(-coord)?$`);
   return names.filter((n) => own.test(n));
+}
+
+// ---- B8, B9: the shared counts at delivery ---------------------------------------
+
+/**
+ * The lint warning count in `npm run verify`'s output: the stylish summary's
+ * W (`✖ N problems (E errors, W warnings)`), or 0 for a green lint with no
+ * summary, which only counts when npm's `> eslint . --max-warnings` echo line
+ * is there. Anything else is 'unreadable' and the cap is left alone.
+ */
+export function warningCount(output) {
+  const m = /✖ \d+ problems? \(\d+ errors?, (\d+) warnings?\)/.exec(output ?? '');
+  if (m) return Number(m[1]);
+  return /^> eslint \. --max-warnings/m.test(output ?? '') ? 0 : 'unreadable';
+}
+
+/**
+ * B8: lowers (never raises) the lint cap to the measured warning count, and
+ * each size-baseline entry to the measured length, removing one that is at or
+ * under 500 lines or gone. `measured` is path -> lines of every budgeted file.
+ *
+ * @returns {{pkg?:string, baseline?:string, lines:string[]}}
+ */
+export function ratchetEdits({ pkgText, baselineText, measured, warnings }) {
+  const out = { lines: [] };
+  const cap = pkgText === null ? null : lintCapOf(pkgText);
+  if (cap !== null && warnings === 'unreadable') {
+    out.lines.push(`lint cap ${cap} left alone: the verify output could not be read`);
+  } else if (cap !== null && warnings < cap) {
+    out.pkg = withLintCap(pkgText, warnings);
+    out.lines.push(`lint cap ${cap} -> ${warnings}`);
+  }
+  if (baselineText === null) return out;
+  const baseline = JSON.parse(baselineText);
+  const next = {};
+  for (const [path, ceiling] of Object.entries(baseline)) {
+    const lines = measured[path];
+    if (lines === undefined || lines <= LIMIT) {
+      out.lines.push(`size-baseline ${path} ${ceiling} -> removed`);
+    } else if (lines < ceiling) {
+      next[path] = lines;
+      out.lines.push(`size-baseline ${path} ${ceiling} -> ${lines}`);
+    } else next[path] = ceiling;
+  }
+  if (Object.keys(baseline).length !== Object.keys(next).length || Object.keys(next).some((k) => next[k] !== baseline[k])) {
+    const eol = baselineText.includes('\r\n') ? '\r\n' : '\n';
+    out.baseline = `${JSON.stringify(next, null, 2).replace(/\n/g, eol)}${eol}`;
+  }
+  return out;
+}
+
+/** B9: `sampled: yes|no` in a review.md; every other byte stays. Throws when there is no `sampled:` line. */
+export function setSampled(reviewText, yes) {
+  const line = /^sampled:[^\r\n]*/m;
+  if (!line.test(reviewText)) throw new Error('review.md has no sampled: line');
+  return reviewText.replace(line, `sampled: ${yes ? 'yes' : 'no'}`);
 }
 
 /**

@@ -1129,6 +1129,21 @@ Each intent has a `holder:` on `main`: Spawn and Auto refuse one another person
 holds (the page's Auto button is disabled with the reason), `npm run hold --
 <id>` takes it over, and a live check's evidence is committed under the
 intent's `live-check/` folder so the other computer can read what it approves.
+Delivery copes with `main` moving on the other computer (§113):
+`npm run deliver` fetches first, fast-forwards a behind `main`, carries
+never-pushed local commits over `origin/main`, merges a behind intent branch
+as reviewed (never rebased), settles the lint cap and size-baseline conflict
+itself (the higher side), re-checks the size budget on the merged tree, lowers
+a cap or baseline left above what verify measured, records the review's
+`sampled:` slot in delivery order, and, when its push loses a race, merges
+`origin/main`, re-checks and pushes again (never forced, at most three tries).
+`npm run sessions` shows `origin/main moved: +N (§<id> delivered by <who>)`
+(it fetches first, `--no-fetch` skips that; the orchestrator shows the same line), splits the
+behind notice into rebase-before-review and reviewed (do not rebase),
+`sdlc:scan --sample-due` counts `origin/main`'s reviews too, `check:intent`
+fails a raised lint cap and routes an edit to `OVERVIEW.md` or the grid (edited
+on an up-to-date `main` only). A changed `package-lock.json` from the other
+computer stops delivery with "run `npm ci`, then re-run".
 `/drain` leaves out an intent another person holds, and the inbox lists it as
 `held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
 `whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
