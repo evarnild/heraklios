@@ -44,7 +44,7 @@ humans at the gates.
 
 1. **Test → a dependency check, climb.** This gap has been in the grid since
    October, and advisories keep being found by chance. First step:
-   `/intent --fix` to clear today's advisories (`vite` 8.3.4 → 8.4.5 first) and
+   `/intent --fix` to clear today's advisories (`vite` 8.3.4 → 8.3.8 first) and
    add a check that reports new ones; the plan settles where it runs, since it
    needs the network and `verify` does not.
 2. **Deploy → read the samples, widen.** The owner now approves from the report
