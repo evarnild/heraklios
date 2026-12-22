@@ -9,7 +9,7 @@
 
 verdict: escalate
 tier: reviewed
-reviewed-commit: 11a8a55
+reviewed-commit: b5cc3fa6
 round: 3
 sampled: no
 run: auto
@@ -87,6 +87,20 @@ Worth a look: a "(superseded by F19 a, round 3)" note.
 
 - Fixed by hand in 7935995 and 11a8a55: F1 (`hold.mjs:85` prints the pointer line again; `holder.test.mjs` asserts `npm run claim -- 60`), F2 (`claim.test.mjs`, "an origin that cannot be fetched stops the claim: exit 1, says the id is unclaimed, pushes nothing (B4, B12)"), F3 a (`CLAUDE.md:33,120`, `REVIEW-POLICY.md:223`, `README.md:1161`; "One exception (§112)" kept where it names §112 alone), F5 (a Progress line). With them fixed nothing needs rework; the verdict stays escalate and `reviewed-commit` moves to 11a8a55.
 - **Coordinator, re-run** at 11a8a55: M3 (`if (!fetched.ok) fail(` → `if (false) fail(`, `claim.mjs:173`) killed by the new F2 test alone (1 failed, 2524 passed); deleting F1's pointer line fails the hold test (1 failed, 10 passed); both restored by copy, status clean. `npm run verify` exit 0, 167 files, 2525 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 25 files, 1465 lines.
+
+## Review of the merge of main (6f59274)
+
+- The owner: "merge main into 111". `main` (§113 delivery with a moving main, §125 DORA metrics) was merged into the branch: `.claude/skills/intent/SKILL.md` kept both sides (§125's `found:` sentence, §111's claim steps), version 0.1.8; `scripts/main-sync-lib.mjs`, its test and `scripts/main-sync.mjs` (add/add) taken from `main`, with §111's `hasOrigin` put back.
+- A fresh reviewer read the merge: rework. §111's code path is intact; `rebaseOntoOrigin` now passes `--no-autostash --no-update-refs` (neutral to safer for the claim, which refuses tracked changes). §113's delivery and §111's claim interact safely: neither rebases a pushed claim commit; a `main` left with an unpushed `Merge §N` or code commits is refused by the claim with `npm run deliver` named. Mutants M3, F1, N1, N2, N5, N7 killed; N3, N4, N6 survived.
+  - **F27 · MEDIUM** `scripts/main-sync-lib.test.mjs` — taking `main`'s test file dropped §111's cases the plan asks for (`plan.md:477`, `:479`): `syncPlan('behind')` → `none`, every refused commit listed, five `assertSafePush` refusals, seven `pushRejection` samples. Needs rework: restore them.
+  - **F28 · LOW** the merge's Progress entry said no test changed and that `main`'s file held §111's part. Needs rework: a correcting entry.
+  - **F29 · LOW** `CLAUDE.md:123-124` — "Until §113, a `deliver` that stops on … needs `git merge --ff-only origin/main` first" is stale now that §113 fast-forwards. Needs decision.
+  - **F30 · LOW** `README.md:1121-1127` — a duplicate of the §52 orchestrator paragraph, left by rework round 1 (196803a). Needs rework.
+  - **F31 · LOW** an unclaimed draft (committed with `--commit-only`, offline) reaches `origin/main` through a delivery without the claim's check. Both specs allow it. Worth a look.
+- The owner, after F27 and F28 were fixed as part of the merge: "111 F29 a, F30 by hand". F29 a is recorded in the plan's Amendments.
+- Fixed in 373320d4 (F27: the cases restored inside §113's `describe` blocks, no names duplicated), d7621fda (F28) and b5cc3fa6 (F29 a: the two lines deleted; F30: the duplicate paragraph deleted). With them nothing needs rework; the verdict stays escalate and `reviewed-commit` moves to b5cc3fa6.
+- **Coordinator, re-run** at b5cc3fa6: N3 (`kind === 'same' || kind === 'behind'` → `kind === 'same'`) killed by "a behind main has nothing local to send (§111)"; N4 (`break` after the first refusal) killed by "lists every refused commit, not only the first (§111)"; N6 (the exact-`PUSH_ARGS` check → `if (false)`) killed by "refuses every force, delete or other ref (§111)"; each 1 failed, 2641 passed, full suite, restored by copy, status clean. `npm run verify` exit 0, 170 files, 2642 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 24 files, 1324 lines.
+- Live check: the steps above stand. For step 1, local `main` holds unpushed record commits under `intents/116-*` and `intents/126-*`; `git diff --name-only origin/main main` still lists only `intents/`, and the claim pushes them with the draft: expect them in its `pushed:` list.
 
 ## Earlier rounds
 
