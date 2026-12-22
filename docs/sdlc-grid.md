@@ -1,4 +1,4 @@
-<!-- generated-by: heraklios/grid@0.1.1 -->
+<!-- generated-by: heraklios/grid@0.1.3 -->
 # Heraklios — AI-native SDLC grid
 
 One area: the whole repository (game, engine, map editor). Owner: Eric.
@@ -9,16 +9,16 @@ Model and levels: *AI-Native SDLC — strategy (v2)* and *implementation (v2)*,
 September 2026. Six stages, each ending in an artefact the next one reads;
 humans at the gates.
 
-## The grid — 2026-10-20
+## The grid — 2026-12-22
 
 | Stage | Level | Evidence | Gap to next level |
 | --- | --- | --- | --- |
-| **Intent** | **L2** for feature, refactor, adjustment, experiment · **fix: not yet exercised** | 10 intents (§26–§35), all stamped by `/intent` (`heraklios/intent@0.1.x`); every merged change since §26 names its `§`. Types used: 6 feature, 2 refactor, 1 adjustment, 1 experiment, **0 fix** | Fix at L1/L2: run the fix path once (failing test first, `follows_up:`). L3: a fuzz/e2e failure drafts the intent itself |
-| **Design** | L1 | Every accepted feature has a `spec.md` (§28, §31, §32, §34, §35), written in session against `docs/research/` and accepted at a gate. Their stamp reads `heraklios/intent@…`, but `/intent` covers only the intent: **no versioned skill produced them**, so the stamp overstates L2 | L2: a `/spec` step (in `/intent` or its own skill) that loads rulebook + conventions and stamps truthfully |
-| **Build** | L1, L2 for implement and parallel sessions | Plans approved before code, enforced: `check:intent` fails code that precedes `plan_approved`. `heraklios-implementer` agent; `/spawn` + `/sessions` run worktrees with their own port and brief (§27); session hooks log state. **No hook blocks an unsafe action**: the merge/push/delete rule (§28) is written policy, followed but not enforced | L2: hooks that refuse push, `git checkout --`, worktree removal without the owner's request |
-| **Test** | L1 (partial) | `npm run verify` (build + lint + 637 tests on `main`) and `check:intent` on every review, re-run by the reviewer; mutation pass per changed line; **browser smoke suite `npm run e2e`** (§32, 4 scenarios) run by `/review` on UI changes. **Still no dependency/security check.** One e2e scenario (`save-load`) failed intermittently in two reviews (§33, §35), cause unknown | L1 complete: a security check in `verify`; the save-load flake fixed. L2: e2e scenarios proposed for each owed live check (owner request, 2026-10-20) |
-| **Deploy** | **L2** (gates enforced by script, not hook) | `/review` ran on all 8 merges since the kit, each a stamped `review.md` (`heraklios/review@0.1.x`) with tier from the policy's path table, verdict and round history: 5 reviewed (escalate), 3 attested. Live checks owed and recorded before merge, enforced by `check:intent` (§28). Merge preconditions checked by the agent on request | L3: a change reaching `in-review` fires `/review` without you asking |
-| **Maintain** | L1 (findings only) | Unchanged: no fix intent since the kit; the e2e flake seen twice was noted in reviews but not turned into an intent. No monitoring by choice (no server) | L1 in practice: findings become fix intents. L2: a scheduled fuzz/soak run |
+| **Intent** | **L2**, every type | 106 intents, all stamped by `/intent`: 61 feature, 25 fix, 12 adjustment, 6 refactor, 2 experiment. **The fix path now runs**: 22 fixes delivered, and all 25 fix plans name a test that fails first. 92% of changes on `main` name their `§` | L3: a fuzz or e2e failure drafts the intent itself |
+| **Design** | **L2** (was L1) | 46 specs made by `/spec`, every one since §46; the 9 older ones were written by hand and stay L1. The owner accepts each at a gate | L3: accepting an intent fires the spec. `/auto` does it, but a person starts `/auto` |
+| **Build** | **L2 for the work, no guard hooks** (was L1/L2) | 68 plans made by `/build-plan`, every one since §46, and `check:intent` fails code that precedes the gate. `heraklios-implementer` and `heraklios-konmari` agents. **Still no hook blocks an unsafe action**: the five hooks only log session state. Pushes, merges and deletions are limited by scripts that refuse (`push-branch`, `deliver`) and by written rules | Hooks that refuse a raw push to `main`, `git checkout --` on changed files and worktree removal |
+| **Test** | **L1 (partial)**, unchanged | `npm run verify` (176 unit test files) on every review; mutants on changed lines; `npm run e2e` grew from 4 to 80 scenarios, and may stand in for a live check (`REVIEW-POLICY.md`). One-off coverage on 2026-12-22: engine 98% of lines, rule data 100%, server 98%, `src/ui` 45%, `src/scenes` 0% (§132 makes this a command). **Still no dependency check**: `npm audit` lists 2 critical advisories (`vite`, `cross-spawn`) and others in the lint tools, all development only, and nothing in the kit reported them | L1 complete: a dependency check that runs without being asked. L2: test files protected during a fix |
+| **Deploy** | **L2** (gates enforced by script, not hook) | 88 intents reviewed with a stamped report: 49 attested, 37 reviewed, 2 automated. `npm run deliver` checks the gates and does the merge and the clean-up; an agent runs live checks and the owner approves them (61 recorded). DORA: 5.25 deliveries per week, lead time median 6.8 h (n=94), change failure 10 of 95 (11%). **Sampling is not done: 18 changes were marked for a full read after merge, 0 have a result** | L3: a finished build fires `/review` without a person. Inside `/auto` it does (56 of the 88), but a person starts each run |
+| **Maintain** | **L1, now in practice** | Findings become fix intents: 10 of the 22 delivered fixes name the change that caused them, and so do 2 that are open. Time to restore: proxy median 12.2 h from drafting (n=22); no fix with a `found:` time is delivered yet. No scheduled run. No monitoring by choice (no server) | L2: a scheduled fuzz/soak run and dependency check |
 
 **Production release stays human by design**: pushing `origin/main` and
 `scripts/update-stable.sh` remain manual gates at every level.
@@ -27,34 +27,33 @@ humans at the gates.
 - Maintain has no monitoring dimension: there is no server.
 - Merges are local; the review report is a committed `review.md`, not a PR comment.
 - Gates may be recorded by an agent on the owner's "yes" (§31), marked
-  `by-agent`. Of 25 gates recorded so far, 21 were (scan below): the gate is
+  `by-agent`. Of 298 gates recorded so far, 291 were: the gate is
   your decision, the typing is the agent's.
 
 ### Last quarter's two moves — outcome
 
-1. **Intent → L2:** reached for features (and refactor, adjustment,
-   experiment). The fix half did not happen: no fix intent yet.
-2. **Deploy → L2:** reached. Every merge since §26 went through `/review`
-   with a stamped report. Sampling has not fired: 3 attested changes, the
-   first sample is due at the 5th.
+1. **The fix path, widen:** done. It started with the e2e flakes (§38, §41,
+   §86) and has delivered 22 fixes.
+2. **e2e in place of live checks, climb:** half done. The policy lets a named
+   scenario stand in, and the suite grew from 4 to 80 scenarios. Live checks
+   are still owed on 61 of 86 reports; since §104 an agent runs them and the owner
+   approves the result. **`npm audit` did not go into `verify`**: advisories
+   were cleared by hand three times (§56, §63, §91), and new ones are open.
 
-## The two we move — from 2026-10-20
+## The two we move — from 2026-12-22
 
-1. **Maintain/Intent → fix path, widen.** The fix type has never run.
-   First step: `/intent --fix` for the `save-load` e2e flake (failed once
-   in §33's review, once in §35's: "the loaded game equals the one saved"),
-   with the failing reproduction first.
-2. **Test → e2e in place of live checks, climb.** Live checks are the
-   step that costs you most per UI change (4 recorded since §28).
-   First step: an intent changing `REVIEW-POLICY.md` and `/review` so an
-   owed live check comes with a proposed e2e scenario, and a merged
-   scenario can stand in for the non-visual part of later checks. Add
-   `npm audit` (or equivalent) to `verify` in the same pass to close
-   Test L1.
+1. **Test → a dependency check, climb.** This gap has been in the grid since
+   October, and advisories keep being found by chance. First step:
+   `/intent --fix` to clear today's advisories (`vite` 8.3.4 → 8.4.5 first) and
+   add a check that reports new ones; the plan settles where it runs, since it
+   needs the network and `verify` does not.
+2. **Deploy → read the samples, widen.** The owner now approves from the report
+   and rarely reads a diff, and the sampled read is what tests that choice. 18
+   are due and none is done. First step: deliver §116, then §130, which has a fresh agent
+   read each sample and the owner judge it; then work through the 18.
 
-**Infrastructure owed underneath:** a scene-level test seam is still
-missing (`src/scenes/**` has no unit tests); the smoke suite is the only
-automated check there, which is why its flake matters.
+**Infrastructure owed underneath:** `src/scenes/**` still has no unit tests
+(0% coverage), so the e2e suite and live checks are the only cover there.
 
 ## Measures
 
@@ -65,6 +64,11 @@ without the revert rate beside it.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-10-07 | 2026-07-16 (repo start) → 2026-10-07 | 74 | 6.2 | 20% | 0 (0.0%) | 0 (0) | — |
 | 2026-10-20 | 2026-07-16 → 2026-10-20 | 104 | 7.5 | 42% | 0 (0.0%) | 10 (10) | 3 / 5 (0 follow-up fixes either tier) |
+| 2026-12-22 | 2026-07-16 → 2026-12-22 | 814 | 35.7 | 92% | 0 (0.0%) | 106 (106) | 49 / 37 (2 / 10 follow-up fixes), 2 automated |
+
+**Do not read 7.5 → 35.7 per week as speed.** Every intent now commits its
+drafts, gates and run records on `main`, and the scan leaves out plan-only
+commits only. Deliveries, in the table below, are the throughput to read.
 
 The baseline is history before the kit existed. Expect throughput to dip
 while the kit is adopted; that is the investment, not a failure. Reverts
@@ -76,6 +80,12 @@ follow-up fix intents linked to an earlier intent.
 
 | Date | Window | Deliveries per week | Lead time (median) | Change failure | Time to restore (median, group) |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-22 | 2026-08-18 → 2026-12-22 | 5.25 (95 deliveries) | 6.8 h (n=94) | 10 of 95 (11%) | found → fixed: none (n=0) · drafted → fixed, proxy: 12.2 h (n=22) |
+
+Change failure by review tier: attested 2 of 49 (4%), reviewed 8 of 37 (22%),
+automated 0 of 2. The Reviewed tier takes the riskier changes, so this does not
+say the review is worse. 38 deliveries are under 28 days old and have had less
+time to show a failure.
 
 ## What each level means here
 
@@ -95,3 +105,4 @@ can be checked.
 
 - 2026-10-07 — first fill, alongside §26 (the SDLC kit).
 - 2026-10-20 — refresh after §26–§34 merged: Intent and Deploy reached L2; Design's spec stamps found to overstate; moves are the first fix intent and e2e in place of live checks.
+- 2026-12-22 — refresh after §35–§125 merged: the fix path runs, Design reached L2, Build is L2 but for guard hooks; Test stays at L1 for want of a dependency check; first DORA row; moves are the dependency check and reading the 18 samples.
