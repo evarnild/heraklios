@@ -293,13 +293,18 @@ export function sessionsData(rows, now) {
     reviewed: r.reviewed ?? false,
     originMain: r.originMain ?? null, // §113 B16: on the main checkout's own row only
     mutant: r.mutant ?? null, // §128 B10
-    session: {
-      state: r.session.state,
-      since: r.session.since ?? null,
-      ageSeconds: r.session.since ? Math.max(0, Math.round((now - Date.parse(r.session.since)) / 1000)) : null,
-      detail: r.session.detail ?? '',
-    },
+    session: sessionFields(r.session, now),
   }));
+}
+
+/** The `session` object of a `sessions --json` row. */
+function sessionFields({ state, since, detail }, now) {
+  return {
+    state,
+    since: since ?? null,
+    ageSeconds: since ? Math.max(0, Math.round((now - Date.parse(since)) / 1000)) : null,
+    detail: detail ?? '',
+  };
 }
 
 function describeSession(session, now) {

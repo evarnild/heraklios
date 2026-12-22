@@ -42,21 +42,20 @@ describe('replaceOnce', () => {
 describe('restoreAction', () => {
   const state = (over = {}) => ({ backupHash: 'o', origHash: 'o', mutantHash: 'm', fileHash: 'm', phase: 'applied', pidAlive: false, ...over });
   // B9's order: backup, then pid, then (mutant or restoring) restore, then original clears, else refuse.
-  for (const backupOk of [true, false]) {
-    for (const pidAlive of [true, false]) {
-      for (const fileHash of ['m', 'o', 'x']) {
-        for (const phase of ['applied', 'restoring']) {
-          let want = /^refuse:.*edited/;
-          if (!backupOk) want = /^refuse:.*backup/;
-          else if (pidAlive) want = /^refuse:.*still running/;
-          else if (fileHash === 'm' || phase === 'restoring') want = /^restore$/;
-          else if (fileHash === 'o') want = /^clear$/;
-          it(`backup ${backupOk ? 'ok' : 'bad'}, pid ${pidAlive ? 'alive' : 'dead'}, file ${fileHash}, ${phase} -> ${want.source}`, () => {
-            expect(restoreAction(state({ backupHash: backupOk ? 'o' : 'z', pidAlive, fileHash, phase }))).toMatch(want);
-          });
-        }
-      }
-    }
+  const want = (backupOk, pidAlive, fileHash, phase) => {
+    if (!backupOk) return /^refuse:.*backup/;
+    if (pidAlive) return /^refuse:.*still running/;
+    if (fileHash === 'm' || phase === 'restoring') return /^restore$/;
+    return fileHash === 'o' ? /^clear$/ : /^refuse:.*edited/;
+  };
+  const combos = [true, false].flatMap((backupOk) =>
+    [true, false].flatMap((pidAlive) => ['m', 'o', 'x'].flatMap((fileHash) => ['applied', 'restoring'].map((phase) => [backupOk, pidAlive, fileHash, phase]))),
+  );
+  for (const [backupOk, pidAlive, fileHash, phase] of combos) {
+    const expected = want(backupOk, pidAlive, fileHash, phase);
+    it(`backup ${backupOk ? 'ok' : 'bad'}, pid ${pidAlive ? 'alive' : 'dead'}, file ${fileHash}, ${phase} -> ${expected.source}`, () => {
+      expect(restoreAction(state({ backupHash: backupOk ? 'o' : 'z', pidAlive, fileHash, phase }))).toMatch(expected);
+    });
   }
   it('refuses a missing backup', () => expect(restoreAction(state({ backupHash: null }))).toMatch(/^refuse:.*backup/));
 });
