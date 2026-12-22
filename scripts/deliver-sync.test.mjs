@@ -326,7 +326,7 @@ describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { 
     const r = ship(a, ['201']);
     expect(r.status, out(r)).toBe(1);
     expect(r.stdout).toMatch(/STOPPED\s+merge/);
-    for (const needle of ['docs/c.md', '§202', 'git fetch origin && git rebase origin/main', '/review feat/201-t201']) expect(r.stdout).toContain(needle);
+    for (const needle of ['docs/c.md', '§202', 'git merge main', 'npm run push-branch -- 201', '/review feat/201-t201']) expect(r.stdout).toContain(needle);
     expect(stateOf(a)).toEqual(before);
     expect(existsSync(join(a, '.git', 'MERGE_HEAD'))).toBe(false);
     expect(git(a, 'rev-parse', w.branch)).toBe(w.tip);
@@ -700,11 +700,17 @@ describe('npm run sessions with origin/main moving (B13 to B15)', { timeout: 60_
   it('counts a branch behind against origin/main and splits reviewed from unreviewed', () => {
     reset(a);
     reset(b);
-    makeIntent(a, 511); // reviewed (committed review.md, escalate)
+    const w = makeIntent(a, 511); // reviewed (committed review.md, escalate)
+    git(a, 'push', '-q', 'origin', w.branch); // as spawn does: the queue lists an intent from main or origin
     commitOn(b, 'from-b-sessions.txt', 'b\n', 'b moves main', true);
     const r = sessions(a); // sessions fetches by itself: the behind base must be taken after that fetch (F11)
-    expect(r.stdout).toMatch(/Behind main, reviewed \(deliver merges it as is; do not rebase\): .*§511 \(-1\)/);
-    expect(r.stdout).not.toMatch(/rebase before review/);
+    expect(r.stdout).toMatch(/§511\s+feat\/511-t511.*\+\d+\/-1\s/);
+    // §126: behind origin/main only, so there is nothing to update from yet (the moved line covers it).
+    expect(r.stdout).not.toContain('Behind main');
+    git(a, 'merge', '-q', '--ff-only', 'origin/main');
+    const updated = sessions(a, '--no-fetch');
+    expect(updated.stdout).toMatch(/Behind main, reviewed \(update <id>: keeps the review; deliver also merges it as is\): .*§511 \(-1\)/);
+    expect(updated.stdout).not.toMatch(/git rebase|rebase before review/);
   });
 });
 

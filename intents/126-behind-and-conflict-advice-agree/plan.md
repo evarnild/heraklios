@@ -219,3 +219,20 @@ carry B19 and B20 as cited. Moved lines (cited -> now):
 
 Seen and not in the plan's list: `.claude/skills/auto/SKILL.md:84`, `.claude/skills/live-check/SKILL.md:34`
 and `intents/README.md:209` say "rebase it first" for a branch cut before §110. Left unchanged.
+
+**Subtask 1 (2026-12-22, `7860d8e0`).** T1 was run first, against today's code, with its own
+stand-in for `behindAdvice`'s words: 10 failed, 4 passed (`Behind main (rebase before review): §1 (-2)`
+where `update <id>` was expected; `rebase 1` where `merge main into 1` was; `conflictStop` had no
+`git merge main`; the reviewed line said `do not rebase`). Then `behind-advice-lib.mjs` and the pure
+surfaces. 192 tests in 7 files. Notes: the update line reads `Behind main (update <id>)` with no "clean"
+label (skips such as origin-ahead land there without a conflict check). A session-held behind branch is
+inbox kind `merge-notice`, rank 8 (`RANKS`). `main-sync-lib.test.mjs` also pinned the brief's rebase
+sentence (line 246), updated. The plan's table sends the by-hand skips to `update <id>`, while the inbox
+keeps `update §<id> by hand: <reason>` for them: the two differ there, outside the four cases.
+
+**Subtask 2 (2026-12-22).** `behindChecks` and `loadInbox({ behind })`; `sessions.mjs` checks once, only
+for the table (not `--json`). Diverged in `deliver-sync.test.mjs` (the §511 test): its branch is behind
+`origin/main` only, which by the plan prints no behind line, so the test now asserts that with the `±main`
+`-1` (F11), then fast-forwards `main` and asserts the reviewed, clean line. The branch is also pushed in
+the test: the check rows come from the queue, which lists an intent from `main` or `origin` only, so a
+worktree whose intent is on neither gets no behind line.

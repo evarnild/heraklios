@@ -28,7 +28,7 @@ import { parseBranch, parseReviewHeader } from './intent-check-lib.mjs';
 import { describeBranch, elsewhereRows, fetchOrigin, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
 import { pushedColumn } from './branch-copy-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
-import { loadInbox } from './inbox-io.mjs';
+import { behindChecks, loadInbox } from './inbox-io.mjs';
 import { behindBase, originMoved } from './main-sync.mjs';
 import { waitingSection } from './inbox-lib.mjs';
 
@@ -97,12 +97,15 @@ function printTable(rows) {
   const moved = rows.find((r) => r.originMain)?.originMain;
   if (moved) console.log(`${originMovedLine(moved)}\n`);
   console.log(formatStatusTable(rows, Date.now()));
-  const behind = behindLines(rows);
-  if (behind.length) console.log(`\n${behind.join('\n')}`);
+  // §126: one check per run, for the behind lines and the inbox below them.
+  const checks = behindChecks(root);
+  const checkOf = new Map(checks.map((c) => [String(c.id), c.update]));
+  const lines = behindLines(rows.map((r) => (r.kind === 'worktree' ? { ...r, check: checkOf.get(String(r.id)) } : r)));
+  if (lines.length) console.log(`\n${lines.join('\n')}`);
   const ready = rows.filter((r) => r.status === 'in-review');
   if (ready.length) console.log(`Ready for /review: ${ready.map((r) => `§${r.id} ${r.branch}`).join(', ')}`);
   // What waits on the owner (§115 B9), from the same library as `npm run inbox`.
-  const waiting = waitingSection(loadInbox(root));
+  const waiting = waitingSection(loadInbox(root, { behind: checks }));
   if (waiting) console.log(`\n${waiting}`);
   console.log(`
 Event log: ${logFile}`);
