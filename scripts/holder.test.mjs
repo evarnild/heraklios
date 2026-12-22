@@ -126,6 +126,7 @@ describe('npm run hold', { timeout: 60_000 }, () => {
     expect(r.stdout).toMatch(/held by tester@desk/);
     expect(r.stdout).toMatch(/not pushed/);
     expect(r.stdout).toMatch(/once main is pushed/);
+    expect(r.stdout).toContain('npm run claim -- 60');
     expect(metaOnMain(60)).toBe(before.replace('holder: tester@laptop', 'holder: tester@desk'));
     expect(git(repo, 'log', '-1', '--format=%s', 'main')).toBe('\u00a760: held by tester@desk');
     expect(git(repo, 'show', '--name-only', '--format=', 'main')).toBe('intents/60-s60/metadata.yml');

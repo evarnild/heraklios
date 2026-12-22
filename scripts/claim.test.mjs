@@ -441,4 +441,18 @@ describe('npm run claim', { timeout: 60_000 }, () => {
     expect(originFolders(b).sort()).toEqual(['1-seed', '7-a', '8-b']);
     expect(onOrigin(b, 'intents/1-seed/n.md')).toBe('later record');
   });
+
+  it('an origin that cannot be fetched stops the claim: exit 1, says the id is unclaimed, pushes nothing (B4, B12)', () => {
+    const b = makeBox();
+    const before = git(b.bare, 'rev-parse', 'main');
+    git(b.B, 'remote', 'set-url', 'origin', join(b.root, 'does-not-exist.git'));
+    draft(b.B, 7, 'b', 'eric@new-lenovo');
+    const r = claim(b.B, '7');
+    expect(r.status, r.all).toBe(1);
+    expect(r.err).toContain('could not fetch origin');
+    expect(r.err).toContain(`${S}7 is unclaimed: the other computer may take the same id. Claim it with npm run claim -- 7`);
+    expect(r.out).not.toContain('claimed on origin/main');
+    expect(git(b.bare, 'rev-parse', 'main')).toBe(before);
+    expect(originFolders(b)).not.toContain('7-b');
+  });
 });

@@ -1158,7 +1158,7 @@ Intent branches are pushed while in progress (§112), so the other computer can
 see the work. `npm run push-branch -- <id>` pushes exactly the intent's own
 branch to `origin` (never forced, never `main`, never another branch, never with
 a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
-with exit 0, 0, 1, 3). It is the one push an agent may make: `npm run spawn` runs
+with exit 0, 0, 1, 3). It is the one push an agent may make, besides `/intent`'s claim (§111): `npm run spawn` runs
 it once the worktree exists, the coordinator after each commit it makes on a
 branch, and the implementer after each `## Progress` entry and its `in-review`
 commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`

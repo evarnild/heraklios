@@ -30,7 +30,7 @@ npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + g
 npm run claim -- <id>  # claim a drafted intent's id on origin/main (-- --commit-only keeps it local, -- --status reads the last fetch); /intent runs it
 npm run hold -- <id>   # take an intent over: writes its holder on main and on the intent's branch and pushes the branch (when the branch exists); for an intent held elsewhere and not stale, first run -- --check, say the holder and last-push age, and ask for a confirming "yes" (intents/README.md, "The holder") (-- --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
-npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make
+npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make, besides `/intent`'s claim (§111)
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
 npm run inbox      # everything that waits on the owner, ranked, with the words that move it (--json); §115
@@ -117,7 +117,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   each `## Progress` commit and its `in-review` commit. The reviewer, live
   checker and KonMari agents push nothing. A `rejected` or `refused` push stops
   the caller; `origin not reached` does not.
-  `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.
+  A second exception (§111): `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.
   Until §113, a `deliver` that stops on "origin/main has commits that main lacks"
   after the other computer's claim needs `git merge --ff-only origin/main` first.
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
