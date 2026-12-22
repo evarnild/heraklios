@@ -1,0 +1,26 @@
+# generated-by: heraklios/intent@0.1.7
+id: 126
+slug: behind-and-conflict-advice-agree
+holder: eric@new-lenovo
+type: fix
+status: draft
+title: The behind and conflict advice agrees everywhere, and never asks for a rebase a push cannot follow
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up: 113
+found: 2026-12-22
+links:
+  - intents/123-auto-update-branch-from-main    round 4 F1
+  - intents/113-delivery-with-a-moving-main    live check r3 saw the first case
+  - intents/112-pushed-intent-branches    push-branch never forces
+blocked_by:
+  - 123    the inbox's update and conflict words are on its branch
