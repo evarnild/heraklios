@@ -13,9 +13,9 @@ live_checked:
 merged:
 delivered:
 konmari:
-auto_authorized: 2026-12-22T14:35Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 129"
+auto_authorized: 2026-12-22T14:56Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
 auto_round:
-auto_stopped:
+auto_stopped: plan found the spec incomplete
 follows_up:
 found:
 links:
