@@ -30,8 +30,16 @@ describe('the other places name the merge route (§126)', () => {
     it(`${f} says merge main into <id>, never rebase <id>`, () => {
       expect(flat(f)).toContain('merge main into <id>');
       expect(flat(f)).not.toContain('`rebase <id>');
+      expect(flat(f)).not.toMatch(/maintainer rebases|rebase notice|rebase <id>/i);
     });
   }
+  it('/auto names the merge request in its resume row and in step 5 item 1a', () => {
+    const skill = flat('.claude/skills/auto/SKILL.md');
+    const row = /\| update from main conflict \|[^|]*\|/.exec(skill)?.[0] ?? '';
+    expect(row).toContain('the maintainer asks for `merge main into <id>`');
+    const item = /1a\. \*\*Update from `main`.*?- `red`:/.exec(skill)?.[0] ?? '';
+    expect(item).toContain('You never resolve it; the maintainer asks for `merge main into <id>`; past a review, the resolved merge is a new round');
+  });
   it('REVIEW-POLICY.md gives the worktree commands in its conflict sentence', () => {
     const sentence = /A merge that conflicts is aborted.*?The one conflict deliver settles/.exec(flat('REVIEW-POLICY.md'))?.[0] ?? '';
     for (const command of CONFLICT_COMMANDS) expect(sentence).toContain(`\`${command}\``);
