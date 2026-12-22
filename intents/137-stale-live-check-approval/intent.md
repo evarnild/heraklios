@@ -41,11 +41,13 @@ A second fault hides behind it: with an old approval in place, `npm run deliver 
 - **Reproduction:** in a throwaway repository: a branch with an `attest` review, `live-check: owed` and `live_checked:` recorded; commit a code change; write round 2's `review.md` for it, again `attest` and `owed`; run `npm run deliver -- <id> --dry-run`. It says `preconditions hold (check:intent PASS)`.
 - **The test that will fail first:** a git-backed test of `check:intent` with exactly that history; it expects a failure naming the old approval, and passes today. A second one: `--live-checked` on such a branch must record the new words.
 
-## Open question for the maintainer
+## The maintainer's decision
 
 **Q1. A small later change, such as §73's moved test fixtures: does it need a new approval?**
 a) yes, always; the new review may say which steps the change cannot affect, so that only the others are run again, but you approve again · b) no, if the review says with a reason that the old approval still covers it
-Recommend a: with b an agent decides that your approval covers code you did not see. It costs you one message, in about one delivery out of twelve so far.
+Recommend a: with b an agent decides that your approval covers code you did not see. It costs you one message, in about one delivery out of twelve so far. → taken: a
+
+- 2026-12-22T22:53Z eric@new-lenovo: "accept 137, 137 a, /auto 137" — Q1 a.
 
 ## Assumptions I made
 
