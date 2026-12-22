@@ -17,7 +17,7 @@ const HELD = 'If a session holds the worktree when those words arrive, the coord
 
 /** §126 F14: a red verify, and what the phrase does not do. */
 const RED = 'On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.';
-const ONLY_STARTS = '`merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict` (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows.';
+const ONLY_STARTS = '`merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict`, or when the merge makes the `attest` or `escalate` review of round `auto_round` past as `/auto` step 1 says (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows.';
 
 /** §126 F6: what makes a review past once the stop is cleared, and how a drain leaves an open merge. */
 const REVIEW_PAST =
