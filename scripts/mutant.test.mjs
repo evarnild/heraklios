@@ -65,6 +65,9 @@ beforeAll(() => {
   };
   fake('green', `process.stdout.write(${JSON.stringify(VITEST_GREEN)});`);
   fake('red', `process.stderr.write(${JSON.stringify(VITEST_RED)});process.exitCode = 1;`);
+  fake('crash', `process.stderr.write('Error: Worker exited unexpectedly');process.exitCode = 134;`);
+  // Stages the mutant, so that the restored file is not clean in git, then fails.
+  fake('stage', `import { execFileSync } from 'node:child_process';\nexecFileSync('git', ['add', 'a.mjs']);\nprocess.stderr.write(${JSON.stringify(VITEST_RED)});process.exitCode = 1;`);
   // Blocks until the test kills it; gives up by itself after a minute.
   fake('block', `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(pidFile)}, String(process.pid));\nsetTimeout(() => {}, 60_000);`);
 });
@@ -82,7 +85,7 @@ describe('npm run mutant', { timeout: 90_000 }, () => {
   ]) {
     it(`a ${name} run leaves the file byte-identical, no record and a clean status`, () => {
       const r = cli(APPLY, suite[command]);
-      expect(r.stdout.trim(), r.stderr).toBe(line);
+      expect(r.stdout.trim().split('\n'), r.stderr).toEqual(['M1: applied in a.mjs: >>>a >= b<<< in place of >>>a > b<<<', line]);
       expect(r.status).toBe(code);
       expect(content()).toBe(ORIGINAL);
       expect(existsSync(record())).toBe(false);
@@ -131,6 +134,7 @@ describe('npm run mutant', { timeout: 90_000 }, () => {
     expect(r.ok).toBe(false);
     expect(r.why).toMatch(/git status/);
     expect(existsSync(record())).toBe(true);
+    expect(readMutant(stateDir(repo)).phase).toBe('restoring');
     expect(existsSync(backup())).toBe(true);
     git(repo, 'reset', '-q');
   });
@@ -142,6 +146,46 @@ describe('npm run mutant', { timeout: 90_000 }, () => {
     expect(restoreNow(ctx).why).toMatch(/backup/);
     expect(content()).toContain('a >= b');
     expect(existsSync(record())).toBe(true);
+  });
+
+  it('a suite that crashed is no result, exit 1, and the file is restored', () => {
+    const r = cli(APPLY, suite.crash);
+    expect(r.stdout.trim().split('\n').at(-1), r.stderr).toBe('M1: no result, the suite named no failing test');
+    expect(r.status).toBe(1);
+    expect(content()).toBe(ORIGINAL);
+    expect(existsSync(record())).toBe(false);
+  });
+
+  it('exits 4 and keeps the record when the restore fails, after a run and on --restore', () => {
+    const r = cli(APPLY, suite.stage);
+    expect([r.status, r.stderr]).toEqual([4, expect.stringMatching(/restore failed: git status/)]);
+    expect(existsSync(record())).toBe(true);
+    const again = cli(['--restore']);
+    expect([again.status, again.stdout]).toEqual([4, expect.stringMatching(/restore failed/)]);
+    git(repo, 'reset', '-q');
+  });
+
+  it('a record that cannot be read still counts as a mutant', () => {
+    mkdirSync(dirname(record()), { recursive: true });
+    writeFileSync(record(), '');
+    expect(cli(['--status']).stdout).toMatch(/record cannot be read/);
+    const r = cli(APPLY);
+    expect([r.status, r.stderr]).toEqual([1, expect.stringMatching(/already applied/)]);
+    expect(content()).toBe(ORIGINAL);
+  });
+
+  it('a mutant that did not reach the file is an error', () => {
+    const ctx = prepareMutant(repo, { file: 'a.mjs', find: 'a > b', replace: 'a >= b', name: 'M1' });
+    expect(() => applyMutant(ctx, () => {})).toThrow(/was not written/);
+  });
+
+  it('keeps the record when the copy did not give the original back', () => {
+    const ctx = prepareMutant(repo, { file: 'a.mjs', find: 'a > b', replace: 'a >= b', name: 'M1' });
+    applyMutant(ctx);
+    const r = restoreNow(ctx, (path) => writeFileSync(path, 'torn'));
+    expect([r.ok, r.why]).toEqual([false, expect.stringMatching(/does not hash to the original after the copy/)]);
+    expect(existsSync(record())).toBe(true);
+    expect(existsSync(backup())).toBe(true);
   });
 
   it('a signal restores before the process exits', () => {

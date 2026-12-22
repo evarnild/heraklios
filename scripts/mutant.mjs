@@ -2,14 +2,16 @@
 // `npm run mutant -- --file <path> --find <text> --replace <text> [--name <M-id>]`
 // applies one mutant, runs the suite and restores by copy (§128 B7-B9).
 // `--status` shows a mutant left behind, `--restore` brings the file back.
-// Exit codes: 0 killed or done, 3 survived, 4 the restore failed, 1 refused.
+// Exit codes: 0 killed or done, 3 survived, 4 the restore failed, 1 refused or
+// no result. In Git Bash put MSYS_NO_PATHCONV=1 in front, or a --find/--replace
+// that starts with `/` is changed before this script sees it.
 //
 // Test seam, not an option: HERAKLIOS_MUTANT_SUITE, a command line that runs in
 // place of `npm test` (mutant.test.mjs sets it in a throwaway repository).
 import { resolve } from 'node:path';
 import { whoami } from './maintainers-io.mjs';
 import { applyMutant, clearMutant, diffAgainstBackup, gitOut, hookSignals, prepareMutant, readMutant, restoreNow, restoreState, runSuite, stateDir } from './mutant-io.mjs';
-import { parseSuite, RESTORE_COMMAND, restoreAction, resultLine, statusLine } from './mutant-lib.mjs';
+import { appliedLine, RESTORE_COMMAND, restoreAction, statusLine, suiteOutcome } from './mutant-lib.mjs';
 
 const USAGE = 'usage: npm run mutant -- --file <path> --find <text> --replace <text> [--name <M-id>] | --status | --restore';
 const VALUED = ['--file', '--find', '--replace', '--name'];
@@ -66,20 +68,15 @@ async function runApplied(ctx) {
   let restored;
   try {
     applyMutant(ctx);
+    console.log(appliedLine(ctx.record));
     run = await runSuite(ctx.top, process.env.HERAKLIOS_MUTANT_SUITE || 'npm test', (c) => (child = c));
   } finally {
     restored = restoreNow(ctx);
     if (!restored.ok) console.error(`restore failed: ${restored.why}; the record stays. ${RESTORE_COMMAND}`);
   }
-  const { name } = ctx.record;
-  if (run.code === null) {
-    console.log(`${name}: no result, the suite was stopped (${run.signal})`);
-    return restored.ok ? 1 : 4;
-  }
-  const result = parseSuite(run.output, run.code);
-  console.log(resultLine(name, result));
-  if (!restored.ok) return 4;
-  return result.kind === 'survived' ? 3 : 0;
+  const outcome = suiteOutcome(ctx.record.name, run);
+  console.log(outcome.line);
+  return restored.ok ? outcome.exit : 4;
 }
 
 async function main() {

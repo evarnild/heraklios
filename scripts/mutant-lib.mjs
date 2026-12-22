@@ -37,7 +37,8 @@ export function restoreAction({ backupHash, origHash, mutantHash, fileHash, phas
 
 /**
  * What a suite run says: survived (exit 0) with the counts, else killed by the
- * failing tests, by a file that did not load, or by something unreadable.
+ * failing tests or by a file that did not load. A red run that names neither is
+ * `none`: a crashed suite has judged nothing (§128 A1).
  */
 export function parseSuite(output, code) {
   const text = stripVTControlCharacters(output ?? '').replace(/\r\n/g, '\n');
@@ -51,7 +52,7 @@ export function parseSuite(output, code) {
   }
   const broken = fails.map((f) => f.replace(/ \[ .* \]$/, ''));
   if (broken.length) return { kind: 'load', file: broken[0], more: broken.length - 1 };
-  return { kind: 'unreadable' };
+  return { kind: 'none' };
 }
 
 const more = (n) => (n > 0 ? ` +${n} more` : '');
@@ -61,7 +62,23 @@ export function resultLine(name, r) {
   if (r.kind === 'survived') return `${name}: survived, ${r.files} files, ${r.tests} tests`;
   if (r.kind === 'killed') return `${name}: killed by ${r.first}${more(r.more)} (${r.failed} failed)`;
   if (r.kind === 'load') return `${name}: killed by a load error in ${r.file}${more(r.more)}`;
-  return `${name}: killed, test unreadable`;
+  return `${name}: no result, the suite named no failing test`;
+}
+
+/**
+ * The line and exit code for a finished suite (`{code, signal, output}`, code
+ * null when it was stopped): 0 killed, 3 survived, 1 no result.
+ */
+export function suiteOutcome(name, { code, signal, output }) {
+  if (code === null) return { line: `${name}: no result, the suite was stopped (${signal})`, exit: 1 };
+  const result = parseSuite(output, code);
+  const exit = { survived: 3, none: 1 }[result.kind] ?? 0;
+  return { line: resultLine(name, result), exit };
+}
+
+/** The text that was applied, as the command received it (a shell may change it on the way in). */
+export function appliedLine({ name, file, find, replace }) {
+  return `${name}: applied in ${file}: >>>${replace}<<< in place of >>>${find}<<<`;
 }
 
 /** The `--status` line of a record. */

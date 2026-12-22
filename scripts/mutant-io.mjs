@@ -106,7 +106,7 @@ export function applyMutant(ctx, writeMutant = writeFileSync) {
  * then are record and backup deleted. `{ok:true}` or `{ok:false, why}`. A run
  * (a context with its own record) never touches another run's mutant.
  */
-export function restoreNow(ctx) {
+export function restoreNow(ctx, writeOriginal = writeFileSync) {
   const record = readMutant(ctx.dir);
   if (!record || (ctx.record && (record.pid !== ctx.record.pid || record.startedAt !== ctx.record.startedAt))) return { ok: true };
   try {
@@ -114,7 +114,7 @@ export function restoreNow(ctx) {
     if (sha(backup) !== record.origHash) return { ok: false, why: 'the backup does not hash to the recorded original' };
     writeRecord(ctx.dir, { ...record, phase: 'restoring' });
     const abs = join(ctx.top, record.file);
-    writeFileSync(abs, backup);
+    writeOriginal(abs, backup);
     if (hashOf(abs) !== record.origHash) return { ok: false, why: `${record.file} does not hash to the original after the copy` };
     const dirty = statusOf(ctx.top, record.file);
     if (dirty) return { ok: false, why: `git status still shows ${dirty}` };

@@ -1,6 +1,6 @@
 // The mutant command's pure half (§128 B7-B9; AC4).
 import { describe, expect, it } from 'vitest';
-import { checkArgs, parseSuite, replaceOnce, restoreAction, resultLine, statusLine } from './mutant-lib.mjs';
+import { appliedLine, checkArgs, parseSuite, replaceOnce, restoreAction, resultLine, statusLine, suiteOutcome } from './mutant-lib.mjs';
 import * as out from './test-support/tool-output.mjs';
 
 const args = (over = {}) => ({ file: 'src/a.ts', find: 'a > b', replace: 'a >= b', ...over });
@@ -77,10 +77,40 @@ describe('parseSuite and resultLine', () => {
     expect(line(out.VITEST_LOAD_ERROR, 1)).toBe('M1: killed by a load error in scripts/zz/load.test.mjs');
     expect(line(out.VITEST_PARSE_ERROR, 1)).toBe('M1: killed by a load error in scripts/zz/syntax.test.mjs');
   });
-  it('says so when a red run names no test', () => expect(line('boom', 1)).toBe('M1: killed, test unreadable'));
+  // vitest's report of a worker that died: nothing judged the mutant (A1).
+  const CRASH = 'Error: [vitest-pool]: Worker forks emitted error.\nCaused by: Error: Worker exited unexpectedly\n\n Test Files   (1)\n      Tests  no tests\n     Errors  1 error\n';
+  it('is no result when a red run names no test or file, whatever its exit code', () => {
+    for (const code of [1, 134, 3221226505]) {
+      expect(line(CRASH, code)).toBe('M1: no result, the suite named no failing test');
+      expect(suiteOutcome('M1', { code, output: CRASH })).toEqual({ line: 'M1: no result, the suite named no failing test', exit: 1 });
+    }
+  });
+  it('counts a named failure as a kill whatever the exit code', () => {
+    expect(line(out.VITEST_RED, 134)).toMatch(/^M1: killed by scripts\/zz\/fail\.test\.mjs > /);
+  });
   it('reads coloured and CRLF output', () => {
-    expect(line(out.VITEST_RED.replace(/\n/g, '\r\n').replace(' FAIL ', ' \x1b[41mFAIL\x1b[49m '), 1)).toMatch(/^M1: killed by scripts\/zz\/fail\.test\.mjs > a group > /);
+    const coloured = out.VITEST_RED.replace(/\n/g, '\r\n').replaceAll(' FAIL ', ' \x1b[41mFAIL\x1b[49m ');
+    expect(line(coloured, 1)).toBe('M1: killed by scripts/zz/fail.test.mjs > a group > adds +1 more (2 failed)');
     expect(line(out.VITEST_COLOURED, 0)).toBe('M1: survived, 1 files, 2 tests');
+  });
+});
+
+describe('suiteOutcome', () => {
+  it('exits 0 for a kill and 3 for a survivor', () => {
+    expect(suiteOutcome('M1', { code: 1, output: out.VITEST_RED }).exit).toBe(0);
+    expect(suiteOutcome('M1', { code: 1, output: out.VITEST_LOAD_ERROR }).exit).toBe(0);
+    expect(suiteOutcome('M1', { code: 0, output: out.VITEST_GREEN }).exit).toBe(3);
+  });
+  it('is no result for a stopped suite, even one that had named a failure', () => {
+    expect(suiteOutcome('M1', { code: null, signal: 'SIGTERM', output: out.VITEST_RED })).toEqual({ line: 'M1: no result, the suite was stopped (SIGTERM)', exit: 1 });
+  });
+});
+
+describe('appliedLine', () => {
+  it('shows the text as the command received it, so a text changed on the way in is seen', () => {
+    expect(appliedLine({ name: 'M1', file: 'src/a.ts', find: 'seen.push(s);', replace: '/ seen.push(s);' })).toBe(
+      'M1: applied in src/a.ts: >>>/ seen.push(s);<<< in place of >>>seen.push(s);<<<',
+    );
   });
 });
 

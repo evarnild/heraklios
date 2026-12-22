@@ -46,7 +46,7 @@ beforeAll(() => {
   write('.gitignore', 'node_modules/\n');
   write('build.mjs', "console.log('built é');console.error('build note');\n");
   write('lint.mjs', "if (process.env.WARN) console.log('\\n\\u2716 2 problems (0 errors, 2 warnings)\\n');console.error('lint note');process.exitCode = Number(process.env.LINT_EXIT ?? 0);\n");
-  write('test.mjs', `import { writeFileSync } from 'node:fs';\nif (process.env.MARK) writeFileSync(process.env.MARK, 'ran');\nprocess.stdout.write(${JSON.stringify(VITEST_GREEN)});\n`);
+  write('test.mjs', `import { rmSync, writeFileSync } from 'node:fs';\nif (process.env.MARK) writeFileSync(process.env.MARK, 'ran');\nif (process.env.DROP) rmSync(process.env.DROP);\nif (process.env.REINSTALL) writeFileSync('node_modules/.package-lock.json', '{"new":1}');\nprocess.stdout.write(${JSON.stringify(VITEST_GREEN)});\n`);
   write('package.json', JSON.stringify({ name: 'x', version: '1.0.0', scripts: { build: 'node build.mjs', lint: 'eslint . --max-warnings 17', test: 'node test.mjs', old: 'npm run build && npm run lint && npm test', verify: `node "${CLI}"` } }, null, 2));
   write('node_modules/.bin/eslint.cmd', '@node "%~dp0..\\..\\lint.mjs"\r\n');
   write('node_modules/.bin/eslint', '#!/bin/sh\nnode "$(dirname "$0")/../../lint.mjs"\n');
@@ -59,10 +59,13 @@ afterAll(() => rmSync(root, { recursive: true, force: true, maxRetries: 20, retr
 beforeEach(() => rmSync(join(repo, '.git', 'heraklios'), { recursive: true, force: true }));
 
 describe('verify-run', { timeout: 120_000 }, () => {
-  it('runs exactly build, lint and test, and package.json verify is this script', () => {
+  it('runs exactly build, lint and test, and package.json names the three commands', () => {
     expect(STEPS).toEqual(['npm run build', 'npm run lint', 'npm test']);
     const pkg = JSON.parse(readFileSync(join(here, '..', 'package.json'), 'utf8'));
     expect(pkg.scripts.verify).toBe('node scripts/verify-run.mjs');
+    // Every rule text names these two by their npm name.
+    expect(pkg.scripts['verify:covered']).toBe('node scripts/verify-covered.mjs');
+    expect(pkg.scripts.mutant).toBe('node scripts/mutant.mjs');
   });
 
   it('appends a record of a green run', () => {
@@ -99,6 +102,27 @@ describe('verify-run', { timeout: 120_000 }, () => {
     expect(run({ MARK: join(repo, 'made-by-test.txt') }).status).toBe(0);
     rmSync(join(repo, 'made-by-test.txt'));
     expect(records().map((r) => r.clean)).toEqual([false, false]);
+  });
+
+  it('is not clean when the tree was dirty only before the run', () => {
+    const stray = join(repo, 'stray.txt');
+    writeFileSync(stray, 'x');
+    expect(run({ DROP: stray }).status).toBe(0);
+    expect(existsSync(stray)).toBe(false);
+    expect(records()[0].clean).toBe(false);
+  });
+
+  it('records no modules marker when node_modules changed during the run, or has none', () => {
+    const marker = join(repo, 'node_modules', '.package-lock.json');
+    try {
+      expect(run({ REINSTALL: '1' }).status).toBe(0);
+      expect(records()[0].modules).toBeNull();
+      rmSync(marker);
+      expect(run().status).toBe(0);
+      expect(records()[1].modules).toBeNull();
+    } finally {
+      writeFileSync(marker, '{}\n');
+    }
   });
 
   it('keeps the last 20 records', () => {
