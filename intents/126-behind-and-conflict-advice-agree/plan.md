@@ -326,3 +326,9 @@ Not changed: `CLAUDE.md` "A spawned session ... never merges" and the brief's "D
 speak of a session, which merges `main` into its own branch on the notice; the orchestrator's implementer
 brief keeps "Never merge", since its button is not the launch for that phrase. The konmari and live-checker
 "never merge" lines concern other agents.
+
+Follow-up, same day: the F9 exception now includes the push that the F4 amendment decided ("pushes that
+branch with `npm run push-branch -- <id>`, and does nothing else"), with the `/spawn` brief in the second
+person and both forms pinned. Push limits are unchanged. `/auto`, `/drain` and `/sessions` did not contradict
+it. Five mutants killed: the push dropped from each of the three texts, "never forced" dropped from each
+definition. The general timing lists (after a Progress or `in-review` commit) are unchanged.
