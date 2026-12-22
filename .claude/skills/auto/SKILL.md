@@ -47,7 +47,10 @@ this skill allows (and, under "The autonomy level", step 7's `by-auto` live chec
   another person holds the intent, stop and say who and `npm run hold -- <id>`
   (a handover is only on the person's explicit request).
 - `intents/<id>-*/metadata.yml` exists (on `main`, or on the intent's
-  branch in its worktree once spawned: read the worktree's copy then) and
+  branch in its worktree once spawned: read the worktree's copy then, unless
+  `main` already holds a `Merge §<id>:` commit: from then on read `main`'s copy,
+  `git show main:intents/<id>-<slug>/metadata.yml`, where an automatic
+  delivery's stops and a lowering are) and
   `intent_accepted` is recorded, in any of the four forms (`YYYY-MM-DDTHH:MMZ
   <handle>@<computer>`, the same with `by-agent`, or an old `YYYY-MM-DD` or
   `YYYY-MM-DD by-agent`). If
@@ -61,6 +64,11 @@ this skill allows (and, under "The autonomy level", step 7's `by-auto` live chec
 ## 1. Start or resume (B1, B13)
 
 1. Read `metadata.yml`: `auto_authorized`, `auto_round`, `auto_stopped`.
+   Once `main` holds a `Merge §<id>:` commit, reverted or not, read `main`'s
+   copy (step 0). For the stops `delivered, push pending`, `undone, rebase
+   needed` and `red verify after the auto merge`, write nothing on the branch
+   (no `auto_authorized`, no resume commit): report what the table says. An
+   `undone` run writes again only once the branch is rebuilt after "rebase <id>".
 2. Write `auto_authorized: <stamp> by-agent <who>` (the current UTC time to the
    minute, `YYYY-MM-DDTHH:MMZ`, and `npm run whoami`'s person), with the
    person's words in a comment, the way a gate is recorded:
@@ -118,7 +126,7 @@ the build step, then round 1.
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
 | delivered, push pending | nothing to resume: report that "push main" sends it and "undo §<id>" reverts it (`/deliver`) |
-| undone, rebase needed | only after the maintainer's "rebase <id>": in the branch's worktree, `git rebase --reapply-cherry-picks --onto main <old merge base> <branch>` (the undo and `deliver` print it in full; a plain rebase drops the work), then **a new round** |
+| undone, rebase needed | only after the maintainer's "rebase <id>": in the branch's worktree, run the commands `npm run deliver -- <id> --dry-run` prints (a rebase with `--reapply-cherry-picks`, or, when the branch took `main` in after the undo, `git switch -C <branch> main` and a `git cherry-pick`; a plain rebase drops the work), then **a new round** |
 | red verify after the auto merge | the maintainer chooses: "undo §<id>", or the cause cleared and their `/deliver <id>` |
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
@@ -337,12 +345,16 @@ a finding, and it goes to rework first (step 5, against the same cap).
 - **Under `autonomy: deliver`** (`intents/README.md` → "The autonomy level"),
   before that stop: `npm run autonomy -- check <id> live-check --recheck <n,m>`
   (the two steps you re-ran). Exit 0: `npm run autonomy -- record-live-check
-  <id> --recheck <n,m> --run "<the maintainer's /auto or /drain message>"
-  --trailer "<your attribution line>"`, `npm run push-branch -- <id>`, and go on
-  to step 8. Exit 2: stop with `live check owed` as below (step 9 lowers the
+  <id> --recheck <n,m> --run "<the run's message without its slash>"
+  --trailer "<your attribution line>"` (`"auto 116"` or `"drain"`: Git Bash
+  rewrites an argument that starts with `/`, and the script adds it),
+  `npm run push-branch -- <id>`, and go on
+  to step 8. This is the only place the record is made (`/live-check` does not).
+  When `live_checked:` is already recorded, run neither and go to step 8.
+  Exit 2: stop with `live check owed` as below (step 9 lowers the
   level). Exit 3: the branch predates §116; say "branch predates §116: autonomy
-  not applied", do not lower, stop as below. Exit 1 (of either command): stop with
-  `ship dry-run blocked` and relay what it printed.
+  not applied", do not lower, stop as below. Exit 1 (of either command): stop
+  with `live check owed` and relay what it printed.
 - Defect: the maintainer describes it and says to rework. Resume the implementer
   with that description and continue the loop at step 5 (it is the next
   round, against the same cap).
@@ -367,7 +379,9 @@ The run ends at a merge-ready branch: the verdict is `attest`, or
 after that stop), the live
 check is recorded or `not-needed`, and `npm run deliver -- <id> --dry-run`
 (run from the main checkout) shows nothing in the way. It changes nothing
-and does not even fetch. Report:
+and does not even fetch. A `note start auto-delivered changes wait to be
+pushed` line is not something in the way: it is the batch, which `--auto` joins.
+Report:
 
 > ready: `/deliver <id>`
 
@@ -389,8 +403,13 @@ time). It merges, keeps the worktree and branch, and pushes nothing. Then write
 report "undo §<id>"; nothing is undone by you. A conflict: the same as `ship
 dry-run blocked`, with the commands `deliver` printed. The same stop when
 `npm run autonomy` exits 1, or `--auto` stops at `start` or `preconditions`
-after a clean check: relay what it printed. Exit 2: the run ends at
-"ready: `/deliver <id>`" as above, with the reason, and the level is lowered.
+after a clean check: relay what it printed. A stop at `bookkeeping`, after a
+green `verify`: the merge is on `main` unbooked, so write `auto_stopped: red
+verify after the auto merge` on `main` as for a red one, lower the level and
+relay it (the maintainer finishes it or undoes it). Exit 2: the run ends at
+"ready: `/deliver <id>`" as above, with the reason, and the level is lowered;
+when the lowering emptied a `by-auto` `live_checked:` it is not ready: stop with
+`live check owed` instead, the refusal as the reason.
 Exit 3: as above with "branch predates §116: autonomy not applied", not lowered.
 
 Never run `/deliver`, `npm run deliver` without `--dry-run`, or any merge,

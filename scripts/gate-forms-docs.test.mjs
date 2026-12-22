@@ -145,3 +145,27 @@ describe('the old rule is never stated without the level (\u00a7116 F11)', () =>
   });
 });
 
+// §116 review round 2: the texts that steer a run around a delivery's records.
+describe('the skills say where the record is read and made (\u00a7116)', () => {
+  const skill = (name) => flat(readFileSync(`.claude/skills/${name}/SKILL.md`, 'utf8'));
+  it('F2: main\'s copy once main holds the merge, and nothing written on the branch for three stops', () => {
+    expect(skill('auto')).toContain('from then on read `main`\'s copy');
+    expect(skill('auto')).toMatch(/`red verify after the auto merge`, write nothing on the branch/);
+  });
+  it('F13: the run\'s words go without their slash', () => {
+    expect(skill('auto')).toContain('--run "<the run\'s message without its slash>"');
+  });
+  it('F14, F17, F18: the record is made once, and its refusals stop at live check owed', () => {
+    expect(skill('live-check')).toContain('run no `npm run autonomy` command here');
+    expect(skill('live-check')).not.toContain('record-live-check');
+    expect(skill('auto')).toContain('This is the only place the record is made');
+    expect(skill('auto')).toMatch(/Exit 1 \(of either command\): stop with `live check owed`/);
+    expect(skill('auto')).toContain('is not something in the way');
+    expect(skill('auto')).toContain('A stop at `bookkeeping`');
+    expect(skill('auto')).toMatch(/emptied a `by-auto` `live_checked:` it is not ready/);
+  });
+  it('F11: the exception is for the live check and the delivery only', () => {
+    for (const f of ['sdlc.md', 'CLAUDE.md']) expect(flat(readFileSync(f, 'utf8')), f).toMatch(/never `spec_accepted`/);
+    expect(flat(readFileSync('REVIEW-POLICY.md', 'utf8'))).toContain('it still finishes, without a push, an auto merge');
+  });
+});

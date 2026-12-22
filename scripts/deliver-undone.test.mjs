@@ -109,7 +109,7 @@ describe('a new commit does not switch the guard off (F5)', { timeout: 120_000 }
     rework(made);
     const r = w.run('autonomy.mjs', ['check', '71', 'deliver']);
     expect(r.status, r.out).toBe(2);
-    expect(r.stderr).toMatch(/main records an undo/);
+    expect(r.stderr).toMatch(/main records §71 as lowered or undone/);
   });
 });
 

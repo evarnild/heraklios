@@ -238,8 +238,10 @@ is the request for `npm run deliver -- --push`: it refuses while a sampled read
 of the batch is owed or a merge is unbooked, verifies `main`, pushes it (never
 forced) and removes the pushed worktrees and branches. Before the push, "undo
 §<id>" is the request for `npm run deliver -- <id> --undo --words "…"`, a revert
-commit. While auto-delivered merges wait to be pushed, a plain `deliver <id>`
-stops and says so: a request covers only the change it names.
+commit. While auto-delivered merges wait to be pushed, or another intent's merge
+is unbooked, a plain `deliver <id>` stops and says so (it still finishes, without
+a push, an auto merge a red `verify` left unbooked): a request covers only the
+change it names.
 
 A second exception (§111), narrow: `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent, a hold
 or abandon push, needs a request that names it.
@@ -294,7 +296,8 @@ up to date before it merges anything:
   and a changed `package-lock.json` stops it at `start` (`run npm ci`, then
   re-run).
   A local merge commit of another delivery stops with
-  `npm run deliver -- <that id>`; this delivery's own unpushed merge resumes.
+  `npm run deliver -- <that id>`; this delivery's own unpushed merge resumes,
+  and undone merges with their reverts block nothing: they go out with it (§116).
   Nothing on `origin/main` is ever rewritten.
 - An intent branch that is behind `main` is merged **as reviewed**, never
   rebased: `reviewed-commit` stays an ancestor, so rule 1 holds, and verify
