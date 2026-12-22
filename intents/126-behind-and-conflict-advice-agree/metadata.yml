@@ -15,7 +15,7 @@ delivered:
 konmari:
 auto_authorized: 2026-12-22T13:22Z by-agent eric@new-lenovo    # eric@new-lenovo: "draft the intent for the deliver push fix, /drain"
 auto_round: 1
-auto_stopped:
+auto_stopped: decision needed
 follows_up: 113
 found: 2026-12-22
 links:
