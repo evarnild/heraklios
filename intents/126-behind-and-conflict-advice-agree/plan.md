@@ -254,3 +254,34 @@ precondition passes, and intent 7 is pushed. `verify` is left to the coordinator
 **Close (2026-12-22).** Run one file set at a time, not the full suite: 19 files with 349 tests, then
 `deliver-sync`, `deliver-update`, `inbox-io` and `holder` with 59 tests, all passed. `npm run lint`: 0
 errors, 17 warnings (the cap). `npm run verify` not run here.
+
+**Rework after review round 1 (2026-12-22).** Commits `fd6632f4` (F1), `bf07ebed` (F2), `267950fa` (F3),
+`d578e594` and `c6690e33` (F4), `bd00dd85` (F5).
+
+- F1: `behindAdvice` has a `by-hand` action for `origin-ahead`, `diverged`, `in-progress` and `prior-merge`
+  (`update §<id> by hand: <reason>`, two new line heads); each intent on the sessions line carries its
+  reason. `inbox-lib` dropped `BY_HAND_SKIPS`; item text, kind and rank are unchanged. The `/sessions` skill
+  and the README say so. Proven by `behind-advice.test.mjs` (the by-hand table), `behind-advice-lib.test.mjs`
+  and `behind-advice-docs.test.mjs` (12 failed before the code).
+- F2: T4 pins `/auto`'s resume row and step 5 item 1a, and forbids bare rebase wording. With M9 in place
+  `behind-advice-docs.test.mjs` had 2 failed, 7 passed; restored by copy.
+- F3: the `CLAUDE.md` sentence, pinned in `behind-advice-docs.test.mjs`.
+- F4: `/auto` (resume row, step 5 item 1a, step 10's exception), `/drain` and `/sessions` carry one sentence
+  on who merges, pinned in `behind-advice-docs.test.mjs`.
+- F5: the route is `git merge --no-commit main`, resolve, `npm run verify`, `git commit`, push-branch.
+  `behind-route.test.mjs` follows the printed commands through a conflict to `pushed`.
+  `update-branch.test.mjs` (B14) has two new cases: a clean hand merge, with git's default message and with
+  `--no-commit` then `git commit`, is a clean update (F8 too).
+- F6, F7: left as they are.
+
+Tests: `behind-*`, `session-lib`, `sessions`, `inbox-*`, `main-sync-lib`, `deliver-sync`, `deliver-update`,
+`stops-lib`, `update-*`, `*-docs`, `spawn-intent`, `review-layout`, `architecture-rules`: 23 files, 490
+passed. Lint: 17 problems (0 errors, 17 warnings), the cap. `npm run verify` not run (left to the
+coordinator). `check:intent`: FAIL, one error, "A live check is owed and not recorded" (round 1's
+`review.md` says `live-check: owed`; the gate is the maintainer's).
+
+Divergences and open points: the `/sessions` skill also says that for a held worktree
+`merge main into <id>` sends the notice (no implementer goes into a worktree a session holds). The
+`heraklios-implementer` agent definitions (`.claude/`, `.codex/`) still say an implementer never merges;
+they were not changed, so the brief of the implementer launched on `merge main into <id>` has to name that
+request. Round 1's live-check step 3 now follows the new command order.
