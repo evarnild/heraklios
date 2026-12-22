@@ -50,18 +50,17 @@ function checkedUpdate(root, id, noMergeCheck) {
 /**
  * §116 B13, G5: the shipped intents whose review on main owes a sampled read,
  * only those merged at or after §116's own merge (the older backlog is counted
- * by `sdlc:scan`, not listed). Before §116 is merged there are none. Rank is
- * the position on main's first-parent history, 0 newest, so "after" is a smaller number.
+ * by `sdlc:scan`, not listed). Before §116 is merged there are none. "At or
+ * after" is by the `merged:` commit's date: a delivery made on the other
+ * computer is not on main's first-parent line.
  */
 export function owedReadsOf(root, io, shipped) {
   const cut = (shipped.find((e) => Number(e.id) === 116)?.merged ?? null);
   if (!cut) return [];
-  const log = (io.tryGit('log', '--first-parent', '--format=%H', 'main') ?? '').split(/\r?\n/).filter(Boolean);
-  const rank = (hash) => (hash ? log.findIndex((h) => h.startsWith(hash)) : -1);
-  const cutRank = rank(cut);
-  if (cutRank < 0) return [];
+  const dateOf = (hash) => Number((hash ? io.tryGit('log', '-1', '--format=%ct', hash) : null) ?? Number.NaN);
+  const since = dateOf(cut);
   return shipped
-    .filter((e) => rank(e.merged) >= 0 && rank(e.merged) <= cutRank)
+    .filter((e) => dateOf(e.merged) >= since) // NaN (no such commit) is never at or after
     .filter((e) => readOwed(io.tryGit('show', `main:intents/${e.id}-${e.slug}/review.md`)))
     .map((e) => ({ id: e.id, title: e.title }));
 }

@@ -1,9 +1,12 @@
 // §116 F10, B11: whatever waits to be pushed is on the inbox, read from the
 // merges themselves and not only from the stop. Throwaway repositories only.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import { chmodSync } from 'node:fs';
 import { join } from 'node:path';
+import { owedReadsOf } from './inbox-io.mjs';
 import { createWorld } from './test-support/auto-world.mjs';
+import { assertInTemp, GIT_ENV } from './test-support/two-clones.mjs';
 
 let w;
 beforeEach(() => {
@@ -34,5 +37,42 @@ describe('the "push main" item (F10)', { timeout: 120_000 }, () => {
     expect(pushItem()).toMatchObject({ stop: 'push main: §92 auto-delivered' });
     expect(w.ship(['--push']).status).toBe(0);
     expect(pushItem()).toBeUndefined();
+  });
+});
+
+describe('owed reads are cut at \u00a7116\u2019s merge by date (F12, G5)', { timeout: 120_000 }, () => {
+  const gitAt = (day, ...args) => {
+    assertInTemp(w.repo);
+    const at = `2026-12-${day}T10:00:00+0000`;
+    return execFileSync('git', args, { cwd: w.repo, env: { ...GIT_ENV, GIT_AUTHOR_DATE: at, GIT_COMMITTER_DATE: at }, encoding: 'utf8' }).trim();
+  };
+  /** A sampled review of `id`, merged on `day` into the branch checked out; returns the merge commit. */
+  const deliver = (day, id) => {
+    const target = gitAt(day, 'branch', '--show-current');
+    gitAt(day, 'checkout', '-q', '-b', `w${id}`);
+    w.put(w.repo, `intents/${id}-t${id}/review.md`, '# r\n\nverdict: attest\nsampled: yes\n\n## x\n');
+    gitAt(day, 'add', '-A');
+    gitAt(day, 'commit', '-q', '-m', `\u00a7${id}: work`);
+    gitAt(day, 'checkout', '-q', target);
+    gitAt(day, 'merge', '-q', '--no-ff', `w${id}`, '-m', `Merge \u00a7${id}: t`);
+    return gitAt(day, 'rev-parse', '--short', 'HEAD');
+  };
+
+  it('lists a later delivery that arrived through "Merge origin/main into main"', () => {
+    const merged = { 110: deliver('01', 110), 116: deliver('02', 116) };
+    gitAt('03', 'checkout', '-q', '-b', 'other-computer');
+    merged[117] = deliver('03', 117);
+    gitAt('04', 'checkout', '-q', 'main');
+    merged[130] = deliver('04', 130);
+    gitAt('05', 'merge', '-q', '--no-ff', 'other-computer', '-m', 'Merge origin/main into main (\u00a7130 delivery, x)');
+    const tryGit = (...args) => {
+      try {
+        return w.git(w.repo, ...args);
+      } catch {
+        return null;
+      }
+    };
+    const shipped = Object.entries(merged).map(([id, hash]) => ({ id: Number(id), slug: `t${id}`, title: `T${id}`, merged: hash }));
+    expect(owedReadsOf(w.repo, { tryGit }, shipped).map((r) => r.id).sort()).toEqual([116, 117, 130]);
   });
 });
