@@ -13,8 +13,8 @@ live_checked:
 merged:
 delivered:
 konmari:
-auto_authorized: 2026-12-22T14:33Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 128 /auto 129 /auto 130"
-auto_round:
+auto_authorized: 2026-12-22T20:04Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
+auto_round: 1
 auto_stopped:
 follows_up:
 found:
