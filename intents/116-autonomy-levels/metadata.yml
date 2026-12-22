@@ -14,7 +14,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-22T12:02Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 116"
 auto_round:
-auto_stopped: blocked by 112
+auto_stopped: blocked by 111
 follows_up:
 links:
   - intents/104-report-first-review-agent-live-check
@@ -25,3 +25,4 @@ blocked_by:
   - 110    gate lines name who recorded them; this adds a third kind of recorder
   - 112    B14 removes remote branches through its B17
   - 113    B8 extends its deliver; B12, B14 and B16 use its recompute, push loop and refusal
+  - 111    Phase B (subtasks 10-14, plan subtask 9) needs it merged: B16 changes its claim refusal
