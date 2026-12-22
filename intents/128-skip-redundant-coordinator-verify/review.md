@@ -5,7 +5,7 @@
 
 **Verdict.** rework — 12 findings need rework, 4 of them your decision.
 
-**You.** Answer F2, F6, F13 and F14 in the coordinator terminal: `/auto 128 F2 a, F6 a, F13 a, F14 a` takes the recommendations.
+**You.** Nothing open: F2, F6, F13, F14 are answered in `spec.md` → Answers and amendments, A1 to A4.
 
 verdict: rework
 tier: reviewed
@@ -40,7 +40,7 @@ Needs rework: in the `npm()` helper, drop npm's own variables from the environme
 
 Needs decision:
 a) A red run that names no failing test or file prints `<name>: no result, the suite named no failing test` and exits 1, like the existing "suite was stopped" case. Add tests for a crash output and for exit codes other than 1 (mutants L9 and T4) · b) Keep the result and its exit code, and add the "run it again before you count it" sentence to the five texts that lack it.
-Recommend a: "killed" is a claim that a test caught the mutant, and an exit code of 0 is what a script or a tired reader trusts.
+Recommend a: "killed" is a claim that a test caught the mutant, and an exit code of 0 is what a script or a tired reader trusts. → taken: a
 
 **F3 · MEDIUM** `scripts/verify-run.test.mjs`, `scripts/verify-covered.test.mjs`, `scripts/mutant-lib.test.mjs`, `scripts/mutant.test.mjs` — some guards that the spec or plan asks for can be removed and the whole suite stays green.
 - Blocks: yes.
@@ -88,7 +88,7 @@ Needs rework: in both places, say that verify is re-run only when its record doe
 
 Needs decision:
 a) one short README paragraph (the record, the skip, the mutant command, what refuses while a mutant is left, a link to `docs/runbook.md` §4), and two lines in `CLAUDE.md`'s command list · b) the README paragraph only
-Recommend a: every session reads `CLAUDE.md`'s list, and the new commands are the ones the rules now ask for. It is a decision because the spec does not list `CLAUDE.md`.
+Recommend a: every session reads `CLAUDE.md`'s list, and the new commands are the ones the rules now ask for. It is a decision because the spec does not list `CLAUDE.md`. → taken: a
 
 **F7 · LOW** `scripts/verify-run.mjs:68-90` — the record cannot show two things that happened around a green run.
 - Blocks: no.
@@ -142,7 +142,7 @@ Needs rework: put `MSYS_NO_PATHCONV=1` in front of the command in every text tha
 Needs rework for `--status`: say that `Missing script` means the branch predates §128, so no record can exist: go on.
 Needs decision, for running mutants on such a branch:
 a) run the main checkout's script from the worktree: `node <main checkout>/scripts/mutant.mjs …` · b) update the branch from `main` first, and only then run mutants
-Recommend a: the script works on the folder it is started in (the coordinator ran it that way in two throwaway repositories), and the branch does not change under a review.
+Recommend a: the script works on the folder it is started in (the coordinator ran it that way in two throwaway repositories), and the branch does not change under a review. → taken: a
 
 **F14 · MEDIUM** `.claude/skills/drain/SKILL.md:68-70`, `.claude/skills/auto/SKILL.md:87-95` — a mutant run that is still going is handled as a leftover (second reading).
   - Blocks: yes.
@@ -152,7 +152,7 @@ Recommend a: the script works on the folder it is started in (the coordinator ra
 
 Needs decision, because B12 says "Otherwise the run stops":
 a) skip a worktree that a session or one of your own agents is using; when the record's process is still running, write nothing and leave that intent for the next pass; stop only when the restore refuses for another reason, or fails · b) keep B12 as it is
-Recommend a: stopping changes the branch while someone is working on it.
+Recommend a: stopping changes the branch while someone is working on it. → taken: a
 
 **F15 · MEDIUM** `.claude/skills/auto/SKILL.md:122` — the new stop overwrites an older one that still waits on you (second reading; read, not run).
   - Blocks: yes.
