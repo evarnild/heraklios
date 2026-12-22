@@ -365,3 +365,9 @@ file, one process each: 740 passed. Full suite and `verify` not run.
 
 Tests: three new, seen failing first; 20 mutants killed (each sentence dropped or turned round, per place).
 Ten test files that read a changed file, one process each: 231 passed. Full suite and `verify` not run.
+
+
+After the review of the by-hand change (2026-12-22): only `update from main conflict` is cleared and any other
+stop stays; the past review is the one of round `auto_round`; the three places that limit the dry run allow the
+resume check. One new test and two changed pins, seen failing first; 12 mutants killed; the same ten test files,
+234 passed.
