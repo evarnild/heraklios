@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
-import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
+import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, commitPaths, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
@@ -290,7 +290,8 @@ function beforeMerge(root, loc, opts, wt) {
 
 /** Steps 4 to 6: verify, bookkeeping, push. */
 function afterMerge(root, loc, opts) {
-  if (loc.state.bookkept) {
+  const resumed = loc.state.bookkept;
+  if (resumed) {
     say('skipped', 'bookkeeping', 'already on main');
   } else {
     const verified = runVerify(root);
@@ -299,7 +300,12 @@ function afterMerge(root, loc, opts) {
   }
   // pushed is only ever true once the bookkeeping is on main, so a run that just booked always pushes
   if (loc.state.pushed) say('skipped', 'push', 'origin/main is already at main');
-  else say('done', 'push', pushWithRetry(root, { id: loc.metadata.id, stamp: stampNow(), trailers: opts.trailers, loc }));
+  else {
+    const ctx = { id: loc.metadata.id, stamp: stampNow(), trailers: opts.trailers, loc, branch: loc.branch };
+    // F1: a resumed push (bookkept earlier, never pushed) is re-checked first, so B7 holds before every push
+    if (resumed) say('done', 'verify', `re-checked before the resumed push: ${recheckBeforeResume(root, ctx)}`);
+    say('done', 'push', pushWithRetry(root, ctx));
+  }
 }
 
 function execute(root, id, loc, opts, wt) {

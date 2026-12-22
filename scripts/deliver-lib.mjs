@@ -3,6 +3,7 @@
 // the resumable step plan and the merge message. No git, no fs: tested in
 // deliver-lib.test.mjs. The git half is scripts/deliver.mjs.
 import { lintCapOf, withLintCap } from './main-sync-lib.mjs';
+import { LIMIT } from './size-budget-lib.mjs';
 
 /** The seven steps of a ship run, in order (spec B5). */
 export const STEPS = [
@@ -323,7 +324,7 @@ export function ratchetEdits({ pkgText, baselineText, measured, warnings }) {
   const next = {};
   for (const [path, ceiling] of Object.entries(baseline)) {
     const lines = measured[path];
-    if (lines === undefined || lines <= 500) {
+    if (lines === undefined || lines <= LIMIT) {
       out.lines.push(`size-baseline ${path} ${ceiling} -> removed`);
     } else if (lines < ceiling) {
       next[path] = lines;

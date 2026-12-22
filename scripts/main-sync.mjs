@@ -59,7 +59,7 @@ export function unpushedCommits(root) {
 
 /** `git rebase origin/main`; any failure is aborted and the conflicted files returned. */
 export function rebaseOntoOrigin(root) {
-  const r = run(root, ['rebase', 'origin/main']);
+  const r = run(root, ['rebase', '--no-autostash', '--no-update-refs', 'origin/main']);
   if (r.ok) return { ok: true };
   const files = run(root, ['diff', '--name-only', '--diff-filter=U']).out.split(/\r?\n/).filter(Boolean);
   run(root, ['rebase', '--abort']);
@@ -102,7 +102,7 @@ const lockChanged = (root, from, to) => !run(root, ['diff', '--quiet', from, to,
 
 function fastForward(root, id) {
   const old = run(root, ['rev-parse', 'HEAD']).out;
-  const r = run(root, ['merge', '--ff-only', 'origin/main']);
+  const r = run(root, ['merge', '--ff-only', '--no-autostash', 'origin/main']);
   if (!r.ok) throw new Stop('start', `git merge --ff-only origin/main refused (main is unchanged): ${r.err}\nCommit or stash the files it names, then re-run: npm run deliver -- ${id}`);
   const had = deliveriesIn(subjectsOf(root, `${old}..main`).reverse());
   const lines = [['done', 'sync', `fast-forwarded main ${old.slice(0, 7)}..${short(root, 'main')} (${had.length ? deliveriesText(had) : 'no delivery'} on the other computer)`]];
@@ -254,7 +254,7 @@ export function sharedCountEdits(root, loc, output) {
     const reviews = (reviewsOnRef(root, 'main') ?? []).map((x) => ({ id: x.id, ...parseReviewFields(x.text) }));
     const s = sampleDue({ reviews, run: kind, excludeId: loc.metadata.id });
     const want = s.due ? 'yes' : 'no';
-    if (fields.sampled !== want) {
+    if (/^sampled:/m.test(own) && fields.sampled !== want) { // F10: no sampled: line, nothing to change
       edits.push({ rel: `${loc.dir}/review.md`, file: reviewFile, before: own, after: setSampled(own, s.due) });
       lines.push(`sampled: ${fields.sampled ?? 'unset'} -> ${want} (nth approved ${kind} change = ${s.nth}, counted on main at delivery)`);
     }
@@ -279,21 +279,45 @@ export function commitEdits(root, edits, message) {
 
 // ---- pushing (B11) --------------------------------------------------------------
 
-/** After origin/main moved: merge it into main, re-verify, and book the shared counts again if they changed. */
-function mergeOriginAndRecheck(root, { id, stamp, trailers, loc }) {
-  const before = run(root, ['rev-parse', 'HEAD']).out;
-  const message = (note = '') => commitMessage(`Merge origin/main into main (§${id} delivery, ${stamp})`, trailers, note);
-  const r = withMessageFile(message(), (file) => run(root, ['merge', '--no-ff', 'origin/main', '-F', file]));
-  if (!r.ok) onMergeConflict(root, { into: 'main', from: 'origin/main', before, id, step: 'push', message });
+/**
+ * The re-check before a push (B7, B11): verify and the budget on main as it is
+ * now, then the shared counts booked again if they changed. A red verify gets
+ * G1 (a)'s `npm ci` line when package-lock.json differs from `lockBase`.
+ * Returns the verify text.
+ */
+export function recheckMain(root, { id, trailers, loc }, lockBase) {
   let v;
   try {
     v = runVerify(root);
   } catch (e) {
-    if (e instanceof Stop && lockChanged(root, before, 'HEAD')) e.message += `\n${LOCK_CHANGED}`; // G1 (a), after the merge
+    if (e instanceof Stop && lockBase && lockChanged(root, lockBase, 'HEAD')) e.message += `\n${LOCK_CHANGED}`; // G1 (a), after the merge
     throw e;
   }
   const { edits } = sharedCountEdits(root, loc, v.output);
   if (edits.length) commitEdits(root, edits, commitMessage(`§${id}: shared counts re-checked after origin/main moved`, trailers));
+  return v.text;
+}
+
+/**
+ * F1: a resumed push (main bookkept, not pushed) re-checks before it pushes,
+ * so a red main stopped at verify is never pushed by a re-run. The lock base is
+ * where the intent's branch left origin/main (what the other computer changed
+ * since), or null when the branch is gone.
+ */
+export function recheckBeforeResume(root, ctx) {
+  const tip = ctx.branch ? run(root, ['rev-parse', '--verify', '-q', ctx.branch]).out : '';
+  const base = tip ? run(root, ['merge-base', 'origin/main', tip]) : null;
+  return recheckMain(root, ctx, base && base.ok ? base.out : null);
+}
+
+/** After origin/main moved: merge it into main, re-verify, and book the shared counts again if they changed. */
+function mergeOriginAndRecheck(root, ctx) {
+  const { id, stamp, trailers } = ctx;
+  const before = run(root, ['rev-parse', 'HEAD']).out;
+  const message = (note = '') => commitMessage(`Merge origin/main into main (§${id} delivery, ${stamp})`, trailers, note);
+  const r = withMessageFile(message(), (file) => run(root, ['merge', '--no-ff', 'origin/main', '-F', file]));
+  if (!r.ok) onMergeConflict(root, { into: 'main', from: 'origin/main', before, id, step: 'push', message });
+  recheckMain(root, ctx, before);
 }
 
 /**

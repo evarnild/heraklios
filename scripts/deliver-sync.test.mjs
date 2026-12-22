@@ -133,17 +133,22 @@ beforeAll(() => {
     `import { execFileSync } from 'node:child_process';
 import { existsSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
-const { RACE_MARKER: marker, RACE_CLONE: clone, RACE_SANDBOX: box, RACE_KEEP: keep } = process.env;
+const { RACE_MARKER: marker, RACE_CLONE: clone, RACE_SANDBOX: box, RACE_KEEP: keep, RACE_FILE: file, RACE_TEXT: text, RACE_RED: red } = process.env;
+if (red && existsSync(red)) {
+  console.log('verify is red');
+  process.exit(1);
+}
 if (marker && existsSync(marker)) {
   if (!box || !resolve(clone).startsWith(resolve(box) + sep)) throw new Error('race clone outside the sandbox');
   if (keep !== '1') rmSync(marker);
   const g = (...args) => execFileSync('git', args, { cwd: clone, stdio: 'pipe' });
   g('fetch', '-q', 'origin');
   g('merge', '-q', '--ff-only', 'origin/main');
-  writeFileSync(join(clone, 'race-' + Date.now() + '-' + Math.random().toString(16).slice(2) + '.txt'), 'raced\\n');
+  writeFileSync(join(clone, file || 'race-' + Date.now() + '-' + Math.random().toString(16).slice(2) + '.txt'), text ?? 'raced\\n');
   g('add', '.');
   g('commit', '-q', '-m', 'a commit from the other computer');
   g('push', '-q', 'origin', 'main');
+  if (red) writeFileSync(red, ''); // every verify after this one is red
 }
 console.log('> eslint . --max-warnings 17');
 const w = Number(process.argv[2] ?? 17);
@@ -158,7 +163,7 @@ if (w > 0) console.log('✖ ' + w + ' problems (0 errors, ' + w + ' warnings)');
   git(b, 'config', 'core.autocrlf', 'false');
   git(b, 'config', 'user.email', 't@example.com');
   git(b, 'config', 'heraklios.computer', 'new-lenovo');
-});
+}, 60_000);
 
 afterAll(() => {
   if (sandbox) rmSync(sandbox, { recursive: true, force: true });
@@ -287,6 +292,18 @@ describe('npm run deliver: bringing main up to date (B1 to B4)', { timeout: 120_
     expect(existsSync(join(a, '.git', 'rebase-apply'))).toBe(false);
     expect(git(a, 'status', '--porcelain')).toBe('');
   });
+
+  it('a carry stops at start with the npm ci line when the other computer changed package-lock.json (G1 a, B3)', () => {
+    reset(a);
+    reset(b);
+    commitOn(a, 'intents/902-record/note.md', 'a record\n', '§902: a record commit');
+    commitOn(b, 'package-lock.json', '{"changed": 2}\n', 'lock on b', true);
+    makeIntent(a, 171);
+    const r = ship(a, ['171']);
+    expect(r.status, out(r)).toBe(1);
+    expect(r.stdout).toMatch(/STOPPED\s+start\s+package-lock\.json changed on the other computer: run `npm ci`, then re-run/);
+    expect(git(a, 'log', '--merges', '--format=%s', '-3', 'main')).not.toContain('Merge §171');
+  });
 });
 
 describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { timeout: 120_000 }, () => {
@@ -383,6 +400,38 @@ describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { 
     expect(high.stdout).not.toMatch(/lint cap \d+ ->/);
     expect(JSON.parse(read(a, 'package.json')).scripts.lint).toMatch(/--max-warnings 1[57]$/);
   });
+
+  it('a conflict on the cap AND another file aborts: the cap alone would resolve, the pair never does (B5, B6)', () => {
+    reset(a);
+    if (read(a, 'package.json') !== PKG(17)) commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
+    commitOn(a, 'docs/x236.md', 'base\n', '§903: base', true);
+    makeIntent(a, 236, { files: { 'package.json': PKG(15), 'docs/x236.md': 'branch\n' } });
+    commitOn(a, 'package.json', PKG(16), '§904: main lowers the cap', true);
+    commitOn(a, 'docs/x236.md', 'main\n', '§904: main edits x236', true);
+    const before = stateOf(a);
+    const r = ship(a, ['236']);
+    expect(r.status, out(r)).toBe(1);
+    expect(r.stdout).toMatch(/STOPPED\s+merge/);
+    expect(r.stdout).toContain('package.json');
+    expect(r.stdout).toContain('docs/x236.md');
+    expect(stateOf(a)).toEqual(before);
+    expect(existsSync(join(a, '.git', 'MERGE_HEAD'))).toBe(false);
+    expect(git(a, 'status', '--porcelain')).toBe('');
+    git(a, 'worktree', 'remove', '--force', wtPath(236));
+    commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
+  });
+
+  it('a review.md with no sampled: line is nothing to change, not a stop (F10)', () => {
+    reset(a);
+    const w = makeIntent(a, 241);
+    const file = join(w.path, 'intents', '241-t241', 'review.md');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('sampled: no\n', ''));
+    git(w.path, 'commit', '-q', '-am', '§241: review without sampled');
+    const r = ship(a, ['241']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).not.toMatch(/sampled:/);
+    expect(read(a, 'intents', '241-t241', 'review.md')).not.toContain('sampled:');
+  });
 });
 
 describe('npm run deliver: sampling in delivery order (B9)', { timeout: 120_000 }, () => {
@@ -441,6 +490,7 @@ describe('npm run deliver: pushing (B11, B12)', { timeout: 120_000 }, () => {
     expect(r.status, out(r)).toBe(1);
     expect(r.stdout).toMatch(/STOPPED\s+push\s+lost the push race 3 times/);
     expect(git(origin, 'log', '--format=%s', 'main')).not.toContain('Merge §411:');
+    expect(git(a, 'log', '--format=%s', 'main', '--grep=^Merge origin/main into main (§411').split('\n')).toHaveLength(2); // pushes 1 and 2 merge; the third stops
     const again = ship(a, ['411'], { verify: verifyLint(17) });
     expect(again.status, out(again)).toBe(0);
     expect(again.stdout).toMatch(/note\s+sync\s+main holds this delivery's own unpushed merge/);
@@ -473,6 +523,65 @@ g('add', '.'); g('commit', '-q', '-m', '§999: b edits race.md'); g('push', '-q'
     expect(r.stdout).toMatch(/STOPPED\s+push\s+merging origin\/main into main conflicts in docs\/race\.md/);
     expect(r.stdout).toContain('npm run deliver -- 421');
     expect(existsSync(join(a, '.git', 'MERGE_HEAD'))).toBe(false);
+  });
+
+  it('a race whose pushed commit changes package-lock.json and a red re-verify stop at verify with the npm ci line (G1 a, B11)', () => {
+    reset(a);
+    reset(b);
+    makeIntent(a, 461);
+    const red = join(sandbox, 'red-461');
+    rmSync(red, { force: true });
+    writeFileSync(marker(), '');
+    const r = ship(a, ['461'], { verify: verifyLint(17), env: { ...raceEnv(), RACE_FILE: 'package-lock.json', RACE_TEXT: '{"raced": 1}\n', RACE_RED: red } });
+    rmSync(marker(), { force: true });
+    rmSync(red, { force: true });
+    expect(r.status, out(r)).toBe(1);
+    expect(r.stdout).toMatch(/STOPPED\s+verify\s+.*failed on main AFTER the merge/);
+    expect(r.stdout).toContain('package-lock.json changed on the other computer: run `npm ci`, then re-run');
+  });
+
+  it('a race that lowers the cap elsewhere is re-checked: the merge keeps the higher cap, then a re-check commit lowers it (B8, B11)', () => {
+    reset(a);
+    reset(b);
+    if (read(a, 'package.json') !== PKG(17)) commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
+    reset(b);
+    makeIntent(a, 441);
+    writeFileSync(marker(), '');
+    const r = ship(a, ['441'], { verify: verifyLint(15), env: { ...raceEnv(), RACE_FILE: 'package.json', RACE_TEXT: PKG(16) } });
+    rmSync(marker(), { force: true });
+    expect(r.status, out(r)).toBe(0);
+    const recheck = git(a, 'log', '-1', '--format=%h', '--grep=^§441: shared counts re-checked', 'main');
+    expect(recheck).not.toBe('');
+    expect(git(a, 'show', '--name-only', '--format=', recheck)).toBe('package.json');
+    expect(read(a, 'package.json')).toBe(PKG(15));
+    expect(git(origin, 'rev-parse', 'main')).toBe(git(a, 'rev-parse', 'main'));
+    commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
+  });
+
+  it('a resumed push re-checks first: a red re-check stops at verify and a re-run that is still red pushes nothing (F1, B7, B11)', () => {
+    reset(a);
+    reset(b);
+    makeIntent(a, 451);
+    const red = join(sandbox, 'red-451');
+    rmSync(red, { force: true });
+    writeFileSync(marker(), '');
+    const first = ship(a, ['451'], { verify: verifyLint(17), env: { ...raceEnv(), RACE_RED: red } });
+    rmSync(marker(), { force: true });
+    expect(first.status, out(first)).toBe(1);
+    expect(first.stdout).toMatch(/STOPPED\s+verify/);
+    const originAfterRace = git(origin, 'rev-parse', 'main');
+    expect(git(a, 'log', '--format=%s', 'main', '--grep=^§451: merged').split('\n')).toHaveLength(1); // bookkept, not pushed
+    const again = ship(a, ['451'], { verify: verifyLint(17), env: { RACE_RED: red } });
+    expect(again.status, out(again)).toBe(1);
+    expect(again.stdout).toMatch(/skipped\s+bookkeeping/);
+    expect(again.stdout).toMatch(/STOPPED\s+verify/);
+    expect(again.stdout).not.toMatch(/done\s+push/);
+    expect(git(origin, 'rev-parse', 'main')).toBe(originAfterRace);
+    rmSync(red, { force: true });
+    const green = ship(a, ['451'], { verify: verifyLint(17) }); // green again: the re-check passes and it pushes
+    expect(green.status, out(green)).toBe(0);
+    expect(green.stdout).toMatch(/re-checked before the resumed push/);
+    expect(git(origin, 'rev-parse', 'main')).toBe(git(a, 'rev-parse', 'main'));
   });
 
   it('--dry-run fetches nothing and says how stale origin/main is, +A/-B (AC9)', () => {
