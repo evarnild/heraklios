@@ -176,3 +176,7 @@ this line is the implementer's to edit. -->
 - **Tests (single files):** `deliver-branch-push` 8, `deliver-lib` 75, `deliver` 40, `deliver-sync` 31, `deliver-update` 9, all passed. ESLint on `scripts/deliver*.mjs` clean; `check:intent` PASS.
 - **Not run here:** `npm run verify` and e2e (the coordinator's).
 - **Divergences:** none.
+
+### 2026-12-23 — rework after review round 2 (F1)
+
+- `418aa6a8`: one case in `deliver-branch-push.test.mjs` (a branch equal to `origin/<b>`, no live check to record, held by another maintainer: delivers, no `push-branch` line, both branches gone). No script changed. P3a, P3b, N1 and M23 are killed. `deliver-branch-push` 9, `deliver-lib` 75, `deliver` 40 passed; ESLint clean on the test file. F2 to F4 unchanged.
