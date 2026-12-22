@@ -678,3 +678,49 @@ Counts correcting the entry above (F5), taken at the rework commit:
   **F10.** `deliver.test.mjs` already guards its cwd (`assertInTemp`, from the
   merge of `main`); a review.md without `sampled:` is nothing to change
   (`sharedCountEdits`), test "a review.md with no sampled: line".
+
+### Rework after review round 2 (2026-12-22)
+
+Commit `90f3ec5` (code, tests, skills) and this entry. Findings F11-F16.
+
+- **F11.** `scripts/sessions.mjs`: `const base = behindBase(root)` now comes
+  after `fetchOrigin` (beside `mainIsBehindOrigin`). The explicit
+  `git fetch` in "counts a branch behind against origin/main…" is deleted, so
+  that case depends on sessions' own fetch. Mutant (base taken before the
+  fetch), full suite: 1 failed, that case; restored by copy.
+- **F12.** "a resumed push re-checks first" asserts neither the first nor the
+  re-run prints `package-lock.json changed on the other computer`; new case
+  "a resumed push that is still red names the npm ci line…" (race commit
+  changes `package-lock.json`, re-check red, re-run red, line expected).
+  R1 (resumed lock base → `null`): 1 failed, the new case. R2 (lock condition
+  → `true`): 2 failed, "a resumed push re-checks first" and the F13 case below.
+- **F13.** Done, no behaviour beyond the hint: `recheckBeforeResume` takes this
+  delivery's bookkeeping commit (`git log -1 --grep=^§<id>: merged (` on
+  `HEAD`) as the lock base, the same tree `mergeOriginAndRecheck` uses as
+  `before`; not found means no base and the `npm ci` line is left out (the old
+  base was `merge-base origin/main <branch>`, which over-reported and needed
+  the branch). New case "a resumed red re-check does not blame the other
+  computer for the intent's own package-lock.json change" (the intent changes
+  the lock, no race on it: line absent). `ctx.branch` is no longer read by the
+  resume but is still set.
+- **F14.** New describe "sdlc:scan --sample-due counts the reviews on
+  origin/main as last fetched (B10)": clone b delivers two auto reviews, clone
+  a fetches without merging, the nth rises by two against a's own earlier read
+  and `sampled:` follows `nth % 3`. (An absolute `sampled: yes` would depend on
+  the earlier cases' deliveries, so the case compares the nth.) M21
+  (`origin/main` read → `null`): 1 failed, that case.
+- **F15.** An `afterEach` puts the shared clones back after every case, passed
+  or failed (origin url, race marker, `reset` of both clones, cap at 17); the
+  inline restoring lines (README checkout, three `the cap back at 17`
+  commits) are removed. The `set-url` try/finally stays.
+- **F16.** The deliver skill says a conflict is resolved when it is only the
+  shared counts (B6), else aborted with the paths and the commands to run in
+  the main checkout, relayed; the grid skill gives `git merge --ff-only
+  origin/main` for a behind `main` only, and for a diverged one the next
+  delivery (B3) or `git rebase origin/main` of the unpushed commits.
+
+Mutants ran one at a time on the full `npx vitest run`, files backed up and
+restored by copy, `git status --short` clean after each. Counts: 165 files,
+2540 passed, 2 skipped (was 2537; +3 cases), lint 17 (cap 17).
+`npm run verify` exit 0; `npm run check:intent` FAIL on the owed live check
+only (28 files, 2171 lines).
