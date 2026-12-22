@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { assertInTemp } from './test-support/two-clones.mjs';
 import { formatInbox } from './inbox-lib.mjs';
 import { loadInbox, reviewPageLink } from './inbox-io.mjs';
 import { eventLogPath } from './session-io.mjs';
@@ -45,7 +46,10 @@ describe('loadInbox', () => {
   };
   let sandbox;
   let repo;
-  const git = (...a) => execFileSync('git', a, { cwd: repo, env, encoding: 'utf8' }).trim();
+  const git = (...a) => {
+    assertInTemp(repo);
+    return execFileSync('git', a, { cwd: repo, env, encoding: 'utf8' }).trim();
+  };
   const write = (path, text) => {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), text);

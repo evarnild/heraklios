@@ -150,13 +150,12 @@ export function mergeVerdict({ parents, p2InMain, p2AddsNothing = false, conflic
 
 /**
  * B11's lines for a conflict: the paths, then each main commit since the merge
- * base that touched them (`{hash, subject}`), with its `§<id>` from the subject.
+ * base that touched them (`{hash, subject}`); the subject carries its `§<id>`.
  */
 export function conflictReport(paths, commits) {
   const lines = [`conflict: ${paths.join(', ') || '(no paths reported)'}`];
   for (const c of commits) {
-    const id = /^\u00a7(\d+)\b/.exec(c.subject)?.[1];
-    lines.push(`  main ${c.hash.slice(0, 7)} ${id ? `\u00a7${id} ` : ''}${c.subject}`);
+    lines.push(`  main ${c.hash.slice(0, 7)} ${c.subject}`); // the subject already starts with its \u00a7<id>
   }
   return lines;
 }

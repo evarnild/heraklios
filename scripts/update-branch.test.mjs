@@ -97,7 +97,7 @@ describe('a conflict (B2.7)', () => {
     const r = s.update();
     expect(r.status).toBe(4);
     expect(r.stdout).toContain('conflict: same.txt');
-    expect(r.stdout).toMatch(/main [0-9a-f]{7} §7 §7: main work/);
+    expect(r.stdout).toMatch(/main [0-9a-f]{7} §7: main work/);
     expect(refs(s.git, s.repo)).toBe(before);
     expect(s.git(s.wt, 'status', '--porcelain')).toBe('');
     expect(readFileSync(join(s.wt, 'same.txt'), 'utf8')).toBe('own\n');
@@ -132,6 +132,13 @@ describe('skips', () => {
     const s = setup();
     const common = join(s.repo, '.git');
     appendFileSync(join(common, 'heraklios-sessions.jsonl'), `${JSON.stringify({ ts: 'x', event: 'UserPromptSubmit', worktree: s.wt, branch: 'feat/5-s5' })}\n`);
+    const r = s.update();
+    expect(r.stdout).toContain('skipped: session holds it');
+    expect(existsSync(join(s.wt, 'main.txt'))).toBe(false);
+  });
+  it('a session that has only started holds it (F6, B2.3)', () => {
+    const s = setup();
+    appendFileSync(join(s.repo, '.git', 'heraklios-sessions.jsonl'), `${JSON.stringify({ ts: 'x', event: 'SessionStart', worktree: s.wt, branch: 'feat/5-s5' })}\n`);
     const r = s.update();
     expect(r.stdout).toContain('skipped: session holds it');
     expect(existsSync(join(s.wt, 'main.txt'))).toBe(false);

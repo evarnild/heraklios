@@ -61,7 +61,8 @@ describe('/auto places the update at steps 5, 7 and 8 with the results of B11 (A
   it('names it in each of the three steps', () => {
     expect(step(5)).toContain('1a. **Update from `main`');
     expect(step(5)).toContain('update-branch');
-    expect(text).toMatch(/run the update from `main` of item 1a above/);
+    expect(step(7)).toContain('first run the update from `main` of step 5, item 1a');
+    expect(step(5)).not.toContain('before `/live-check`, run the update');
     expect(step(8)).toContain('update from `main` of step 5, item 1a');
   });
   it('writes the two stops and the report line', () => {

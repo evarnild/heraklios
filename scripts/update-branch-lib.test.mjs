@@ -149,7 +149,7 @@ describe('mergeVerdict (B14)', () => {
 describe('conflictReport and resultLine', () => {
   it('names the main commits with their section ids', () => {
     expect(conflictReport(['a', 'b'], [{ hash: 'abcdef123', subject: '\u00a77: change a' }, { hash: '1234567890', subject: 'plain' }])).toEqual([
-      'conflict: a, b', '  main abcdef1 \u00a77 \u00a77: change a', '  main 1234567 plain',
+      'conflict: a, b', '  main abcdef1 \u00a77: change a', '  main 1234567 plain',
     ]);
   });
   it('prints one line per result', () => {

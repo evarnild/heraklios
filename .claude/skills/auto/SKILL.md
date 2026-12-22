@@ -256,10 +256,6 @@ leads to, run `.claude/skills/konmari/SKILL.md`'s steps 1 to 6 (read the
 skill; do not work from memory), so that the live check and the maintainer's
 reading of the report both cover the tidied code.
 
-After this step and before `/live-check`, run the update from `main` of item 1a
-above (§123 B10): the live check then runs on the updated branch, and a
-`conflict` or `red` stops the run before it spends the check.
-
 - **Which runs.** Only an intent whose `plan_approved` date is later than
   the date of the merge commit named by `merged:` in
   `intents/61-architecture-guardrails/metadata.yml` (§61's merge; `git log -1
@@ -320,7 +316,9 @@ stop when a mechanical fix would edit `spec.md` or `plan.md` above its
 Progress marker: any amendment is the maintainer's (`auto_stopped: spec or plan
 amendment needed`). If you doubt a finding's kind, treat it as a decision.
 
-**The live check (B8, §104 B23).** On `live-check: owed`, run
+**The live check (B8, §104 B23).** On `live-check: owed`, first run the update
+from `main` of step 5, item 1a (§123 B10): the check then runs on the updated
+branch, and a `conflict` or `red` stops the run before it spends the check. Then run
 `.claude/skills/live-check/SKILL.md` for the intent (read the skill; do not
 work from memory): a fresh `heraklios-live-checker` runs the steps, you
 re-check two of them, publish the private page and write the result into
