@@ -390,11 +390,65 @@ with `§123:`.
 - **The resume point after `update from main red`** is read from the branch's state, since the stop text names no point (subtask 7).
 - **The update merge commit holds nothing else,** so B14's tree check holds. Clearing `auto_stopped` waits for that step's next commit.
 - **The new authorisation sentence is identical in four files,** tested like §110 F1's `/drain` sentence. The spec asks only that each says "the same", but identical copies cannot drift.
-- **Skill `metadata.version` is not bumped,** as §112 did not.
+- **Skill `metadata.version` is not bumped,** as §112 did not. *(Amended, review F4 a: the five changed skills are bumped, and the KonMari agent stamps follow to 0.1.2.)*
 - **The B11 conflict detail is printed by the script** (lines after the one-line result, as `red` prints its tail). The coordinator copies it into the stop report.
+
+## Amendments
+
+- 2026-12-22, eric@new-lenovo: "123 F1 a F4 a" (answered "yes"):
+  - F1 a: G1's case in B14 is `git merge-tree --write-tree main P2` equal to `main^{tree}` (exit 0), replacing `git cherry` and the no-merge clause in `update-branch-io.mjs`, `REVIEW-POLICY.md` rule 1 and `README.md`; tests for the revert case and the whitespace-only case (both block) and the rebased case (accepted). F2 and F3 follow it: the check's command failing blocks.
+  - F4 a: the skill version bumps stay; `.claude/agents/heraklios-konmari.md` and `.codex/agents/heraklios-konmari.toml` stamp `heraklios/konmari@0.1.2`.
+- 2026-12-22, eric@new-lenovo: "123 f1 a" — review round 2, F1 a: `/auto` §10's brief bullet keeps only "never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do)"; "`npm run update-branch` at steps 5, 7 and 8 is yours alone" moves to a sentence after the list, outside what goes into a brief; `update-rules-docs.test.mjs` asserts §10's brief bullets do not contain `update-branch` (AC10 read as covering §10, as round 1 did for `/spawn`).
 
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### Phase 1 (subtasks 0 to 8), 2026-12-22
+
+**Commits:** 7d7f73f sandbox git runner; 4142826 update-branch-lib; e14b4a9 and 5629df3 the script, io module and tests; b02beba deliver accepts a clean update merge; 57af0ca stops and the inbox; d5b7fb2 scan and check:intent; 585096d policy and skills; bbaac9b README; then the lint fix and this entry (see `git log`).
+
+**Shipped:** all of subtasks 1 to 7 as planned. `npm run update-branch -- <id> [--check] [--trailer] [--run] [--no-merge-check]` (merge, `npm ci` on a lock change, verify on the uncommitted merge, commit or abort); `deliver` reads `--first-parent` and accepts a clean update merge (B14 with the G1 b `git cherry` case, B15 lines); `update from main red|conflict` stops; the inbox's `update`, `rebase`, `update-by-hand` items; the orchestrator poll passes `--no-merge-check` (G2 a); the scan's `Branch updates from main`; `check:intent`'s `updates from main: <n>` note; policy and skill text with one identical sentence in four files; README section.
+
+**Subtask 0 (re-read on this base).** git 2.47.0 (needs 2.38). `deliver.mjs` 406 lines before, 413 after (+7). `commitsAfter`, `preconditionInputs`, `evaluatePreconditions`, `dryRun` and `beforeMerge` are where §112 left them (`Stop`, `gitOk`, `errText` are in `deliver-cleanup.mjs`). `describeBranch`, `intentRefs`, `verdictFor` read as in the plan; `pick.note` is `behind origin <n>`, `diverged` or `unpushed <n>`. G1 and G2 are in the spec's amendments.
+
+**Line counts after:** `deliver.mjs` 413, `deliver-lib.mjs` 322, `inbox-lib.mjs` 201, `inbox-io.mjs` 84, `stops-lib.mjs` 100, `scan-lib.mjs` 221, `check-intent.mjs` 193, `sdlc-scan.mjs` 189, `update-branch-io.mjs` 222, `update-branch-lib.mjs` 179, `update-branch.mjs` 41, `test-support/sandbox-git.mjs` 32.
+
+**Tests:** `npm run verify` green: 169 files, 2601 passed and 2 skipped (all new tests are in `update-branch-lib.test.mjs`, `update-branch.test.mjs`, `deliver-update.test.mjs`, `inbox-update.test.mjs`, `update-rules-docs.test.mjs`, `test-support/sandbox-git.test.mjs`, plus additions to the deliver-lib, inbox-lib, stops-lib, drain-lib, scan-lib, check-intent and intent-check-lib tests). Lint 17 warnings (the cap), none new: `answerWords` was pushed to complexity 21 and its fixed-word kinds moved to a table.
+
+**Divergences from the plan:**
+- **Skill versions are bumped** (the brief asked for main's version + 1, the plan said not to): auto 0.3.2, drain 0.1.1, deliver 0.1.1, spawn 0.1.2, konmari 0.1.2.
+- **`sandboxGit(root)`** is built on `two-clones.mjs`'s `assertInTemp` and `GIT_ENV` and also refuses a cwd outside its own root. `deliver.test.mjs`'s helper already had the temp guard (§112), so it is unchanged.
+- **Session states that hold a worktree** are `working`, `idle`, `needs you` and also `started` (a session that began and has not prompted yet), the safe direction.
+- **An operation in progress is reported as the operation, not as `dirty`:** a merge stages changes, so the dirty check is read only with no operation (otherwise "another merge in progress" would read as "uncommitted change").
+- **Coverage of the inbox rule (B19)** is "authorised, and its stop is none, a blocker, `ready`, or has no stop item", not only "no stop item": a `ready for /deliver` intent has a (delivery) item but its dry run repeats after `main` moves and reaches point 3, so it needs no `update` item.
+- **`check:intent` prints `updates from main: <n>` only when n is above 0** (a zero line on every run is noise).
+- **The not-clean test** uses an untracked `.gitattributes` in the worktree: git's own merge reads it, and `merge-tree` run from the main checkout does not, which is the one way found to make the two trees differ (the same driver configured in the shared `info/attributes` affects both, so a first attempt did not produce `not clean`).
+- **`deliver-update.test.mjs`** is a new file with its own two-clone sandbox for the G1 rebase and reset cases: they rewrite `main`, which would disturb `deliver.test.mjs`'s shared sandbox. In `deliver.test.mjs` one assertion changed (a merge stray now names `not a clean merge of main` and its second parent's hash, so `not.toContain(sideHash)` became that message).
+- **Not done:** AC11 (the manual check in a disposable clone, in auto mode) is for the reviewer's record; no live check is owed by path.
+
+### Round 1 rework (2026-12-22)
+
+Commits: `def087c` (F1-F3), `4d6d021` (F4-F9), the `p2BringsNothing` runner seam and its test, and this entry.
+
+- **F1 (a):** `cleanUpdateMerge` (`update-branch-io.mjs`) no longer calls `git cherry`; the new exported `p2BringsNothing(root, p2, exec)` accepts a `P2` that is not in `main` only when `git merge-tree --write-tree main P2` exits 0 and prints `main^{tree}`. `p2Equivalent` is now `p2AddsNothing` (`update-branch-lib.mjs`, same `why` texts). `REVIEW-POLICY.md` rule 1 and `README.md` carry the new wording. Tests in `deliver-update.test.mjs`: the rebased case accepted; "blocks a local commit and its revert, both rebased"; "blocks a P2 that differs from main only in whitespace" (a clean merge with a different tree).
+- **F2, F3:** the merge clause and `cherry` are gone; `p2BringsNothing` fails closed on a non-zero exit. Tests in `update-branch.test.mjs`: true (contained), false (extra file), false (conflict, exit 1), false (unknown hash, 128), false (injected runner exiting 128 with `main`'s own tree on stdout).
+- **F4 (a):** the two KonMari agent stamps are `heraklios/konmari@0.1.2`.
+- **F5:** B10.2's update moved into step 7's "The live check" paragraph; `update-rules-docs.test.mjs` asserts it inside `step(7)` and not in step 5.
+- **F6:** `update-branch.test.mjs` "a session that has only started holds it".
+- **F7:** the spawn skill's brief sentence no longer names the command (the skill keeps one coordinator-side mention, as its B21 test requires).
+- **F8:** `inbox-io.test.mjs`'s `git` helper calls `assertInTemp(repo)`.
+- **F9:** done: `conflictReport` prints the id once (test pinned in `update-branch-lib.test.mjs` and `update-branch.test.mjs`). F10: history left alone.
+- **Mutants (full suite, restored by copy, `git status` clean after each):** the tree comparison always true: killed (7 failures, among them the revert case, the whitespace case and "is false for a commit that brings a file main lacks"); `merge-tree` exit code ignored: first SURVIVED (the stdout comparison already fails on a conflict or an error), so the runner seam and the injected-128 test were added, then killed ("is false when merge-tree exits non-zero even if it printed main's tree"); `started` dropped from the holding states (M6): killed ("a session that has only started holds it").
+- **Counts:** `npm run verify` exit 0, 169 files, 2609 passed, 2 skipped, lint 17 warnings (cap 17). `npm run check:intent` reports FAIL only for the owed live check (`live_checked` not recorded), which is the maintainer's gate.
+
+### Round 2 rework (2026-12-22)
+
+- **F1 a:** `.claude/skills/auto/SKILL.md` §10's brief bullet now reads "never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do)"; the `update-branch` rule is a separate paragraph after the list ("Not for a brief, your own rule: ..."). New test "the list under 'The safety rules in every brief' does not name update-branch" (`update-rules-docs.test.mjs`); mutant (the command put back into the bullet) killed by it, SKILL.md restored by copy.
+- **F4:** step 7 now says "a `conflict`, `not clean` or `red` stops the run".
+- **F3:** the spawn skill quotes the brief's sentence.
+- Versions unchanged. `npm run verify` and `check:intent` as in the final report of this round.
+- 2026-12-22, review r3 by hand: F2 fixed (095411a: auto step 8 lists `not clean`; step(7)/step(8) assertions added; mutant dropping it from step 8 failed 1 test, restored by copy). F1 a: merged main (§113, §125) at d5bb20d, conflicts in .claude/skills/deliver/SKILL.md, scripts/check-intent.mjs, scan-lib.mjs, scan-lib.test.mjs, sdlc-scan.mjs, resolved by keeping both sides; 98d983c drops an import the merge left unused. B18 check: dora-lib's DELIVERY_RE is anchored `Merge §<id>:` and UPDATE_RE excludes update merges, so none counts as a delivery or change. verify green: 173 files, 2729 passed, 2 skipped; lint 17 warnings (cap 17); check:intent fails only on the owed live check.
+- 2026-12-22, review r4 by hand: F3 (9d81982) dora-lib's UPDATE_RE is now `updateSubjectRe()` imported from update-branch-lib (its comment names the DORA count); mutant `update from mainX` in updateSubjectRe failed 1 dora-lib test, restored by copy. F4 b (23c1a5b) deliver skill step 5 says a dry run judges an update merge against local main as last fetched; skill version 0.1.1 to 0.1.2. Tests run: dora-lib, update-branch-lib, update-rules-docs, push-rules-docs, templates-docs (145 passed); lint 17 warnings, 0 errors. F1 left to its own intent.

@@ -11,6 +11,6 @@ import { loadInbox } from './inbox-io.mjs';
 import { mainCheckout } from './session-io.mjs';
 
 const root = mainCheckout(process.cwd());
-const items = loadInbox(root);
+const items = loadInbox(root, { noMergeCheck: process.argv.includes('--no-merge-check') });
 if (process.argv.includes('--json')) console.log(JSON.stringify(items, null, 2));
 else console.log(formatInbox(items));

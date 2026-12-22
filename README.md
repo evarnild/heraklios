@@ -1148,11 +1148,24 @@ computer stops delivery with "run `npm ci`, then re-run".
 `held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
 `whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
 
+Two computers never draft the same id (§111): `npm run queue -- --next-id`
+fetches `origin` first (the same fetch as `queue`, §112's: `--prune`, 15 s cap; `--no-fetch` skips it) and also counts
+`origin/main` and the remote intent branches. `/intent` then runs `npm run
+claim -- <id>`, which commits the new folder alone on `main` with its holder,
+rebases any unpushed record commits (files under `intents/` only; anything else
+makes it refuse) onto `origin/main`, and pushes `main`, never forced and never
+another ref, at most 3 tries. If the other computer took the id first, the
+draft (only the folder, nothing cites it yet) is renumbered and the report says
+so. Offline, without an `origin`, or with `/intent --no-claim`, the folder stays
+committed and unclaimed and the report says how to claim it later; `npm run
+claim -- <id> --status` reads the last fetch. An abandoned claimed folder stays
+on `main` and its id is never reused.
+
 Intent branches are pushed while in progress (§112), so the other computer can
 see the work. `npm run push-branch -- <id>` pushes exactly the intent's own
 branch to `origin` (never forced, never `main`, never another branch, never with
 a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
-with exit 0, 0, 1, 3). It is the one push an agent may make: `npm run spawn` runs
+with exit 0, 0, 1, 3). It is the one push an agent may make, besides `/intent`'s claim (§111): `npm run spawn` runs
 it once the worktree exists, the coordinator after each commit it makes on a
 branch, and the implementer after each `## Progress` entry and its `in-review`
 commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
@@ -1183,6 +1196,40 @@ list of launched sessions lives in memory until it stops. The interactive
 terminal (the real `claude` command line in the page) is not built yet.
 `npm run sessions -- --json`, `npm run queue -- --json` and `npm run inbox -- --json` feed the page; its "Waiting on you" panel is the inbox (below), read-only.
 
+## Branches brought up to date from `main`
+
+An open intent branch falls behind `main` each time another intent is delivered.
+`npm run update-branch -- <id>` (coordinator only, from the main checkout, §123)
+merges `main` into the branch, never a rebase, so no earlier commit hash changes and the
+review stays valid. It runs when all of these hold: this computer holds the intent
+(or nobody does), its worktree is on its own branch with nothing uncommitted and no
+merge, rebase, cherry-pick or revert in progress, no live session holds the worktree,
+`origin/<b>` has nothing the local branch lacks, the branch is behind `main` with commits
+of its own, `main` carries no `Merge §<id>:` commit, and `git merge-tree` reports no
+conflict. It starts the merge without committing, runs `npm ci` when `package-lock.json`
+changed, runs `npm run verify` on the uncommitted merge, and commits
+`§<id>: update from main (<hash>)` only on a green; on a red it aborts the merge, so
+nothing is reset and nothing red is left. It never pushes (the coordinator then runs
+`push-branch`), never resolves a conflict, and has `--check` (reports, writes no ref or
+file). Results: `updated`, `up to date`, `skipped: <reason>` (exit 0), `conflict` or
+`not clean` (4), `red` (5), `refused` (1).
+
+`/auto` runs it by itself, on the maintainer's `/auto` or `/drain` message, before a
+review round, before the live check and before the ship dry run (a delivery moves
+`main`, so the next drain pass reaches one of these for every open run). A conflict stops the
+run with `update from main conflict` (the inbox says `rebase <id>, then /drain`), a red
+verify with `update from main red`. A maintainer's "update <id>" asks for it once outside a run.
+The inbox shows a behind branch only when nothing else will move it: `update <id>`, `rebase <id>`
+with the conflicted paths, or `update §<id> by hand: <reason>` (origin ahead, diverged, an
+operation in progress, a prior merge on `main`). `npm run deliver` accepts such a merge after
+`reviewed-commit` when its second parent is in `main` (or, after a rebase of
+unpushed `main` commits, when merging it into `main` gives exactly `main`'s tree, so it
+brings nothing `main` lacks) and its tree is exactly git's merge of
+its parents (`accepted after reviewed-commit: ... update from main`); it reads the branch's
+first-parent line, so `main`'s commits are not listed as the branch's own. The scan prints
+`Branch updates from main: <n>` and `check:intent` a note `updates from main: <n>`,
+neither counted as a change or as rework.
+
 ## Drain and the inbox
 
 `/drain` (a coordinator skill, `.claude/skills/drain/SKILL.md`) runs `/auto`'s
@@ -1191,12 +1238,13 @@ ends with the inbox. It stops for the same reasons `/auto` does, and it records
 only `auto_authorized` and `plan_approved`, for the intents the owner's
 `/drain` message covers (`/drain <id> ...` narrows it), that run only: an
 intent accepted later needs a new `/drain`. `intent_accepted`, `spec_accepted`,
-`live_checked` and every `/deliver`, merge, push (except an intent's own branch by `npm run push-branch`), rebase and branch or worktree
+`live_checked` and every `/deliver`, merge into `main`, push (except an intent's own branch by `npm run push-branch`), rebase and branch or worktree
 removal stay the owner's. It keeps at most five runs open and one heavy step
 (`verify`, mutants, e2e, a live check) at a time, waits for background agents
 instead of polling, and writes no ledger: each run's state is its
 `metadata.yml`. After a merge it starts what the merge unblocked and lists the
-open branches now behind `main` as `rebase <id>` for the owner to ask for.
+open branches now behind `main` as a conflict (`rebase <id>`) for the owner to ask for;
+a clean one is brought up to date by its own run (below), and the drain never rebases.
 A `ready for /deliver` intent gets its dry run once per drain and again after
 `main` moves, then waits in the inbox as a delivery; a recorded `spec_accepted`
 or `live_checked` clears its stop; a `blocked_by record broken` stop stays with

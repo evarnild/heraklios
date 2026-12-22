@@ -97,7 +97,7 @@ export async function loadState(deps) {
   const [queue, worktrees, inbox] = await Promise.all([
     runJson(runner, scriptCall(root, 'queue.mjs', ['--json', '--no-fetch']), 'npm run queue'),
     runJson(runner, scriptCall(root, 'sessions.mjs', ['--json', '--no-fetch']), 'npm run sessions'),
-    runJson(runner, scriptCall(root, 'inbox.mjs', ['--json']), 'npm run inbox'),
+    runJson(runner, scriptCall(root, 'inbox.mjs', ['--json', '--no-merge-check']), 'npm run inbox'),
   ]);
   const me = await deps.whoami();
   const byId = new Map(worktrees.filter((w) => w.id && w.path).map((w) => [String(w.id), w]));

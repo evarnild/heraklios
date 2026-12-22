@@ -2,6 +2,17 @@
 // free of git/fs calls so it can be unit-tested; see scan-lib.test.mjs. The
 // git lookup is injected as `isCommit`.
 import { deliveredProblem, diffReadNeeded, foundProblem, GATE_FIELDS, holderProblem, parseGate, parseReviewHeader } from './intent-check-lib.mjs';
+import { countUpdateMerges, updateSubjectRe } from './update-branch-lib.mjs';
+
+/** §123 B18: `{ total, byId }` of the `§<id>: update from main (` merges among `subjects`: counted apart, never as changes or rework. */
+export const updateMergeCounts = (subjects) => countUpdateMerges(subjects);
+
+/**
+ * The main-history entries (`{ subject }`) that count as changes: not a plan-only
+ * commit, and never an update merge from main (§123 B18; a first-parent log does not
+ * hold one, so this is the guard that keeps a future rework count honest).
+ */
+export const outcomeChanges = (log) => log.filter((c) => !/^Plan[:\s]/i.test(c.subject) && !updateSubjectRe().test(c.subject));
 
 // Anything else never reaches git: a value starting with `-` would be read as an option.
 const HASH_RE = /^[0-9a-f]{7,40}$/;

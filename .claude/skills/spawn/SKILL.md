@@ -3,7 +3,7 @@ name: spawn
 description: Start a parallel heraklios session for an intent — a worktree on the intent's branch in ../heraklios-wt/, its own node_modules, a reserved dev port and a CLAUDE.local.md brief — or take one down after merge. Use from the main checkout when the owner wants to work on an intent alongside others. Invoke as /spawn <id> [--base <ref>], or /spawn <id> --remove.
 metadata:
   owner: evarnild
-  version: 0.1.1
+  version: 0.1.2
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -51,7 +51,7 @@ You are the **coordinator** (the main checkout). This skill wraps
      dev port and intent folder, and says the branch already exists and is
      checked out there (so skip the agent's "branch from main" step), to use
      absolute paths there and to leave the main checkout alone. Report that it was launched, with path,
-     branch, port and gates. Don't poll; you are notified when it ends.
+     branch, port and gates. The brief also says: "the coordinator may merge `main` into the branch between steps, never while you work; you never do." (The brief does not name the command: the coordinator runs `npm run update-branch -- <id>`, §123, never the implementer.) Don't poll; you are notified when it ends.
    - `npm run spawn` pushes the branch once the worktree exists (§112 B15) through
      `npm run push-branch -- <id>`; a `rejected` or `refused` push is reported and the
      worktree is kept (`rejected`: the other computer pushed first, `git fetch origin`

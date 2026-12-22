@@ -10,6 +10,7 @@ import { queueIo } from './queue-io.mjs';
 import { git, readEvents } from './session-io.mjs';
 import { branchFor, latestEventByWorktree, parseWorktreeList, pathKey, sessionState } from './session-lib.mjs';
 import { parseAutoColumn, stopKind } from './stops-lib.mjs';
+import { updateCheck } from './update-branch-io.mjs';
 
 /** The text of review.md's `## Live check` section (up to the next `## ` heading), or ''. */
 function liveCheckSection(text) {
@@ -36,6 +37,15 @@ function sessionRows(root) {
     .filter((r) => r.id);
 }
 
+/** `updateCheck`, never throwing: a failure is read as a skip the maintainer sees (`update <id>` with the reason). */
+function checkedUpdate(root, id, noMergeCheck) {
+  try {
+    return updateCheck(root, String(id), { noMergeCheck });
+  } catch (e) {
+    return { result: 'refused', reason: e.message };
+  }
+}
+
 /**
  * §116 B13, G5: the shipped intents whose review on main owes a sampled read,
  * only those merged at or after §116's own merge (the older backlog is counted
@@ -59,10 +69,12 @@ export function owedReadsOf(root, io, shipped) {
  * The inbox items for the repository at `root`. `behind` is computed here
  * (`git rev-list --count <branch>..main` per open intent with a branch), so
  * `npm run inbox` and `npm run sessions` list the same `rebase <id>` items.
+ * Each behind branch also carries what `update-branch --check` decides (§123 B19), read-only;
+ * `noMergeCheck` (the orchestrator's poll, G2) skips its merge-tree.
  * A live-check stop's evidence link is read from review.md on the intent's
  * branch, else from main.
  */
-export function loadInbox(root) {
+export function loadInbox(root, { noMergeCheck = false } = {}) {
   const io = queueIo(root);
   const who = whoami(root);
   const myself = who.ok ? who.who : null; // no person for this clone: no holder is judged (as before §110)
@@ -73,6 +85,9 @@ export function loadInbox(root) {
     const n = io.tryGit('rev-list', '--count', `${branch}..main`);
     return n === null ? Number.NaN : Number(n);
   });
+  for (const row of behind) {
+    if (row.behind > 0) row.update = checkedUpdate(root, row.id, noMergeCheck);
+  }
   const reviewLinks = {};
   for (const e of entries) {
     if (stopKind(parseAutoColumn(e.auto).stopped) !== 'live-check') continue;

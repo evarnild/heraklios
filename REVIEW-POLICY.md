@@ -219,10 +219,13 @@ conversation**, never on its own initiative. One exception (§112): "pushes"
 does not cover the intent's own branch through `npm run push-branch -- <id>`
 (never forced, never `main`, never another branch, never a raw `git push`),
 which spawn, the coordinator and the implementer run as `CLAUDE.md` says. The
-live checker still never pushes. A request covers the change it
+live checker still never pushes. A second exception (§123): merging `main` into an intent's own branch through `npm run update-branch -- <id>` is not a merge into `main`; the coordinator runs it at `/auto`'s update points on the maintainer's `/auto` or `/drain` message, and a maintainer's "update <id>" asks for it once. A request covers the change it
 names and does not carry over to the next one. "Go ahead" in reply to a
 summary that proposed the merge counts; a standing instruction from an
 earlier session, a memory or a `CLAUDE.local.md` brief does not.
+
+A second exception (§111), narrow: `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent, a hold
+or abandon push, needs a request that names it.
 
 Before the merge check, `review.md` and any `live_checked:` date are
 **committed to the branch**: the check reads the branch from git, so an
@@ -245,8 +248,10 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    whose hash `konmari.md` lists under `## Tidied` or `## Reverted` (the
    `§<id> konmari:` tidy-up commits and, for a `discarded` outcome, their
    `git revert` commits) is also accepted, provided it touches nothing else
-   inside the intent's folder than `konmari.md`. A merge commit, or any
-   other commit, still blocks;
+   inside the intent's folder than `konmari.md`. A second exception (§123): the commits are read along the branch's first-parent
+   line (`git log --first-parent <reviewed-commit>..<branch>`), and a merge commit on it is accepted when it is a clean update from `main`: exactly two parents; its second parent is an ancestor of the `main` delivered to
+   (or, for commits §113 rebased, `git merge-tree --write-tree main <p2>` exits 0 and prints `main`'s own tree: <p2> brings nothing `main` lacks); and `git merge-tree --write-tree <p1> <p2>` is clean with the merge's own tree.
+   Any other merge commit, or any other commit, still blocks;
 2. `npm run check:intent <branch>` reports PASS, or ROUTE with the reason
    already stated in `review.md`;
 3. no live check is owed without `live_checked:` recorded (`check:intent`

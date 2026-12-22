@@ -21,6 +21,9 @@ export const RANKS = {
   uncovered: 7,
   draft: 7,
   behind: 8,
+  update: 8,
+  rebase: 8,
+  'update-by-hand': 8,
   held: 9,
 };
 
@@ -36,8 +39,17 @@ function needsAnswerWords(stop) {
   return 'answer in review.md → Findings, then `/drain`';
 }
 
+/** The words for the kinds that need nothing but the id: a branch behind `main` and the §123 update items. */
+const ID_WORDS = {
+  behind: (id) => `rebase ${id}`,
+  rebase: (id) => `rebase ${id}`,
+  conflict: (id) => `rebase ${id}, then \`/drain\``,
+  update: (id) => `update ${id}`,
+};
+
 /** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
 export function answerWords(kind, id, entry, stop = '') {
+  if (ID_WORDS[kind]) return ID_WORDS[kind](id);
   switch (kind) {
     case 'spec-gate':
       return `spec accepted ${id}`;
@@ -57,8 +69,6 @@ export function answerWords(kind, id, entry, stop = '') {
       return `\`sampled read §${id} clean\` (or \`found — <what>\`)`;
     case 'by-hand':
       return `say how to continue §${id} by hand`;
-    case 'behind':
-      return `rebase ${id}`;
     case 'broken-record':
       return `fix \`blocked_by\` in §${id}'s metadata.yml, then \`/drain\``;
     case 'whoami':
@@ -76,7 +86,7 @@ export function answerWords(kind, id, entry, stop = '') {
   }
 }
 
-const KIND_RANK = { 'needs-answer': 'unblock', 'diff-read': 'unblock', red: 'unblock', 'broken-record': 'unblock', 'needs-you': 'unblock' };
+const KIND_RANK = { conflict: 'unblock', 'needs-answer': 'unblock', 'diff-read': 'unblock', red: 'unblock', 'broken-record': 'unblock', 'needs-you': 'unblock' };
 
 /** An open draft whose `intent_accepted` is not recorded: it waits for `accept <id>`. */
 const awaitsAcceptance = (e) => e.status === 'draft' && !String(e.gates ?? '').startsWith('I');
@@ -126,6 +136,28 @@ function stopItem(e, blockers, reviewLinks) {
   return item;
 }
 
+/** Skips a maintainer must clear (§123 B19): their words are `update §<id> by hand: <reason>`. */
+const BY_HAND_SKIPS = new Set(['origin-ahead', 'diverged', 'in-progress', 'prior-merge']);
+
+/** A run that reaches one of /auto's update points covers the intent: not stopped on an answer (a `ready` one is dry-run again once main moves). */
+const runCovers = (e, blockers, reviewLinks) =>
+  parseAutoColumn(e.auto).authorized && (['none', 'blocker', 'ready'].includes(stopKind(parseAutoColumn(e.auto).stopped)) || stopItem(e, blockers, reviewLinks) === null);
+
+/**
+ * §123 B19: the item for a behind branch whose `update-branch --check` decision is `u`
+ * (`row.update`), or null when nothing waits on a maintainer.
+ */
+function updateItem(row, e, covered) {
+  const u = row.update;
+  const stop = `behind main by ${row.behind}`;
+  const byHand = (reason) => ({ ...makeItem(row.id, e, `${stop}; ${reason}`, 'update-by-hand', RANKS['update-by-hand']), answer: `update \u00a7${row.id} by hand: ${reason}` });
+  if (u.result === 'up to date' || (u.result === 'skipped' && ['no-own-commits', 'holder'].includes(u.key))) return null;
+  if (u.result === 'would update') return covered ? null : makeItem(row.id, e, stop, 'update', RANKS.update);
+  if (u.result === 'conflict') return makeItem(row.id, e, `${stop}; conflict in ${u.paths.join(', ')}`, 'rebase', RANKS.rebase);
+  if (u.result === 'skipped' && BY_HAND_SKIPS.has(u.key)) return byHand(u.reason);
+  return makeItem(row.id, e, `${stop}; ${u.reason ?? u.result}`, 'update', RANKS.update);
+}
+
 /** The item for a session row in `needs you`, or null. */
 function sessionItem(row, e) {
   if (!e || row.session?.state !== 'needs you' || !(inScope(e) || awaitsAcceptance(e))) return null;
@@ -172,7 +204,11 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
   for (const row of behind) {
     const e = byId.get(idKey(row.id));
     if (!(row.behind > 0) || !e || !inScope(e) || heldByOther(e, me)) continue;
-    items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
+    if (!row.update) {
+      items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
+    } else if (!parseAutoColumn(e.auto).stopped?.startsWith('update from main')) {
+      items.push(updateItem(row, e, runCovers(e, blockers, reviewLinks)));
+    }
   }
   for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
   items.push(...pushItems(pushPending, owedReads));

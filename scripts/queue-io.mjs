@@ -1,12 +1,12 @@
 // The git/fs half of the queue (§47), shared by queue.mjs, inbox.mjs and
 // sessions.mjs: the entries read from main's and the branches' metadata.yml.
 // `queueIo(root)` binds it to a checkout. The pure half is queue-lib.mjs.
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMerged } from './blockers-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
-import { pickSource } from './queue-lib.mjs';
-import { git } from './session-io.mjs';
+import { nextId, pickSource } from './queue-lib.mjs';
+import { git, intentDirsAt, nextIdSources } from './session-io.mjs';
 import { describeBranch, holderFor, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
 import { divergedProblem, whereOf } from './branch-copy-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -26,12 +26,6 @@ export function queueIo(root) {
     } catch {
       return null;
     }
-  }
-
-  /** Intent folder names (`47-slug`) in `ref`'s intents/ directory. */
-  function intentDirs(ref) {
-    const out = tryGit('ls-tree', '--name-only', `${ref}:intents`);
-    return (out ?? '').split(/\r?\n/).filter((d) => /^\d+-/.test(d));
   }
 
   /** Position of the merge commit `hash` on main's first-parent history, 0 = newest; null if not found. */
@@ -55,7 +49,7 @@ export function queueIo(root) {
     const refs = intentRefs(root);
     const who = whoami(root);
     const me = who.ok ? who.who : null;
-    const dirs = intentDirs(MAIN);
+    const dirs = intentDirsAt(root, MAIN);
     const mainBehindOrigin = mainIsBehindOrigin(root);
     const ids = new Set(dirs.map((d) => d.slice(0, d.indexOf('-'))));
     for (const [id, e] of refs) if (e.remote) ids.add(id);
@@ -93,18 +87,26 @@ export function queueIo(root) {
     };
   }
 
-  function allIntentIds() {
-    const refs = (tryGit('for-each-ref', '--format=%(refname:short)', 'refs/heads') ?? '').split(/\r?\n/).filter(Boolean);
-    const ids = new Set();
-    for (const ref of new Set([MAIN, ...refs])) {
-      for (const dir of intentDirs(ref)) ids.add(dir.slice(0, dir.indexOf('-')));
-    }
-    const onDisk = join(root, 'intents');
-    if (existsSync(onDisk)) {
-      for (const dir of readdirSync(onDisk)) if (/^[0-9]+-/.test(dir)) ids.add(dir.slice(0, dir.indexOf('-')));
-    }
-    return [...ids];
+  /** Every id the local side knows (main, local branches, the working copy); `nextIdNow` adds origin's. */
+  const allIntentIds = () => nextIdSources(root);
+
+  /** `path` as main has it plus the working copy here, so a branch's own edit counts. */
+  function textOf(path) {
+    const onMain = tryGit('show', `${MAIN}:${path}`) ?? '';
+    const file = join(root, path);
+    return `${onMain}\n${existsSync(file) ? readFileSync(file, 'utf8') : ''}`;
   }
 
-  return { tryGit, collectEntries, allIntentIds };
+  /** The next id (§111): main, the working copy, local branches, and what origin last showed. */
+  function nextIdNow() {
+    const originText = (path) => tryGit('show', `origin/${MAIN}:${path}`) ?? '';
+    return nextId({
+      historyText: textOf('plan-history.md'),
+      overviewText: textOf('OVERVIEW.md'),
+      originTexts: [originText('plan-history.md'), originText('OVERVIEW.md')],
+      ids: nextIdSources(root, { remote: true }),
+    });
+  }
+
+  return { tryGit, collectEntries, allIntentIds, nextIdNow };
 }

@@ -36,6 +36,8 @@ describe('canMove', () => {
     'out of rounds, open findings below',
     'red verify',
     'agent error',
+    'update from main red',
+    'update from main conflict',
   ]) {
     it(`does not move a stop at "${stop}"`, () => expect(canMove(entry(111, { gates: 'I·-·-', auto: `auto · r1 · ${stop}` }))).toBe(false));
   }

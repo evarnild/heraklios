@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BLOCKER_STOPS, BY_HAND, DELIVERED, DIFF_READ, isKnownStop, LIVE_CHECK, lowersAutonomy, NEEDS_ANSWER, parseAutoColumn, READY, RED, SPEC_GATE, stopKind } from './stops-lib.mjs';
+import { BLOCKER_STOPS, BY_HAND, CONFLICT, DELIVERED, DIFF_READ, isKnownStop, LIVE_CHECK, lowersAutonomy, NEEDS_ANSWER, parseAutoColumn, READY, RED, SPEC_GATE, stopKind } from './stops-lib.mjs';
 
 describe('stopKind', () => {
   const cases = [
@@ -27,6 +27,9 @@ describe('stopKind', () => {
     ['ship dry-run blocked', 'red'],
     ['worktree held by another session', 'red'],
     ['too many sessions', 'red'],
+    ['update from main red', 'red'],
+    ['update from main conflict', 'conflict'],
+    ['update from main conflict: a.txt', 'conflict'],
     ['something nobody listed', 'red'],
   ];
   for (const [reason, kind] of cases) it(`${JSON.stringify(reason)} is ${kind}`, () => expect(stopKind(reason)).toBe(kind));
@@ -43,6 +46,11 @@ describe('stopKind', () => {
   it('the two push stops are known stops (§112 B4)', () => {
     expect(isKnownStop('branch push rejected')).toBe(true);
     expect(isKnownStop('branch push refused')).toBe(true);
+  });
+  it('the two update stops are known stops (§123 B20)', () => {
+    expect(isKnownStop('update from main red')).toBe(true);
+    expect(isKnownStop('update from main conflict')).toBe(true);
+    expect(CONFLICT).toEqual(['update from main conflict']);
   });
   it('the needs-answer list keeps "critical finding"', () => expect(NEEDS_ANSWER).toContain('critical finding'));
 });
@@ -66,7 +74,7 @@ describe('§116 delivered and lowering (AC6)', () => {
     expect(stopKind('undone, rebase needed')).toBe('red');
     expect(isKnownStop('undone, rebase needed')).toBe(true);
   });
-  const lists = { NEEDS_ANSWER, BY_HAND, BLOCKER_STOPS, SPEC_GATE, LIVE_CHECK, DIFF_READ, READY, RED, DELIVERED };
+  const lists = { NEEDS_ANSWER, BY_HAND, BLOCKER_STOPS, SPEC_GATE, LIVE_CHECK, DIFF_READ, READY, CONFLICT, RED, DELIVERED };
   for (const [name, list] of Object.entries(lists)) {
     const stays = ['BLOCKER_STOPS', 'SPEC_GATE', 'DELIVERED'].includes(name);
     for (const reason of list) it(`${name}: ${reason} ${stays ? 'does not lower' : 'lowers'} the level`, () => expect(lowersAutonomy(reason)).toBe(!stays));

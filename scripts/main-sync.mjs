@@ -34,6 +34,9 @@ function run(root, args, opts = {}) {
   return { ok: r.status === 0, out: (r.stdout ?? '').trim(), err: (r.stderr ?? '').trim() || (r.error ? String(r.error.message) : '') };
 }
 
+/** Whether an `origin` remote exists. */
+export const hasOrigin = (root) => run(root, ['remote', 'get-url', 'origin']).ok;
+
 /** `{ahead, behind}` of local main against origin/main, or null when origin/main is unknown. */
 export function aheadBehind(root) {
   const r = run(root, ['rev-list', '--left-right', '--count', 'main...origin/main']);

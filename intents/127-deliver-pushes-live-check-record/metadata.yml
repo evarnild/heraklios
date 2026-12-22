@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.8
+id: 127
+slug: deliver-pushes-live-check-record
+holder: eric@new-lenovo
+type: fix
+status: draft
+title: A delivery that records the live check finishes its cleanup without a second run
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up: 112
+found: 2026-12-22
+links:
+  - intents/112-pushed-intent-branches    push-branch sets the upstream; deliver deletes origin/<b>
+  - intents/113-delivery-with-a-moving-main    first delivery that hit it
+blocked_by:

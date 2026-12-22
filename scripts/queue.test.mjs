@@ -1,9 +1,9 @@
 // End-to-end test for `npm run queue`, against a throwaway git repository in
 // the OS temp dir — never this repository (same harness as spawn-intent.test.mjs).
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -18,10 +18,22 @@ const GIT_ENV = {
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
 
+// Safety (§112's incident): every git or CLI call throws unless its cwd resolves
+// under the OS temp dir, so an undefined cwd can never touch this repository or its origin.
+const tmpRoot = realpathSync(tmpdir());
+const sandboxed = (cwd) => {
+  const real = typeof cwd === 'string' && cwd ? realpathSync(cwd) : null;
+  const rel = real && relative(tmpRoot, real);
+  if (!real || rel === '' || rel.startsWith('..') || isAbsolute(rel)) throw new Error(`test cwd ${String(cwd)} is not under ${tmpRoot}`);
+  return cwd;
+};
+const gitIn = (cwd, ...args) => execFileSync('git', args, { cwd: sandboxed(cwd), env: GIT_ENV, encoding: 'utf8' }).trim();
+const queueIn = (cwd, ...args) => spawnSync(process.execPath, [QUEUE, ...args], { cwd: sandboxed(cwd), env: GIT_ENV, encoding: 'utf8' });
+
 let sandbox;
 let repo;
-const git = (...args) => execFileSync('git', args, { cwd: repo, env: GIT_ENV, encoding: 'utf8' }).trim();
-const queue = (...args) => spawnSync(process.execPath, [QUEUE, ...args], { cwd: repo, env: GIT_ENV, encoding: 'utf8' });
+const git = (...args) => gitIn(repo, ...args);
+const queue = (...args) => queueIn(repo, ...args);
 const meta = (id, slug, status, extra = '') =>
   `id: ${id}\nslug: ${slug}\ntype: fix\nstatus: ${status}\ntitle: Title ${id}\n${extra}`;
 const write = (path, text) => {
@@ -213,5 +225,110 @@ describe('npm run queue and blocked_by (git seams)', { timeout: 60_000 }, () => 
     git('checkout', '-q', 'main');
     expect(lineOf(queue().stdout, 75)).not.toContain('blocked by');
     expect(JSON.parse(queue('--json').stdout).inFlight.find((e) => e.id === 75).blocked_by_open).toEqual([]);
+  });
+});
+
+// §111: --next-id fetches origin and counts it (B1-B4, B14). Its own sandbox,
+// so the no-remote cases above keep theirs. Bare origin plus two clones; no network.
+describe('--next-id with an origin (§111)', () => {
+  let box;
+  let bare;
+  let here;
+  let other;
+  const g = gitIn;
+  const run = (...args) => queueIn(here, ...args);
+  const put = (cwd, path, text) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), text);
+  };
+  const commitIn = (cwd, msg) => {
+    g(cwd, 'add', '.');
+    g(cwd, 'commit', '-q', '-m', msg);
+  };
+
+  beforeAll(() => {
+    box = mkdtempSync(join(tmpdir(), 'h111-queue-'));
+    bare = join(box, 'origin.git');
+    g(box, 'init', '-q', '--bare', '-b', 'main', bare);
+    here = join(box, 'here');
+    g(box, 'clone', '-q', bare, here);
+    g(here, 'checkout', '-q', '-b', 'main');
+    g(here, 'config', 'core.autocrlf', 'false');
+    put(here, 'plan-history.md', 'old §3\n');
+    put(here, 'intents/4-a/metadata.yml', meta(4, 'a', 'accepted'));
+    commitIn(here, 'init');
+    g(here, 'push', '-q', 'origin', 'main');
+    other = join(box, 'other');
+    g(box, 'clone', '-q', bare, other);
+    g(other, 'config', 'core.autocrlf', 'false');
+  });
+  afterAll(() => rmSync(box, { recursive: true, force: true }));
+
+  it('prints the local count first', () => {
+    expect(run('--next-id').stdout.trim()).toBe('5');
+  });
+
+  it('counts a folder another clone pushed to origin main (B1, B2)', () => {
+    put(other, 'intents/80-x/metadata.yml', meta(80, 'x', 'draft'));
+    commitIn(other, 'x');
+    g(other, 'push', '-q', 'origin', 'main');
+    expect(run('--next-id', '--no-fetch').stdout.trim()).toBe('5');
+    expect(g(here, 'rev-parse', 'origin/main')).not.toBe(g(other, 'rev-parse', 'main'));
+    expect(run('--next-id').stdout.trim()).toBe('81');
+  });
+
+  it('counts a remote intent branch, and stops counting it once origin deletes it (the fetch prunes, §112)', () => {
+    g(other, 'checkout', '-q', '-b', 'feat/90-y');
+    put(other, 'intents/90-y/metadata.yml', meta(90, 'y', 'draft'));
+    commitIn(other, 'y');
+    g(other, 'push', '-q', 'origin', 'feat/90-y');
+    g(other, 'checkout', '-q', 'main');
+    expect(run('--next-id').stdout.trim()).toBe('91');
+    g(other, 'push', '-q', 'origin', '--delete', 'feat/90-y');
+    expect(run('--next-id').stdout.trim()).toBe('81');
+  });
+
+  it('counts an abandoned folder (B14)', () => {
+    put(other, 'intents/95-gone/metadata.yml', meta(95, 'gone', 'abandoned'));
+    commitIn(other, 'gone');
+    g(other, 'push', '-q', 'origin', 'main');
+    expect(run('--next-id').stdout.trim()).toBe('96');
+  });
+
+  it("counts origin's plan-history.md, which only origin has (B1)", () => {
+    put(other, 'plan-history.md', 'old \u00a73\nlater \u00a7120\n');
+    commitIn(other, 'history');
+    g(other, 'push', '-q', 'origin', 'main');
+    expect(run('--next-id').stdout.trim()).toBe('121');
+  });
+
+  it('the listing fetches like --next-id, and --no-fetch skips it (B1, §112 B7)', () => {
+    put(other, 'intents/99-late/metadata.yml', meta(99, 'late', 'draft'));
+    commitIn(other, 'late');
+    g(other, 'push', '-q', 'origin', 'main');
+    const before = g(here, 'rev-parse', 'origin/main');
+    run('--no-fetch');
+    expect(g(here, 'rev-parse', 'origin/main')).toBe(before);
+    run('--json');
+    expect(g(here, 'rev-parse', 'origin/main')).not.toBe(before);
+  });
+
+  it('a failing fetch still prints one number; the warning is on stderr (B4)', () => {
+    g(here, 'remote', 'set-url', 'origin', join(box, 'missing.git'));
+    try {
+      const r = run('--next-id');
+      expect(r.status).toBe(0);
+      expect(r.stdout).toMatch(/^\d+\n$/);
+      expect(r.stderr).toContain('not fetched (');
+      expect(r.stderr).toContain(`npm run claim -- ${r.stdout.trim()}`);
+    } finally {
+      g(here, 'remote', 'set-url', 'origin', bare);
+    }
+  });
+
+  it('no origin remote gives the same line with its reason (B4)', () => {
+    const r = queueIn(repo, '--next-id');
+    expect(r.stdout).toMatch(/^\d+\n$/);
+    expect(r.stderr).toContain('not fetched (no origin remote)');
   });
 });

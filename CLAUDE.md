@@ -27,9 +27,11 @@ npm run check:intent  # does this branch's change match its intent? (intents/REA
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
 npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
+npm run claim -- <id>  # claim a drafted intent's id on origin/main (-- --commit-only keeps it local, -- --status reads the last fetch); /intent runs it
 npm run hold -- <id>   # take an intent over: writes its holder on main and on the intent's branch and pushes the branch (when the branch exists); for an intent held elsewhere and not stale, first run -- --check, say the holder and last-push age, and ask for a confirming "yes" (intents/README.md, "The holder") (-- --check only reports)
+npm run update-branch -- <id>  # merge main into a clean, locally held intent branch (coordinator only; --check only reports)
 npm run spawn -- <id>  # parallel session for an intent (see "Parallel sessions")
-npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make
+npm run push-branch -- <id>  # push the intent's own branch to origin (§112): never forced, never main, never another branch; the one push an agent may make, besides `/intent`'s claim (§111)
 npm run deliver -- <id>  # merge a reviewed intent, bookkeep, push, remove worktree and branch (the /deliver skill)
 npm run queue      # the intent queue, generated from metadata.yml (--next-id, --json); nobody edits it
 npm run inbox      # everything that waits on the owner, ranked, with the words that move it (--json); §115
@@ -98,7 +100,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   agent error, and ends at "ready:
   `/deliver <id>`"; it never ships, and never records `spec_accepted` or
   `live_checked` without the maintainer's yes; the `/auto` authorisation covers neither. A stop shows in `npm run sessions` as `auto · r<n> · <reason>`.
-  A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on a maintainer, with the words that move it. It leaves out an intent another person holds (§110 B10).
+  A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's. `/drain` (`.claude/skills/drain/SKILL.md`, coordinator only) runs `/auto`'s steps for every intent that can move, at most five runs and one heavy step at a time, and ends with `npm run inbox`: every stop that waits on a maintainer, with the words that move it. It leaves out an intent another person holds (§110 B10).
 - An agent records a gate (`metadata.yml`) only on a maintainer's request in
   the current conversation, as `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>`
   (the person is `npm run whoami`, never taken from a message); a subagent never
@@ -118,6 +120,7 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   each `## Progress` commit and its `in-review` commit. The reviewer, live
   checker and KonMari agents push nothing. A `rejected` or `refused` push stops
   the caller; `origin not reached` does not.
+  A second exception (§111): `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
   `index.html`, `map-editor.html`, `vite.config.ts` or
   `.claude/settings.json` owes a **live check**, and so does any other
@@ -204,7 +207,7 @@ npm run sessions -- --log 30    # the raw event tail
   button or POSTs to `/api/sessions`. Its interactive terminal is a later
   intent.
 - **Only the coordinator** runs `/spawn`, `/sessions`, `/review` and
-  `/auto`, and sends "main moved, rebase" notices. A maintainer merges (or
+  `/auto`, brings clean branches up to date (`npm run update-branch`) and sends a rebase notice only for a conflict. A maintainer merges (or
   asks the coordinator to, per "Merging"), one branch at a time, running
   `npm run verify` on `main` after each merge.
 - **A spawned session** works only on its branch and its intent. Its
@@ -226,7 +229,7 @@ npm run sessions -- --log 30    # the raw event tail
   and `ahead` columns (the implementer commits early), and `in-review` means
   it finished.
 - Keep it to about five intent sessions (or launched implementers) at
-  once. Merges and reviews are serial, so more sessions mostly add rebases.
+  once. Merges and reviews are serial, so more sessions mostly add updates from `main`.
   The coordinator staggers heavy steps (e2e, mutation passes) rather than
   running them in parallel worktrees, because of memory on this machine.
 - Spawned worktrees live outside the repo on purpose, so vite, vitest and

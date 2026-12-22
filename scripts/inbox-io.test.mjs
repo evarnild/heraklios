@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { assertInTemp } from './test-support/two-clones.mjs';
 import { formatInbox } from './inbox-lib.mjs';
 import { loadInbox, reviewPageLink } from './inbox-io.mjs';
 import { eventLogPath } from './session-io.mjs';
@@ -45,7 +46,10 @@ describe('loadInbox', () => {
   };
   let sandbox;
   let repo;
-  const git = (...a) => execFileSync('git', a, { cwd: repo, env, encoding: 'utf8' }).trim();
+  const git = (...a) => {
+    assertInTemp(repo);
+    return execFileSync('git', a, { cwd: repo, env, encoding: 'utf8' }).trim();
+  };
   const write = (path, text) => {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), text);
@@ -90,7 +94,8 @@ describe('loadInbox', () => {
 
   it('lists a rebase item for a branch behind main, and the live-check link from the branch', () => {
     const items = loadInbox(repo);
-    expect(items.find((i) => i.kind === 'behind')).toMatchObject({ id: 7, stop: 'behind main by 1', answer: 'rebase 7' });
+    // §123: a behind branch carries the update check; this clone has no known person yet, so it is an `update` item with the reason.
+    expect(items.find((i) => i.id === 7 && i.stop.startsWith('behind main by 1'))).toMatchObject({ kind: 'update', answer: 'update 7', stop: expect.stringContaining('whoami') });
     expect(items.find((i) => i.kind === 'live-check')).toMatchObject({ id: 7, link: 'https://claude.ai/artifact/p7' });
   });
 
