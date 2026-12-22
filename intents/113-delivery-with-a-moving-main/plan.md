@@ -726,3 +726,5 @@ restored by copy, `git status --short` clean after each. Counts: 165 files,
 only (28 files, 2171 lines).
 
 - 2026-12-22: review r3 F3 fixed by hand (): /grid SKILL.md (0.1.2 -> 0.1.3) now says a diverged main is carried by the next delivery (B3), and a merge commit in origin/main..main is first finished with npm run deliver -- <id>; the raw git rebase advice is dropped; main-sync-lib.test.mjs asserts it. verify green: 165 files, 2540 tests passed (2 skipped).
+
+- 2026-12-22: review r3 O1-O3 fixed by hand (f3d0fce): /grid SKILL.md section 5 words a merge commit in origin/main..main as normally an unfinished delivery (deliver -- <id>, else git log first, never rebase it), and brings back git rebase origin/main only when every commit there is non-merge; the test pins all clauses (mutant deleting the warning fails it). verify green: 165 files, 2540 tests (2 skipped), 17 lint warnings.
