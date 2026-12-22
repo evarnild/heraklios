@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { commitIntent, makeTwoClones, run as runScript } from './test-support/two-clones.mjs';
 import { sandboxGit } from './test-support/sandbox-git.mjs';
-import { cleanUpdateMerge } from './update-branch-io.mjs';
+import { cleanUpdateMerge, p2BringsNothing } from './update-branch-io.mjs';
 
 const GREEN = 'node -e "process.exit(0)"';
 const RED = 'node -e "console.log(\'boom-line\');process.exit(1)"';
@@ -292,6 +292,35 @@ describe('B14: cleanUpdateMerge', () => {
     const side = cleanUpdateMerge(s.repo, s.git(s.wt, 'rev-parse', 'HEAD'), s.git(s.wt, 'log', '-1', '--format=%P').split(' '));
     expect(side.clean).toBe(false);
     expect(side.why).toMatch(/is not in main/);
+  });
+});
+
+describe('G1 b: p2BringsNothing is exact and fails closed (F1, F2, F3)', () => {
+  /** A branch off main~1 with one commit writing `text` to `file`. */
+  function side(s, name, file, text) {
+    s.git(s.repo, 'checkout', '-q', '-b', name, 'main~1');
+    writeFileSync(join(s.repo, file), text);
+    s.git(s.repo, 'add', '.');
+    s.git(s.repo, 'commit', '-q', '-m', name);
+    s.git(s.repo, 'checkout', '-q', 'main');
+    return s.git(s.repo, 'rev-parse', name);
+  }
+
+  it('is true for a commit main already contains', () => {
+    const s = setup();
+    expect(p2BringsNothing(s.repo, s.git(s.repo, 'rev-parse', 'main~1'))).toBe(true);
+  });
+  it('is false for a commit that brings a file main lacks', () => {
+    const s = setup();
+    expect(p2BringsNothing(s.repo, side(s, 'extra', 'extra.txt', 'x\n'))).toBe(false);
+  });
+  it('is false when the merge conflicts (exit 1)', () => {
+    const s = setup();
+    expect(p2BringsNothing(s.repo, side(s, 'clash', 'main.txt', 'other\n'))).toBe(false);
+  });
+  it('is false when git fails (an unknown hash, exit 128), never read as clean', () => {
+    const s = setup();
+    expect(p2BringsNothing(s.repo, 'f'.repeat(40))).toBe(false);
   });
 });
 

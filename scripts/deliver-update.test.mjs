@@ -112,7 +112,7 @@ describe('deliver after an update from main (B14, B15)', { timeout: 120_000 }, (
 
 describe('G1 (b): main\'s unpushed commit rebased after the update', { timeout: 120_000 }, () => {
   /** Another computer's commit on origin's main, then this clone's local main rebased onto it (as §113 B3 does). */
-  function moveOrigin(s, { rebase }) {
+  function moveOrigin(s, { rebase, text = 'different text\n' }) {
     const other = join(s.c.sandbox, 'other');
     s.git(s.c.sandbox, 'clone', '-q', s.c.origin, other);
     s.git(other, 'config', 'user.email', 't@example.com');
@@ -124,11 +124,11 @@ describe('G1 (b): main\'s unpushed commit rebased after the update', { timeout: 
     if (rebase) s.git(s.repo, 'rebase', '-q', 'origin/main');
     else {
       s.git(s.repo, 'reset', '-q', '--hard', 'origin/main'); // the unpushed commit is dropped, and a different one made
-      s.mainCommit('docs/local-only.md', 'different text\n', '§9: another local commit');
+      s.mainCommit('docs/local-only.md', text, '§9: another local commit');
     }
   }
 
-  it('accepts when the rebased copy is patch-equivalent', () => {
+  it('accepts when the rebased copy keeps the tree main has when P2 merges (B3 gave the commit a new hash)', () => {
     const s = setup();
     s.mainCommit('docs/local-only.md', 'local\n', '§9: local, unpushed');
     s.update();
@@ -141,11 +141,34 @@ describe('G1 (b): main\'s unpushed commit rebased after the update', { timeout: 
     expect(r.stdout).toMatch(/accepted after reviewed-commit/);
   });
 
-  it('blocks when the commit is not equivalent', () => {
+  it('blocks when the commit is not equivalent (a different file)', () => {
     const s = setup();
     s.mainCommit('docs/local-only.md', 'local\n', '§9: local, unpushed');
     s.update();
     moveOrigin(s, { rebase: false });
+    const r = s.deliver('--dry-run');
+    expect(r.stdout).toMatch(/WOULD STOP\s+preconditions\s+unreviewed-changes/);
+    expect(r.stdout).toMatch(/is not in main/);
+  });
+
+  it('blocks a local commit and its revert, both rebased, so P2 holds the old commit (F1)', () => {
+    const s = setup();
+    s.mainCommit('docs/local-only.md', 'local\n', '§9: local, unpushed');
+    s.update();
+    s.git(s.repo, 'revert', '--no-edit', 'HEAD');
+    moveOrigin(s, { rebase: true });
+    const r = s.deliver('--dry-run');
+    expect(r.stdout).toMatch(/WOULD STOP\s+preconditions\s+unreviewed-changes/);
+    expect(r.stdout).toMatch(/is not in main/);
+  });
+
+  it('blocks a P2 that differs from main only in whitespace (F1)', () => {
+    const s = setup();
+    s.mainCommit('docs/ws.md', 'a b\n', '§9: pushed base');
+    s.git(s.repo, 'push', '-q', 'origin', 'main');
+    s.mainCommit('docs/ws.md', 'a  b\n', '§9: whitespace, unpushed');
+    s.update();
+    moveOrigin(s, { rebase: false }); // main keeps 'a b'; P2 holds 'a  b': a clean merge with a different tree
     const r = s.deliver('--dry-run');
     expect(r.stdout).toMatch(/WOULD STOP\s+preconditions\s+unreviewed-changes/);
     expect(r.stdout).toMatch(/is not in main/);

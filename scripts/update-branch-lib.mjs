@@ -135,14 +135,14 @@ export function parseMergeTree(stdout, code) {
 
 /**
  * B14. Whether the merge commit on the branch's first-parent line is a clean
- * update merge: two parents, `P2` from main (an ancestor of it, or equivalent
- * to commits in it by `git cherry`, G1 b), its parents merge without conflict
+ * update merge: two parents, `P2` from main (an ancestor of it, or, for commits
+ * §113 rebased, a commit that merges into main with main's own tree, G1 b), its parents merge without conflict
  * and its tree is exactly that merge's tree. The subject is not checked.
  */
-export function mergeVerdict({ parents, p2InMain, p2Equivalent = false, conflict, treeEqual }) {
+export function mergeVerdict({ parents, p2InMain, p2AddsNothing = false, conflict, treeEqual }) {
   if (parents.length !== 2) return { clean: false, why: `${parents.length} parents` };
   const [, p2] = parents;
-  if (!p2InMain && !p2Equivalent) return { clean: false, why: `second parent ${p2.slice(0, 7)} is not in main` };
+  if (!p2InMain && !p2AddsNothing) return { clean: false, why: `second parent ${p2.slice(0, 7)} is not in main` };
   if (conflict) return { clean: false, why: 'its parents conflict' };
   if (!treeEqual) return { clean: false, why: "its tree is not git's merge of its parents" };
   return { clean: true, p2 };

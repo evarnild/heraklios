@@ -243,7 +243,7 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    `git revert` commits) is also accepted, provided it touches nothing else
    inside the intent's folder than `konmari.md`. A second exception (§123): the commits are read along the branch's first-parent
    line (`git log --first-parent <reviewed-commit>..<branch>`), and a merge commit on it is accepted when it is a clean update from `main`: exactly two parents; its second parent is an ancestor of the `main` delivered to
-   (or every commit in `main..<p2>` is a non-merge with a patch-equivalent in `main`, `git cherry main <p2>` printing no `+`, for commits §113 rebased); and `git merge-tree --write-tree <p1> <p2>` is clean with the merge's own tree.
+   (or, for commits §113 rebased, `git merge-tree --write-tree main <p2>` exits 0 and prints `main`'s own tree: <p2> brings nothing `main` lacks); and `git merge-tree --write-tree <p1> <p2>` is clean with the merge's own tree.
    Any other merge commit, or any other commit, still blocks;
 2. `npm run check:intent <branch>` reports PASS, or ROUTE with the reason
    already stated in `review.md`;

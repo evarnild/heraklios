@@ -196,6 +196,14 @@ export function runUpdate(root, id, opts = {}) {
   return mergeVerifyCommit(root, { facts, wt: wt.path, tree: facts.merge.tree, opts });
 }
 
+/** Whether `git merge-tree --write-tree main <p2>` is clean with main's own tree. */
+export function p2BringsNothing(root, p2) {
+  const m = run(root, 'merge-tree', '--write-tree', '--no-messages', 'main', p2);
+  if (m.code !== 0) return false;
+  const main = run(root, 'rev-parse', 'main^{tree}');
+  return m.stdout === main.stdout; // a failed rev-parse prints nothing, never equal to a tree
+}
+
 /**
  * B14's git half: whether merge commit `hash` (with `parents`) on the branch's
  * first-parent line is a clean update from main. Returns `mergeVerdict`'s result.
@@ -204,9 +212,11 @@ export function cleanUpdateMerge(root, hash, parents) {
   if (parents.length !== 2) return mergeVerdict({ parents, p2InMain: false, conflict: false, treeEqual: false });
   const [p1, p2] = parents;
   const p2InMain = run(root, 'merge-base', '--is-ancestor', p2, 'main').code === 0;
-  // G1 (b): §113 B3 may have rebased this clone's unpushed main commits, so P2 is no longer
-  // in main. Every commit in main..P2 must then be a non-merge with a patch-equivalent in main.
-  const p2Equivalent = !p2InMain && !run(root, 'rev-list', '--merges', `main..${p2}`).stdout && !/^\+/m.test(run(root, 'cherry', 'main', p2).stdout);
+  // G1 (b), review F1 a: §113 B3 may have rebased this clone's unpushed main commits, so P2 is
+  // no longer in main. P2 then brings nothing main lacks when merging it into main gives main's
+  // own tree. Exact (a commit and its revert, or a whitespace-only change, differ); fails closed:
+  // any git command that does not exit 0 reads as "brings something".
+  const p2AddsNothing = !p2InMain && p2BringsNothing(root, p2);
   const r = run(root, 'merge-tree', '--write-tree', '--name-only', '--no-messages', p1, p2);
   let parsed = { conflict: true, tree: '' };
   try {
@@ -215,7 +225,7 @@ export function cleanUpdateMerge(root, hash, parents) {
     // an unreadable result is not clean
   }
   const treeEqual = !parsed.conflict && parsed.tree === run(root, 'rev-parse', `${hash}^{tree}`).stdout;
-  return mergeVerdict({ parents, p2InMain, p2Equivalent, conflict: parsed.conflict, treeEqual });
+  return mergeVerdict({ parents, p2InMain, p2AddsNothing, conflict: parsed.conflict, treeEqual });
 }
 
 /** Helper for the CLI: git's own version line. */

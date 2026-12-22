@@ -1194,8 +1194,9 @@ verify with `update from main red`. A maintainer's "update <id>" asks for it onc
 The inbox shows a behind branch only when nothing else will move it: `update <id>`, `rebase <id>`
 with the conflicted paths, or `update §<id> by hand: <reason>` (origin ahead, diverged, an
 operation in progress, a prior merge on `main`). `npm run deliver` accepts such a merge after
-`reviewed-commit` when its second parent is in `main` (or is patch-equivalent to
-commits in `main`, after a rebase of unpushed ones) and its tree is exactly git's merge of
+`reviewed-commit` when its second parent is in `main` (or, after a rebase of
+unpushed `main` commits, when merging it into `main` gives exactly `main`'s tree, so it
+brings nothing `main` lacks) and its tree is exactly git's merge of
 its parents (`accepted after reviewed-commit: ... update from main`); it reads the branch's
 first-parent line, so `main`'s commits are not listed as the branch's own. The scan prints
 `Branch updates from main: <n>` and `check:intent` a note `updates from main: <n>`,

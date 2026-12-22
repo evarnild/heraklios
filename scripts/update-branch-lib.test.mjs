@@ -141,7 +141,7 @@ describe('mergeVerdict (B14)', () => {
   it('is clean when all hold', () => expect(mergeVerdict(ok)).toEqual({ clean: true, p2: 'p2xxxxxxx' }));
   it('blocks three parents', () => expect(mergeVerdict({ ...ok, parents: ['a', 'b', 'c'] })).toEqual({ clean: false, why: '3 parents' }));
   it('blocks a second parent outside main', () => expect(mergeVerdict({ ...ok, p2InMain: false }).why).toBe('second parent p2xxxxx is not in main'));
-  it('accepts a second parent equivalent to main (G1 b)', () => expect(mergeVerdict({ ...ok, p2InMain: false, p2Equivalent: true }).clean).toBe(true));
+  it('accepts a second parent that adds nothing to main (G1 b)', () => expect(mergeVerdict({ ...ok, p2InMain: false, p2AddsNothing: true }).clean).toBe(true));
   it('blocks conflicting parents', () => expect(mergeVerdict({ ...ok, conflict: true }).why).toBe('its parents conflict'));
   it('blocks a tree that is not the merge', () => expect(mergeVerdict({ ...ok, treeEqual: false }).why).toBe("its tree is not git's merge of its parents"));
 });
