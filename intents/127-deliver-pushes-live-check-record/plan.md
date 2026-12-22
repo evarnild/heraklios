@@ -150,3 +150,15 @@ The existing `deliver.test.mjs` suite must stay green unchanged.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtasks 0-5, one pass
+
+- **Commits:** `da857d78` failing-first test, `4c93284e` pure verdicts (1), `d83f41e9` push after the live-check step (2), `1048b05c` push before `branch -d` and the refusal text (3), `2f6ed718` dry run (4), `218aecdf` header (5).
+- **Subtask 0:** `git diff fbdf7d43 HEAD` is empty outside `intents/`; no cited line moved.
+- **Failing first** (`deliver-branch-push.test.mjs` on the unchanged scripts): 6 failed, 1 passed (the never-pushed branch, as expected). The first case printed the reported bug: `STOPPED  remove  git branch -d feat/8-t8 refused: warning: not deleting branch 'feat/8-t8' that is not yet merged to 'refs/remotes/origin/feat/8-t8', even though it is merged to HEAD ... hint: ... run 'git branch -D feat/8-t8'`.
+- **Shipped:** `branchPushVerdict` and `branchDeleteRefusal` (deliver-lib); `pushBranchIfBehind` and `branchPushDryNote` (deliver-cleanup); the push before the merge and before `branch -d`; the header.
+- **Tests (single files):** `deliver-branch-push` 7, `deliver-lib` 74, `deliver` 40, `deliver-sync` 31, `deliver-update` 9, all passed; the three existing end-to-end files are unchanged.
+- **Lint:** `17 problems (0 errors, 17 warnings)`, the cap of 17, none in `scripts/deliver*`.
+- **check:intent:** `type-check: PASS (intent 127, fix)`; `5 file(s), 370 line(s) changed outside intents/`.
+- **Not run here:** the full `npm run verify` (the coordinator runs it; memory on this machine) and the plan's mutation targets (left to review).
+- **Divergences:** `cleanup`'s branch half moved into a `removeBranches` helper (function length); the ancestor and behind-count test is one private `aheadOfOrigin`, shared by the push and the dry note; a successful push at remove appears in the `done remove` line. When `origin/<b>` is already behind and the live check is also pending, the dry note shows the count only.
