@@ -19,7 +19,7 @@ import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { lintCapOf, sharedFilesCheck } from './main-sync-lib.mjs';
 import { measureRef } from './main-sync.mjs';
-import { budgetVerdict, checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
+import { budgetVerdict, checkBudget, countLines, isBudgeted } from './size-budget-lib.mjs';
 import { countUpdateMerges } from './update-branch-lib.mjs';
 
 let opts;
