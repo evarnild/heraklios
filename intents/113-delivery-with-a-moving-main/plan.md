@@ -724,3 +724,5 @@ restored by copy, `git status --short` clean after each. Counts: 165 files,
 2540 passed, 2 skipped (was 2537; +3 cases), lint 17 (cap 17).
 `npm run verify` exit 0; `npm run check:intent` FAIL on the owed live check
 only (28 files, 2171 lines).
+
+- 2026-12-22: review r3 F3 fixed by hand (): /grid SKILL.md (0.1.2 -> 0.1.3) now says a diverged main is carried by the next delivery (B3), and a merge commit in origin/main..main is first finished with npm run deliver -- <id>; the raw git rebase advice is dropped; main-sync-lib.test.mjs asserts it. verify green: 165 files, 2540 tests passed (2 skipped).
