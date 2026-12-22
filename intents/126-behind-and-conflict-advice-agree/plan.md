@@ -345,3 +345,19 @@ orchestrator brief, `/spawn` step 5) name the merge asked for with `merge main i
 "the owner" as each text speaks. Rule 6's timing sentence does not contradict its exception: unchanged.
 One new pin, five mutants (the new words dropped from each place) killed. 30 test files that read a changed
 file, one process each: 740 passed. Full suite and `verify` not run.
+
+**By hand after round 3 (2026-12-22, "126 a by hand").**
+
+- F1: one sentence in `/auto` (top of step 1, item 1a's skip bullet, step 9), `/drain` (step 1) and `/sessions`:
+  nothing is written or committed while a merge is open in the intent's worktree (`MERGE_HEAD`). Checked in a
+  throwaway repository with a linked worktree: the command exits 0 with a commit on a conflicted and on a
+  resolved, uncommitted merge, and 1 before the merge and after `git merge --abort`.
+- F5: one sentence beside the held-session rule in the three skills and in `CLAUDE.md`.
+- F6: **not written, needs a decision.** With `auto_stopped` cleared, `/auto` step 1 resumes by the first
+  step whose work is not done, where a review that is not `rework` is "redone as the same round". The
+  `update from main conflict` row, which says that past a review this is a new round, is no longer read. On
+  this branch's code, with the stop set `canMove` is false and the inbox says `merge main into 1`; cleared,
+  `canMove` is true and the inbox is empty.
+
+Tests: three new, seen failing first; 20 mutants killed (each sentence dropped or turned round, per place).
+Ten test files that read a changed file, one process each: 231 passed. Full suite and `verify` not run.
