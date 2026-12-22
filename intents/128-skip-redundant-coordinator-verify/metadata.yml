@@ -4,7 +4,7 @@ slug: skip-redundant-coordinator-verify
 holder: eric@new-lenovo
 type: feature
 status: draft
-title: The coordinator skips its own verify after a review when the reviewer's run already covers the same tree
+title: The coordinator's re-check skips a verify the reviewer's run already covers, and an interrupted mutant run leaves nothing behind
 review_tier: reviewed
 intent_accepted:
 spec_accepted:

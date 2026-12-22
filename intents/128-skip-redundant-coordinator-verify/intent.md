@@ -1,9 +1,9 @@
 <!-- generated-by: heraklios/intent@0.1.8 -->
-# §128 — The coordinator skips its own verify after a review when the reviewer's run already covers the same tree
+# §128 — The coordinator's re-check skips a verify the reviewer's run already covers, and an interrupted mutant run leaves nothing behind
 
 **Type:** feature
 **Originator:** the owner, after asking why verify runs both in the reviewer and in the coordinator ("skip the npm run verify from the coordinator after review if there is no risk")
-**Source:** none (conversation, 2026-12-22)
+**Source:** none (conversation, 2026-12-22); the mutant part added on the owner's "add it to 128"
 
 ## Problem
 
@@ -23,6 +23,17 @@ caught real defects is the comparison of counts and the mutant re-runs,
 and a worktree left changed by a mutant. Skipping the coordinator's verify
 must not give those up.
 
+A mutant run (reviewer, coordinator re-check, KonMari check) edits the real
+source file in the intent's worktree: back up by copy to a scratch folder,
+apply a one-line change, run the suite, restore by copy. If the run is
+interrupted between apply and restore (a memory kill, as on §123; a closed
+session; a timeout; a scratch cleanup that also loses the backup), the
+mutant stays in the worktree and nothing records that it is there. A resumed
+`/auto` then runs verify or a reading over broken code (the §123 second
+reading saw a mutant), `npm run sessions` shows an unexplained dirty file,
+and only habit (commits add named paths) keeps it out of a commit. Each agent
+also writes its own ad-hoc bash for the cycle.
+
 ## Outcome
 
 - In a review round where "no risk" holds (defined by the spec), the
@@ -34,6 +45,13 @@ must not give those up.
   unchanged.
 - The skip decision is checkable by someone else from the record, not from
   the reviewer's word alone.
+- A mutant left in a worktree by an interrupted run is detected, and named
+  with its file, by the next `/auto` resume, `npm run sessions` and
+  `npm run deliver` (which refuses to go on while one is in place), and one
+  tested command restores it and checks the file against the hash it had
+  before; the backup survives a scratch-folder cleanup.
+- Reviewer, coordinator and KonMari check run mutants through the same
+  tested code, not hand-written bash.
 
 ## Constraints
 
@@ -50,7 +68,11 @@ must not give those up.
   on, a red or missing run, a `package-lock.json` change.
 - The KonMari step's own verify (`/konmari` step 6) and `update-branch`'s
   verify are out of scope unless the spec decides otherwise.
-- Git safety and the safety rules of `/auto` step 10 are unchanged.
+- Git safety and the safety rules of `/auto` step 10 are unchanged:
+  restoring is by copy, never `git checkout --`, and the mutant record and
+  backup live under `.git/` (never committed, never pushed).
+- Memory: a mutant run stays one at a time; a design that needs a second
+  checkout with its own `npm ci` per run must say what it costs.
 
 ## Type-specific questions
 
@@ -69,6 +91,11 @@ must not give those up.
   4. Does the skip count toward the sampling or the scan, and does
      `review.md` need a new header field for it?
   5. Should the KonMari re-check or `update-branch` reuse the same record?
+  6. Mutants: a record and backup in `.git/` with a tested
+     apply/test/restore command (recommended in conversation), or runs in a
+     disposable checkout that never touches the worktree?
+  7. What does a resume do with a mutant it finds: restore it by itself, or
+     stop and ask the maintainer?
 
 ## Assumptions I made
 
@@ -79,5 +106,7 @@ must not give those up.
   `check:intent` stays in every re-check.
 - The three-run count and the "has never disagreed" claim come from this
   session's rounds, not from a measured history; the spec can ask for one.
+- The two parts share one design point (a record under `.git/` written by a
+  tool), which is why they are one intent.
 - No `blocked_by`: §116 also edits the `/auto` skill and the policy, so the
   two may conflict in text, but neither needs the other merged first.
