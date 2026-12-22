@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.8
+id: 129
+slug: review-passes-fit-kit-work
+holder: eric@new-lenovo
+type: feature
+status: draft
+title: The review passes find what escapes today - rules worded differently in several files, tests that pass whatever the code does, kit footguns and merges of main
+review_tier: reviewed
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+found:
+links:
+  - intents/128-skip-redundant-coordinator-verify    also edits the review skill and the policy
+  - intents/104-sdlc-evolution    the last revision of the passes and the second reading
+blocked_by:
