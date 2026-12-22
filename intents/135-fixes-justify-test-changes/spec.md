@@ -14,21 +14,21 @@ file at the commit where the branch left `main`. An **expectation** is an
 
 ## Decisions
 
-What you decide: Answer Q1-Q3 (or say all recommended), then `spec_accepted`.
+What you decide: Nothing open: Q1-Q3 are answered below.
 
 ### Open questions
 
 **Q1. Which types of intent does it cover?** (B1)
 a) fixes only · b) fixes and refactors · c) every type
-Recommend a: refactors are already sent to the review when a test loses lines, and a feature changes old expectations on purpose.
+Recommend a: refactors are already sent to the review when a test loses lines, and a feature changes old expectations on purpose. → taken: a
 
 **Q2. Where does the implementer write the reason?** (B5)
 a) a line in the plan's `## Progress` · b) the commit message
-Recommend a: a fix always has a plan, the reviewer reads that section, and a script finds the line in one place.
+Recommend a: a fix always has a plan, the reviewer reads that section, and a script finds the line in one place. → taken: a
 
 **Q3. What if a reason is missing?** (B6)
 a) `check:intent` fails until it is written · b) it answers `ROUTE`, and the review decides
-Recommend a: the implementer runs the check before the review, so the reason is there from the start, and one line is enough to pass.
+Recommend a: the implementer runs the check before the review, so the reason is there from the start, and one line is enough to pass. → taken: a
 
 ### Weak points
 
@@ -42,7 +42,7 @@ Recommend a: the implementer runs the check before the review, so the reason is 
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T15:39Z eric@new-lenovo: "134 135 all recommended, spec accepted 134 135" — Q1 a, Q2 a, Q3 a.
 
 ## Sources that apply
 
