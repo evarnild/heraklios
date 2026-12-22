@@ -73,6 +73,18 @@ Worth a look: a "(superseded by F19 a, round 3)" note.
 - **Coordinator, re-run** after 5408e68: `npm run verify` exit 0, 154 files, 2390 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 25 files, 1460 lines. After cfe2d75: the same counts; 25 files, 1462 lines.
 - F26 (the sentence shown twice after a failed fetch) and F23 stay "Worth a look".
 
+## Review of the merge of main (cafe1b4)
+
+- The owner: "111 fetch a, merge main into 111 and 113". `main` (§112, §124) was merged into the branch, conflicts resolved to §112's homes: one fetch, `branch-copy-io.mjs`'s `fetchOrigin` (with `--prune`), used by the listing, `--next-id` and the claim; `hold.mjs` taken from `main`. B4's no-origin line was dropped by the first resolution and restored on request.
+- **Coordinator, re-run** after cafe1b4: `npm run verify` exit 0, 167 files, 2524 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 81 files, 4864 lines; no conflict markers from the merge.
+- A fresh reviewer read the merge: rework. Mutants M1, M2a, M2b, M4, M5 and M6 killed; M3 survived.
+  - **F1 · MEDIUM** `scripts/hold.mjs:84` — B13's pointer line (`on main, not pushed: npm run claim -- <id> pushes it (on your request)`) was lost with `hold.mjs` taken from `main`, and its assertion with it. Needs rework: restore both.
+  - **F2 · MEDIUM** `scripts/claim.mjs:173` — M3 (a failed fetch ignored) survives: no test runs the claim against an unreachable origin. Needs rework: add that test.
+  - **F3 · LOW** `CLAUDE.md:110,120,33`, `REVIEW-POLICY.md:214,223`, `README.md:1161` — "One exception" and "the one push an agent may make" now sit beside §111's claim, a second exception. Decided a.
+  - **F4 · LOW** `spec.md:49` — B4 still said the listing modes "never fetch". Decided a.
+  - **F5 · LOW** — the merge commit does not record the tests it changed (pruning 91 → 81, the listing fetch, "is unclaimed until", the holder test). Needs rework: a Progress line.
+- The owner: "111 F1 F2 F5, F3 a F4 a" (answered "yes"). F4 a is recorded in the spec's B4 and both Amendments sections; F3 a reads "A second exception (§111):" and "the one push an agent may make, besides `/intent`'s claim (§111)". F1, F2, F3 and F5 are fixed by hand (out of rounds).
+
 ## Earlier rounds
 
 - r2: rework — F14, F17, F18, F13, F20, F21, F16 fixed, F19 decided a (eric@new-lenovo), F15 no action
