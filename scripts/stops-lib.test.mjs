@@ -23,6 +23,7 @@ describe('stopKind', () => {
     ['red check:intent', 'red'],
     ['agent error', 'red'],
     ['re-check mismatch', 'red'],
+    ['mutant left in worktree', 'red'],
     ['live check mismatch', 'red'],
     ['ship dry-run blocked', 'red'],
     ['worktree held by another session', 'red'],
@@ -46,6 +47,10 @@ describe('stopKind', () => {
   it('the two push stops are known stops (§112 B4)', () => {
     expect(isKnownStop('branch push rejected')).toBe(true);
     expect(isKnownStop('branch push refused')).toBe(true);
+  });
+  it('the mutant stop is a known red stop (§128 B12)', () => {
+    expect(isKnownStop('mutant left in worktree')).toBe(true);
+    expect(stopKind('mutant left in worktree')).toBe('red');
   });
   it('the two update stops are known stops (§123 B20)', () => {
     expect(isKnownStop('update from main red')).toBe(true);
