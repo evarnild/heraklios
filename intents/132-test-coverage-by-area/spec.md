@@ -15,21 +15,21 @@ once during the unit tests (`npm test`). **Watched areas** are `src/engine`,
 
 ## Decisions
 
-What you decide: Answer Q1-Q3 (or say all recommended), then `spec_accepted`.
+What you decide: Nothing open: Q1-Q3 are answered below.
 
 ### Open questions
 
 **Q1. Where are earlier figures kept?** (B5, B6)
 a) a small committed file, one entry per recording, written only on request · b) the same file with the latest figures only · c) a table in `docs/sdlc-grid.md`, copied by hand
-Recommend a: the trend stays readable in one place, and a command can compare with it.
+Recommend a: the trend stays readable in one place, and a command can compare with it. → taken: a
 
 **Q2. What happens when a watched area drops?** (B7)
 a) the command marks a drop of 1 point or more and still succeeds · b) it marks the drop and fails · c) `check:intent` fails a branch that drops
-Recommend a: the engine is at 98%, reviews already break lines to test the tests, and a hard floor invites tests written for the number.
+Recommend a: the engine is at 98%, reviews already break lines to test the tests, and a hard floor invites tests written for the number. → taken: a
 
 **Q3. Who runs it, and when?** (B10)
 a) anyone by hand, and `/grid` records it each time it runs · b) by hand only · c) `/review`, on every round
-Recommend a: something regular has to record it, or there is no trend; every round would add another full test run to each review.
+Recommend a: something regular has to record it, or there is no trend; every round would add another full test run to each review. → taken: a
 
 ### Weak points
 
@@ -46,7 +46,7 @@ Recommend a: something regular has to record it, or there is no trend; every rou
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T15:18Z eric@new-lenovo: "132 all recommended, spec accepted 132" — Q1 a, Q2 a, Q3 a.
 
 ## Sources that apply
 
