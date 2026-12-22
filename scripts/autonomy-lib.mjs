@@ -80,22 +80,33 @@ function currentLiveCheck(text) {
   return out;
 }
 
-const LISTED_RE = /^\s*(\d+)\.\s+(?:\*\*)?\[(agent|agent, owner judges|owner only[^\]]*)\](?:\*\*)?/;
+const NUMBERED_RE = /^([ \t]*)(\d+)[.)][ \t]+(.*)$/;
+const TAG_RE = /^(?:\*\*)?\[(agent|agent, owner judges|owner only[^\]]*)\]/;
 const STEP_LINE_RE = /^- step (\d+) \[(agent|agent, owner judges|owner only)\]: (pass|fail|not done)(?: — .*)?$/;
+
+/**
+ * F3: every top-level numbered item is a step, tagged or not (`tag` null). A
+ * list nested under a step starts at its text, three columns or more past the
+ * outermost marker, and is left alone.
+ */
+function listedSteps(section) {
+  const items = section.map((l) => NUMBERED_RE.exec(l)).filter(Boolean);
+  const outermost = Math.min(...items.map((m) => m[1].length));
+  return items.filter((m) => m[1].length < outermost + 3).map((m) => ({ n: Number(m[2]), tag: TAG_RE.exec(m[3])?.[1] ?? null }));
+}
 
 /**
  * §116 B10: the listed steps (`1. **[agent]** …`) and the result lines
  * (`- step 1 [agent]: pass`) of the current round's `## Live check`. A line
  * that starts `- step ` and is not in the exact form is a bad line.
- * @returns {{listed:{n:number,tag:string}[], lines:{n:number,tag:string,result:string}[], bad:string[]}}
+ * @returns {{listed:{n:number,tag:string|null}[], lines:{n:number,tag:string,result:string}[], bad:string[]}}
  */
 export function liveCheckSteps(text) {
-  const listed = [];
+  const section = currentLiveCheck(text);
+  const listed = listedSteps(section);
   const lines = [];
   const bad = [];
-  for (const raw of currentLiveCheck(text)) {
-    const l = LISTED_RE.exec(raw);
-    if (l) listed.push({ n: Number(l[1]), tag: l[2] });
+  for (const raw of section) {
     if (!raw.startsWith('- step ')) continue;
     const m = STEP_LINE_RE.exec(raw.trimEnd());
     if (m) lines.push({ n: Number(m[1]), tag: m[2], result: m[3] });
@@ -107,6 +118,7 @@ export function liveCheckSteps(text) {
 /** The steps a live check can be recorded on: each is a small predicate over the parsed steps. */
 const STEP_CHECKS = [
   [(r) => r.listed.length > 0, 'no listed live-check step'],
+  [(r) => r.listed.every((s) => s.tag !== null), 'a numbered step has no exact tag (`[agent]`, `[agent, owner judges]` or `[owner only …]`)'],
   [(r) => r.bad.length === 0, 'a step line is not in the form `- step <n> [<tag>]: pass|fail|not done`'],
   [(r) => r.listed.every((s) => r.lines.filter((l) => l.n === s.n).length === 1), 'a listed step has no step line, or more than one'],
   [(r) => r.lines.every((l) => r.listed.some((s) => s.n === l.n)), 'a step line names a step that is not listed'],

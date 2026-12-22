@@ -258,3 +258,24 @@ describe('liveCheckRecordable and diff-read (F2)', () => {
     expect(liveCheckRecordable(input(edit))).toMatchObject({ ok: false, reason: expect.stringContaining(`diff-read is ${word}`) });
   });
 });
+
+describe('every numbered item of the live check is a step (F3)', () => {
+  const steps = (...listed) => reviewText({ steps: listed, lines: ['- step 1 [agent]: pass', '- step 2 [agent]: pass'] });
+  const two = ['1. **[agent]** a', '2. **[agent]** b'];
+  it.each([
+    ['a tag with other words', '3. **[agent, owner judges the look]** c'],
+    ['no tag', '3. Owner: launch a real session'],
+    ['a ")" marker', '3) launch a real session'],
+  ])('a step with %s disqualifies, with or without a result line', (_name, third) => {
+    expect(liveCheckEligible(steps(...two, third))).toMatchObject({ ok: false });
+    const withLine = reviewText({ steps: [...two, third], lines: ['- step 1 [agent]: pass', '- step 2 [agent]: pass', '- step 3 [agent]: pass'] });
+    expect(liveCheckEligible(withLine)).toMatchObject({ ok: false, reason: expect.stringContaining('no exact tag') });
+  });
+  it('reads an indented list, and leaves a numbered list inside a step alone', () => {
+    expect(liveCheckEligible(steps('  1. [agent] a', '     1. open it', '     2. look', '  2. [agent] b'))).toEqual({ ok: true });
+  });
+  it('counts a step indented a little less or more than the others', () => {
+    expect(liveCheckEligible(steps('  1. [agent] a', '  2. [agent] b', '3. Owner: do it'))).toMatchObject({ ok: false });
+    expect(liveCheckEligible(steps('1. [agent] a', '2. [agent] b', '  3. Owner: do it'))).toMatchObject({ ok: false });
+  });
+});

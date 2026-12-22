@@ -109,7 +109,9 @@ In `review.md`'s `## Live check` (keep the steps), add:
   `npm run autonomy` reads it, and any other form never qualifies):
   `- step <n> [<tag>]: <pass|fail|not done>`, then optionally ` — <text>`, where
   `<tag>` is `agent`, `agent, owner judges` or `owner only` (no reason inside
-  the brackets) and `<n>` is the step's number in the list above;
+  the brackets) and `<n>` is the step's number in the list above. Every
+  top-level numbered item in the section counts as a step, so one without an
+  exact tag never qualifies;
 - the page link.
 
 Also commit a **copy of the evidence** in the intent folder, so a maintainer on
