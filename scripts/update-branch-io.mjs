@@ -6,12 +6,10 @@
 // of that merge once verify is green, and `git merge --abort` when it is not.
 // The merged side is always the literal `main`.
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
 import { describeBranch, intentRefs, verdictFor } from './branch-copy-io.mjs';
 import { whoami } from './maintainers-io.mjs';
-import { git, readEvents, readIntentMetadataFromBranch } from './session-io.mjs';
+import { git, readEvents, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
 import { branchFor, latestEventByWorktree, parseWorktreeList, pathKey, sessionState, worktreePathFor } from './session-lib.mjs';
 import { mergeVerdict, parseMergeTree, updateDecision, updateMessage } from './update-branch-lib.mjs';
 
@@ -26,18 +24,6 @@ const operationName = (file) => file.replace(/_HEAD$/, '').replace(/-.*$/, '').r
 export function run(cwd, ...args) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return { code: r.error ? 128 : r.status, stdout: (r.stdout ?? '').trim(), stderr: (r.stderr ?? '').trim() };
-}
-
-/** Runs `fn(path)` with `text` in a temporary file (messages go by -F, never by stdin). */
-function withMessageFile(text, fn) {
-  const dir = mkdtempSync(join(tmpdir(), 'update-msg-'));
-  const file = join(dir, 'message.txt');
-  writeFileSync(file, text);
-  try {
-    return fn(file);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 }
 
 const gitPath = (wt, name) => run(wt, 'rev-parse', '--path-format=absolute', '--git-path', name).stdout;
