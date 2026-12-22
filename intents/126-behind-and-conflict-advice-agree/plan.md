@@ -14,31 +14,31 @@ What you decide: Answer G1-G7 (or say all recommended), then `plan_approved`.
 
 **G1. Where the advice comes from** (subtasks 1-2; Outcome "names the same next action")
 a) one pure function, `behindAdvice({ id, reviewed, check })`, in a new `scripts/behind-advice-lib.mjs`, which `session-lib`, `inbox-lib`, `stops-lib` and `main-sync-lib` all call · b) the same function inside `session-lib.mjs` (`inbox-lib` already imports it for `branchFor`) · c) each lib keeps its own text, and only the table test keeps them in step
-Recommend a: a rule has one home (architecture principle 6). A leaf module means `main-sync-lib` does not have to import the sessions view, and each module keeps one job (principle 12).
+Recommend a: a rule has one home (architecture principle 6). A leaf module means `main-sync-lib` does not have to import the sessions view, and each module keeps one job (principle 12). → taken: a
 
 **G2. A conflict on a branch that is not pushed and has no review** (the `behindAdvice` cases; the table test's rows)
 a) the same route as every conflict: merge `main` in the worktree · b) a rebase is still allowed when `pushed` is `none` and no review is committed
-Recommend a: with one route there is no `pushed` input and the table stays at the intent's four rows. A merge still pushes if the branch reaches `origin` later. A rebase stays something the owner can ask for, but no tool names it.
+Recommend a: with one route there is no `pushed` input and the table stays at the intent's four rows. A merge still pushes if the branch reaches `origin` later. A rebase stays something the owner can ask for, but no tool names it. → taken: a
 
 **G3. What the conflict words are, and where they change** (subtasks 1 and 3)
 a) the inbox item is `merge main into <id>` (kind `merge-main`); the `update from main conflict` stop says `merge main into <id>, then /drain`; the drain, auto and sessions skills, `CLAUDE.md` and `README.md` use the same phrase · b) the by-hand form, `merge main into §<id> by hand: conflict in <paths>`
-Recommend a: it is the owner's request phrase, the same kind as `rebase <id>` before it. The shared sentence "a rebase, a conflict resolution and any other merge stay a maintainer's" already covers it, unchanged.
+Recommend a: it is the owner's request phrase, the same kind as `rebase <id>` before it. The shared sentence "a rebase, a conflict resolution and any other merge stay a maintainer's" already covers it, unchanged. → taken: a
 
 **G4. The command in the delivery stop** (`conflictStop`, `REVIEW-POLICY.md` → "Merging"; subtasks 1, 3)
 a) `git merge main` in the worktree · b) `git fetch origin && git merge origin/main`
-Recommend a: `update-branch` merges the same side (§123 B2: "always the local `main`"). `deliver` has already synced `main` with `origin/main` before its merge (`syncMain`, deliver.mjs:88), and B14's ancestor check reads `main`.
+Recommend a: `update-branch` merges the same side (§123 B2: "always the local `main`"). `deliver` has already synced `main` with `origin/main` before its merge (`syncMain`, deliver.mjs:88), and B14's ancestor check reads `main`. → taken: a
 
 **G5. A branch that is behind, clean and reviewed** (the `behindAdvice` cases; subtask 1)
 a) `update <id>` everywhere. §123 B19 is unchanged, and the sessions line adds that the update keeps the review and that `deliver` also merges the branch as it is · b) no inbox item; every place says "`deliver` merges it as is"
-Recommend a: the smallest change. It keeps §123's accepted B19, and a clean update keeps the review (B14, B16).
+Recommend a: the smallest change. It keeps §123's accepted B19, and a clean update keeps the review (B14, B16). → taken: a
 
 **G6. A behind branch whose check stopped before the conflict test** (`session holds it`, B2.3; `--no-merge-check`) (subtask 1)
 a) a branch held by a session gets the merge-notice route, with inbox words `send §<id> the merge notice`; an unchecked one stays `update <id>` (the update reports any conflict itself) · b) a separate read-only `git merge-tree` per behind row, so the conflict is always known
-Recommend a: no new git call, and the notice is the only route into an interactive session (update-branch skips it).
+Recommend a: no new git call, and the notice is the only route into an interactive session (update-branch skips it). → taken: a
 
 **G7. Who sends the `/sessions` merge notice** (subtask 3)
 a) the coordinator drafts it and sends it only on the owner's word (`send §<id> the merge notice`) · b) it sends the notice by itself, as step 3 does today, with the merge text in place of the rebase text
-Recommend a: the intent's constraint says merges of intent branches "stay the owner's request". Today a notice the coordinator sends on its own starts a rebase that no owner asked for.
+Recommend a: the intent's constraint says merges of intent branches "stay the owner's request". Today a notice the coordinator sends on its own starts a rebase that no owner asked for. → taken: a
 
 ### Weak points
 
@@ -49,7 +49,7 @@ Recommend a: the intent's constraint says merges of intent branches "stay the ow
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T12:10Z eric@new-lenovo: "126 all recommended" — G1 a, G2 a, G3 a, G4 a, G5 a, G6 a, G7 a
 
 ## Goal
 
