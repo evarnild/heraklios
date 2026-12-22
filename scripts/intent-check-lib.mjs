@@ -3,7 +3,10 @@
 // intent-check-lib.test.mjs. The rules it encodes are written down for
 // humans in intents/README.md — change both together.
 import { parseBlockers } from './blockers-lib.mjs';
+import { autonomyProblems, liveCheckResult, parseAutonomy } from './autonomy-lib.mjs';
 import { isKnownPerson, parseNamedStamp } from './maintainers-lib.mjs';
+
+export { liveCheckResult };
 
 /** Branch prefix → intent type. */
 export const PREFIX_TO_TYPE = {
@@ -126,11 +129,19 @@ export function holderProblem(value, people = null) {
   return null;
 }
 
-/** `delivered:` is empty or the self-written stamp of the person who asked for the delivery. */
-export function deliveredProblem(value, people = null) {
+/**
+ * `delivered:` is empty, the self-written stamp of the person who asked for the
+ * delivery, or (§116) `<stamp> by-auto <who>` when `metadata.autonomy` is
+ * `deliver` set by that same `who`.
+ */
+export function deliveredProblem(value, people = null, metadata = null) {
   if (isUnset(value)) return null;
   const g = parseGate(value, people);
-  if (g.state !== 'recorded' || !g.who || g.by !== 'owner') return 'must be empty or YYYY-MM-DDTHH:MMZ <handle>@<computer>';
+  const level = parseAutonomy(metadata?.autonomy, people);
+  const autoOk = g.by === 'auto' && level.state === 'deliver' && level.who === g.who;
+  if (g.state !== 'recorded' || !g.who || (g.by !== 'owner' && !autoOk)) {
+    return 'must be empty, YYYY-MM-DDTHH:MMZ <handle>@<computer>, or YYYY-MM-DDTHH:MMZ by-auto <handle>@<computer> (only while autonomy: deliver was set by that person)';
+  }
   return null;
 }
 
@@ -290,8 +301,9 @@ const GATE_FORMS =
 function checkNamedFields(metadata, intentDir, errors, maintainers) {
   const h = holderProblem(metadata.holder, maintainers);
   if (h) errors.push(`${intentDir}/metadata.yml: holder ${h}; got ${JSON.stringify(metadata.holder)}.`);
-  const d = deliveredProblem(metadata.delivered, maintainers);
+  const d = deliveredProblem(metadata.delivered, maintainers, metadata);
   if (d) errors.push(`${intentDir}/metadata.yml: delivered ${d}; got ${JSON.stringify(metadata.delivered)}.`);
+  for (const p of autonomyProblems({ metadata, people: maintainers })) errors.push(`${intentDir}/metadata.yml: ${p}`);
   const f = foundProblem(metadata.found, metadata.type);
   if (f) errors.push(`${intentDir}/metadata.yml: found ${f}; got ${JSON.stringify(metadata.found)}.`);
 }
@@ -370,25 +382,6 @@ export function parseReviewHeader(text) {
     if (kv) out[kv[1]] = kv[2];
   }
   return out;
-}
-
-/**
- * §107: the current round's live-check result: the first `result: <value>` line
- * (with or without a leading `- `) in the `## Live check` section, before the
- * first `# Round <n> (history)` heading. Returns `pass`, `fail`,
- * `pass pending owner` or null.
- */
-export function liveCheckResult(text) {
-  const current = text.split(/^# Round \d+ \(history\)/m)[0];
-  let inSection = false;
-  for (const raw of current.split(/\r?\n/)) {
-    if (/^## /.test(raw)) inSection = /^## Live check\s*$/.test(raw);
-    else if (inSection) {
-      const m = /^(?:- )?result:\s*(pass pending owner|pass|fail)\s*$/.exec(raw);
-      if (m) return m[1];
-    }
-  }
-  return null;
 }
 
 /**

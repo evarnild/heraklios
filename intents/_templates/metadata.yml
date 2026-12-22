@@ -7,6 +7,7 @@ type: feature            # feature | fix | refactor | adjustment | experiment
 status: draft            # draft | accepted | in-progress | in-review | done | abandoned | deferred
 title: One-line title as `npm run queue` prints it
 review_tier:             # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
+autonomy:                # empty or `supervised` = today's gates; `deliver <stamp> [by-agent] <who>` only on a maintainer's words (intents/README.md, "The autonomy level"); never raised by an agent
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
 # recorded it, or `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` when an agent did on
 # that person's words (`npm run whoami` prints the person). Old `YYYY-MM-DD` and

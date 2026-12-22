@@ -104,19 +104,22 @@ const STAMP_RE = /^(\d{4}-\d{2}-\d{2})T([01]\d|2[0-3]):([0-5]\d)Z$/;
 /** A valid `YYYY-MM-DDTHH:MMZ` (hours 00-23, minutes 00-59, no seconds or offset). */
 export const isStamp = (s) => typeof s === 'string' && STAMP_RE.test(s);
 
-const NAMED_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z)( by-agent)? ([a-z0-9-]+@[a-z0-9-]+)$/;
+const NAMED_RE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z)( by-agent| by-auto)? ([a-z0-9-]+@[a-z0-9-]+)$/;
 
 /**
- * Parses a B4 value: `<stamp> <who>` or `<stamp> by-agent <who>`.
- * @returns {{stamp:string, date:string, by:'owner'|'agent', who:string}|null}
+ * Parses a B4 value: `<stamp> <who>`, `<stamp> by-agent <who>` or (§116, valid
+ * only on `live_checked:` and `delivered:`, checked by intent-check) `<stamp> by-auto <who>`.
+ * @returns {{stamp:string, date:string, by:'owner'|'agent'|'auto', who:string}|null}
  */
 export function parseNamedStamp(value) {
   const m = typeof value === 'string' ? NAMED_RE.exec(value) : null;
   if (!m || !isStamp(m[1])) return null;
-  return { stamp: m[1], date: m[1].slice(0, 10), by: m[2] ? 'agent' : 'owner', who: m[3] };
+  return { stamp: m[1], date: m[1].slice(0, 10), by: m[2] ? m[2].slice(4) : 'owner', who: m[3] };
 }
 
 /** A self-written value: `<stamp> <who>`. */
 export const selfValue = (stamp, who) => `${stamp} ${who}`;
 /** An agent-written value: `<stamp> by-agent <who>`. */
 export const agentValue = (stamp, who) => `${stamp} by-agent ${who}`;
+/** An auto-written value (§116): `<stamp> by-auto <who>`, `who` being the maintainer who set the level. */
+export const autoValue = (stamp, who) => `${stamp} by-auto ${who}`;

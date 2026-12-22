@@ -74,7 +74,9 @@ describe('stamp', () => {
   it('parses the named forms and nothing nearby', () => {
     expect(parseNamedStamp('2026-12-19T10:42Z eric@desk')).toEqual({ stamp: '2026-12-19T10:42Z', date: '2026-12-19', by: 'owner', who: 'eric@desk' });
     expect(parseNamedStamp('2026-12-19T10:42Z by-agent eric@desk')).toMatchObject({ by: 'agent', who: 'eric@desk' });
-    for (const bad of ['2026-12-19T10:42Z by-agent', '2026-12-19T10:42Z', '2026-12-19 eric@desk', '2026-12-19T25:00Z eric@desk', '2026-12-19T10:42Z Eric@desk', '2026-12-19T10:42Z eric@desk extra']) {
+    expect(parseNamedStamp('2026-12-19T10:42Z by-auto eric@desk')).toMatchObject({ by: 'auto', who: 'eric@desk' });
+    expect(parseNamedStamp('2026-12-19T10:42Z by-robot eric@desk')).toBeNull();
+    for (const bad of ['2026-12-19T10:42Z by-auto', '2026-12-19T10:42Z by-agent', '2026-12-19T10:42Z', '2026-12-19 eric@desk', '2026-12-19T25:00Z eric@desk', '2026-12-19T10:42Z Eric@desk', '2026-12-19T10:42Z eric@desk extra']) {
       expect(parseNamedStamp(bad), bad).toBeNull();
     }
   });

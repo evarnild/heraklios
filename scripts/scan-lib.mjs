@@ -28,7 +28,7 @@ export function metadataProblems(intents, isCommit, people = null) {
     }
     const h = holderProblem(i.holder, people);
     if (h) problems.push({ id: i.id, field: 'holder', value: i.holder, why: h });
-    const d = deliveredProblem(i.delivered, people);
+    const d = deliveredProblem(i.delivered, people, { autonomy: i.autonomy });
     if (d) problems.push({ id: i.id, field: 'delivered', value: i.delivered, why: d });
     const f = foundProblem(i.found, i.type);
     if (f) problems.push({ id: i.id, field: 'found', value: i.found, why: f });
@@ -40,7 +40,7 @@ export function metadataProblems(intents, isCommit, people = null) {
 export function gateShares(intents) {
   const out = {};
   for (const field of GATE_FIELDS) {
-    out[field] = { owner: 0, agent: 0 };
+    out[field] = { owner: 0, agent: 0, auto: 0 };
     for (const i of intents) {
       const g = parseGate(i.gates[field]);
       if (g.state === 'recorded') out[field][g.by] += 1;

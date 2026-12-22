@@ -74,8 +74,8 @@ describe('scan', () => {
     const intents = [{ id: '1', merged: null, gates: { plan_approved: '2026-12-19T10:42Z eric@desk', intent_accepted: '2026-12-19T10:42Z by-agent eric@desk' }, holder: 'x', delivered: '2026-12-19' }];
     expect(metadataProblems(intents, () => true, people).map((p) => p.field).sort()).toEqual(['delivered', 'holder']);
     const s = gateShares(intents);
-    expect(s.plan_approved).toEqual({ owner: 1, agent: 0 });
-    expect(s.intent_accepted).toEqual({ owner: 0, agent: 1 });
+    expect(s.plan_approved).toEqual({ owner: 1, agent: 0, auto: 0 });
+    expect(s.intent_accepted).toEqual({ owner: 0, agent: 1, auto: 0 });
   });
 });
 

@@ -63,8 +63,8 @@ describe('gateShares', () => {
       intent({ gates: { [f]: [] } }),
       intent({ gates: { [f]: 'TBD' } }),
     ]);
-    expect(shares[f]).toEqual({ owner: 1, agent: 1 });
-    expect(shares.live_checked).toEqual({ owner: 0, agent: 0 });
+    expect(shares[f]).toEqual({ owner: 1, agent: 1, auto: 0 });
+    expect(shares.live_checked).toEqual({ owner: 0, agent: 0, auto: 0 });
   });
 });
 
