@@ -367,7 +367,7 @@ function main() {
       step = 'run';
       left = execute(root, opts.id, loc, opts, wt);
     }
-    finish(root, opts, 'shipped', opts.dryRun ? 'dry run' : left ?? 'complete', left);
+    finish(root, opts, 'shipped', opts.dryRun ? 'dry run' : left?.split('\n')[0] ?? 'complete', left);
   } catch (e) {
     const stop = e instanceof Stop ? e : new Stop(step, errText(e));
     say('STOPPED', stop.step, stop.message);

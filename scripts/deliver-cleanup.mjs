@@ -123,11 +123,14 @@ function removeRemoteBranch(root, b) {
 /**
  * §127 G3: push what origin/<b> lacks, then `git branch -d` and B17's remote
  * delete, appending to `parts`. A failed push keeps both branches and returns
- * before `-d`. Returns what is left for the owner, or null.
+ * before `-d`. It pushes only a branch already in main: `-d` accepts a branch
+ * merged into its upstream, so pushing an unmerged one (`--cleanup`) would
+ * delete what git refuses today. Returns what is left for the owner, or null.
  */
 function removeBranches(root, id, loc, parts) {
   const b = loc.branch;
-  const pushed = pushBranchIfBehind(root, loc);
+  const inMain = gitOk(root, 'merge-base', '--is-ancestor', `refs/heads/${b}`, 'main');
+  const pushed = inMain ? pushBranchIfBehind(root, loc) : null;
   if (pushed) {
     const v = branchPushVerdict({ ...pushed, branch: b, id, at: 'remove' });
     parts.push(v.text);

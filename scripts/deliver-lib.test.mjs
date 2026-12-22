@@ -525,6 +525,12 @@ describe('branchDeleteRefusal (§127)', () => {
     'hint: Disable this message with "git config advice.forceDeleteBranch false"',
   ].join('\n');
 
+  it('drops a line that names a forced delete without the hint: prefix', () => {
+    const t = branchDeleteRefusal({ branch: 'feat/8-x', id: '8', gitText: "error: not fully merged\nIf you are sure you want to delete it, run 'git branch -D feat/8-x'." });
+    expect(t).toContain('not fully merged');
+    expect(t).not.toMatch(/branch -D/);
+  });
+
   it('keeps what git said, drops its hints and names safe commands only', () => {
     const t = branchDeleteRefusal({ branch: 'feat/8-x', id: '8', gitText });
     expect(t.split('\n')[0]).toBe("git branch -d feat/8-x refused: warning: not deleting branch 'feat/8-x' that is not yet merged to");
