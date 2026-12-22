@@ -5,7 +5,7 @@
 //
 // A commit is `{hash, parents, authorTime, commitTime, subject}` (times are
 // ISO strings with any offset; everything below is turned into UTC).
-import { foundProblem, parseGate } from './intent-check-lib.mjs';
+import { foundProblem, foundTime, parseGate } from './intent-check-lib.mjs';
 
 const HOUR = 3600000;
 const DAY = 24 * HOUR;
@@ -196,7 +196,7 @@ export function failures({ deps, intents, commits, nowMs }) {
 function restoreOf(d, drafted) {
   const i = d.intent;
   const f = foundProblem(i.found, 'fix') === null && typeof i.found === 'string' ? i.found : null;
-  const from = f ? ms(f.length === 10 ? `${f}T00:00:00Z` : f.replace('Z', ':00Z')) : drafted[i.dir] ? ms(drafted[i.dir]) : null;
+  const from = f ? foundTime(f) : drafted[i.dir] ? ms(drafted[i.dir]) : null;
   const hours = from === null ? null : (d.time - from) / HOUR;
   return { group: f ? 'found' : 'proxy', dateOnly: Boolean(f && f.length === 10), hours: hours !== null && hours >= 0 ? hours : null };
 }

@@ -134,6 +134,9 @@ export function deliveredProblem(value, people = null) {
   return null;
 }
 
+/** The instant, in ms, a well-formed `found:` value names; a date-only value counts as 00:00Z. */
+export const foundTime = (value) => Date.parse(value.length === 10 ? `${value}T00:00:00Z` : value.replace('Z', ':00Z'));
+
 /**
  * `found:` (§125 B10, fix only) is empty, `YYYY-MM-DDTHH:MMZ` (UTC) or `YYYY-MM-DD`.
  * It is a fact, not a gate: it names no person and has no `by-agent`.
@@ -141,7 +144,7 @@ export function deliveredProblem(value, people = null) {
 export function foundProblem(value, type) {
   if (isUnset(value)) return null;
   const m = typeof value === 'string' ? /^(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}Z)?$/.exec(value) : null;
-  const t = m ? new Date(m[2] ? value.replace('Z', ':00Z') : `${value}T00:00:00Z`) : null;
+  const t = m ? new Date(foundTime(value)) : null;
   const real = t && !Number.isNaN(t.getTime()) && t.toISOString().startsWith(m[1]) && (!m[2] || t.toISOString().slice(0, 16) + 'Z' === value);
   if (!real) return 'must be empty, YYYY-MM-DDTHH:MMZ (UTC) or YYYY-MM-DD';
   if (type !== 'fix') return 'fix only';
