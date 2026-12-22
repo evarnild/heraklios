@@ -1,6 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 116
 slug: autonomy-levels
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: An autonomy level, chosen when an intent is accepted, lets low-risk intents approve their own live check and deliver themselves
