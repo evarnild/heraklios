@@ -69,7 +69,9 @@ joined the bookkeeping commit (B8, B9), and `pushed … (after merging
 origin/main Nx)` (B11). A stop at `start` for `package-lock.json` changed
 means: tell the maintainer to run `npm ci` and re-run; the same line ends a
 `verify` stop after `origin/main` was merged in, and a conflict while merging
-`origin/main` (stop at `push`) is aborted and names the paths. A re-run of a
+`origin/main` (stop at `push`) is resolved when it is only the shared counts
+(B6); otherwise it is aborted and names the paths and the commands to run in
+the main checkout: relay them. A re-run of a
 bookkept, unpushed delivery re-verifies before it pushes (`re-checked before
 the resumed push`); a red one stops at `verify`. A stop at `merge` with
 paths carries the worktree commands: relay them, and the new `/review` round

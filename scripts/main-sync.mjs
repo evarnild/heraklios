@@ -300,14 +300,15 @@ export function recheckMain(root, { id, trailers, loc }, lockBase) {
 
 /**
  * F1: a resumed push (main bookkept, not pushed) re-checks before it pushes,
- * so a red main stopped at verify is never pushed by a re-run. The lock base is
- * where the intent's branch left origin/main (what the other computer changed
- * since), or null when the branch is gone.
+ * so a red main stopped at verify is never pushed by a re-run. F13: the lock
+ * base is this delivery's bookkeeping commit (the main verified green before
+ * any `Merge origin/main`, as `mergeOriginAndRecheck`'s `before`), so a red
+ * stop blames the other computer only for what came after it; when that commit
+ * is not found there is no base and the `npm ci` line is left out.
  */
 export function recheckBeforeResume(root, ctx) {
-  const tip = ctx.branch ? run(root, ['rev-parse', '--verify', '-q', ctx.branch]).out : '';
-  const base = tip ? run(root, ['merge-base', 'origin/main', tip]) : null;
-  return recheckMain(root, ctx, base && base.ok ? base.out : null);
+  const book = run(root, ['log', '-1', '--format=%H', `--grep=^§${ctx.id}: merged (`, 'HEAD']);
+  return recheckMain(root, ctx, book.ok && book.out ? book.out : null);
 }
 
 /** After origin/main moved: merge it into main, re-verify, and book the shared counts again if they changed. */

@@ -36,7 +36,6 @@ const args = process.argv.slice(2);
 const root = mainCheckout(process.cwd());
 const logFile = eventLogPath(root);
 const events = readEvents(root);
-const base = behindBase(root); // B13: origin/main when it contains main, so a delivery on the other computer shows
 
 // B7: fetch first (the failure line goes to stderr); the orchestrator calls with --no-fetch.
 const fetched = fetchOrigin(root, { noFetch: args.includes('--no-fetch') });
@@ -45,6 +44,7 @@ const who = whoami(root);
 const me = who.ok ? who.who : null;
 const refs = intentRefs(root);
 const mainBehindOrigin = mainIsBehindOrigin(root);
+const base = behindBase(root); // B13: origin/main when it contains main, so a delivery on the other computer shows (after the fetch)
 
 function aheadBehind(branch) {
   if (!branch || branch === 'main') return { ahead: null, behind: null };

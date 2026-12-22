@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { hashEmail } from './maintainers-lib.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -20,6 +20,7 @@ const GIT_ENV = {
   GIT_COMMITTER_NAME: 't',
   GIT_COMMITTER_EMAIL: 't@example.com',
 };
+const LOCK_LINE = 'package-lock.json changed on the other computer';
 const TRAILER = 'Co-Authored-By: T <t@example.com>';
 
 let sandbox;
@@ -165,6 +166,17 @@ if (w > 0) console.log('✖ ' + w + ' problems (0 errors, ' + w + ' warnings)');
   git(b, 'config', 'heraklios.computer', 'new-lenovo');
 }, 60_000);
 
+// F15: shared clones are put back after EVERY case, passed or failed, so one failure
+// cannot cascade: origin's url, no merge or dirty file in a, the marker gone, the cap at 17.
+afterEach(() => {
+  if (!sandbox) return;
+  git(a, 'remote', 'set-url', 'origin', origin);
+  rmSync(join(sandbox, 'race-marker'), { force: true });
+  reset(a);
+  reset(b);
+  if (read(a, 'package.json') !== PKG(17)) commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
+});
+
 afterAll(() => {
   if (sandbox) rmSync(sandbox, { recursive: true, force: true });
 });
@@ -230,7 +242,6 @@ describe('npm run deliver: bringing main up to date (B1 to B4)', { timeout: 120_
     expect(r.stdout).toContain('README.md');
     expect(git(a, 'rev-parse', 'main')).toBe(before.main);
     expect(read(a, 'README.md')).toBe('my uncommitted edit\n');
-    git(a, 'checkout', '-q', '--', 'README.md');
   });
 
   it('G1 (a): stops at start before any merge when the other computer changed package-lock.json, and a re-run goes on', () => {
@@ -357,7 +368,6 @@ describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { 
 
   it('the bookkeeping commit holds exactly metadata.yml, the lowered cap and the lowered baseline (AC7)', () => {
     reset(a);
-    commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
     const large = read(a, 'scripts', 'large.mjs');
     const rows = large.split('\n');
     const baseline = `${JSON.stringify({ 'scripts/large.mjs': 515 }, null, 2)}\n`;
@@ -418,7 +428,6 @@ describe('npm run deliver: merge conflicts and the shared counts (B5 to B9)', { 
     expect(existsSync(join(a, '.git', 'MERGE_HEAD'))).toBe(false);
     expect(git(a, 'status', '--porcelain')).toBe('');
     git(a, 'worktree', 'remove', '--force', wtPath(236));
-    commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
   });
 
   it('a review.md with no sampled: line is nothing to change, not a stop (F10)', () => {
@@ -454,6 +463,29 @@ describe('npm run deliver: sampling in delivery order (B9)', { timeout: 120_000 
     expect(fourth.status, out(fourth)).toBe(0);
     expect(fourth.stdout).not.toMatch(/sampled:/);
     expect(read(a, 'intents', '304-t304', 'review.md')).toContain('sampled: no');
+  });
+});
+
+describe('sdlc:scan --sample-due counts the reviews on origin/main as last fetched (B10)', { timeout: 120_000 }, () => {
+  const scan = (clone, ...args) => spawnSync(process.execPath, [join(here, 'sdlc-scan.mjs'), '--sample-due', 'auto', ...args], { cwd: inside(clone), env: GIT_ENV, encoding: 'utf8' });
+  const nthOf = (r) => Number(/nth approved auto change = (\d+)/.exec(r.stdout)?.[1]);
+
+  it('a fetched, unmerged delivery from the other computer counts: two auto reviews raise the nth by two (M21)', () => {
+    reset(a);
+    reset(b);
+    const before = scan(a, '--exclude', '999');
+    expect(before.status, out(before)).toBe(0);
+    expect(before.stdout).toContain('(counted with origin/main as last fetched)');
+    makeIntent(b, 601, { sampling: true });
+    makeIntent(b, 602, { sampling: true });
+    expect(ship(b, ['601']).status).toBe(0);
+    expect(ship(b, ['602']).status).toBe(0);
+    git(a, 'fetch', '-q', 'origin'); // fetched, not merged: a's main lacks both reviews
+    expect(existsSync(join(a, 'intents', '601-t601'))).toBe(false);
+    const after = scan(a, '--exclude', '999');
+    expect(after.status, out(after)).toBe(0);
+    expect(nthOf(after)).toBe(nthOf(before) + 2);
+    expect(after.stdout).toContain(`sampled: ${nthOf(after) % 3 === 0 ? 'yes' : 'no'}`);
   });
 });
 
@@ -555,7 +587,6 @@ g('add', '.'); g('commit', '-q', '-m', '§999: b edits race.md'); g('push', '-q'
     expect(git(a, 'show', '--name-only', '--format=', recheck)).toBe('package.json');
     expect(read(a, 'package.json')).toBe(PKG(15));
     expect(git(origin, 'rev-parse', 'main')).toBe(git(a, 'rev-parse', 'main'));
-    commitOn(a, 'package.json', PKG(17), 'the cap back at 17', true);
   });
 
   it('a resumed push re-checks first: a red re-check stops at verify and a re-run that is still red pushes nothing (F1, B7, B11)', () => {
@@ -569,6 +600,7 @@ g('add', '.'); g('commit', '-q', '-m', '§999: b edits race.md'); g('push', '-q'
     rmSync(marker(), { force: true });
     expect(first.status, out(first)).toBe(1);
     expect(first.stdout).toMatch(/STOPPED\s+verify/);
+    expect(first.stdout).not.toContain(LOCK_LINE); // R2: the other computer did not change the lock
     const originAfterRace = git(origin, 'rev-parse', 'main');
     expect(git(a, 'log', '--format=%s', 'main', '--grep=^§451: merged').split('\n')).toHaveLength(1); // bookkept, not pushed
     const again = ship(a, ['451'], { verify: verifyLint(17), env: { RACE_RED: red } });
@@ -576,12 +608,54 @@ g('add', '.'); g('commit', '-q', '-m', '§999: b edits race.md'); g('push', '-q'
     expect(again.stdout).toMatch(/skipped\s+bookkeeping/);
     expect(again.stdout).toMatch(/STOPPED\s+verify/);
     expect(again.stdout).not.toMatch(/done\s+push/);
+    expect(again.stdout).not.toContain(LOCK_LINE); // R2
     expect(git(origin, 'rev-parse', 'main')).toBe(originAfterRace);
     rmSync(red, { force: true });
     const green = ship(a, ['451'], { verify: verifyLint(17) }); // green again: the re-check passes and it pushes
     expect(green.status, out(green)).toBe(0);
     expect(green.stdout).toMatch(/re-checked before the resumed push/);
     expect(git(origin, 'rev-parse', 'main')).toBe(git(a, 'rev-parse', 'main'));
+  });
+
+  it('a resumed push that is still red names the npm ci line when the other computer changed package-lock.json after the bookkeeping (R1, F13)', () => {
+    reset(a);
+    reset(b);
+    makeIntent(a, 471);
+    const red = join(sandbox, 'red-471');
+    rmSync(red, { force: true });
+    writeFileSync(marker(), '');
+    const first = ship(a, ['471'], { verify: verifyLint(17), env: { ...raceEnv(), RACE_FILE: 'package-lock.json', RACE_TEXT: '{"raced": 2}\n', RACE_RED: red } });
+    rmSync(marker(), { force: true });
+    expect(first.status, out(first)).toBe(1);
+    expect(first.stdout).toContain(LOCK_LINE);
+    const originAfterRace = git(origin, 'rev-parse', 'main');
+    const again = ship(a, ['471'], { verify: verifyLint(17), env: { RACE_RED: red } });
+    expect(again.status, out(again)).toBe(1);
+    expect(again.stdout).toMatch(/skipped\s+bookkeeping/);
+    expect(again.stdout).toMatch(/STOPPED\s+verify/);
+    expect(again.stdout).toContain(LOCK_LINE); // the resumed lock base is the bookkeeping commit: the raced lock is after it
+    expect(git(origin, 'rev-parse', 'main')).toBe(originAfterRace);
+    rmSync(red, { force: true });
+    const green = ship(a, ['471'], { verify: verifyLint(17) });
+    expect(green.status, out(green)).toBe(0);
+  });
+
+  it('a resumed red re-check does not blame the other computer for the intent\'s own package-lock.json change (F13)', () => {
+    reset(a);
+    reset(b);
+    makeIntent(a, 481, { files: { 'package-lock.json': '{"own": 1}\n' } });
+    const red = join(sandbox, 'red-481');
+    rmSync(red, { force: true });
+    writeFileSync(marker(), '');
+    const first = ship(a, ['481'], { verify: verifyLint(17), env: { ...raceEnv(), RACE_RED: red } });
+    rmSync(marker(), { force: true });
+    expect(first.status, out(first)).toBe(1);
+    const again = ship(a, ['481'], { verify: verifyLint(17), env: { RACE_RED: red } });
+    expect(again.status, out(again)).toBe(1);
+    expect(again.stdout).toMatch(/STOPPED\s+verify/);
+    expect(again.stdout).not.toContain(LOCK_LINE);
+    rmSync(red, { force: true });
+    expect(ship(a, ['481'], { verify: verifyLint(17) }).status).toBe(0);
   });
 
   it('--dry-run fetches nothing and says how stale origin/main is, +A/-B (AC9)', () => {
@@ -628,8 +702,7 @@ describe('npm run sessions with origin/main moving (B13 to B15)', { timeout: 60_
     reset(b);
     makeIntent(a, 511); // reviewed (committed review.md, escalate)
     commitOn(b, 'from-b-sessions.txt', 'b\n', 'b moves main', true);
-    git(a, 'fetch', '-q', 'origin');
-    const r = sessions(a);
+    const r = sessions(a); // sessions fetches by itself: the behind base must be taken after that fetch (F11)
     expect(r.stdout).toMatch(/Behind main, reviewed \(deliver merges it as is; do not rebase\): .*§511 \(-1\)/);
     expect(r.stdout).not.toMatch(/rebase before review/);
   });
