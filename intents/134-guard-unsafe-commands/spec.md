@@ -13,25 +13,25 @@ reviewer; nobody is there to answer it.
 
 ## Decisions
 
-What you decide: Answer Q1-Q4 (or say all recommended), then `spec_accepted`.
+What you decide: Nothing open: Q1-Q4 are answered below.
 
 ### Open questions
 
 **Q1. What happens to a listed command?** (B3, B4)
 a) your own session asks you, a background agent is refused · b) always refused · c) always asks
-Recommend a: you can answer in your session, and nobody can in the background. With b, you would type every such command yourself.
+Recommend a: you can answer in your session, and nobody can in the background. With b, you would type every such command yourself. → taken: a
 
 **Q2. What counts as your yes?** (B5)
 a) only your answer to the question the guard shows · b) also words you said earlier, such as "push main"
-Recommend a: the guard sees the command, not what you meant earlier. The cost is one more yes after "push main".
+Recommend a: the guard sees the command, not what you meant earlier. The cost is one more yes after "push main". → taken: a
 
 **Q3. If the guard itself breaks, what happens to the command?** (B8)
 a) it runs, as today, with a notice · b) it is stopped
-Recommend a: with b, one mistake in the guard stops every git command in every session.
+Recommend a: with b, one mistake in the guard stops every git command in every session. → taken: a
 
 **Q4. Is the first list right?** (B1)
 a) add deleting a stash and deleting a remote branch · b) keep the intent's list
-Recommend a: both lose work or change GitHub, and neither appears in the commands typed so far, so they cost nothing.
+Recommend a: both lose work or change GitHub, and neither appears in the commands typed so far, so they cost nothing. → taken: a
 
 ### Weak points
 
@@ -45,7 +45,7 @@ Recommend a: both lose work or change GitHub, and neither appears in the command
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T15:39Z eric@new-lenovo: "134 135 all recommended, spec accepted 134 135" — Q1 a, Q2 a, Q3 a, Q4 a.
 
 ## Sources that apply
 
