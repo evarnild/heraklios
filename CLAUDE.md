@@ -207,7 +207,7 @@ npm run sessions -- --log 30    # the raw event tail
   button or POSTs to `/api/sessions`. Its interactive terminal is a later
   intent.
 - **Only the coordinator** runs `/spawn`, `/sessions`, `/review` and
-  `/auto`, brings clean branches up to date (`npm run update-branch`) and sends a merge notice only for a conflict or a branch a session holds, on the owner's word (`merge main into <id>` or `send §<id> the merge notice`). A maintainer merges (or
+  `/auto`, brings clean branches up to date (`npm run update-branch`) and sends a merge notice only for a branch a session holds, on the owner's word (`send §<id> the merge notice`); on the owner's `merge main into <id>` it launches an implementer in the worktree, or, where a session holds that worktree, launches nothing and answers with the other phrase. A maintainer merges (or
   asks the coordinator to, per "Merging"), one branch at a time, running
   `npm run verify` on `main` after each merge.
 - **A spawned session** works only on its branch and its intent. Its

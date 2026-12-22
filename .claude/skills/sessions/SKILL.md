@@ -46,22 +46,27 @@ Run from the main checkout. This skill reads; it changes nothing.
    merges it, or names why it cannot, at a run's next update point or on the
    owner's "update <id>". A worktree with uncommitted changes is skipped until
    it is clean, even when a session holds it. For a `by hand` row send nothing:
-   report the reason it names, which the owner clears. For a `merge main into <id>` or a
-   `send §<id> the merge notice` row only, draft the merge notice:
+   report the reason it names, which the owner clears. For a `merge main into <id>`
+   row draft no notice: no session holds that worktree.
+   For a `send §<id> the merge notice` row only, draft the merge notice:
 
    > main moved (§<merged id> delivered by <who>). Merge `main` into `<branch>`
-   > (`git merge --no-commit main`, never a rebase), resolve any conflict,
-   > `npm run verify`, `git commit`, then `npm run push-branch -- <id>`.
+   > (`git merge --no-commit main`, never a rebase), resolve any conflict and
+   > `git add` the resolved files, `npm run verify`, `git commit --no-edit`,
+   > then `npm run push-branch -- <id>`.
 
-   Send it only on the owner's word (`send §<id> the merge notice`, or
-   `merge main into <id>` where a session holds the worktree), never by
-   yourself. No session holds the worktree of a `merge main into <id>` row.
+   Send it only on the owner's word (`send §<id> the merge notice`), never by
+   yourself.
    On the owner's `merge main into <id>`, the coordinator launches an
-   implementer in the worktree to merge `main`, resolve, verify, commit and push
+   implementer in the worktree, quoting those words in its brief, to merge
+   `main`, resolve, `git add` the resolved files, verify, commit and push
    the branch; past a review this is a new round (that launch is the
-   coordinator's act on the request; this skill only reads). The commands it
-   runs are
-   (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`).
+   coordinator's act on the request; this skill only reads).
+   If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`.
+   The commands it runs are
+   (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
+   On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
+   `merge main into <id>` only starts the merge: the run goes on with `/auto <id>` or `/drain`.
    (`<who>` is in the
    `origin/main moved:` line above the table when the other computer delivered;
    leave it out when unknown.) If your harness can message other local sessions
@@ -77,6 +82,6 @@ Keep it short: one line per session unless something is wrong.
 ## After a merge
 
 When the owner says they merged §N: run step 1, report the behind lines,
-draft the merge notice for each `merge main into <id>` or
-`send §<id> the merge notice` row (sent only on the owner's word), and suggest
+draft the merge notice for each `send §<id> the merge notice` row only (sent
+only on the owner's word), and suggest
 `/spawn N --remove`.

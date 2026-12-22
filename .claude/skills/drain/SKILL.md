@@ -117,9 +117,14 @@ before.
   the inbox as `merge main into <id>`, for a maintainer to ask for: the drain never rebases and never
   resolves a conflict.
   On the owner's `merge main into <id>`, the coordinator launches an implementer in the
-  worktree to merge `main`, resolve, verify, commit and push the branch; past a review
-  this is a new round. The commands it runs are
-  (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`). A branch
+  worktree, quoting those words in its brief, to merge `main`, resolve, `git add` the
+  resolved files, verify, commit and push the branch; past a review this is a new round.
+  If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`.
+  The commands it runs are
+  (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
+  On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
+  `merge main into <id>` only starts the merge: the run goes on with `/auto <id>` or `/drain`.
+  A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.
 
