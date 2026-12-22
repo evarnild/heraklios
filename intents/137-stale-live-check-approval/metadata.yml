@@ -1,0 +1,25 @@
+# generated-by: heraklios/intent@0.1.8
+id: 137
+slug: stale-live-check-approval
+holder: eric@new-lenovo
+type: fix
+status: accepted
+title: A live-check approval stops counting when the change it approved changes
+review_tier:
+intent_accepted: 2026-12-22T22:53Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 137, 137 a, /auto 137"
+plan_approved: 2026-12-22T22:54Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 137" (auto_authorized 2026-12-22T22:53Z)
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized: 2026-12-22T22:53Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 137, 137 a, /auto 137"
+auto_round:
+auto_stopped: blocked by 116
+follows_up: 28
+found: 2026-12-22T22:52Z
+links:
+  - intents/126-behind-and-conflict-advice-agree
+  - intents/116-autonomy-levels
+  - intents/104-report-first-review-agent-live-check
+blocked_by:
+  - 116    the fix must hold for its by-auto approvals, and both decide in the same lines whether an approval counts
