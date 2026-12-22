@@ -2,7 +2,10 @@
 // Every piece of text from the server or from a session goes in through
 // textContent (see el() below), never parsed as HTML: session output is untrusted
 // text, and the page's Content-Security-Policy forbids inline script anyway.
+import { createLevelChoices } from './level-choice.js';
+
 const POLL_MS = 3000;
+const levels = createLevelChoices(); // §116: kept across renders
 const $ = (id) => document.getElementById(id);
 
 /** Builds an element; strings become text nodes, so nothing is ever parsed as HTML. */
@@ -78,6 +81,10 @@ function gateButton(intent) {
   if (!gate) return null;
   // §116 B17: the level is chosen with intent_accepted only, `supervised` by default; the server writes it with the gate in one commit.
   const level = gate === 'intent_accepted' ? el('select', { 'aria-label': 'autonomy level' }, el('option', { value: 'supervised', text: 'supervised' }), el('option', { value: 'deliver', text: 'autonomy: deliver' })) : null;
+  if (level) {
+    level.value = levels.get(intent.id);
+    level.addEventListener('change', () => levels.set(intent.id, level.value));
+  }
   const record = gated(intent, 'gate', button(`Record ${gate}`, async () => {
     const deliver = level?.value === 'deliver';
     const ok = confirm(

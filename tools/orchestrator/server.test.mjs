@@ -92,6 +92,7 @@ function setup({ files, answer, sessions, now, whoami } = {}) {
     [`${ROOT}/intents/29-grid/metadata.yml`]: metaText({ id: '29', slug: 'grid', status: 'draft', intent_accepted: '' }),
     'C:/pub/index.html': '<html></html>',
     'C:/pub/app.js': 'x',
+    'C:/pub/level-choice.js': 'z',
     'C:/pub/style.css': 'y',
     ...files,
   });
@@ -453,6 +454,7 @@ describe('static page', () => {
     expect(res.headers['Content-Security-Policy']).toContain("default-src 'self'");
     expect(res.headers['X-Content-Type-Options']).toBe('nosniff');
     expect((await handle(get('/app.js'))).status).toBe(200);
+    expect((await handle(get('/level-choice.js'))).status).toBe(200); // the module app.js imports
     expect((await handle(get('/style.css'))).status).toBe(200);
     for (const bad of ['/../server.mjs', '/package.json', '/%2e%2e/x', '/api/nothing']) {
       expect((await handle(get(bad))).status, bad).toBe(404);
