@@ -6,28 +6,29 @@ Accepted intent: [intent.md](intent.md)
 Written against `main` at `1b68dd15`. §116, §126 and §128 are in review and
 change some of the same files (`/auto`, `/drain`, `CLAUDE.md`, `sdlc.md`, and for
 §116 `intents/README.md` and `intent-check-lib.mjs`). The behaviours are written
-as if the recommendation below is taken; a line that depends on it is marked
-*(Q1)*.
+with the answer to Q1; a line that depends on it is marked *(Q1)*.
 
 ## Decisions
 
-What you decide: answer Q1 (or say all recommended), then `spec_accepted`.
+What you decide: nothing open; Q1 is answered below.
 
 ### Open questions
 
 **Q1. May an intent that needed four or five rounds still deliver itself, once §116 is merged?** (B7) §116 lets an intent you set to `autonomy: deliver` deliver without you, if among other things `auto_round` is at most 3.
 a) no: automatic delivery stays at three rounds or fewer; after round 4 or 5 the run ends at "ready: `/deliver <id>`", as for any other intent · b) yes: it follows the new cap of five
-Recommend a: a change that needed a fourth review was harder than it looked, and that is when your eyes are worth most. It costs you one `/deliver` message.
+Recommend a: a change that needed a fourth review was harder than it looked, and that is when your eyes are worth most. It costs you one `/deliver` message. → taken: b
 
 ### Weak points
 
 - The limit is repeated in texts that agents read. B5 leaves the number in as few of them as possible and B6 tests those; a new text that states it in other words would not be caught.
 - Five is a judgement. The records show that three is often too few (8 of 64 runs), not that five is enough: §110 needed nine reviews.
+- After round 4 or 5 an automatic delivery is as unattended as after round 1 (Q1 b). What still guards it: no open finding, every other condition of §116, and the sampled read afterwards.
 - The three branches in review can add a sentence that says "three" after this spec was written. The plan searches again on the `main` it starts from.
 
 ### Answers and amendments
 
 - 2026-12-22T22:42Z eric@new-lenovo: "accept 69, 69 all recommended, /auto 69" — the intent's three design questions, as suggested: no early stop (B9); a run already out of rounds goes on with round 4 (B4); no limit per run (B8).
+- 2026-12-22T22:45Z eric@new-lenovo: "69 b, spec accepted 69 /auto 69" — Q1 b. Changes B7, B10 and AC5, and makes §116 a prerequisite (`blocked_by`), because B7 now edits code that only §116 has.
 
 ## Sources that apply
 
@@ -49,10 +50,10 @@ Kit tooling:
 - **B4** An intent stopped at `out of rounds` with an `auto_round` below 5 has budget left. `/auto <id>` in the coordinator's terminal gives its open findings to the implementer and starts the next round. The stop's name and its place in the scripts do not change: `/drain` and the orchestrator's button still leave `out of rounds` alone, so only your own message restarts such a run.
 - **B5** `AUTO_MAX_ROUND` is 5 and stays the only limit in code for `check:intent`: it accepts `auto_round` 1 to 5 and refuses 0, 6 and anything that is not a whole number, with the message naming 1 to 5. The number is written out in these texts only: `/auto` step 5 (heading and item 1), `CLAUDE.md` (the `/auto` paragraph), `sdlc.md` (the `/auto` steps, "At most three review rounds"), `intents/README.md` (`auto_round: <1-5>`) and the comment in `intents/_templates/metadata.yml`. The other texts say "the cap" without a number: `/auto` step 5a ("one of the three rounds"), `/auto` step 9 ("never above 3") and `/drain`'s introduction ("three-round cap").
 - **B6** A test reads `AUTO_MAX_ROUND` and fails when a text of B5 gives another number, or when one of the old forms is still in a kit text ("three review rounds", "at most three rounds", "three-round cap", "`<1-3>`", "1 to 3" beside `auto_round`).
-- **B7** Automatic delivery (§116) keeps its own limit of three rounds, under a name that says so (`AUTO_DELIVER_MAX_ROUND`), and its text says why the two differ. *(Q1)* Whichever of the two intents merges second makes this change; if that is §116, its constant already holds the right number and only the name and the sentence follow.
+- **B7** Automatic delivery (§116) follows the same cap: an intent set to `autonomy: deliver` may deliver itself after one to five rounds, all its other conditions unchanged. `scripts/autonomy-lib.mjs` drops its own `AUTO_MAX_ROUND = 3` and uses the one of `intent-check-lib.mjs`, so there is one number. §116's text for this condition (`intents/README.md`, "`auto_round` is at most 3") refers to the cap and gives no number of its own. *(Q1)*
 - **B8** There is no way to give one run another limit.
 - **B9** A run does not stop early for lack of progress.
-- **B10** §50's spec gets a dated amendment under B5 and B9 that names this intent. Its original text stays.
+- **B10** §50's spec gets a dated amendment under B5 and B9 that names this intent, and §116's spec one at its condition "`auto_round` ≤ 3". The original texts stay. *(Q1)*
 
 ## Interpretations
 
@@ -65,8 +66,8 @@ Kit tooling:
 - **AC2** Each text of B5 gives the number of `AUTO_MAX_ROUND`; changing the constant, or one text, makes the test fail (B5, B6; new `scripts/auto-rounds-docs.test.mjs`).
 - **AC3** No kit text holds an old form (B6; the same test, over the tracked `.md`, `.toml`, `.yml` and `.mjs` files outside `intents/<id>-*`, `plan-history.md` and `docs/research/`).
 - **AC4** `/auto`'s resume row for `out of rounds` says what happens below the cap and at it (B3, B4; the same test pins the sentence). `stopKind('out of rounds, open findings below')` is still `by-hand`, `canMove` is false for it, and `autoLaunch` refuses it (existing tests, unchanged).
-- **AC5** With §116 merged: `auto_round: 4` and `5` are not eligible for automatic delivery, `3` is (B7, *(Q1)*; `scripts/autonomy-lib.test.mjs`). Without it: not applicable, and the plan says which case holds.
-- **AC6** §50's spec carries the amendment (B10; read in review).
+- **AC5** `auto_round` 3, 4 and 5 are eligible for automatic delivery when every other condition holds, and 6 is refused with a message that names the cap (B7, *(Q1)*; `scripts/autonomy-lib.test.mjs`). `AUTO_MAX_ROUND` is defined once in `scripts/` (B7; `scripts/auto-rounds-docs.test.mjs`).
+- **AC6** §50's and §116's specs carry the amendments (B10; read in review).
 
 ## Non-functional
 
@@ -85,7 +86,7 @@ Kit tooling:
 
 ## Assumptions I made
 
-- **No `blocked_by`.** B7 works in either order.
+- **`blocked_by: 116`,** since the answer to Q1: B7 changes a condition that exists only on §116's branch.
 - **B4 is a rule text, not code.** It is needed only for runs that stopped under the old limit.
 - **No live check.** AC1 to AC5 are unit tests, and the rest is text that review reads.
 - **Reviewed tier,** by the path table (`.claude/skills/**`).
