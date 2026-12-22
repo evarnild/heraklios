@@ -217,9 +217,9 @@ describe('the push and the owed reads (§116 AC8)', () => {
     expect(readOwed(null)).toBe(false);
   });
   describe('owedReadsOf (G5): only after §116 merged', () => {
-    const log = ['h9', 'h8', 'h116', 'h7'].map((h) => `${h}fffffff`).join('\n'); // newest first
+    const dates = { h9ffffff: 900, h8ffffff: 800, h116fff: 700, h7ffffff: 600 }; // commit times
     const reviews = { '9-a': 'sampled: yes\n', '8-b': 'sampled: yes\nsample-result: clean\n', '7-c': 'sampled: yes\n', '116-x': 'sampled: yes\n' };
-    const io = { tryGit: (...a) => (a[0] === 'log' ? log : reviews[a[1].replace('main:intents/', '').split('/')[0]] ?? null) };
+    const io = { tryGit: (...a) => (a[0] === 'log' ? String(dates[a.at(-1)]) : reviews[a[1].replace('main:intents/', '').split('/')[0]] ?? null) };
     const rows = [['9', 'a', 'h9ffffff'], ['8', 'b', 'h8ffffff'], ['116', 'x', 'h116fff'], ['7', 'c', 'h7ffffff']].map(([id, slug, merged]) => ({ id: Number(id), slug, title: `T${id}`, merged }));
     it('lists a later read, not an answered one, not an older one', () => {
       expect(owedReadsOf('/r', io, rows).map((r) => r.id).sort()).toEqual([116, 9]);
