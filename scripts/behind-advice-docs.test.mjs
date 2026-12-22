@@ -2,13 +2,33 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONFLICT_COMMANDS, LINE_HEADS, NOTICE } from './behind-advice-lib.mjs';
+import { sessionBrief } from './session-lib.mjs';
 
 /** Whitespace collapsed and quote marks dropped, so a wrapped or quoted sentence matches. */
-const flat = (f) => readFileSync(f, 'utf8').replace(/\s+/g, ' ').replace(/(?:^| )> /g, ' ');
+const flatText = (t) => t.replace(/\s+/g, ' ').replace(/(?:^| )> /g, ' ');
+const flat = (f) => flatText(readFileSync(f, 'utf8'));
 
 /** Who does the merge on the owner's request (§126 F4), the same sentence in each skill. */
 const WHO_MERGES =
-  "On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review this is a new round";
+  "On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree, quoting those words in its brief, to merge `main`, resolve, `git add` the resolved files, verify, commit and push the branch; past a review this is a new round";
+
+/** §126 F10: a held worktree gets no implementer. */
+const HELD = 'If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`.';
+
+/** §126 F14: a red verify, and what the phrase does not do. */
+const RED = 'On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.';
+const ONLY_STARTS = '`merge main into <id>` only starts the merge: the run goes on with `/auto <id>` or `/drain`.';
+
+const ROUTE = '(`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`)';
+
+/** §126 F9: the one merge an implementer may make, in its own definition and in /spawn's brief. */
+const EXCEPTION = "only when launched for the owner's `merge main into <id>`, quoted in the brief, it merges `main` into the intent's own branch, in its worktree, and nothing else.";
+
+/** The `/auto` resume row and step 5 item 1a of the update conflict. */
+const autoPlaces = () => {
+  const skill = flat('.claude/skills/auto/SKILL.md');
+  return [/\| update from main conflict \|[^|]*\|/.exec(skill)?.[0] ?? '', /1a\. \*\*Update from `main`.*?- `red`:/.exec(skill)?.[0] ?? ''];
+};
 
 describe('the /sessions skill (§126)', () => {
   const skill = flat('.claude/skills/sessions/SKILL.md');
@@ -23,10 +43,14 @@ describe('the /sessions skill (§126)', () => {
   });
   it('drafts the merge notice, sent on the owner word, and no rebase notice', () => {
     expect(skill).toContain(NOTICE);
-    expect(NOTICE).toMatch(/`git merge --no-commit main`.*`npm run verify`, `git commit`, then `npm run push-branch -- <id>`/);
-    expect(skill).toContain("Send it only on the owner's word");
+    expect(NOTICE).toMatch(/`git merge --no-commit main`.*resolve any conflict and `git add` the resolved files, `npm run verify`, `git commit --no-edit`, then `npm run push-branch -- <id>`/);
     expect(skill).not.toContain('Rebase `<branch>`');
     expect(skill).not.toMatch(/rebase notice/);
+  });
+  it('drafts a notice for a held row only, and sends it on its own phrase (F10, F11)', () => {
+    expect(skill).toContain('For a `merge main into <id>` row draft no notice: no session holds that worktree. For a `send §<id> the merge notice` row only, draft the merge notice:');
+    expect(skill).toContain("Send it only on the owner's word (`send §<id> the merge notice`), never by yourself.");
+    expect(skill).toContain("draft the merge notice for each `send §<id> the merge notice` row only (sent only on the owner's word), and suggest");
   });
 });
 
@@ -38,22 +62,27 @@ describe('the other places name the merge route (§126)', () => {
       expect(flat(f)).not.toMatch(/maintainer rebases|rebase notice|rebase <id>/i);
     });
   }
-  it('CLAUDE.md sends a merge notice for a conflict or a held branch only, on the owner word (F3)', () => {
-    expect(flat('CLAUDE.md')).toContain("sends a merge notice only for a conflict or a branch a session holds, on the owner's word (`merge main into <id>` or `send §<id> the merge notice`)");
+  it('CLAUDE.md gives each phrase one meaning (F10)', () => {
+    expect(flat('CLAUDE.md')).toContain(
+      "sends a merge notice only for a branch a session holds, on the owner's word (`send §<id> the merge notice`); on the owner's `merge main into <id>` it launches an implementer in the worktree, or, where a session holds that worktree, launches nothing and answers with the other phrase.",
+    );
   });
   it('/auto names the merge request in its resume row and in step 5 item 1a', () => {
-    const skill = flat('.claude/skills/auto/SKILL.md');
-    const row = /\| update from main conflict \|[^|]*\|/.exec(skill)?.[0] ?? '';
+    const [row, item] = autoPlaces();
     expect(row).toContain(WHO_MERGES);
-    const item = /1a\. \*\*Update from `main`.*?- `red`:/.exec(skill)?.[0] ?? '';
     expect(item).toContain(`You never resolve it. ${WHO_MERGES}`);
+    expect(row).toContain('a conflict on a branch with no review yet goes on at step 5 item 1a');
   });
   it('the /drain and /sessions skills name who merges (F4)', () => {
     for (const f of ['.claude/skills/drain/SKILL.md', '.claude/skills/sessions/SKILL.md']) expect(flat(f)).toContain(WHO_MERGES);
   });
+  it('/auto, /drain and /sessions say what a held worktree, a red verify and the phrase itself do (F10, F14)', () => {
+    const places = [...autoPlaces(), flat('.claude/skills/drain/SKILL.md'), flat('.claude/skills/sessions/SKILL.md')];
+    for (const text of places) for (const sentence of [HELD, RED, ONLY_STARTS]) expect(text).toContain(sentence);
+  });
   it('the /auto, /drain and /sessions skills give the commands, verify before commit (F5)', () => {
     for (const f of ['.claude/skills/auto/SKILL.md', '.claude/skills/drain/SKILL.md', '.claude/skills/sessions/SKILL.md']) {
-      expect(flat(f)).toContain('(`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`)');
+      expect(flat(f)).toContain(ROUTE);
     }
   });
   it('/auto step 10 excepts only the implementer launched for that request (F4)', () => {
@@ -61,12 +90,33 @@ describe('the other places name the merge route (§126)', () => {
       "you never do, except an implementer launched for the owner's `merge main into <id>`: it merges `main` into the intent's own branch, in its worktree, and nothing else",
     );
   });
+  it('the implementer definitions and the /spawn brief carry the one exception, no wider (F9)', () => {
+    for (const f of ['.claude/agents/heraklios-implementer.md', '.codex/agents/heraklios-implementer.toml']) {
+      expect(flat(f)).toContain(`an implementer never merges, with one exception: ${EXCEPTION}`);
+    }
+    expect(flat('.claude/agents/heraklios-implementer.md')).toContain('Never pushes or touches main, and merges only as rule 6 allows.');
+    expect(flat('.claude/skills/spawn/SKILL.md')).toContain(
+      `The brief also says: "the coordinator may merge \`main\` into the branch between steps, never while you work; you never do, with one exception: ${EXCEPTION}"`,
+    );
+  });
+  it('the spawned brief keeps the owner word and the review limits (F11, F14)', () => {
+    const brief = flatText(sessionBrief({ id: '7', slug: 's', type: 'fix', branch: 'fix/7-s', intentDir: 'intents/7-s', port: 5207, coordinatorPath: '/repo' }));
+    expect(brief).toContain(
+      "- On the owner's merge notice (`main` moved), run `git merge --no-commit main` in this worktree, never a rebase (push-branch never forces a push); resolve any conflict and `git add` the resolved files, `npm run verify`, `git commit --no-edit`, then `npm run push-branch -- 7`. A clean merge keeps a committed review (§123); a conflict resolved after a review means a new review round (§113).",
+    );
+  });
+  it('README.md names the inbox words for a conflict, never a rebase (F11)', () => {
+    const readme = flat('README.md');
+    expect(readme).toContain('(the inbox says `merge main into <id>, then /drain`)');
+    expect(readme).toContain('open branches now behind `main` as a conflict (`merge main into <id>`) for the owner to ask for');
+  });
   it('REVIEW-POLICY.md gives the worktree commands in its conflict sentence', () => {
     const sentence = /A merge that conflicts is aborted.*?The one conflict deliver settles/.exec(flat('REVIEW-POLICY.md'))?.[0] ?? '';
     const at = CONFLICT_COMMANDS.map((command) => sentence.indexOf(`\`${command}\``));
-    expect(CONFLICT_COMMANDS).toEqual(['git merge --no-commit main', 'npm run verify', 'git commit', 'npm run push-branch -- <id>']);
+    expect(CONFLICT_COMMANDS).toEqual(['git merge --no-commit main', 'git add <resolved files>', 'npm run verify', 'git commit --no-edit', 'npm run push-branch -- <id>']);
     expect(at.every((i) => i >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
     expect(sentence).not.toContain('git rebase origin/main');
+    expect(sentence).toContain('never a rebase, which `push-branch` cannot follow');
   });
 });
