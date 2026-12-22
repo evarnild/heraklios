@@ -142,3 +142,42 @@ Re-read on `main` at `e905e8be`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtasks 0-10 (implementer)
+
+Commits: `4467e7ce` (S1), `67fc3922` (S2), `3a59863d` (S3), `8222455c` (S4),
+`d9d97269` (S5), `0c5df867` (S6), `2e4c82d0` (S7), `3d2da131` (S8),
+`81d5ac9f` (S9), `c4d876db` (lint count).
+
+Shipped: `npm run verify` is `scripts/verify-run.mjs` and records each run;
+`npm run verify:covered`; `npm run mutant` (apply, `--status`, `--restore`);
+the `mutant left in worktree` red stop; `sessions` and `deliver` name a left
+mutant; the skills, agents (G1 a), policy and runbook. S0: §116 is not on this
+branch and the cited lines used still meant what the plan says. The vitest and
+eslint fixtures (`scripts/test-support/tool-output.mjs`) are copied from real
+single-file runs of this checkout, shortened.
+
+Tests, run file by file: verify-record-lib 29, mutant-lib 45, mutant 10,
+verify-run 9, verify-covered 4, mutant-rules-docs 13 (new); stops-lib 34,
+session-lib 42, sessions 5, deliver 41; claim-docs, gate-forms-docs,
+main-sync-lib, push-rules-docs, templates-docs, update-rules-docs pass.
+Lint: `17 problems (0 errors, 17 warnings)`, the cap. `check:intent`: PASS.
+
+**Left to the coordinator (memory):** the full `npm run verify` and the full
+suite were not run, so S10's real `verify` then `verify:covered -- --commit
+HEAD`, and any real `npm run mutant`, are still to do (also the live check).
+`verify:covered` on this branch answered `not covered: no verify record`.
+
+Divergences:
+- `STEPS` lives in `verify-record-lib.mjs`; `coveredVerdict` takes `dirtyNow`
+  (porcelain lines, so a dirty lock file is named) instead of `cleanNow`.
+- One more "not covered" reason: the record's steps are not build, lint and
+  test (a record written under the test seam never covers).
+- `restoreNow` with a run's own context leaves another run's record alone (a
+  refused second apply must not restore the first one's mutant).
+- A suite that ends without an exit code gives `no result`, exit 1.
+- `mutantLines` keeps the row order, as `behindLines` does.
+- `templates-docs.test.mjs` pins the review skill's version: 0.4.0 → 0.4.1.
+- `sessionsData`'s session object moved to a helper to keep 17 warnings.
+- Not changed: `CLAUDE.md`'s command list (no subtask names it) and the
+  orchestrator page's `dirty` cell, which does not show `mutant`.
