@@ -3,13 +3,13 @@
 
 **What changed.** Round 2's rework: `sessions` takes its behind base after it fetches (F11); a resumed push checks `package-lock.json` against this delivery's bookkeeping commit (F13); new tests kill R1, R2 and M21; a top-level `afterEach` resets the shared clones; the deliver and grid skills reworded.
 
-**Verdict.** rework — the reviewer's verdict was escalate (13 mutants, all killed; nothing pushes an unverified `main`), but the second reading objects to one line of the grid skill (F3), a mechanical fix; round 3 was the last, so the run is out of rounds.
+**Verdict.** escalate — the reviewer's verdict was escalate (13 mutants, all killed; nothing pushes an unverified `main`); the second reading's F3, the one rework, is fixed by hand after round 3 (see `## Decisions applied after round 3`), so nothing needs rework. Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Say whether F3 is fixed by hand (for example "113 F3 by hand"); then the live check, still owed.
+**You.** After KonMari, the live check (still owed): read its result and do its owner-only step, then `live check approved, /deliver 113`.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 46d0ea0
+reviewed-commit: 280f7ee
 round: 3
 sampled: no
 run: auto
@@ -19,7 +19,7 @@ diff-read: not-needed
 ## Findings
 
 **F3 · LOW** `.claude/skills/grid/SKILL.md:74` (second reading) — the advice for a diverged `main`, "the next delivery carries it (B3), or `git rebase origin/main` of the unpushed local commits", leaves out B3's refusal: when `origin/main..main` holds a merge commit (a delivery whose push failed), the next delivery stops at `start` and points at `npm run deliver -- <that id>`; and a plain `git rebase origin/main` would flatten that unpushed delivery merge, which B3 and B11 ("never rewritten") exist to prevent.
-Needs rework: "for a diverged `main`, the next delivery carries it (B3); if `origin/main..main` holds a merge commit (a delivery whose push failed), first finish it with `npm run deliver -- <that id>`"; drop the raw `git rebase origin/main`, or limit it to local commits that are all non-merges.
+Fixed by hand (db74ef1, f3d0fce), see below. Was: Needs rework: "for a diverged `main`, the next delivery carries it (B3); if `origin/main..main` holds a merge commit (a delivery whose push failed), first finish it with `npm run deliver -- <that id>`"; drop the raw `git rebase origin/main`, or limit it to local commits that are all non-merges.
 
 **F1 · LOW** `scripts/deliver-sync.test.mjs:96-101` (`reset`) with the `afterEach` at `:169-178` — round 2's F15 is not closed: `reset` runs `git checkout -q main` before `git reset --hard`, which fails on a conflicted merge, so under M17 16 cases fail (15 unrelated), not 12. It hides no mutant and changes nothing a passing run asserts (O3 shows the cap restore is load-bearing).
 Worth a look: in `reset`, `git reset -q --hard` (and `git rebase --abort`, failure ignored) before `checkout -q main`.
@@ -55,6 +55,14 @@ owed by rule 3 (AC11's orchestrator line; untouched by the rework; no `src/` pat
 - A rebase left in progress in the sandbox (`reset` would not clear `.git/rebase-merge` either; reasoned).
 - §123's semantic interaction with B14; only its textual conflicts were seen.
 - `git` older than 2.38 with `--no-update-refs`.
+
+## Decisions applied after round 3 (db74ef1, f3d0fce)
+
+- The owner: "113 F3 by hand" (answered "yes"). db74ef1 rewords `.claude/skills/grid/SKILL.md` §5 (version 0.1.3): for a diverged `main`, the next delivery carries it (B3); a merge commit in `origin/main..main` is finished with `npm run deliver -- <that id>`, never rebased.
+- A fresh reviewer read db74ef1 against spec B3 and B17 and the code (`deliverSyncPlan`, `syncMain`, deliver's resume path): every claim true, three objections. O1 MEDIUM, decision: with the rebase advice gone, a diverged `main` holding only non-merge commits (a holder record, a grid edit) has no route while nothing is ready to deliver. O2 LOW: not every merge commit is a delivery; the code's own stop says to look at it with `git log origin/main..main`. O3 LOW: the test did not pin the "never rebase it" warning.
+- The owner: "113 O1 a". f3d0fce: the merge case reads as the code's stop does (normally an unfinished delivery, `npm run deliver -- <that id>` finishes it, otherwise `git log origin/main..main` first; never `git rebase origin/main` it); when every commit in `origin/main..main` is a non-merge commit, `git rebase origin/main` of them is the safe route. Four assertions in `scripts/main-sync-lib.test.mjs`.
+- **Coordinator, re-run** at 280f7ee: `npm run verify` exit 0, 165 files, 2540 passed, 2 skipped, 17 warnings; `check:intent` FAIL only on the live check, 28 files, 2182 lines. Deleting ", which would flatten that merge" from the skill fails the `/grid` doc test (1 failed, 31 passed); restored by copy, status clean.
+- F1 and F2 stay "Worth a look".
 
 ## Earlier rounds
 
