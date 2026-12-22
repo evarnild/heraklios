@@ -28,6 +28,8 @@ export const RECENT_DAYS = 28;
 const ms = (iso) => Date.parse(iso);
 const iso = (t) => new Date(t).toISOString();
 const utcDate = (t) => iso(t).slice(0, 10);
+const dayStart = (date) => ms(`${date}T00:00:00Z`);
+const gateTime = (g) => ms(`${g.date}T${g.time}:00Z`);
 const num = (v) => Number(String(v ?? '').replace(/\D/g, ''));
 
 /** Commits `Merge origin/main into main (…)` and `§<id>: update from main (…)`, which are never deliveries. */
@@ -70,7 +72,7 @@ export function deployments({ commits, intents }) {
       commit: d.commit,
       viaSubject: d.viaSubject,
       intent,
-      time: stamped ? ms(`${g.date}T${g.time}:00Z`) : ms(d.commit.commitTime),
+      time: stamped ? gateTime(g) : ms(d.commit.commitTime),
       timeSource: stamped ? 'delivered' : 'merge',
     });
   }
@@ -97,8 +99,8 @@ export function ownCommits(byHash, merge) {
 
 /** B13: the scan's window, `from` no earlier than the first deployment. */
 export function doraWindow({ since, now, deployments: deps }) {
-  const sinceMs = ms(`${since}T00:00:00Z`);
-  const first = deps.length ? Math.max(sinceMs, ms(`${utcDate(deps[0].time)}T00:00:00Z`)) : sinceMs;
+  const sinceMs = dayStart(since);
+  const first = deps.length ? Math.max(sinceMs, dayStart(utcDate(deps[0].time))) : sinceMs;
   const weeks = Math.max(1, (now.getTime() - first) / (7 * DAY));
   return { from: utcDate(first), to: utcDate(now.getTime()), fromMs: first, nowMs: now.getTime(), weeks, clamped: first > sinceMs, since };
 }
@@ -142,11 +144,11 @@ function leadOf(d, byHash) {
   const g = d.intent ? parseGate(d.intent.gates?.intent_accepted) : { state: 'empty' };
   // F2 a (3): a negative accepted lead time is no data, like the commit one.
   if (g.state === 'recorded' && g.time) {
-    const stamped = (d.time - ms(`${g.date}T${g.time}:00Z`)) / HOUR;
+    const stamped = (d.time - gateTime(g)) / HOUR;
     if (stamped >= 0) lead.accepted = { stamped };
     else lead.acceptedNegative = 'stamped';
   } else if (g.state === 'recorded') {
-    const days = Math.round((ms(`${utcDate(d.time)}T00:00:00Z`) - ms(`${g.date}T00:00:00Z`)) / DAY);
+    const days = Math.round((dayStart(utcDate(d.time)) - dayStart(g.date)) / DAY);
     if (days >= 0) lead.accepted = { days };
     else lead.acceptedNegative = 'days';
   }
