@@ -30,7 +30,8 @@
     "unity:bundle": "node scripts/unity-bundle.mjs",
     "unity:parity": "node scripts/unity-parity.mjs",
     "unity:dtos": "node scripts/unity-dtos.mjs",
-    "verify": "node scripts/verify-run.mjs"
+    "verify": "node scripts/verify-run.mjs",
+    "verify:covered": "node scripts/verify-covered.mjs"
   },
   "dependencies": {
     "phaser": "^3.90.0"
