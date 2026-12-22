@@ -6,6 +6,10 @@ import { CONFLICT_COMMANDS, LINE_HEADS, NOTICE } from './behind-advice-lib.mjs';
 /** Whitespace collapsed and quote marks dropped, so a wrapped or quoted sentence matches. */
 const flat = (f) => readFileSync(f, 'utf8').replace(/\s+/g, ' ').replace(/(?:^| )> /g, ' ');
 
+/** Who does the merge on the owner's request (§126 F4), the same sentence in each skill. */
+const WHO_MERGES =
+  "On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review this is a new round";
+
 describe('the /sessions skill (§126)', () => {
   const skill = flat('.claude/skills/sessions/SKILL.md');
   it('lists every behind line as npm run sessions prints it', () => {
@@ -39,9 +43,17 @@ describe('the other places name the merge route (§126)', () => {
   it('/auto names the merge request in its resume row and in step 5 item 1a', () => {
     const skill = flat('.claude/skills/auto/SKILL.md');
     const row = /\| update from main conflict \|[^|]*\|/.exec(skill)?.[0] ?? '';
-    expect(row).toContain('the maintainer asks for `merge main into <id>`');
+    expect(row).toContain(WHO_MERGES);
     const item = /1a\. \*\*Update from `main`.*?- `red`:/.exec(skill)?.[0] ?? '';
-    expect(item).toContain('You never resolve it; the maintainer asks for `merge main into <id>`; past a review, the resolved merge is a new round');
+    expect(item).toContain(`You never resolve it. ${WHO_MERGES}`);
+  });
+  it('the /drain and /sessions skills name who merges (F4)', () => {
+    for (const f of ['.claude/skills/drain/SKILL.md', '.claude/skills/sessions/SKILL.md']) expect(flat(f)).toContain(WHO_MERGES);
+  });
+  it('/auto step 10 excepts only the implementer launched for that request (F4)', () => {
+    expect(flat('.claude/skills/auto/SKILL.md')).toContain(
+      "you never do, except an implementer launched for the owner's `merge main into <id>`: it merges `main` into the intent's own branch, in its worktree, and nothing else",
+    );
   });
   it('REVIEW-POLICY.md gives the worktree commands in its conflict sentence', () => {
     const sentence = /A merge that conflicts is aborted.*?The one conflict deliver settles/.exec(flat('REVIEW-POLICY.md'))?.[0] ?? '';

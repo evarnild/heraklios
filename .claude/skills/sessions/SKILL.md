@@ -54,7 +54,12 @@ Run from the main checkout. This skill reads; it changes nothing.
    > commit, then `npm run push-branch -- <id>`.
 
    Send it only on the owner's word (`send §<id> the merge notice`, or
-   `merge main into <id>`), never by yourself. (`<who>` is in the
+   `merge main into <id>` where a session holds the worktree), never by
+   yourself. No session holds the worktree of a `merge main into <id>` row.
+   On the owner's `merge main into <id>`, the coordinator launches an
+   implementer in the worktree to merge `main`, resolve, verify, commit and push
+   the branch; past a review this is a new round (that launch is the
+   coordinator's act on the request; this skill only reads). (`<who>` is in the
    `origin/main moved:` line above the table when the other computer delivered;
    leave it out when unknown.) If your harness can message other local sessions
    (ListAgents / SendMessage), send it to that session then. Otherwise give the

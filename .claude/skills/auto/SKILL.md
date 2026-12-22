@@ -119,7 +119,7 @@ the build step, then round 1.
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
-| update from main conflict | the maintainer asks for `merge main into <id>` (their own request); past a review, the resolved merge is a new round (`REVIEW-POLICY.md` → "Merging" rule 1 accepts only a clean merge, §123 B14); a conflict on a branch with no review yet goes on at step 5 item 1a |
+| update from main conflict | On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review this is a new round (`REVIEW-POLICY.md` → "Merging" rule 1 accepts only a clean merge, §123 B14); a conflict on a branch with no review yet goes on at step 5 item 1a |
 | red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
@@ -205,9 +205,10 @@ table marks "no new round" does not come through here):
      (not `auto_stopped`, not a gate), so the next commit of the step clears a stale stop;
    - `up to date` or `skipped: <reason>`: go on;
    - `conflict` or `not clean`: **stop** with `auto_stopped: update from main conflict`
-     and report the paths and the `main` commits the script lists. You never resolve it;
-     the maintainer asks for `merge main into <id>`; past a review, the resolved merge is a
-     new round (B14 accepts only a clean merge);
+     and report the paths and the `main` commits the script lists. You never resolve it.
+     On the owner's `merge main into <id>`, the coordinator launches an implementer in the
+     worktree to merge `main`, resolve, verify, commit and push the branch; past a review
+     this is a new round (B14 accepts only a clean merge);
    - `red`: **stop** with `auto_stopped: update from main red`, naming the failure.
    Put one line in the run's report: `§<id> update from main: <result>`.
 2. Write `auto_round: <n>` into the branch's `metadata.yml` and commit it
@@ -403,7 +404,9 @@ and a later `/auto <id>` resumes from the recorded `auto_round` and
 Put these in the brief of each agent you launch, and keep them yourself:
 
 - never run `npm run deliver` (the coordinator alone runs `--dry-run` at step
-  8), never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do); never push, except
+  8), never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do, except an implementer launched for the
+  owner's `merge main into <id>`: it merges `main` into the intent's own branch, in
+  its worktree, and nothing else); never push, except
   (the implementer only) the intent's own branch through `npm run push-branch
   -- <id>`: never forced, never `main`, never another branch, never a raw
   `git push`. The reviewer, KonMari and live-checker briefs say they push nothing (you push for them);
