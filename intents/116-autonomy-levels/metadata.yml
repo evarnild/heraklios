@@ -3,7 +3,7 @@ id: 116
 slug: autonomy-levels
 holder: eric@new-lenovo
 type: feature
-status: accepted
+status: in-review
 title: An autonomy level, chosen when an intent is accepted, lets low-risk intents approve their own live check and deliver themselves
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"

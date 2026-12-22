@@ -772,3 +772,29 @@ Merge `f1fe919a` (`git merge --no-ff main`, at the owner's request "merge main i
 - `inbox-lib.test.mjs`: both `describe` blocks (a dead `void io;` removed).
 
 `package-lock.json` did not change. `npm run verify`: 179 test files, 2983 passed, 2 skipped; lint 17 warnings, cap 17.
+
+### 2026-12-22 — Phase B (subtasks 9 to 13); subtask 14, the live check, is the coordinator's
+
+Commits: 10 `c3501660`, 11 `6548e751`, 12 `b600bc98`, 13 `fbace100`.
+
+**Subtask 9, the gate.** §111 (`a74b947`), §112 (`b9e69d8`) and §113 (`b36bd56`) have `merged:` on `main`. Instead of the rebase, `main` was merged in (`f1fe919a`, at the owner's request). Phase B citations re-read; no meaning the plan relies on changed, only shapes:
+- `deliver.mjs` 376 lines before subtask 10, 386 after 11 (the cap is 500). `cleanup`, `leftoverFolder` and the remote delete are already in `deliver-cleanup.mjs` (§112), so subtask 11's move was not needed.
+- §113's loop is `pushWithRetry(root, ctx)` over `pushMain(root)`; `ctx.loc` may now be null (a batch has no single review), and `ctx.rerun` names the command in its stop text. `mergeOriginAndRecheck` is exported.
+- `reviewsOnRef` now returns `deliveredBy`, so the delivery-time recount and `--sample-due` keep auto-delivered changes out of `auto`.
+- §111's `refusalText` is as cited (now `claim-lib.mjs:98`). §123's update merges and update stops do not change Phase B: a merged, unpushed branch has no commits of its own, so `update-branch` skips it.
+
+**What shipped.** `deliver --auto` (`deliver-auto.mjs`, which now holds `runCheckIntent`); `deliver --push` and `--undo` (`deliver-batch-lib.mjs`, `deliver-push.mjs`) with G2 to G4; the claim refusal names "push main"; the policy text, skills and README (AC12 tests in `gate-forms-docs.test.mjs`). The sandbox tests are in a new `deliver-auto.test.mjs`, not in `deliver.test.mjs` (901 lines). `npm run verify`: 181 test files, 3017 passed, 2 skipped; lint 17 warnings, cap 17.
+
+**Divergences and gaps the plan did not foresee** (each the narrowest reading that keeps its acceptance criterion; for the review):
+1. `--undo` also reverts the delivery's bookkeeping commit, before `git revert -m 1 <merge>`, still in one commit. Without it, a delivery whose `sampled:` line was rewritten conflicts on `review.md` (modify/delete) and cannot be undone, and a lowered lint cap would leave `verify` red.
+2. That revert removes the merge's `review.md` from `main`, so the scan reads a reverted auto-delivered change's tier from `<revert>^` (`revertedTier`), as AC9 requires.
+3. `--push` always runs `verify` before pushing (§113 F1) and refuses while `origin/main..main` holds a merge that is neither booked nor undone: otherwise it would publish a red main.
+4. `--auto` only makes a fresh merge: one left unbooked by a red verify is finished (`/deliver`) or undone by a maintainer.
+5. A plain `deliver <id>` of an undone, not yet rebased branch stops at `start` (it would book a reverted change as done, the trap G1 describes).
+6. `autonomy -- lower` writes `main`'s record once `main` has merged the branch (the queue reads that copy after `--auto`).
+7. The inbox answers `rebase <id>` for `undone` (§123 gives no behind item for a branch with no commits of its own) and `undo §<id>, or …` for `red verify after the auto merge` (B15).
+8. After a failed push, the batch's `auto_stopped` is already empty (G3), so the inbox no longer lists "push main"; `deliver -- --push` still finds the batch from the merge commits.
+
+**Edited per subtask 13, to be read in review:** `CLAUDE.md`, `REVIEW-POLICY.md`, `intents/README.md`, `sdlc.md` and the `/auto`, `/drain`, `/deliver`, `/live-check`, `/intent`, `/review` and `/grid` skills. Skill version numbers were not bumped.
+
+**Owed.** Subtask 14: the live check of the plan's Validation section.
