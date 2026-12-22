@@ -1,0 +1,25 @@
+# generated-by: heraklios/intent@0.1.8
+id: 131
+slug: instructions-match-the-repo
+holder: eric@new-lenovo
+type: fix
+status: draft
+title: The agent instructions match the repo and each other
+review_tier:
+intent_accepted:
+spec_accepted:
+plan_approved:
+live_checked:
+merged:
+delivered:
+konmari:
+auto_authorized:
+auto_round:
+auto_stopped:
+follows_up:
+found: 2026-12-22
+links:
+  - intents/126-behind-and-conflict-advice-agree    corrects the rebase wording in the same files
+  - intents/129-review-passes-fit-kit-work    its "same rule, several files" check would catch this kind of drift
+  - intents/112-pushed-intent-branches    the push rule points 6 and 7 missed
+blocked_by:
