@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPushBranch } from './branch-copy-io.mjs';
 import { removeEvidence } from './deliver-evidence.mjs';
-import { remoteRemoveVerdict, remoteStartVerdict } from './deliver-lib.mjs';
+import { branchDeleteRefusal, branchPushVerdict, remoteRemoveVerdict, remoteStartVerdict } from './deliver-lib.mjs';
 import { git } from './session-io.mjs';
 import { parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
 import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
@@ -102,6 +102,32 @@ function removeRemoteBranch(root, b) {
   return remoteRemoveVerdict({ branch: b, fetched, remoteExists, remoteInMain, pushOk });
 }
 
+/**
+ * §127 G3: push what origin/<b> lacks, then `git branch -d` and B17's remote
+ * delete, appending to `parts`. A failed push keeps both branches and returns
+ * before `-d`. Returns what is left for the owner, or null.
+ */
+function removeBranches(root, id, loc, parts) {
+  const b = loc.branch;
+  const pushed = pushBranchIfBehind(root, loc);
+  if (pushed) {
+    const v = branchPushVerdict({ ...pushed, branch: b, id, at: 'remove' });
+    parts.push(v.text);
+    if (v.kind === 'left') return v.left;
+  }
+  if (loc.branchExists && gitOk(root, 'show-ref', '--verify', '--quiet', `refs/heads/${b}`)) {
+    try {
+      git(root, 'branch', '-d', b);
+    } catch (e) {
+      throw new Stop('remove', branchDeleteRefusal({ branch: b, id, gitText: errText(e) }));
+    }
+    parts.push(`deleted branch ${b}`);
+  }
+  const remote = removeRemoteBranch(root, b);
+  if (remote.text) parts.push(remote.text);
+  return remote.left;
+}
+
 /** Step 7. Returns report text and what, if anything, is left for the owner. */
 export function cleanup(root, id, loc) {
   const parts = [];
@@ -114,19 +140,10 @@ export function cleanup(root, id, loc) {
     }
     parts.push(`removed worktree ${wt.path}`);
   }
-  if (loc.branchExists && gitOk(root, 'show-ref', '--verify', '--quiet', `refs/heads/${loc.branch}`)) {
-    try {
-      git(root, 'branch', '-d', loc.branch);
-    } catch (e) {
-      throw new Stop('remove', `git branch -d ${loc.branch} refused: ${errText(e)}`);
-    }
-    parts.push(`deleted branch ${loc.branch}`);
-  }
-  const remote = removeRemoteBranch(root, loc.branch);
-  if (remote.text) parts.push(remote.text);
+  const branchLeft = removeBranches(root, id, loc, parts);
   const ev = removeEvidence(root, id);
   if (ev.text) parts.push(ev.text);
   const text = parts.join('; ') || 'worktree and branch already gone';
   const folder = (wt && existsSync(wt.path) ? wt.path : null) ?? leftoverFolder(root, id, loc);
-  return { text, left: [folder ? folderLeft(folder, id) : null, remote.left, ev.left].filter(Boolean).join('; ') || null };
+  return { text, left: [folder ? folderLeft(folder, id) : null, branchLeft, ev.left].filter(Boolean).join('; ') || null };
 }
