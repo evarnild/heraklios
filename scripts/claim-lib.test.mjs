@@ -101,4 +101,9 @@ describe('texts', () => {
     expect(t).toContain('abcdef1 fix x');
     expect(t).toContain('npm run deliver');
   });
+  it('a refused delivery merge ends with push main first (\u00a7116 B16)', () => {
+    const t = refusalText([{ hash: 'abcdef123', subject: 'Merge \u00a75: T', reason: 'is a merge commit, not a record' }]);
+    expect(t.endsWith('say `push main` first, or `--no-claim`')).toBe(true);
+    expect(refusalText([{ hash: 'a', subject: 'Merge origin/main into main', reason: 'x' }])).not.toContain('push main');
+  });
 });

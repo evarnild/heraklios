@@ -100,4 +100,6 @@ export const refusalText = (refused) =>
     'claim pushes only record commits (files under intents/). These unpushed commits are something else, so nothing was pushed:',
     ...refused.map((r) => `  ${r.hash.slice(0, 7)} ${r.subject}: ${r.reason}`),
     `Code on main goes out with npm run deliver (${S}113), not with a claim.`,
+    // §116 B16: a delivery waiting to be pushed has its own words.
+    ...(refused.some((r) => /^Merge §\d+:/.test(r.subject)) ? ['auto-delivered changes wait to be pushed: say `push main` first, or `--no-claim`'] : []),
   ].join('\n');
