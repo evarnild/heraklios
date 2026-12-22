@@ -34,7 +34,7 @@ recorded or done without a maintainer's words naming them:
 - `intent_accepted`, `spec_accepted` and `live_checked`;
 - every `/deliver`, merge into `main` or another branch (except `npm run update-branch -- <id>`, which merges `main` into the intent's own branch at `/auto`'s update points, §123), push (except the intent's own branch through `npm run push-branch -- <id>`, never forced, never `main`, never another branch, never a raw `git push`), branch deletion, worktree removal and rebase
   of an intent branch (`npm run deliver` is never run, except
-  `npm run deliver -- <id> --dry-run` at `/auto` step 8).
+  `npm run deliver -- <id> --dry-run` at `/auto` step 8 and for the resume check in its step 1).
 
 A subagent never records a gate: the coordinator writes the two this skill
 allows, in this conversation. A feature's run still stops once for
@@ -125,7 +125,7 @@ before.
   The commands it runs are
   (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
   On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
-  `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` (its own commit on the branch, then `npm run push-branch -- <id>`), so the run goes on with `/auto <id>` or `/drain`.
+  `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict` (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows.
   A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.

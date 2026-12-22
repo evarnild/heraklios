@@ -17,11 +17,11 @@ const HELD = 'If a session holds the worktree when those words arrive, the coord
 
 /** §126 F14: a red verify, and what the phrase does not do. */
 const RED = 'On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.';
-const ONLY_STARTS = '`merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` (its own commit on the branch, then `npm run push-branch -- <id>`), so the run goes on with `/auto <id>` or `/drain`.';
+const ONLY_STARTS = '`merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict` (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows.';
 
 /** §126 F6: what makes a review past once the stop is cleared, and how a drain leaves an open merge. */
 const REVIEW_PAST =
-  'An `attest` or `escalate` review is past when `npm run deliver -- <id> --dry-run` names a merge after its `reviewed-commit` as `not a clean merge of main` (as after a resolved conflict; `REVIEW-POLICY.md` → "Merging" rule 1): the next round is then `auto_round` + 1, through the cap in step 5, item 1.';
+  'The `attest` or `escalate` review of round `auto_round` is past when `npm run deliver -- <id> --dry-run` names a merge after its `reviewed-commit` as `not a clean merge of main` (as after a resolved conflict; `REVIEW-POLICY.md` → "Merging" rule 1): the next round is then `auto_round` + 1, through the cap in step 5, item 1.';
 const DRAIN_STOPPED = 'For the drain, such an intent has stopped for this drain and is named in its last output, so the loop can end.';
 
 const ROUTE = '(`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`)';
@@ -111,6 +111,12 @@ describe('the other places name the merge route (§126)', () => {
   });
   it('/drain ends over an intent with an open merge (F1)', () => {
     expect(flat('.claude/skills/drain/SKILL.md')).toContain(`${MERGE_OPEN} ${DRAIN_STOPPED}`);
+  });
+  it('the three places that limit the dry run allow the resume check (F6)', () => {
+    const auto = flat('.claude/skills/auto/SKILL.md');
+    expect(auto).toContain('You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id> --dry-run` at step 8 and for the resume check in step 1.');
+    expect(auto).toContain('(the coordinator alone runs `--dry-run` at step 8 and for the resume check in step 1)');
+    expect(flat('.claude/skills/drain/SKILL.md')).toContain('`npm run deliver -- <id> --dry-run` at `/auto` step 8 and for the resume check in its step 1).');
   });
   it('the launch waits for an agent already in the worktree, beside the held-session rule (F5)', () => {
     for (const text of [...autoPlaces(), flat('.claude/skills/drain/SKILL.md'), flat('.claude/skills/sessions/SKILL.md')]) expect(text).toContain(`${HELD} ${BUSY}`);
