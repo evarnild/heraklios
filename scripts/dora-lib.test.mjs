@@ -290,6 +290,10 @@ describe('limits (B12) and the JSON shape (B15)', () => {
     expect(lines.find((l) => l.includes('change failure rate'))).toMatch(/: \d+ of \d+ deliveries \(\d+%\) · from/);
     expect(lines.find((l) => l.startsWith('  game:') || l.startsWith('  tooling:'))).toMatch(/failure \d+ of \d+ deliveries/);
     expect(lines.find((l) => l.includes('stamped gate'))).toContain('n=0, no data 1');
+    // F1 (M32): the date-only group must not take the stamped group's negative.
+    expect(d.leadTime.acceptedDateOnly.noData).toBe(0);
+    expect(d.leadTime.acceptedStamped.noData).toBe(1);
+    expect(lines.find((l) => l.includes('date-only'))).not.toContain('no data');
   });
   it('prints the section lines', () => {
     const d = dora({ commits: [mg('1', '2026-12-01T10:00:00Z', 'm1')], intents: [feat('1')] });
