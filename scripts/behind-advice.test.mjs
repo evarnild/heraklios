@@ -56,3 +56,26 @@ describe('the behind advice agrees across the surfaces', () => {
     });
   }
 });
+
+describe('a skip only a maintainer can clear (§126 F1)', () => {
+  const REASONS = { 'origin-ahead': 'origin ahead (behind origin 1)', diverged: 'diverged from origin', 'in-progress': 'in progress: merge', 'prior-merge': 'main carries a Merge §1: commit' };
+  for (const [key, reason] of Object.entries(REASONS)) {
+    for (const reviewed of [false, true]) {
+      it(`${key}${reviewed ? ', reviewed' : ''}: sessions and the inbox name the same words, with the reason`, () => {
+        const check = { result: 'skipped', key, reason };
+        const [line, ...more] = behindLines([{ id: '1', behind: 2, reviewed, check, session: { state: 'idle' } }]);
+        const [item] = behindItems(check, '');
+        expect(more).toEqual([]);
+        expect(item.answer).toBe(`update §1 by hand: ${reason}`);
+        expect(item.kind).toBe('update-by-hand');
+        expect(line).toBe(`Behind main${reviewed ? ', reviewed' : ''}, by hand (update §<id> by hand: <reason>): §1 (-2; ${reason})`);
+      });
+    }
+  }
+  it('gives the reason per intent on one line', () => {
+    const row = (id, key, reason) => ({ id, behind: 1, check: { result: 'skipped', key, reason }, session: { state: 'idle' } });
+    expect(behindLines([row('1', 'diverged', 'diverged from origin'), row('2', 'in-progress', 'in progress: merge')])).toEqual([
+      'Behind main, by hand (update §<id> by hand: <reason>): §1 (-1; diverged from origin), §2 (-1; in progress: merge)',
+    ]);
+  });
+});

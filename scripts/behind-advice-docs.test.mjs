@@ -11,6 +11,12 @@ describe('the /sessions skill (§126)', () => {
   it('lists every behind line as npm run sessions prints it', () => {
     for (const head of LINE_HEADS) expect(skill).toContain(head);
   });
+  it('says what a by-hand row and a dirty worktree need (F1)', () => {
+    expect(skill).toContain('For a `by hand` row send nothing: report the reason it names, which the owner clears.');
+    expect(skill).toContain('`npm run update-branch -- <id>` merges it, or names why it cannot');
+    expect(skill).toContain('A worktree with uncommitted changes is skipped until it is clean, even when a session holds it.');
+    expect(skill).not.toContain('it is brought up to date by a merge');
+  });
   it('drafts the merge notice, sent on the owner word, and no rebase notice', () => {
     expect(skill).toContain(NOTICE);
     expect(skill).toContain("Send it only on the owner's word");

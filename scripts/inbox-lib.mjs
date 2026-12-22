@@ -128,9 +128,6 @@ function stopItem(e, blockers, reviewLinks) {
   return item;
 }
 
-/** Skips a maintainer must clear (§123 B19): their words are `update §<id> by hand: <reason>`. */
-const BY_HAND_SKIPS = new Set(['origin-ahead', 'diverged', 'in-progress', 'prior-merge']);
-
 /** A run that reaches one of /auto's update points covers the intent: not stopped on an answer (a `ready` one is dry-run again once main moves). */
 const runCovers = (e, blockers, reviewLinks) =>
   parseAutoColumn(e.auto).authorized && (['none', 'blocker', 'ready'].includes(stopKind(parseAutoColumn(e.auto).stopped)) || stopItem(e, blockers, reviewLinks) === null);
@@ -144,11 +141,10 @@ function updateItem(row, e, covered) {
   const advice = behindAdvice({ id: row.id, check: u });
   if (!advice) return null;
   const stop = `behind main by ${row.behind}`;
-  const byHand = (reason) => ({ ...makeItem(row.id, e, `${stop}; ${reason}`, 'update-by-hand', RANKS['update-by-hand']), answer: `update \u00a7${row.id} by hand: ${reason}` });
   if (advice.action === 'merge-main') return makeItem(row.id, e, `${stop}; conflict in ${u.paths.join(', ')}`, 'merge-main', RANKS['merge-main']);
   if (advice.action === 'notice') return makeItem(row.id, e, `${stop}; ${u.reason}`, 'merge-notice', RANKS['merge-notice']);
   if (u.result === 'would update') return covered ? null : makeItem(row.id, e, stop, 'update', RANKS.update);
-  if (u.result === 'skipped' && BY_HAND_SKIPS.has(u.key)) return byHand(u.reason);
+  if (advice.action === 'by-hand') return { ...makeItem(row.id, e, `${stop}; ${u.reason}`, 'update-by-hand', RANKS['update-by-hand']), answer: advice.say };
   return makeItem(row.id, e, `${stop}; ${u.reason ?? u.result}`, 'update', RANKS.update);
 }
 

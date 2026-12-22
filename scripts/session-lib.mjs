@@ -314,7 +314,8 @@ export function originMovedLine({ ahead, deliveries, ageSeconds }) {
 }
 
 /**
- * §126: one behind line per action and review state (`behindAdvice`). A row with
+ * §126: one behind line per action and review state (`behindAdvice`); a by-hand
+ * intent carries its own reason. A row with
  * no `check` (closed, elsewhere, behind `origin/main` only) is in no line.
  */
 export function behindLines(rows) {
@@ -324,7 +325,8 @@ export function behindLines(rows) {
     const advice = behindAdvice(r);
     if (!advice) continue;
     const head = lineHead(advice.action, Boolean(r.reviewed));
-    groups.set(head, [...(groups.get(head) ?? []), `§${r.id} (-${r.behind})`]);
+    const reason = advice.action === 'by-hand' ? `; ${r.check.reason}` : '';
+    groups.set(head, [...(groups.get(head) ?? []), `§${r.id} (-${r.behind}${reason})`]);
   }
   return LINE_HEADS.filter((head) => groups.has(head)).map((head) => `${head}: ${groups.get(head).join(', ')}`);
 }

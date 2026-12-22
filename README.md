@@ -1139,8 +1139,8 @@ a cap or baseline left above what verify measured, records the review's
 `origin/main`, re-checks and pushes again (never forced, at most three tries).
 `npm run sessions` shows `origin/main moved: +N (§<id> delivered by <who>)`
 (it fetches first, `--no-fetch` skips that; the orchestrator shows the same line), splits the
-behind notice into one line per next action and review state (`update <id>`, `merge main into <id>`
-or the merge notice; no line advises a rebase),
+behind notice into one line per next action and review state (`update <id>`, `merge main into <id>`,
+the merge notice, or `update §<id> by hand: <reason>`; no line advises a rebase),
 `sdlc:scan --sample-due` counts `origin/main`'s reviews too, `check:intent`
 fails a raised lint cap and routes an edit to `OVERVIEW.md` or the grid (edited
 on an up-to-date `main` only). A changed `package-lock.json` from the other

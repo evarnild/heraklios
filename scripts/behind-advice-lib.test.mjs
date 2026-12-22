@@ -13,6 +13,13 @@ describe('behindAdvice', () => {
   it('a branch a session holds gets the merge notice', () => {
     expect(of(skipped('session'), true)).toEqual({ action: 'notice', say: 'send §4 the merge notice', clause: '' });
   });
+  it('a skip only a maintainer can clear is by hand, with the reason, reviewed or not', () => {
+    for (const key of ['origin-ahead', 'diverged', 'in-progress', 'prior-merge']) {
+      for (const reviewed of [false, true]) {
+        expect(of(skipped(key), reviewed)).toEqual({ action: 'by-hand', say: `update \u00a74 by hand: ${key}`, clause: '' });
+      }
+    }
+  });
   it('gives nothing when up to date, with no commits of its own, or held by another', () => {
     for (const check of [{ result: 'up to date' }, skipped('no-own-commits'), skipped('holder')]) expect(of(check)).toBeNull();
   });
@@ -33,6 +40,8 @@ describe('behindAdvice', () => {
       'Behind main, reviewed, conflicts (merge main into <id>, then /review: a new round)',
       'Behind main, held by a session (send §<id> the merge notice)',
       'Behind main, reviewed, held by a session (send §<id> the merge notice)',
+      'Behind main, by hand (update §<id> by hand: <reason>)',
+      'Behind main, reviewed, by hand (update §<id> by hand: <reason>)',
     ]);
   });
 });

@@ -39,10 +39,14 @@ Run from the main checkout. This skill reads; it changes nothing.
    - `Behind main, reviewed, conflicts (merge main into <id>, then /review: a new round)`
    - `Behind main, held by a session (send §<id> the merge notice)`
    - `Behind main, reviewed, held by a session (send §<id> the merge notice)`
+   - `Behind main, by hand (update §<id> by hand: <reason>)`
+   - `Behind main, reviewed, by hand (update §<id> by hand: <reason>)`
 
-   Send nothing for an `update <id>` row: it is brought up to date by a merge
-   (`npm run update-branch -- <id>`), at a run's next update point or on the
-   owner's "update <id>". For a `merge main into <id>` or a
+   Send nothing for an `update <id>` row: `npm run update-branch -- <id>`
+   merges it, or names why it cannot, at a run's next update point or on the
+   owner's "update <id>". A worktree with uncommitted changes is skipped until
+   it is clean, even when a session holds it. For a `by hand` row send nothing:
+   report the reason it names, which the owner clears. For a `merge main into <id>` or a
    `send §<id> the merge notice` row only, draft the merge notice:
 
    > main moved (§<merged id> delivered by <who>). Merge `main` into `<branch>`
