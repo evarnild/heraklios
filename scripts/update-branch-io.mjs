@@ -50,7 +50,7 @@ function findWorktree(root, id, found) {
   return wrong ? { path: wrong.path, branch: wrong.branch } : null;
 }
 
-/** B2.7's input: `git merge-tree --write-tree --name-only --no-messages <branch> main`. */
+/** `git merge-tree --write-tree --name-only --no-messages <a> <b>`, parsed: B2.7's input and B14's. */
 function mergeTreeOf(root, a, b) {
   const r = run(root, 'merge-tree', '--write-tree', '--name-only', '--no-messages', a, b);
   return parseMergeTree(r.stdout, r.code);
@@ -203,10 +203,9 @@ export function cleanUpdateMerge(root, hash, parents) {
   // own tree. Exact (a commit and its revert, or a whitespace-only change, differ); fails closed:
   // any git command that does not exit 0 reads as "brings something".
   const p2AddsNothing = !p2InMain && p2BringsNothing(root, p2);
-  const r = run(root, 'merge-tree', '--write-tree', '--name-only', '--no-messages', p1, p2);
   let parsed = { conflict: true, tree: '' };
   try {
-    parsed = parseMergeTree(r.stdout, r.code);
+    parsed = mergeTreeOf(root, p1, p2);
   } catch {
     // an unreadable result is not clean
   }
