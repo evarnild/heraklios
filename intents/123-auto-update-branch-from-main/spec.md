@@ -165,9 +165,11 @@ questions" is taken. A behaviour that depends on one is marked *(Q<n>)*.
   - it has exactly two parents;
   - `P2` is an ancestor of the `main` being delivered to (`merge-base
     --is-ancestor P2 main`), or, when it is not (§113 B3 rebased this clone's
-    unpushed `main` commits onto `origin/main`, giving them new hashes), no
-    commit in `main..P2` is a merge and each has a patch-equivalent in `main`
-    (`git cherry main P2` prints no `+` line) *(settled G1 b)*;
+    unpushed `main` commits onto `origin/main`, giving them new hashes),
+    `git merge-tree --write-tree main P2` exits 0 and its tree is `main`'s tree
+    (`P2` brings nothing `main` lacks) *(settled G1 b; amended, review F1 a:
+    the exact tree check replaces `git cherry`, which let a commit and its
+    revert, or a whitespace-only difference, through)*;
   - `git merge-tree --write-tree P1 P2` exits 0 and its tree is `M`'s tree.
   The subject is not checked (it is a label, not proof). The non-merge commits
   keep today's rule. A rebase since the review still fails the ancestor check.
@@ -458,3 +460,4 @@ round would redo; and at the dry run, `/deliver` would stop at the merge anyway.
 ## Amendments
 
 - 2026-12-21, eric@new-lenovo: "123 G1 b G2 a" — the plan's two gaps: B14's patch-equivalence case (G1 b) and the poll's `--no-merge-check` (G2 a).
+- 2026-12-22, eric@new-lenovo: "123 F1 a F4 a" (answered "yes") — review F1 a: B14's second case is the exact check `git merge-tree --write-tree main P2` equal to `main^{tree}`, not `git cherry` (a commit and its revert, or a whitespace-only difference, passed the patch-id check). Review F4 a: the five skill versions stay bumped.

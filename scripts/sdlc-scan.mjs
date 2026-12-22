@@ -18,7 +18,7 @@ import { parseMaintainers } from './maintainers-lib.mjs';
 import { doraLines } from './dora-format.mjs';
 import { readDoraRecords } from './dora-io.mjs';
 import { computeDora } from './dora-lib.mjs';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
+import { outcomeChanges, updateMergeCounts, artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -89,8 +89,9 @@ const log = git('log', '--first-parent', 'main', `--since=${since}`, '--format=%
     const [hash, date, ...rest] = l.split('\t');
     return { hash, date, subject: rest.join('\t') };
   });
-const isPlanOnly = (s) => /^Plan[:\s]/i.test(s);
-const changes = log.filter((c) => !isPlanOnly(c.subject));
+const changes = outcomeChanges(log);
+// §123 B18: the branch updates from main, counted apart from the changes above.
+const branchUpdates = updateMergeCounts(git('log', 'main', '--merges', `--since=${since}`, '--format=%s').split('\n').filter(Boolean));
 const referencesIntent = (s) => /§\s?\d+/.test(s) || /\b(feat|fix|refactor|adjust|exp)\/\d+-/.test(s);
 const reverts = changes.filter((c) => /^Revert\b/.test(c.subject));
 // Measure from the later of --since and the first change, so a young repo's
@@ -148,6 +149,7 @@ const report = {
     reverts: reverts.length,
     revertRate: changes.length ? Number((reverts.length / changes.length).toFixed(3)) : 0,
     byMonth,
+    branchUpdates,
   },
   perTier,
   perRun,
@@ -181,6 +183,7 @@ if (asJson) {
   console.log('\n## Outcome (first-parent commits on main, plan-only commits excluded)');
   console.log(`changes: ${r.outcome.changesOnMain} · per week: ${r.outcome.perWeek} · reference an intent/§: ${Math.round(r.outcome.intentReferenceRate * 100)}% · reverts: ${r.outcome.reverts} (${(r.outcome.revertRate * 100).toFixed(1)}%)`);
   console.log(`by month: ${Object.entries(r.outcome.byMonth).sort().map(([m, n]) => `${m}=${n}`).join(' ')}`);
+  console.log(`Branch updates from main: ${r.outcome.branchUpdates.total}${Object.keys(r.outcome.branchUpdates.byId).length ? ` (${Object.entries(r.outcome.branchUpdates.byId).map(([id, n]) => `\u00a7${id}=${n}`).join(' ')})` : ''}`);
   console.log('\n## Quality per review tier (merged, reviewed intents in the window)');
   const tiers = Object.entries(r.perTier);
   if (!tiers.length) console.log('no merged, reviewed intents yet');

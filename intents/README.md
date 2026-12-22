@@ -185,7 +185,7 @@ type needs were recorded.
   stay yours, and so does `/ship` (`REVIEW-POLICY.md` → "Merging"). A
   subagent still never records a gate; the coordinator writes this one, in
   the conversation that holds your message.
-  A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`.
+  A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's.
 - **The decision stays yours.** `live_checked:` means "I read the live-check
   result, did the owner-only steps, and approve it". The agent's run (the
   live checker's, or a passing `npm run e2e`) is the check's evidence; your

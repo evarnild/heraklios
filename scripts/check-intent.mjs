@@ -20,6 +20,7 @@ import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parse
 import { lintCapOf, sharedFilesCheck } from './main-sync-lib.mjs';
 import { measureRef } from './main-sync.mjs';
 import { budgetVerdict, checkBudget, countLines, isBudgeted } from './size-budget-lib.mjs';
+import { countUpdateMerges } from './update-branch-lib.mjs';
 
 let opts;
 try {
@@ -163,6 +164,12 @@ const treeList = fromBranch ? tryGit('show', `${branch}:maintainers.yml`) ?? '' 
 const maintainers = unionPeople(parseMaintainers(tryGit('show', 'main:maintainers.yml') ?? '').people, parseMaintainers(treeList).people);
 
 const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers, maintainers });
+if (parsed) {
+  // §123 B18: update merges from main, information only: never an error, a route or part of the verdict.
+  const tip = fromBranch ? branch : 'HEAD';
+  const updates = countUpdateMerges(git('log', '--first-parent', '--merges', '--format=%s', `${mergeBase}..${tip}`).split('\n').filter(Boolean), parsed.id);
+  if (updates.total > 0) result.notes.push(`updates from main: ${updates.total}`);
+}
 if (intentDir && result.type) {
   const budget = checkSizeBudget(result.type);
   result.errors.push(...budget.errors);

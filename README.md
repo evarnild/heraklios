@@ -1183,6 +1183,40 @@ list of launched sessions lives in memory until it stops. The interactive
 terminal (the real `claude` command line in the page) is not built yet.
 `npm run sessions -- --json`, `npm run queue -- --json` and `npm run inbox -- --json` feed the page; its "Waiting on you" panel is the inbox (below), read-only.
 
+## Branches brought up to date from `main`
+
+An open intent branch falls behind `main` each time another intent is delivered.
+`npm run update-branch -- <id>` (coordinator only, from the main checkout, §123)
+merges `main` into the branch, never a rebase, so no earlier commit hash changes and the
+review stays valid. It runs when all of these hold: this computer holds the intent
+(or nobody does), its worktree is on its own branch with nothing uncommitted and no
+merge, rebase, cherry-pick or revert in progress, no live session holds the worktree,
+`origin/<b>` has nothing the local branch lacks, the branch is behind `main` with commits
+of its own, `main` carries no `Merge §<id>:` commit, and `git merge-tree` reports no
+conflict. It starts the merge without committing, runs `npm ci` when `package-lock.json`
+changed, runs `npm run verify` on the uncommitted merge, and commits
+`§<id>: update from main (<hash>)` only on a green; on a red it aborts the merge, so
+nothing is reset and nothing red is left. It never pushes (the coordinator then runs
+`push-branch`), never resolves a conflict, and has `--check` (reports, writes no ref or
+file). Results: `updated`, `up to date`, `skipped: <reason>` (exit 0), `conflict` or
+`not clean` (4), `red` (5), `refused` (1).
+
+`/auto` runs it by itself, on the maintainer's `/auto` or `/drain` message, before a
+review round, before the live check and before the ship dry run (a delivery moves
+`main`, so the next drain pass reaches one of these for every open run). A conflict stops the
+run with `update from main conflict` (the inbox says `rebase <id>, then /drain`), a red
+verify with `update from main red`. A maintainer's "update <id>" asks for it once outside a run.
+The inbox shows a behind branch only when nothing else will move it: `update <id>`, `rebase <id>`
+with the conflicted paths, or `update §<id> by hand: <reason>` (origin ahead, diverged, an
+operation in progress, a prior merge on `main`). `npm run deliver` accepts such a merge after
+`reviewed-commit` when its second parent is in `main` (or, after a rebase of
+unpushed `main` commits, when merging it into `main` gives exactly `main`'s tree, so it
+brings nothing `main` lacks) and its tree is exactly git's merge of
+its parents (`accepted after reviewed-commit: ... update from main`); it reads the branch's
+first-parent line, so `main`'s commits are not listed as the branch's own. The scan prints
+`Branch updates from main: <n>` and `check:intent` a note `updates from main: <n>`,
+neither counted as a change or as rework.
+
 ## Drain and the inbox
 
 `/drain` (a coordinator skill, `.claude/skills/drain/SKILL.md`) runs `/auto`'s
@@ -1191,12 +1225,13 @@ ends with the inbox. It stops for the same reasons `/auto` does, and it records
 only `auto_authorized` and `plan_approved`, for the intents the owner's
 `/drain` message covers (`/drain <id> ...` narrows it), that run only: an
 intent accepted later needs a new `/drain`. `intent_accepted`, `spec_accepted`,
-`live_checked` and every `/deliver`, merge, push (except an intent's own branch by `npm run push-branch`), rebase and branch or worktree
+`live_checked` and every `/deliver`, merge into `main`, push (except an intent's own branch by `npm run push-branch`), rebase and branch or worktree
 removal stay the owner's. It keeps at most five runs open and one heavy step
 (`verify`, mutants, e2e, a live check) at a time, waits for background agents
 instead of polling, and writes no ledger: each run's state is its
 `metadata.yml`. After a merge it starts what the merge unblocked and lists the
-open branches now behind `main` as `rebase <id>` for the owner to ask for.
+open branches now behind `main` as a conflict (`rebase <id>`) for the owner to ask for;
+a clean one is brought up to date by its own run (below), and the drain never rebases.
 A `ready for /deliver` intent gets its dry run once per drain and again after
 `main` moves, then waits in the inbox as a delivery; a recorded `spec_accepted`
 or `live_checked` clears its stop; a `blocked_by record broken` stop stays with
