@@ -289,3 +289,40 @@ Divergences and open points: the `/sessions` skill also says that for a held wor
 `heraklios-implementer` agent definitions (`.claude/`, `.codex/`) still say an implementer never merges;
 they were not changed, so the brief of the implementer launched on `merge main into <id>` has to name that
 request. Round 1's live-check step 3 now follows the new command order.
+
+**Rework after review round 2 (2026-12-22).** Commits `347523a6` (F9), `e619453d` (F14), `2b0c8a77` (F10 and
+F14, the skills and `CLAUDE.md`), `1c60092c` (F11 and the pins for F9, F10 and F14).
+
+- F9: rule 6 of both `heraklios-implementer` definitions and the brief in `/spawn` step 5 carry one sentence:
+  never merges, except when launched for the owner's `merge main into <id>`, quoted in the brief, into the
+  intent's own branch, in its worktree, and nothing else. The frontmatter `description:` of the `.claude`
+  agent said it never merges; it now says it merges only as rule 6 allows. The launch sentence in `/auto`,
+  `/drain` and `/sessions` says the brief quotes the owner's words, which the condition needs.
+- F10: `merge main into <id>` launches the implementer, or for a held worktree launches nothing and answers
+  `send §<id> the merge notice`. `/sessions` drafts a notice for held rows only, in step 3 and "After a
+  merge". The `CLAUDE.md` sentence replaces the F3 one. The printed words, the inbox and the spawned brief
+  needed no change for this.
+- F14: `CONFLICT_COMMANDS` has `git add <resolved files>`; a new `RESOLVE_ANY` is the one wording for the
+  notice and the brief; `conflictStop` prints the same resolve line as before. `REVIEW-POLICY.md` and the
+  three skills have the step. The skills say what a red verify does and that the phrase only starts the merge.
+- F11: the loose sentences are pinned, the brief through `sessionBrief`.
+- F12: the `git commit` item only: the route now says `git commit --no-edit`, since F14 edited the same
+  lines and the fix is a word. The fast-forward case and `npm ci` are left. F13: left.
+
+Tests: before the code, `behind-advice-docs` had 10 failed, 8 passed. On the final code 19 files, one vitest
+process each, 397 passed (`*-docs`, `behind-*`, `session-lib`, `inbox-*`, `main-sync-lib`, `stops-lib`,
+`spawn-intent`, `review-layout`, `architecture-rules`, `deliver-sync`). `eslint`: 0 errors, 17 warnings.
+`check:intent`: FAIL, only the owed live check. Full suite, `verify`, build and e2e not run.
+
+Mutants, each alone and restored by copy, 40 of 40 killed. S8 and S9 (the brief test), D10 (the held-row
+test), D13 (the `REVIEW-POLICY.md` test), D15 and D16 (the README test). D8's sentence is gone: the
+equivalent puts `merge main into <id>` back as a second word for sending the notice (held-row test). D9's
+is now "row draft no notice", turned to drafting one (held-row test). The others: the exception widened in
+each of its four texts, a held worktree launched into anyway (five places), a draft for a row that is not
+held, `git add` dropped (list, notice, stop, each skill, policy), committing on a red verify (four places),
+the phrase resuming the run, the brief no longer quoting the words, and `--no-edit` dropped.
+
+Not changed: `CLAUDE.md` "A spawned session ... never merges" and the brief's "Do not merge into `main`"
+speak of a session, which merges `main` into its own branch on the notice; the orchestrator's implementer
+brief keeps "Never merge", since its button is not the launch for that phrase. The konmari and live-checker
+"never merge" lines concern other agents.
