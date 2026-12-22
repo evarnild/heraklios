@@ -3,7 +3,7 @@ name: deliver
 description: Merge a reviewed heraklios intent into main, do the bookkeeping, push, and remove its worktree and branch, stopping at the first step that fails. Use only when a maintainer asks to ship or merge a named intent, or asks whether it can ship. Invoke as /deliver <id>.
 metadata:
   owner: evarnild
-  version: 0.1.1
+  version: 0.1.2
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -52,7 +52,10 @@ another.
 5. **`/deliver <id> --dry-run`, or "can §N ship?"** or any question about
    readiness: run `npm run deliver -- <id> --dry-run` instead. It changes
    nothing (it does not even fetch) and prints every step as done, to do, or
-   the first thing that would stop it.
+   the first thing that would stop it. A dry run judges an update merge against
+   local `main` as last fetched, so one made from `main` on the other computer
+   may show `not a clean merge of main` in a dry run while the real run, which
+   fetches and fast-forwards `main` first, accepts it.
 6. **Where:** the script runs only from the main checkout, on `main`. From
    a worktree it stops at `start` with "run from the main checkout"; relay
    that, don't work around it.
