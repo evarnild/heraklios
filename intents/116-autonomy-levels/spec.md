@@ -63,7 +63,8 @@ open question below; they are written in the recommended answer.
   of kind other than `blocker` or `spec-gate` (`stopKind`), and whenever B6 or
   B7 finds a condition false *(Q4)*. A lowered intent stays `supervised` for the
   rest of its life unless a maintainer raises it again under B3. An agent never
-  raises it back.
+  raises it back. Lowering also empties a `by-auto` `live_checked:`, so a
+  maintainer approves the live check in the normal way *(A3)*.
 
 **When the coordinator acts on it**
 
@@ -138,11 +139,15 @@ open question below; they are written in the recommended answer.
   B13 holds, pushes `main` with §113 B11's loop, then removes each pushed
   intent's worktree and branches (§112 B17). Before the push, a maintainer's
   "undo §<id>" is the request for `npm run deliver -- <id> --undo`:
-  `git revert -m 1 <merge>` and, in the same commit, `merged:` and `delivered:`
-  emptied, `status: in-review`, `autonomy: supervised    # undone: <who>: "<words>"`.
+  `git revert -m 1 <merge>` and, in the same commit, `merged:`, `delivered:` and
+  any `live_checked:` *(A3)* emptied, `status: in-review`, `autonomy: supervised    # undone: <who>: "<words>"`.
   Its subject is `Revert §<id>: …`, so `sdlc:scan` counts it as a revert. It
   refuses once the merge is on `origin/main` (then the forward fix is a new
-  intent), and stops on a revert conflict with the commands, never resetting.
+  intent), and stops on a revert conflict with the commands, never resetting. A
+  `review.md` with a recorded `sample-result:` does not stop it: that file stays on
+  `main` with its result *(A1)*. A `/deliver <id>` of an auto merge that a red
+  `verify` left unbooked runs `verify` and the bookkeeping while a batch waits, and
+  does not push: it goes out, and is cleaned up, with "push main" *(A2)*.
 - **B15 — Several ready at once.** The drain auto-delivers one intent at a time
   (a delivery is a heavy step), blockers first, then by id (`nextLaunches`'
   order). Each later one is re-checked from B8 against the new `main`: a branch
@@ -303,6 +308,9 @@ Each becomes a code comment (or a policy sentence) where it is implemented.
 - **G4:** `--auto` does not fetch or check origin. It changes only local `main`, and `--push` does the one sync.
 - **G5:** owed-read inbox items only for intents merged after §116's merge. `sdlc:scan` counts the older ones under "Sampled reads".
 - **G6:** an orchestrator Auto click counts for B6/B8. For an intent at `deliver`, its confirm says the run may record the live check and merge into local `main`, never push.
+- **A1** (2026-12-22T15:57Z, eric@new-lenovo: "/auto 116 F7 b, F8 a, F9 a", review round 1 F7 b): the undo of a delivery whose sampled read is recorded keeps `review.md` on `main` with its `sample-result:`. Changes B14.
+- **A2** (same words, F8 a): `/deliver <id>` finishes an auto merge left unbooked by a red `verify`, without pushing, while a batch waits. An exception to G2, for that id only. Changes B14.
+- **A3** (same words, F9 a): lowering empties a `by-auto` `live_checked:`; an undo empties any `live_checked:`. Changes B5 and B14.
 
 ## Out of scope
 

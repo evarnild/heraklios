@@ -71,7 +71,7 @@ Needs rework: add tests that kill the mutants marked "must kill" under "Mutants"
 
 Needs decision:
 a) settle a `review.md` conflict by removing the file, as the undo already does; the read's result stays only in git history · b) settle it by keeping `review.md` on `main` with its `sample-result:`, so the scan and the inbox still see why it was undone
-Recommend b: the finding is the reason for the undo and should stay readable. Either way, the by-hand text must name both reverts.
+Recommend b: the finding is the reason for the undo and should stay readable. Either way, the by-hand text must name both reverts. → taken: b
 
 **F8 · MEDIUM** `scripts/deliver-push.mjs:41,74`, `scripts/deliver-auto.mjs:31` — with one booked delivery waiting and a second one left unbooked by a red verify, the messages send you in a circle.
 - `deliver 52` says "push main first". `--push` says finish §52 with `/deliver` or undo it. `52 --auto` refuses.
@@ -79,7 +79,7 @@ Recommend b: the finding is the reason for the undo and should stay readable. Ei
 
 Needs decision:
 a) `/deliver <id>` of the unbooked merge runs verify and the bookkeeping, and leaves the push to "push main" · b) keep the code and change every text to offer the undo only
-Recommend a: the usual cause is a flaky or since-fixed verify, and undoing good work for that is costly.
+Recommend a: the usual cause is a flaky or since-fixed verify, and undoing good work for that is costly. → taken: a
 
 **F9 · MEDIUM** `scripts/autonomy-lib.mjs:257,271`, `scripts/autonomy.mjs:95` (`lower`), `scripts/deliver-batch-lib.mjs:70-76` (`undoPlan`) — lowering an intent after its live check was recorded `by-auto` makes the record invalid, with no command that repairs it.
 - What I ran: `record-live-check`, then `lower`. `check:intent` goes from PASS to FAIL ("autonomy is not deliver set by …").
@@ -89,7 +89,7 @@ Recommend a: the usual cause is a flaky or since-fixed verify, and undoing good 
 
 Needs decision:
 a) `lower` empties a by-auto `live_checked:` and `--undo` empties any value, so a maintainer approves the live check in the normal way · b) `check:intent` accepts a by-auto value when the lowered line's "was deliver …" names the same person
-Recommend a: once a person has to look, the person approves the evidence too, which is B5's own reasoning. After an undo there is a new round, so an older approval must not carry over either.
+Recommend a: once a person has to look, the person approves the evidence too, which is B5's own reasoning. After an undo there is a new round, so an older approval must not carry over either. → taken: a
 
 **F10 · MEDIUM** `scripts/inbox-io.mjs:99`, `scripts/deliver-push.mjs:110` — after a failed push, nothing reminds anyone that a delivery is unpushed.
 - What I ran: `origin` rejected the push. The inbox then said "Nothing waits on you" while `main` was 7 commits ahead of `origin/main`.
