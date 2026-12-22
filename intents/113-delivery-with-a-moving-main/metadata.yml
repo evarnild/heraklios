@@ -14,7 +14,7 @@ merged:
 konmari:
 auto_authorized: 2026-12-21T15:07Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 113"
 auto_round: 3
-auto_stopped:
+auto_stopped: out of rounds
 follows_up:
 links:
   - intents/46-ship-skill    the deliver script this changes
