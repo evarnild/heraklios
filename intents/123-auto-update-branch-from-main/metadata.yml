@@ -15,7 +15,7 @@ delivered:
 konmari:
 auto_authorized: 2026-12-21T15:19Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 123"
 auto_round: 3
-auto_stopped: out of rounds
+auto_stopped: live check owed
 follows_up:
 links:
   - intents/113-delivery-with-a-moving-main    main moving during a delivery; this handles open branches between deliveries
