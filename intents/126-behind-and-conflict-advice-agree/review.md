@@ -21,7 +21,7 @@ diff-read: not-needed
 **F1 · MEDIUM** `scripts/behind-advice-lib.mjs:15-20`, `scripts/inbox-lib.mjs:132,151`, `.claude/skills/sessions/SKILL.md` step 3 — the branches `update-branch` skips still get two different answers. For origin ahead, diverged, a merge in progress or a prior merge, `npm run sessions` prints `Behind main (update <id>)` while the inbox, in the same output, says `update §<id> by hand: <reason>`. The skill then says an `update <id>` row "is brought up to date by a merge", which is false for these and for a dirty worktree. A session-held worktree with uncommitted edits also lands on `update <id>`, because `dirty` is tested before `session` (`scripts/update-branch-lib.mjs:44-46`). Found by the reviewer (as a note) and by the second reading (as an objection to hunk 4).
 Needs decision:
 a) give `behindAdvice` a by-hand row, with its own line head and the inbox's words, so both surfaces read it from one place; the skill describes that row and says a dirty worktree is skipped until it is clean · b) keep the code, and correct only the skill's sentence (update-branch merges it, or names why it cannot)
-Recommend a: the intent's Outcome is that every surface names the same next action, and G1 chose one home for the words; b documents the disagreement instead of removing it. It adds a row to the plan's table, so it is yours to say.
+Recommend a: the intent's Outcome is that every surface names the same next action, and G1 chose one home for the words; b documents the disagreement instead of removing it. It adds a row to the plan's table, so it is yours to say. → taken: a
 
 **F2 · MEDIUM** `scripts/behind-advice-docs.test.mjs:23-28` — `/auto` step 5 item 1a is not pinned. Putting "the maintainer rebases" back at `.claude/skills/auto/SKILL.md:209` (M9) leaves the whole suite green, because the resume-table row alone satisfies the test. The plan's mutation check says that putting `rebase` back in any text fails a test.
 Needs rework: in T4, assert the step 5 item 1a sentence itself as well as the resume row, and forbid the un-backticked rebase wording (`maintainer rebases`, `rebase notice`, `rebase <id>`) in every file of that loop. Must kill M9.
@@ -29,17 +29,17 @@ Needs rework: in T4, assert the step 5 item 1a sentence itself as well as the re
 **F3 · LOW** `CLAUDE.md:210` — it says a merge notice is sent "only for a conflict". The approved G6 and the `/sessions` skill also send one for a branch a session holds. The plan's subtask 3 dictated the sentence, so the plan contradicts itself. Second reading's objection to hunk 6.
 Needs decision:
 a) "sends a merge notice only for a conflict or a branch a session holds, on the owner's word" · b) keep it
-Recommend a: it is what G6 decided and what the skill does.
+Recommend a: it is what G6 decided and what the skill does. → taken: a
 
 **F4 · LOW** `.claude/skills/auto/SKILL.md:122,209` — after an `update from main conflict` stop nobody is named to do the merge. The usual case has no session in the worktree, an implementer launched by `/auto` is told never to merge, and the coordinator "never resolves it". So `merge main into <id>` typed to the coordinator has no defined effect. Second reading, extra objection A.
 Needs decision:
 a) on the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify and push the branch, and the result is reviewed (a new round past a review) · b) the owner, or a session they open in the worktree on the merge notice, does it; the skill says so
-Recommend a: it is what has been done on that request so far (§111, §113, §116, §123), and the request already is the owner's word.
+Recommend a: it is what has been done on that request so far (§111, §113, §116, §123), and the request already is the owner's word. → taken: a
 
 **F5 · LOW** `scripts/behind-advice-lib.mjs:6,10`, `REVIEW-POLICY.md` → "Merging" — the delivery stop and the policy say commit, then verify; the merge notice and the spawned brief say verify, then commit. Both end in the same pushed merge. Second reading.
 Needs decision:
 a) verify, then commit, everywhere, as `update-branch` does · b) commit, then verify, everywhere · c) leave both
-Recommend a: a red verify is then found before the merge is committed. A clean `git merge main` commits by itself, so the texts should say `git merge --no-commit main`, or that the commit step applies to a conflict only.
+Recommend a: a red verify is then found before the merge is committed. A clean `git merge main` commits by itself, so the texts should say `git merge --no-commit main`, or that the commit step applies to a conflict only. → taken: a
 
 **F6 · LOW** `.claude/skills/auto/SKILL.md:84-85`, `.claude/skills/live-check/SKILL.md:34-35`, `intents/README.md:209` — "rebase it first" survives for a branch cut before §110. No open branch on `origin` is that old, so it is dead in practice.
 Worth a look.

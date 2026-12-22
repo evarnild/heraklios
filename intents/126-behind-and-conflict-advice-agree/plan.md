@@ -50,6 +50,11 @@ Recommend a: the intent's constraint says merges of intent branches "stay the ow
 ### Answers and amendments
 
 - 2026-12-22T12:10Z eric@new-lenovo: "126 all recommended" — G1 a, G2 a, G3 a, G4 a, G5 a, G6 a, G7 a
+- 2026-12-22T14:34Z eric@new-lenovo: "126 all recommended /auto 126" (review round 1, F1 a, F3 a, F4 a, F5 a):
+  - F1: `behindAdvice` gains a by-hand action for `origin-ahead`, `diverged`, `in-progress` and `prior-merge` (words `update §<id> by hand: <reason>`, its own line head), read by the sessions lines and the inbox alike; the `/sessions` skill describes it, and says a dirty worktree is skipped until it is clean.
+  - F3: `CLAUDE.md` says a merge notice is sent only for a conflict or a branch a session holds, on the owner's word (replaces the sentence in subtask 3).
+  - F4: on the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review the result is a new round. The `/auto`, `/drain` and `/sessions` skills say so.
+  - F5: every text of the conflict route verifies before it commits, as `update-branch` does (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`).
 
 ## Goal
 
