@@ -443,3 +443,10 @@ Commits: `def087c` (F1-F3), `4d6d021` (F4-F9), the `p2BringsNothing` runner seam
 - **F9:** done: `conflictReport` prints the id once (test pinned in `update-branch-lib.test.mjs` and `update-branch.test.mjs`). F10: history left alone.
 - **Mutants (full suite, restored by copy, `git status` clean after each):** the tree comparison always true: killed (7 failures, among them the revert case, the whitespace case and "is false for a commit that brings a file main lacks"); `merge-tree` exit code ignored: first SURVIVED (the stdout comparison already fails on a conflict or an error), so the runner seam and the injected-128 test were added, then killed ("is false when merge-tree exits non-zero even if it printed main's tree"); `started` dropped from the holding states (M6): killed ("a session that has only started holds it").
 - **Counts:** `npm run verify` exit 0, 169 files, 2609 passed, 2 skipped, lint 17 warnings (cap 17). `npm run check:intent` reports FAIL only for the owed live check (`live_checked` not recorded), which is the maintainer's gate.
+
+### Round 2 rework (2026-12-22)
+
+- **F1 a:** `.claude/skills/auto/SKILL.md` §10's brief bullet now reads "never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do)"; the `update-branch` rule is a separate paragraph after the list ("Not for a brief, your own rule: ..."). New test "the list under 'The safety rules in every brief' does not name update-branch" (`update-rules-docs.test.mjs`); mutant (the command put back into the bullet) killed by it, SKILL.md restored by copy.
+- **F4:** step 7 now says "a `conflict`, `not clean` or `red` stops the run".
+- **F3:** the spawn skill quotes the brief's sentence.
+- Versions unchanged. `npm run verify` and `check:intent` as in the final report of this round.

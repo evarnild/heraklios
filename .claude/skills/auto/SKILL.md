@@ -318,7 +318,7 @@ amendment needed`). If you doubt a finding's kind, treat it as a decision.
 
 **The live check (B8, §104 B23).** On `live-check: owed`, first run the update
 from `main` of step 5, item 1a (§123 B10): the check then runs on the updated
-branch, and a `conflict` or `red` stops the run before it spends the check. Then run
+branch, and a `conflict`, `not clean` or `red` stops the run before it spends the check. Then run
 `.claude/skills/live-check/SKILL.md` for the intent (read the skill; do not
 work from memory): a fresh `heraklios-live-checker` runs the steps, you
 re-check two of them, publish the private page and write the result into
@@ -402,7 +402,7 @@ and a later `/auto <id>` resumes from the recorded `auto_round` and
 Put these in the brief of each agent you launch, and keep them yourself:
 
 - never run `npm run deliver` (the coordinator alone runs `--dry-run` at step
-  8), never merge, rebase or delete a branch or worktree (`npm run update-branch` at steps 5, 7 and 8 is yours alone, never an agent's, and never while an agent works in the worktree); never push, except
+  8), never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do); never push, except
   (the implementer only) the intent's own branch through `npm run push-branch
   -- <id>`: never forced, never `main`, never another branch, never a raw
   `git push`. The reviewer, KonMari and live-checker briefs say they push nothing (you push for them);
@@ -415,6 +415,8 @@ Put these in the brief of each agent you launch, and keep them yourself:
 - never kill a process the run didn't start;
 - the implementer sets `status: in-review` and appends to `## Progress` only;
 - `heraklios-konmari` (step 5a) additionally: never edits `spec.md`, `plan.md`, a gate, an `auto_*` field or `konmari:`; changes only the diff's lines and the code they duplicate; changes no test assertion; adds no dependency.
+
+Not for a brief, your own rule: `npm run update-branch` at steps 5, 7 and 8 is yours alone, never an agent's, and never while an agent works in the worktree.
 
 ## 11. Counting (B14)
 

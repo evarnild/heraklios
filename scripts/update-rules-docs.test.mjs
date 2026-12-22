@@ -26,6 +26,18 @@ describe('every file B21 lists says the update, and none says the coordinator or
   }
 });
 
+describe('section 10 of /auto keeps update-branch out of the brief bullets (F1)', () => {
+  it('the list under "The safety rules in every brief" does not name update-branch', () => {
+    const t = read('.claude/skills/auto/SKILL.md');
+    const start = t.indexOf('## 10. The safety rules in every brief');
+    const section = t.slice(start, t.indexOf('\n## 11.'));
+    const list = section.slice(section.indexOf('\n- '), section.indexOf('\n\nNot for a brief'));
+    expect(list.length).toBeGreaterThan(200);
+    expect(list).not.toContain('update-branch');
+    expect(section).toContain('update-branch');
+  });
+});
+
 describe('the agents and briefs keep their refusal and do not name update-branch (B13)', () => {
   for (const a of AGENTS) {
     it(`${a} (claude and codex) does not name update-branch`, () => {
