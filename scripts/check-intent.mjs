@@ -14,6 +14,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { blockerState, parseBlockers } from './blockers-lib.mjs';
+import { withPaths, parseZeroContextDiff } from './autonomy-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -58,6 +59,7 @@ let intentDir = null;
 let metadata = null;
 let intentFiles = [];
 let review = null;
+let reviewText = null;
 if (parsed) {
   let dirs = [];
   try {
@@ -70,7 +72,10 @@ if (parsed) {
     intentDir = `intents/${dir}`;
     intentFiles = source.files(intentDir);
     if (intentFiles.includes('metadata.yml')) metadata = parseMetadata(source.read(`${intentDir}/metadata.yml`));
-    if (intentFiles.includes('review.md')) review = parseReviewHeader(source.read(`${intentDir}/review.md`));
+    if (intentFiles.includes('review.md')) {
+      reviewText = source.read(`${intentDir}/review.md`);
+      review = parseReviewHeader(reviewText);
+    }
   }
 }
 
@@ -162,7 +167,18 @@ const blockers = parsed
 const treeList = fromBranch ? tryGit('show', `${branch}:maintainers.yml`) ?? '' : readMaintainersText(process.cwd());
 const maintainers = unionPeople(parseMaintainers(tryGit('show', 'main:maintainers.yml') ?? '').people, parseMaintainers(treeList).people);
 
-const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers, maintainers });
+// §116 B6, B9: what a by-auto live_checked is checked against, read only when one is recorded.
+let evidence = null;
+if (typeof metadata?.live_checked === 'string' && metadata.live_checked.includes(' by-auto ')) {
+  const zero = tryGit('diff', '-U0', '--no-renames', mergeBase, ...(fromBranch ? [branch] : []), '--', 'package.json', 'eslint.config.js', 'src');
+  const commit = review?.['reviewed-commit'];
+  evidence = {
+    reviewText,
+    reviewedAt: commit && /^[0-9a-f]{4,40}$/.test(commit) ? tryGit('log', '-1', '--format=%cI', commit) : null,
+    changes: withPaths(diff.map((d) => d.path), parseZeroContextDiff(zero ?? '')),
+  };
+}
+const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers, maintainers, evidence });
 if (intentDir && result.type) {
   const budget = checkSizeBudget(result.type);
   result.errors.push(...budget.errors);

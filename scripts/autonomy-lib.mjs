@@ -49,6 +49,176 @@ export function liveCheckResult(text) {
   return null;
 }
 
+/**
+ * The current round's header of a review.md: the `key: value` lines before its
+ * first `## ` section. Stopping there keeps report text (a pasted
+ * `type-check: PASS`) and earlier rounds, below `# Round N (history)`, from
+ * ever being read as the current header.
+ */
+export function parseReviewHeader(text) {
+  const out = {};
+  for (const raw of text.split(/\r?\n/)) {
+    if (/^## |^# Round\b/.test(raw)) break;
+    const kv = /^([a-z][\w-]*):\s*(.*?)\s*$/.exec(raw);
+    if (kv) out[kv[1]] = kv[2];
+  }
+  return out;
+}
+
+// ---- B10: machine-readable live-check steps -------------------------------------------
+
+/** The current round's `## Live check` section (before any `# Round <n> (history)`), or ''. */
+function currentLiveCheck(text) {
+  const current = text.split(/^# Round \d+ \(history\)/m)[0];
+  const out = [];
+  let inSection = false;
+  for (const raw of current.split(/\r?\n/)) {
+    if (/^## /.test(raw)) inSection = /^## Live check\s*$/.test(raw);
+    else if (inSection) out.push(raw);
+  }
+  return out;
+}
+
+const LISTED_RE = /^\s*(\d+)\.\s+(?:\*\*)?\[(agent|agent, owner judges|owner only[^\]]*)\](?:\*\*)?/;
+const STEP_LINE_RE = /^- step (\d+) \[(agent|agent, owner judges|owner only)\]: (pass|fail|not done)(?: — .*)?$/;
+
+/**
+ * §116 B10: the listed steps (`1. **[agent]** …`) and the result lines
+ * (`- step 1 [agent]: pass`) of the current round's `## Live check`. A line
+ * that starts `- step ` and is not in the exact form is a bad line.
+ * @returns {{listed:{n:number,tag:string}[], lines:{n:number,tag:string,result:string}[], bad:string[]}}
+ */
+export function liveCheckSteps(text) {
+  const listed = [];
+  const lines = [];
+  const bad = [];
+  for (const raw of currentLiveCheck(text)) {
+    const l = LISTED_RE.exec(raw);
+    if (l) listed.push({ n: Number(l[1]), tag: l[2] });
+    if (!raw.startsWith('- step ')) continue;
+    const m = STEP_LINE_RE.exec(raw.trimEnd());
+    if (m) lines.push({ n: Number(m[1]), tag: m[2], result: m[3] });
+    else bad.push(raw);
+  }
+  return { listed, lines, bad };
+}
+
+/** The steps a live check can be recorded on: each is a small predicate over the parsed steps. */
+const STEP_CHECKS = [
+  [(r) => r.listed.length > 0, 'no listed live-check step'],
+  [(r) => r.bad.length === 0, 'a step line is not in the form `- step <n> [<tag>]: pass|fail|not done`'],
+  [(r) => r.listed.every((s) => r.lines.filter((l) => l.n === s.n).length === 1), 'a listed step has no step line, or more than one'],
+  [(r) => r.lines.every((l) => r.listed.some((s) => s.n === l.n)), 'a step line names a step that is not listed'],
+  [(r) => r.listed.every((s) => r.lines.find((l) => l.n === s.n)?.tag === s.tag), 'a step line has a different tag than its listed step'],
+  [(r) => r.listed.every((s) => s.tag === 'agent'), 'a step is judged or owner-only (a judged step needs the owner)'],
+  [(r) => r.lines.every((l) => l.result === 'pass'), 'a step did not pass'],
+];
+
+/**
+ * §116 B6.2, B6.3: may the coordinator record this live check? Only when the
+ * result is `pass`, every listed step is `agent` with a matching step line that
+ * passed, and (when `recheck` is given) the coordinator's own re-run names two
+ * or more distinct listed steps.
+ * @returns {{ok:boolean, reason?:string}}
+ */
+export function liveCheckEligible(text, { recheck = null } = {}) {
+  const result = liveCheckResult(text);
+  if (result !== 'pass') return { ok: false, reason: `the live-check result is ${result ?? 'missing'}, not pass` };
+  const steps = liveCheckSteps(text);
+  for (const [holds, reason] of STEP_CHECKS) if (!holds(steps)) return { ok: false, reason };
+  if (recheck !== null) {
+    const distinct = new Set(recheck);
+    if (distinct.size < 2 || [...distinct].some((n) => !steps.listed.some((s) => s.n === n))) {
+      return { ok: false, reason: 'the re-run must name two or more distinct listed steps' };
+    }
+  }
+  return { ok: true };
+}
+
+// ---- B7: the Reviewed tier, as data ----------------------------------------------------
+
+/**
+ * REVIEW-POLICY.md's Reviewed row (the "Tiers" table), as data. A test reads
+ * that row and fails when a backticked token of it is missing here. It only
+ * ever reports Reviewed: there is no output that lowers a tier.
+ * `paths` ending in `/**` are prefixes, others exact; `ruleTables` sit under
+ * `src/data/`. The three content rules need the changed lines.
+ */
+export const REVIEWED = {
+  paths: [
+    'src/engine/saveGame.ts', 'src/ui/saveStorage.ts', 'src/engine/history.ts',
+    'src/data/combatTable.ts', 'src/data/navalRamming.ts', 'src/data/navalBoarding.ts', 'src/data/units.ts', 'src/data/terrain.ts',
+    'src/data/map.ts', 'docs/research/**', 'REVIEW-POLICY.md',
+    '.claude/agents/**', '.codex/agents/**', '.claude/skills/**', '.claude/settings.json',
+  ],
+  /** Any change to these is Reviewed (it cannot tell loosening from tightening, so it fails safe). */
+  anyChange: ['eslint.config.js'],
+  /** `package.json` when a changed line holds this. */
+  packageLine: '"lint"',
+  /** An added line under `src/` holding this. */
+  addedInSrc: 'eslint-disable',
+  /** Backticked tokens of the policy row that a content rule above covers. */
+  coveredTokens: ['eslint.config.js', 'package.json', 'lint', '--max-warnings', 'eslint-disable', 'src/'],
+};
+
+const globMatch = (glob, path) => (glob.endsWith('/**') ? path.startsWith(glob.slice(0, -2)) : path === glob);
+
+/** Why one change is Reviewed, or null. `lines` keep their `+` or `-` sign. */
+function reviewedReason({ path, lines = [] }) {
+  if (REVIEWED.paths.some((g) => globMatch(g, path))) return `${path} is on a Reviewed path`;
+  if (REVIEWED.anyChange.includes(path)) return `${path} changed (lint guardrails)`;
+  if (path === 'package.json' && lines.some((l) => l.includes(REVIEWED.packageLine))) return 'package.json changed its lint script';
+  if (path.startsWith('src/') && lines.some((l) => l.startsWith('+') && l.includes(REVIEWED.addedInSrc))) return `${path} adds an ${REVIEWED.addedInSrc} comment`;
+  return null;
+}
+
+/**
+ * §116 B7: is any changed path or line Reviewed? `changes` is
+ * `[{ path, lines }]` (every changed path; `lines` the changed lines, signed).
+ * @returns {{reviewed:boolean, why:string[]}}
+ */
+export function tierOfPaths(changes) {
+  const why = changes.map(reviewedReason).filter(Boolean);
+  return { reviewed: why.length > 0, why };
+}
+
+/** Turns `git diff -U0` output into `[{ path, lines }]`, lines signed `+`/`-`, headers dropped. */
+export function parseZeroContextDiff(text) {
+  const out = [];
+  let cur = null;
+  for (const raw of text.split(/\r?\n/)) {
+    const h = /^diff --git a\/.+ b\/(.+)$/.exec(raw);
+    if (h) {
+      cur = { path: h[1], lines: [] };
+      out.push(cur);
+    } else if (cur && /^[+-]/.test(raw) && !/^(\+\+\+|---) /.test(raw)) cur.lines.push(raw);
+  }
+  return out;
+}
+
+/** Merges every changed path (no lines) with the `-U0` content of the three watched paths. */
+export function withPaths(paths, zeroChanges) {
+  const byPath = new Map(zeroChanges.map((c) => [c.path, c.lines]));
+  const seen = new Set(paths);
+  return [...paths.map((path) => ({ path, lines: byPath.get(path) ?? [] })), ...zeroChanges.filter((c) => !seen.has(c.path))];
+}
+
+/**
+ * §116 B6.4, B8.3: the tier is Automated or Attested by three agreeing
+ * sources: the review header, `review_tier:` and the paths.
+ * @returns {{ok:boolean, reason?:string}}
+ */
+export function tierCondition({ reviewHeader, metadata, tier }) {
+  const t = reviewHeader?.tier;
+  if (t !== 'automated' && t !== 'attested') return { ok: false, reason: `the review's tier is ${t ?? 'missing'}, not automated or attested` };
+  if (metadata?.review_tier === 'reviewed') return { ok: false, reason: 'review_tier: reviewed is set in metadata.yml' };
+  if (tier.reviewed) return { ok: false, reason: `the paths are Reviewed (${tier.why.join('; ')})` };
+  return { ok: true };
+}
+
+/** The minute a stamp (`YYYY-MM-DDTHH:MMZ`) or an ISO time names, as ms, or NaN. */
+const minuteOf = (iso) => Math.floor(Date.parse(String(iso).replace(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})Z$/, '$1:00Z')) / 60000);
+
 /** The fields a maintainer's own words record: `by-auto` is never one of them. */
 const NO_AUTO_FIELDS = ['intent_accepted', 'spec_accepted', 'plan_approved', 'auto_authorized'];
 
@@ -57,7 +227,7 @@ const NO_AUTO_FIELDS = ['intent_accepted', 'spec_accepted', 'plan_approved', 'au
  * `autonomy:` and for `by-auto` on a field that is not `live_checked:` or
  * `delivered:`.
  */
-export function autonomyProblems({ metadata, people = null }) {
+export function autonomyProblems({ metadata, people = null, evidence = null }) {
   const out = [];
   const level = parseAutonomy(metadata.autonomy, people);
   if (level.state === 'malformed') out.push(`autonomy ${level.reason}; got ${JSON.stringify(metadata.autonomy)}.`);
@@ -65,5 +235,28 @@ export function autonomyProblems({ metadata, people = null }) {
     const v = metadata[field];
     if (typeof v === 'string' && parseNamedStamp(v)?.by === 'auto') out.push(`${field}: \`by-auto\` is valid only on \`live_checked:\` and \`delivered:\`; got ${JSON.stringify(v)}.`);
   }
+  const lc = parseNamedStamp(typeof metadata.live_checked === 'string' ? metadata.live_checked : '');
+  if (lc?.by === 'auto') out.push(...autoLiveCheckProblems(metadata, level, lc, evidence));
   return out;
+}
+
+/**
+ * §116 B6, B9: a `by-auto` `live_checked:` is valid only when the level is
+ * `deliver` set by the same person before the reviewed commit, the review's
+ * live check is all-agent and passed, the verdict is `attest`, and the tier is
+ * Automated or Attested. `evidence` is `{ reviewText, reviewedAt, changes }`
+ * (null: the caller could not read it, which fails).
+ */
+function autoLiveCheckProblems(metadata, level, lc, evidence) {
+  const say = (why) => [`live_checked: a by-auto value needs ${why}; got ${JSON.stringify(metadata.live_checked)}.`];
+  if (level.state !== 'deliver' || level.who !== lc.who) return say(`autonomy: deliver set by ${lc.who}`);
+  if (!evidence?.reviewText) return say('a committed review.md to check against');
+  if (!evidence.reviewedAt || Number.isNaN(minuteOf(evidence.reviewedAt))) return say('the review\'s reviewed-commit, which was not found');
+  if (!(minuteOf(level.stamp) < minuteOf(evidence.reviewedAt))) return say(`the level set before the reviewed commit (${level.stamp} is not earlier than ${evidence.reviewedAt})`);
+  const live = liveCheckEligible(evidence.reviewText);
+  if (!live.ok) return say(`an all-agent passed live check (${live.reason})`);
+  const header = parseReviewHeader(evidence.reviewText);
+  if (header.verdict !== 'attest') return say(`the verdict attest (it is ${header.verdict ?? 'missing'})`);
+  const tier = tierCondition({ reviewHeader: header, metadata, tier: tierOfPaths(evidence.changes ?? []) });
+  return tier.ok ? [] : say(`an Automated or Attested change (${tier.reason})`);
 }

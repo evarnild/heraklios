@@ -3,10 +3,10 @@
 // intent-check-lib.test.mjs. The rules it encodes are written down for
 // humans in intents/README.md — change both together.
 import { parseBlockers } from './blockers-lib.mjs';
-import { autonomyProblems, liveCheckResult, parseAutonomy } from './autonomy-lib.mjs';
+import { autonomyProblems, liveCheckResult, parseAutonomy, parseReviewHeader } from './autonomy-lib.mjs';
 import { isKnownPerson, parseNamedStamp } from './maintainers-lib.mjs';
 
-export { liveCheckResult };
+export { liveCheckResult, parseReviewHeader };
 
 /** Branch prefix → intent type. */
 export const PREFIX_TO_TYPE = {
@@ -217,12 +217,13 @@ const isIntentArtefact = (p) => p.startsWith('intents/');
  * @param {string|null} input.intentDir  e.g. "intents/27-naval-retreat", or null
  * @param {string[]} input.intentFiles   file names present in that folder
  * @param {{path:string, added:number, deleted:number}[]} input.diff  numstat vs. the merge base
+ * @param {{reviewText:string, reviewedAt:string|null, changes:{path:string,lines:string[]}[]}} [input.evidence]  §116: what a by-auto live_checked is checked against
  * @param {{id:string, reason:string, state:string}[]} [input.blockers]  blocked_by items with their state on main
  * @returns {{errors:string[], routes:string[], notes:string[], type:string|null, id:string|null}}
  *   errors block the change; routes say the declared type does not fit what
  *   arrived (the change should take the fuller path); notes are informational.
  */
-export function checkChange({ branch, metadata, intentDir, intentFiles, diff, review = null, blockers = [], maintainers = null }) {
+export function checkChange({ branch, metadata, intentDir, intentFiles, diff, review = null, blockers = [], maintainers = null, evidence }) {
   const errors = [];
   const routes = [];
   const notes = [];
@@ -269,7 +270,7 @@ export function checkChange({ branch, metadata, intentDir, intentFiles, diff, re
   }
 
   checkAuto(metadata, intentDir, errors, maintainers);
-  checkNamedFields(metadata, intentDir, errors, maintainers);
+  checkNamedFields(metadata, intentDir, errors, maintainers, evidence);
   checkBlockers({ metadata, intentDir, id, blockers }, errors, notes);
   checkKonmari(metadata, intentDir, errors);
   checkLiveCheck({ review, metadata, intentDir }, errors);
@@ -298,12 +299,12 @@ const GATE_FORMS =
   'must be empty, YYYY-MM-DDTHH:MMZ <handle>@<computer> (the person wrote it), YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer> (an agent, on their words), or an old YYYY-MM-DD / YYYY-MM-DD by-agent';
 
 /** §110: `holder:` and `delivered:` are named fields; a malformed one fails. */
-function checkNamedFields(metadata, intentDir, errors, maintainers) {
+function checkNamedFields(metadata, intentDir, errors, maintainers, evidence) {
   const h = holderProblem(metadata.holder, maintainers);
   if (h) errors.push(`${intentDir}/metadata.yml: holder ${h}; got ${JSON.stringify(metadata.holder)}.`);
   const d = deliveredProblem(metadata.delivered, maintainers, metadata);
   if (d) errors.push(`${intentDir}/metadata.yml: delivered ${d}; got ${JSON.stringify(metadata.delivered)}.`);
-  for (const p of autonomyProblems({ metadata, people: maintainers })) errors.push(`${intentDir}/metadata.yml: ${p}`);
+  for (const p of autonomyProblems({ metadata, people: maintainers, evidence })) errors.push(`${intentDir}/metadata.yml: ${p}`);
   const f = foundProblem(metadata.found, metadata.type);
   if (f) errors.push(`${intentDir}/metadata.yml: found ${f}; got ${JSON.stringify(metadata.found)}.`);
 }
@@ -366,22 +367,6 @@ function checkReviewHeaderValues({ review, intentDir }, errors) {
       `${intentDir}/review.md: sample-result: "${sample}" is not a value; use "sample-result: clean" or "sample-result: found — <what>" (an em dash; " - " is accepted too).`,
     );
   }
-}
-
-/**
- * The current round's header of a review.md: the `key: value` lines before its
- * first `## ` section. Stopping there keeps report text (a pasted
- * `type-check: PASS`) and earlier rounds, below `# Round N (history)`, from
- * ever being read as the current header.
- */
-export function parseReviewHeader(text) {
-  const out = {};
-  for (const raw of text.split(/\r?\n/)) {
-    if (/^## |^# Round\b/.test(raw)) break;
-    const kv = /^([a-z][\w-]*):\s*(.*?)\s*$/.exec(raw);
-    if (kv) out[kv[1]] = kv[2];
-  }
-  return out;
 }
 
 /**
