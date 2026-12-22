@@ -20,5 +20,5 @@ follows_up:
 found:
 links:
   - intents/128-skip-redundant-coordinator-verify    also edits the review skill and the policy
-  - intents/104-sdlc-evolution    the last revision of the passes and the second reading
+  - intents/104-report-first-review-agent-live-check    the last revision of the passes and the second reading
 blocked_by:
