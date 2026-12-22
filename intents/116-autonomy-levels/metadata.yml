@@ -13,8 +13,8 @@ live_checked:
 merged:
 konmari:
 auto_authorized: 2026-12-22T13:22Z by-agent eric@new-lenovo    # eric@new-lenovo: "draft the intent for the deliver push fix, /drain"
-auto_round:
-auto_stopped: blocked by 111
+auto_round: 1
+auto_stopped:
 follows_up:
 links:
   - intents/104-report-first-review-agent-live-check
