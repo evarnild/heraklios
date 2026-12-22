@@ -8,7 +8,7 @@ title: The agent instructions match the repo and each other
 review_tier:
 intent_accepted: 2026-12-22T14:45Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 131"
 spec_accepted:
-plan_approved:
+plan_approved: 2026-12-22T14:46Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 131" (auto_authorized 2026-12-22T14:45Z)
 live_checked:
 merged:
 delivered:
