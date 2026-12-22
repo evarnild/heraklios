@@ -347,7 +347,7 @@ is not a stop: the run goes on and the next push carries the commits.
 ## 8. The ship stop (B10)
 
 First run the update from `main` of step 5, item 1a (§123 B10), so the dry run
-sees the updated branch; its `conflict` or `red` stops the run with the same reasons.
+sees the updated branch; its `conflict`, `not clean` or `red` stops the run with the same reasons.
 
 The run ends at a merge-ready branch: the verdict is `attest`, or
 `escalate` (with `diff-read: needed`, after the maintainer's diff read: `/auto <id>`

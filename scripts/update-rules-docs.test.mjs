@@ -76,6 +76,8 @@ describe('/auto places the update at steps 5, 7 and 8 with the results of B11 (A
     expect(step(7)).toContain('first run the update from `main` of step 5, item 1a');
     expect(step(5)).not.toContain('before `/live-check`, run the update');
     expect(step(8)).toContain('update from `main` of step 5, item 1a');
+    expect(step(7)).toContain('`not clean`');
+    expect(step(8)).toContain('`not clean`');
   });
   it('writes the two stops and the report line', () => {
     expect(text).toContain('`auto_stopped: update from main conflict`');
