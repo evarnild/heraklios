@@ -22,3 +22,4 @@ links:
   - intents/104-report-first-review-agent-live-check    the sampling rule and the fresh-agent live check
   - intents/129-review-passes-fit-kit-work    drafted with this one; edits the same policy
 blocked_by:
+  - 116    its owed-read inbox item, push refusal and undo are the code this changes
