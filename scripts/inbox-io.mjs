@@ -2,7 +2,7 @@
 // behind main, the sessions waiting on the owner and the live-check evidence
 // links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
 // both list the same items (B9).
-import { waitingBatch } from './deliver-push.mjs';
+import { undoneProblem, waitingBatch } from './deliver-push.mjs';
 import { parseBranch } from './intent-check-lib.mjs';
 import { RANKS, answerWords, behindRows, inboxItems, readOwed } from './inbox-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -47,6 +47,15 @@ function checkedUpdate(root, id, noMergeCheck) {
   }
 }
 
+/** Does the branch of entry `e` still hold work that was undone on main? Never throws. */
+function stillUndone(root, e) {
+  try {
+    return undoneProblem(root, { metadata: e, branch: branchFor(e), branchExists: true }) !== null;
+  } catch {
+    return false; // no such branch: nothing to rebase
+  }
+}
+
 /**
  * §116 B13, G5: the shipped intents whose review on main owes a sampled read,
  * only those merged at or after §116's own merge (the older backlog is counted
@@ -86,7 +95,9 @@ export function loadInbox(root, { noMergeCheck = false } = {}) {
     return n === null ? Number.NaN : Number(n);
   });
   for (const row of behind) {
-    if (row.behind > 0) row.update = checkedUpdate(root, row.id, noMergeCheck);
+    // §116 F4: an undone branch that was not rebuilt is told to rebase, never to update from main, which would not help.
+    if (stillUndone(root, entries.find((e) => Number(e.id) === row.id))) row.update = { result: 'undone' };
+    else if (row.behind > 0) row.update = checkedUpdate(root, row.id, noMergeCheck);
   }
   const reviewLinks = {};
   for (const e of entries) {

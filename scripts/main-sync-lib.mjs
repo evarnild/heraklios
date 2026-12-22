@@ -96,7 +96,7 @@ const refuseMerge = (c) => (c.parents.length > 1 ? 'merge commit' : null);
  *
  * @returns {{action:'none'|'ff'|'carry'|'resume'|'stop', text:string}}
  */
-export function deliverSyncPlan({ kind, commits, id }) {
+export function deliverSyncPlan({ kind, commits, id, undone = [] }) {
   if (kind === 'behind') return { action: 'ff', text: 'would fast-forward main to origin/main' };
   const plan = syncPlan(kind, commits, refuseMerge);
   if (plan.action !== 'rebase-then-push') return { action: 'none', text: 'main needs no bringing up to date' };
@@ -104,8 +104,9 @@ export function deliverSyncPlan({ kind, commits, id }) {
   if (!merges.length) {
     return { action: 'carry', text: `would carry ${commits.length} local commit${commits.length === 1 ? '' : 's'} over origin/main (git rebase origin/main)` };
   }
-  const others = merges.filter((c) => mergeOwner(c.subject) !== String(id));
-  if (!others.length) return { action: 'resume', text: `main holds this delivery's own unpushed merge: the push step merges origin/main` };
+  // §116 A4: an undone merge and its revert are safe to publish together, so they block no other delivery.
+  const others = merges.filter((c) => mergeOwner(c.subject) !== String(id) && !undone.includes(mergeOwner(c.subject)));
+  if (!others.length) return { action: 'resume', text: `main holds this delivery's own unpushed merge, or undone ones: the push step merges origin/main` };
   const owner = mergeOwner(others[0].subject);
   const what = `${others[0].hash.slice(0, 7)} "${others[0].subject}"`;
   const next = owner ? `Finish that delivery first: npm run deliver -- ${owner}` : 'Look at it with git log origin/main..main before delivering anything';

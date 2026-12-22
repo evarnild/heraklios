@@ -32,5 +32,6 @@ export function evidenceOf(root, branch, dir, base = 'main') {
   const mergeBase = tryGit(root, 'merge-base', base, branch);
   const paths = mergeBase ? (tryGit(root, 'diff', '--name-only', '--no-renames', mergeBase, branch) ?? '').split(/\r?\n/).filter(Boolean) : [];
   const zero = mergeBase ? (tryGit(root, 'diff', '-U0', '--no-renames', mergeBase, branch, '--', 'package.json', 'eslint.config.js', 'src') ?? '') : '';
-  return { reviewText, header, reviewedAt, changes: withPaths(paths, parseZeroContextDiff(zero)) };
+  const metadataText = tryGit(root, 'show', `${branch}:${dir}/metadata.yml`) ?? '';
+  return { reviewText, header, reviewedAt, changes: withPaths(paths, parseZeroContextDiff(zero)), metadataText };
 }

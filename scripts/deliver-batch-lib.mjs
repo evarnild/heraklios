@@ -19,10 +19,55 @@ const byAuto = (meta) => parseNamedStamp(typeof meta?.delivered === 'string' ? m
 /** A2: how the bookkeeping subject of a finished auto merge ends: a person booked it, and it waits for "push main". */
 export const PUSH_PENDING = '; push pending';
 
-/** Was the newest merge of `id` (subjects newest first) booked with the A2 mark? */
-function finishedUnpushed(subjects, id) {
-  const booked = subjects.findIndex((s) => s.startsWith(`§${id}: merged (`) && s.endsWith(PUSH_PENDING));
-  return booked >= 0 && booked < subjects.findIndex((s) => s.startsWith(`Merge §${id}:`)) && !wasUndone(subjects, id);
+const commitsOfSubjects = (subjects) => subjects.map((subject) => ({ subject }));
+
+/** One commit of the story, applied to it: a merge opens, a booking closes what is open, a revert undoes what is not yet undone. */
+function tell(story, id, { hash, subject }) {
+  if (subject.startsWith(`Merge §${id}:`)) {
+    story.merges.push({ hash, state: 'open', books: [] });
+    Object.assign(story, { undone: false, pending: false });
+  } else if (subject.startsWith(`§${id}: merged (`)) {
+    for (const m of story.merges) if (m.state === 'open') m.state = 'booked';
+    story.merges.findLast((m) => m.state === 'booked')?.books.push(hash);
+    story.pending = subject.endsWith(PUSH_PENDING);
+  } else if (subject.startsWith(`Revert §${id}:`)) {
+    story.group = story.merges.filter((m) => m.state !== 'undone');
+    for (const m of story.group) m.state = 'undone';
+    Object.assign(story, { undone: true, revert: hash, pending: false });
+  }
+}
+
+/**
+ * What `commits` (`{hash, subject}`, newest first: a range of main) say happened
+ * to intent `id`. Every script that asks whether a delivery of an intent is
+ * open, booked or undone asks here, never the branch tip or the newest merge
+ * alone. `merges` (oldest first, each `open`, `booked` or `undone`), `live` (not
+ * undone: what an undo must revert), `group` (what the newest revert undid),
+ * `revert` (its hash), `undone` (the newest of merge and revert is the revert),
+ * `pending` (finished by a person while a batch waited, A2).
+ */
+export function storyOf(commits, id) {
+  const story = { merges: [], group: [], revert: null, undone: false, pending: false };
+  for (let i = commits.length - 1; i >= 0; i -= 1) tell(story, id, commits[i]);
+  story.live = story.merges.filter((m) => m.state !== 'undone');
+  return story;
+}
+
+/**
+ * Is a delivery in `story` merged and never booked? A record that says booked,
+ * in a story with no booking subject, was booked by hand.
+ */
+export function isOpen(story, meta) {
+  const booked = story.merges.some((m) => m.state === 'booked');
+  return story.merges.some((m) => m.state === 'open') && !(isBookkept(meta ?? {}) && !booked);
+}
+
+/** The ids whose only deliveries in `commits` are undone ones: they and their reverts are safe to publish (A4). */
+export function undoneOnly(commits) {
+  return mergedIds(commits.map((c) => c.subject)).filter((id) => {
+    const story = storyOf(commits, id);
+    return story.undone && !story.live.length;
+  });
 }
 
 /**
@@ -31,19 +76,17 @@ function finishedUnpushed(subjects, id) {
  * emptied, so it drops out), and those a maintainer finished after a red verify
  * while the batch waited (A2). `metaById` maps an id to its parsed record.
  */
-export const batchOf = ({ subjects, metaById }) => mergedIds(subjects).filter((id) => byAuto(metaById[id]) || finishedUnpushed(subjects, id));
+export const batchOf = ({ subjects, metaById }) => mergedIds(subjects).filter((id) => byAuto(metaById[id]) || storyOf(commitsOfSubjects(subjects), id).pending);
 
 /** Is the newest of `Merge §<id>:` and `Revert §<id>:` (subjects newest first) the revert? */
-export function wasUndone(subjects, id) {
-  const re = new RegExp(`^(Merge|Revert) §${id}:`);
-  return subjects.map((s) => re.exec(s)?.[1]).find(Boolean) === 'Revert';
-}
+export const wasUndone = (subjects, id) => storyOf(commitsOfSubjects(subjects), id).undone;
 
 /**
- * The merges in `subjects` (newest first) that are neither booked nor undone:
- * a delivery stopped by a red verify. A push would publish it, so it blocks one.
+ * The ids with a merge in `subjects` (newest first) that is neither booked nor
+ * undone: a delivery stopped by a red verify. A push would publish it, so it
+ * blocks one.
  */
-export const unfinishedOf = ({ subjects, metaById }) => mergedIds(subjects).filter((id) => !isBookkept(metaById[id] ?? {}) && !wasUndone(subjects, id));
+export const unfinishedOf = ({ subjects, metaById }) => mergedIds(subjects).filter((id) => isOpen(storyOf(commitsOfSubjects(subjects), id), metaById[id]));
 
 /** B13: may the batch go out? A refusal names every change whose sampled read is owed. */
 export function pushPlan({ batch, owedReads }) {
@@ -58,9 +101,18 @@ export function pushPlan({ batch, owedReads }) {
  * `main` under the revert, so a plain rebase drops them; `base` is the merge
  * base of the undone merge's two parents, `where` the branch's worktree or null.
  */
-export function rebaseAdvice({ base, branch, where }) {
+export function rebaseAdvice({ base, branch, where, commits = null }) {
+  const at = where ? `in ${where}` : 'with the branch checked out';
+  if (commits) {
+    return [
+      `Rebuild the branch first (a maintainer's "rebase <id>"), ${at}. It holds the undo itself (an update from main), so a rebase would replay it and drop the work:`,
+      `  git switch -C ${branch} main`,
+      ...(commits.length ? [`  git cherry-pick ${commits.join(' ')}`] : []),
+      "These are the branch's own commits, oldest first. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:` and `live_checked:` lines; redo any conflict you settled in an update merge. Then a new review round.",
+    ].join('\n');
+  }
   return [
-    `Rebase it first (a maintainer's "rebase <id>"), ${where ? `in ${where}` : 'with the branch checked out'}:`,
+    `Rebase it first (a maintainer's "rebase <id>"), ${at}:`,
     `  git rebase --reapply-cherry-picks --onto main ${base} ${branch}`,
     "A plain rebase drops the work: these commits are already in main, under the revert. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:` and `live_checked:` lines. Then a new review round.",
   ].join('\n');
@@ -83,6 +135,58 @@ export function automatic(text) {
   return byAuto(meta) || (!isBookkept(meta) && /^autonomy:.*\bdeliver\b/m.test(text));
 }
 
+const UNDONE_STOP = 'undone, rebase needed';
+const undoneAutonomy = (who, words) => `supervised    # undone: ${who}: "${words.replace(/\s+/g, ' ').replace(/"/g, "'")}"`;
+
+/** F5: the commands of an undo by hand. The commit subject is what every guard reads it from. */
+export function byHandUndo({ reverts, dir, who, words, subject }) {
+  return [
+    'By hand in the main checkout. After a conflict: resolve it, `git add` the files, then `git revert --quit`, and go on.',
+    ...reverts.map((args) => `  git revert --no-commit ${args.join(' ')}`),
+    `Then in ${dir}/metadata.yml write these lines:`,
+    '  status: in-review',
+    '  merged:',
+    '  delivered:',
+    '  live_checked:',
+    `  autonomy: ${undoneAutonomy(who, words)}`,
+    `  auto_stopped: ${UNDONE_STOP}`,
+    `  git add ${dir}/metadata.yml`,
+    `  git commit -m "${subject.replace(/["$`\\]/g, '\\$&')}"`,
+  ].join('\n');
+}
+
+const minuteOf = (ms) => Math.floor(ms / 60000);
+
+/**
+ * F3 (A3): is the `live_checked:` line `line` an approval from before one of
+ * `reverts` (`{at: seconds, line}`, `line` the record the revert took out)? A
+ * rebase replays the branch's commit that recorded it, so it counts as not
+ * recorded. A date-only stamp is compared by day.
+ */
+export function undoneLiveCheck(line, reverts) {
+  const stamp = /^live_checked:[ \t]*(\d{4}-\d{2}-\d{2})(T\d{2}:\d{2}Z)?/.exec(line);
+  if (!stamp) return false;
+  return reverts.some((r) => {
+    if (r.line === line) return true;
+    if (!stamp[2]) return stamp[1] < new Date(r.at * 1000).toISOString().slice(0, 10);
+    return minuteOf(Date.parse(`${stamp[1]}${stamp[2].slice(0, -1)}:00Z`)) < minuteOf(r.at * 1000);
+  });
+}
+
+/**
+ * F2: why main's record stops an automatic step, or null. `open` as `isOpen`
+ * says; `since` is when main last lowered or undid the intent (seconds, 0 when
+ * never); `stamps` are the stamps of the `deliver` levels on the branch and on
+ * main: one set after `since` is a maintainer raising it again (B5).
+ */
+export function mainRefusal({ id, open, since, stamps }) {
+  if (open) return `a merge of §${id} is on main without its bookkeeping (a red verify?). A maintainer finishes it (/deliver ${id}) or undoes it (undo §${id}).`;
+  if (since && !stamps.some((s) => minuteOf(Date.parse(s.replace(/Z$/, ':00Z'))) > minuteOf(since * 1000))) {
+    return `main records §${id} as lowered or undone, and no later level: only a maintainer raises it to autonomy: deliver again (B5).`;
+  }
+  return null;
+}
+
 /**
  * B14 and G1: what `undo §<id>` writes. The record goes back to review at
  * `supervised`, with `merged:`, `delivered:` and `live_checked:` empty and the `undone` stop;
@@ -91,13 +195,13 @@ export function automatic(text) {
  * push batch all the same, A2).
  * @returns {{ok:true, text:string, subject:string}|{ok:false, message:string}}
  */
-export function undoPlan({ metadataText, id, title, who, words, mergeOnOrigin, waiting = false }) {
+export function undoPlan({ metadataText, id, title, who, words, mergeOnOrigin, waiting = false, auto = automatic(metadataText) }) {
   if (mergeOnOrigin) return { ok: false, message: `the merge of §${id} is on origin/main: the forward fix is a new intent.` };
-  if (!waiting && !automatic(metadataText)) return { ok: false, message: `§${id} was not delivered by auto, so there is nothing for --undo to do.` };
+  if (!waiting && !auto) return { ok: false, message: `§${id} was not delivered by auto, so there is nothing for --undo to do.` };
   let text = setKeys(metadataText, { status: 'in-review' });
   for (const key of ['merged', 'delivered', 'live_checked']) text = emptyKey(text, key); // A3: the new round's live check is approved again
-  text = setAfter(text, 'review_tier', 'autonomy', `supervised    # undone: ${who}: "${words.replace(/\s+/g, ' ').replace(/"/g, "'")}"`);
-  text = setAfter(text, 'auto_round', 'auto_stopped', 'undone, rebase needed');
+  text = setAfter(text, 'review_tier', 'autonomy', undoneAutonomy(who, words));
+  text = setAfter(text, 'auto_round', 'auto_stopped', UNDONE_STOP);
   return { ok: true, text, subject: `Revert §${id}: ${title} (auto-delivered, undone before push)` };
 }
 

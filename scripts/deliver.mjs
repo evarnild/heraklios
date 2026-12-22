@@ -23,7 +23,8 @@ import { join } from 'node:path';
 import { autoGate, runCheckIntent } from './deliver-auto.mjs';
 import { staleAutoLiveCheck } from './autonomy-lib.mjs';
 import { PUSH_PENDING } from './deliver-batch-lib.mjs';
-import { runPush, runUndo, startCheck, undoneProblem } from './deliver-push.mjs';
+import { autoStartProblem, requireOriginMain, runPush, runUndo, startCheck } from './deliver-push.mjs';
+import { liveCheckUndone } from './main-story.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -86,14 +87,15 @@ function checkStart(root, loc, { dryRun, auto }) {
   if (!who.ok) throw new Stop('start', who.error);
   me = who.who;
   checkMetadataClean(root, loc);
+  if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
+  requireOriginMain(root, { dryRun, auto }); // §116 F9
   // §116 G2: a plain delivery would push the waiting batch with it. A dry run only says so.
-  const { problem: held, holdPush, unbooked } = auto ? { problem: undoneProblem(root, loc), holdPush: false } : startCheck(root, loc);
+  const { problem: held, holdPush, unbooked } = auto ? { problem: autoStartProblem(root, loc), holdPush: false } : startCheck(root, loc);
   const refuse = (problem) => {
     if (problem && !dryRun) throw new Stop('start', problem);
     if (problem) say('note', 'start', problem);
   };
   refuse(held);
-  if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
   // §116 G4: `--auto` (and A2's finish) changes only local main, so it neither fetches nor compares; `push main` does the one sync.
   const branch = loc.branchExists ? loc.branch : null;
@@ -102,6 +104,15 @@ function checkStart(root, loc, { dryRun, auto }) {
   const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
   if (behind) throw new Stop('start', behind);
   return { holdPush };
+}
+
+/** The intent's metadata.yml where it lives now: its branch, or main once the branch is gone. */
+function recordText(root, loc) {
+  try {
+    return git(root, 'show', `${loc.branchExists ? loc.branch : 'main'}:${loc.dir}/metadata.yml`);
+  } catch {
+    return '';
+  }
 }
 
 function readState(root, id, loc, opts) {
@@ -124,7 +135,8 @@ function readState(root, id, loc, opts) {
     state: {
       liveCheckRequested: opts.liveChecked !== null,
       // §116 A3: a by-auto record without its level counts as not recorded, so a person's words replace it.
-      liveCheckRecorded: parseGate(loc.metadata.live_checked).state === 'recorded' && !staleAutoLiveCheck(loc.metadata),
+      // §116 F3: so does an approval of work that was since undone.
+      liveCheckRecorded: parseGate(loc.metadata.live_checked).state === 'recorded' && !staleAutoLiveCheck(loc.metadata) && !liveCheckUndone(root, id, loc.dir, recordText(root, loc)),
       merged,
       bookkept,
       // Not "pushed" before the bookkeeping commit: main will still move.

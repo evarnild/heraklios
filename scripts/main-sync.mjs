@@ -23,6 +23,8 @@ import {
   resolveSharedCounts,
   stalenessLine,
 } from './main-sync-lib.mjs';
+import { undoneOnly } from './deliver-batch-lib.mjs';
+import { commitsIn } from './main-story.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { parseNamedStamp } from './maintainers-lib.mjs';
 import { commitPaths, withMessageFile } from './session-io.mjs';
@@ -151,7 +153,8 @@ export function syncMain(root, { id, dryRun, branch = null }) {
   if (!counts) return dryRun ? [['note', 'fetch', 'a dry run does not fetch; origin/main is unknown here']] : [];
   const kind = classifyMain(counts);
   const commits = counts.ahead ? unpushedCommits(root) : [];
-  const plan = deliverSyncPlan({ kind, commits, id });
+  const undone = commits.length ? undoneOnly(commitsIn(root, 'origin/main..main', '--first-parent')) : [];
+  const plan = deliverSyncPlan({ kind, commits, id, undone });
   if (dryRun) {
     const bb = branch ? behindCount(root, branch, kind === 'behind' ? 'origin/main' : 'main') : 0;
     const line = stalenessLine({ ageSeconds: fetchAge(root), ahead: counts.ahead, behind: counts.behind, plan: plan.text, branchBehind: bb });

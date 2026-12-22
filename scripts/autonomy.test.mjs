@@ -86,7 +86,7 @@ describe('npm run autonomy (§116)', () => {
   it('record-live-check refuses on a judged step and writes nothing', () => {
     const it3 = makeIntent(3, { review: (t) => t.replace('- step 2 [agent]: pass', '- step 2 [agent]: fail') });
     const before = git(it3.path, 'rev-parse', 'HEAD');
-    const r = cli('record-live-check', '3', '--recheck', '1,3', '--run', 'a run');
+    const r = cli('record-live-check', '3', '--recheck', '1,3', '--run', 'drain');
     expect(r.status).toBe(2);
     expect(git(it3.path, 'rev-parse', 'HEAD')).toBe(before);
     expect(readFileSync(join(it3.path, it3.dir, 'metadata.yml'), 'utf8')).toBe(meta(3));
@@ -94,21 +94,21 @@ describe('npm run autonomy (§116)', () => {
 
   it('record-live-check writes and commits the by-auto line when eligible', () => {
     const it4 = makeIntent(4);
-    const r = cli('record-live-check', '4', '--recheck', '3,1', '--run', 'the "run" message', '--trailer', 'Co-Authored-By: T <t@example.com>');
+    const r = cli('record-live-check', '4', '--recheck', '3,1', '--run', 'auto 4 "run"', '--trailer', 'Co-Authored-By: T <t@example.com>');
     expect(r.status).toBe(0);
     const text = readFileSync(join(it4.path, it4.dir, 'metadata.yml'), 'utf8');
     const line = text.split('\n').find((l) => l.startsWith('live_checked:'));
-    expect(line).toMatch(/^live_checked: \d{4}-\d\d-\d\dT\d\d:\d\dZ by-auto tester@desk {4}# autonomy: deliver \(2020-01-01T00:00Z tester@desk\); r1 live check 3\/3 agent pass, re-check matched \(steps 1, 3\); run: tester@desk "the 'run' message"$/);
+    expect(line).toMatch(/^live_checked: \d{4}-\d\d-\d\dT\d\d:\d\dZ by-auto tester@desk {4}# autonomy: deliver \(2020-01-01T00:00Z tester@desk\); r1 live check 3\/3 agent pass, re-check matched \(steps 1, 3\); run: tester@desk "\/auto 4 'run'"$/);
     expect(git(it4.path, 'log', '-1', '--format=%s')).toBe('§4: live check recorded (by-auto, autonomy: deliver)');
     expect(git(it4.path, 'log', '-1', '--format=%b')).toMatch(/Co-Authored-By/);
     expect(git(it4.path, 'status', '--porcelain')).toBe('');
-    expect(cli('record-live-check', '4', '--recheck', '1,3', '--run', 'again').status).toBe(1); // already recorded
+    expect(cli('record-live-check', '4', '--recheck', '1,3', '--run', 'drain').status).toBe(1); // already recorded
   });
 
   it('record-live-check refuses a dirty metadata.yml', () => {
     const it5 = makeIntent(5);
     writeFileSync(join(it5.path, it5.dir, 'metadata.yml'), `${meta(5)}# dirty\n`);
-    const r = cli('record-live-check', '5', '--recheck', '1,3', '--run', 'x');
+    const r = cli('record-live-check', '5', '--recheck', '1,3', '--run', 'drain');
     expect(r.status).toBe(1);
     expect(r.stderr).toMatch(/uncommitted/);
   });
@@ -137,7 +137,7 @@ describe('npm run autonomy (§116)', () => {
   it('a branch that predates the level exits 3', () => {
     makeIntent(7, { predates: true });
     expect(cli('check', '7', 'live-check', '--recheck', '1,3').status).toBe(3);
-    expect(cli('record-live-check', '7', '--recheck', '1,3', '--run', 'x').status).toBe(3);
+    expect(cli('record-live-check', '7', '--recheck', '1,3', '--run', 'drain').status).toBe(3);
   });
 
   it('check deliver reports the first false condition', () => {

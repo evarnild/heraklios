@@ -245,3 +245,13 @@ describe('the docs say it (B17, B19)', () => {
     expect(doc('scripts/session-lib.mjs')).toMatch(/no review is committed yet, rebase/);
   });
 });
+
+describe('an undone merge blocks no other delivery (§116 A4)', () => {
+  const merge = (subject) => ({ hash: 'abcdef1234', subject, parents: ['a', 'b'] });
+  const commits = [merge('Merge §71: x'), { hash: '1', subject: 'Revert §71: x', parents: ['a'] }];
+  it('goes on over an undone one, stops on one that stands', () => {
+    expect(deliverSyncPlan({ kind: 'diverged', commits, id: 72, undone: ['71'] }).action).toBe('resume');
+    expect(deliverSyncPlan({ kind: 'diverged', commits, id: 72 }).action).toBe('stop');
+    expect(deliverSyncPlan({ kind: 'diverged', commits: [...commits, merge('Merge §73: y')], id: 72, undone: ['71'] }).text).toContain('Merge §73');
+  });
+});

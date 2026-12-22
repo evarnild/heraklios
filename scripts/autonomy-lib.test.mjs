@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  parseAutonomy, parseAutonomyArgs, byAutoLiveCheckedValue, loweredValue, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, liveCheckRecordable, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
+  parseAutonomy, parseAutonomyArgs, byAutoLiveCheckedValue, loweredValue, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, liveCheckRecordable, staleAutoLiveCheck, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
 } from './autonomy-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { reviewText } from './test-support/autonomy-fixtures.mjs';
@@ -196,7 +196,6 @@ describe('deliverEligible', () => {
     ['diff-read: needed', (i) => { i.reviewHeader['diff-read'] = 'needed \u2014 many hunks'; }, /diff-read is needed/],
     ['no diff-read line', (i) => { delete i.reviewHeader['diff-read']; }, /diff-read is missing/],
     ['no sampled line', (i) => { delete i.reviewHeader.sampled; }, /no sampled: line/],
-    ['main records an undo', (i) => { i.mainMetadata = { auto_stopped: 'undone, rebase needed' }; }, /main records an undo/],
   ];
   it.each(flips)('flipping only %s gives its own reason', (_n, flip, why) => {
     const i = all();
@@ -230,8 +229,13 @@ describe('parseAutonomyArgs and the records (§116)', () => {
   it('reads each command', () => {
     expect(parseAutonomyArgs(['check', '116', 'live-check', '--recheck', '1,3'])).toMatchObject({ cmd: 'check', id: '116', what: 'live-check', recheck: [1, 3] });
     expect(parseAutonomyArgs(['check', '116', 'deliver'])).toMatchObject({ what: 'deliver' });
-    expect(parseAutonomyArgs(['record-live-check', '116', '--recheck', '1,3', '--run', 'm', '--trailer', 'a', '--trailer', 'b'])).toMatchObject({ run: 'm', trailers: ['a', 'b'] });
+    expect(parseAutonomyArgs(['record-live-check', '116', '--recheck', '1,3', '--run', 'auto 116', '--trailer', 'a', '--trailer', 'b'])).toMatchObject({ run: '/auto 116', trailers: ['a', 'b'] });
     expect(parseAutonomyArgs(['lower', '116', '--reason', 'x'])).toMatchObject({ reason: 'x' });
+  });
+  it('takes the run with or without its slash, and refuses one that is neither /auto nor /drain (F13)', () => {
+    const run = (words) => parseAutonomyArgs(['record-live-check', '1', '--recheck', '1,2', '--run', words]);
+    expect([run('drain').run, run('/drain').run, run('auto 1 F7 b').run]).toEqual(['/drain', '/drain', '/auto 1 F7 b']);
+    for (const words of ['C:/Program Files/Git/drain', 'drained', 'please drain', 'auto1']) expect(run(words).error).toMatch(/--run is the run's message/);
   });
   it.each([[[]], [['nope', '1']], [['check', 'x', 'deliver']], [['check', '1', 'other']], [['check', '1', 'live-check']], [['record-live-check', '1', '--recheck', '1,2']], [['lower', '1']], [['lower', '1', '--reason']], [['lower', '1', '--bogus', 'x']], [['check', '1', 'live-check', '--recheck', '1,x']]])('refuses %j with the usage', (argv) => {
     expect(parseAutonomyArgs(argv).error).toMatch(/usage: npm run autonomy/);
@@ -299,5 +303,31 @@ describe('boundaries the wiring relies on (F6)', () => {
     const metadata = { autonomy: `deliver ${STAMP} eric@desk`, auto_round: '3' };
     const reviewHeader = { verdict: 'attest', tier: 'attested', 'live-check': 'not-needed', 'diff-read': 'not-needed', sampled: 'no' };
     expect(deliverEligible({ metadata, reviewHeader, reviewText: '', checkIntent: { verdict: 'PASS' }, tier: { reviewed: false, why: [] }, people })).toEqual({ ok: true });
+  });
+});
+
+describe('steps that hide from the live check (§116 F6)', () => {
+  const two = ['1. **[agent]** Open the page.', '2. **[agent]** Click.'];
+  const passed = ['- step 1 [agent]: pass', '- step 2 [agent]: pass'];
+  it.each([
+    ['a tagged step indented three spaces', [...two, '   3. [agent, owner judges] Look.']],
+    ['a tagged bullet', [...two, '- [owner only — sound] Listen.']],
+    ['a tagged item indented under a step', [...two, '      * **[owner only]** Listen.']],
+    ['a lettered tagged item', [...two, 'a) [agent] Look.']],
+    ['two groups that each number from 1', [...two, '', 'Second group:', ...two]],
+  ])('%s makes it not eligible', (_name, steps) => {
+    expect(liveCheckEligible(reviewText({ steps, lines: passed }), { recheck: [1, 2] }).ok).toBe(false);
+  });
+  it('a nested untagged list under a step is still left alone', () => {
+    expect(liveCheckEligible(reviewText({ steps: [two[0], '   - detail', '   1. more', two[1]], lines: passed }), { recheck: [1, 2] })).toEqual({ ok: true });
+  });
+});
+
+describe('staleAutoLiveCheck (§116 A3)', () => {
+  const byAuto = '2026-12-22T10:00Z by-auto a@b';
+  it('only a by-auto record whose level is gone', () => {
+    expect(staleAutoLiveCheck({ live_checked: byAuto, autonomy: 'deliver 2026-12-01T10:00Z a@b' })).toBe(false);
+    expect(staleAutoLiveCheck({ live_checked: byAuto, autonomy: 'supervised' })).toBe(true);
+    expect(staleAutoLiveCheck({ live_checked: '2026-12-22T10:00Z a@b', autonomy: 'supervised' })).toBe(false);
   });
 });

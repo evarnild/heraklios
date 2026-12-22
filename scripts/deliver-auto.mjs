@@ -8,6 +8,7 @@ import { branchHasAutonomy, evidenceOf } from './autonomy-io.mjs';
 import { deliverEligible, parseAutonomy, tierOfPaths } from './autonomy-lib.mjs';
 import { Stop } from './deliver-cleanup.mjs';
 import { routeReasonStated } from './deliver-lib.mjs';
+import { refusalOnMain, withoutUndoneLiveCheck } from './main-story.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers } from './maintainers-lib.mjs';
 
@@ -28,13 +29,15 @@ export function runCheckIntent(root, branch, reviewText) {
  */
 export function autoGate(root, loc, { merged, bookkept }) {
   const id = loc.metadata.id;
-  if (merged && !bookkept) throw new Stop('preconditions', `not eligible for --auto: a merge of §${id} is on main without its bookkeeping (a red verify?). A maintainer finishes it (/deliver ${id}) or undoes it (undo §${id}).`);
-  if (merged) return null; // already delivered: nothing to merge or book
+  if (merged && bookkept) return null; // already delivered: nothing to merge or book
+  // F2: main, not the branch tip, says whether a merge is open, and whether the level was lowered or undone.
+  const held = refusalOnMain(root, id, loc.metadata);
+  if (held) throw new Stop('preconditions', `not eligible for --auto: ${held}`);
   if (!branchHasAutonomy(root, loc.branch)) throw new Stop('preconditions', 'branch predates §116: autonomy not applied');
   const ev = evidenceOf(root, loc.branch, loc.dir);
   const people = parseMaintainers(readMaintainersText(root)).people;
   const verdict = deliverEligible({
-    metadata: loc.metadata,
+    metadata: withoutUndoneLiveCheck(root, id, loc.dir, loc.metadata, ev.metadataText),
     reviewHeader: ev.header,
     reviewText: ev.reviewText ?? '',
     checkIntent: runCheckIntent(root, loc.branch, ev.reviewText ?? ''),

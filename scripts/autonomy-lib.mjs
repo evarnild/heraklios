@@ -80,19 +80,22 @@ function currentLiveCheck(text) {
   return out;
 }
 
-const NUMBERED_RE = /^([ \t]*)(\d+)[.)][ \t]+(.*)$/;
+const ITEM_RE = /^([ \t]*)(?:(\d+)[.)]|[A-Za-z][.)]|[-*+])[ \t]+(.*)$/;
 const TAG_RE = /^(?:\*\*)?\[(agent|agent, owner judges|owner only[^\]]*)\]/;
 const STEP_LINE_RE = /^- step (\d+) \[(agent|agent, owner judges|owner only)\]: (pass|fail|not done)(?: — .*)?$/;
 
 /**
- * F3: every top-level numbered item is a step, tagged or not (`tag` null). A
- * list nested under a step starts at its text, three columns or more past the
- * outermost marker, and is left alone.
+ * F3, F6: every top-level numbered item is a step, tagged or not (`tag` null),
+ * and so is any list item that starts with a tag, at any indent and with any
+ * marker (`n` NaN without a number). A list nested under a step starts at its
+ * text, three columns or more past the outermost number, and is left alone
+ * unless tagged.
  */
 function listedSteps(section) {
-  const items = section.map((l) => NUMBERED_RE.exec(l)).filter(Boolean);
-  const outermost = Math.min(...items.map((m) => m[1].length));
-  return items.filter((m) => m[1].length < outermost + 3).map((m) => ({ n: Number(m[2]), tag: TAG_RE.exec(m[3])?.[1] ?? null }));
+  const items = section.map((l) => ITEM_RE.exec(l)).filter(Boolean);
+  const outermost = Math.min(...items.filter((m) => m[2]).map((m) => m[1].length));
+  const isStep = (m) => TAG_RE.test(m[3]) || (!!m[2] && m[1].length < outermost + 3);
+  return items.filter(isStep).map((m) => ({ n: Number(m[2] ?? Number.NaN), tag: TAG_RE.exec(m[3])?.[1] ?? null }));
 }
 
 /**
@@ -119,6 +122,7 @@ export function liveCheckSteps(text) {
 const STEP_CHECKS = [
   [(r) => r.listed.length > 0, 'no listed live-check step'],
   [(r) => r.listed.every((s) => s.tag !== null), 'a numbered step has no exact tag (`[agent]`, `[agent, owner judges]` or `[owner only …]`)'],
+  [(r) => r.listed.every((s) => Number.isInteger(s.n)) && new Set(r.listed.map((s) => s.n)).size === r.listed.length, 'the steps do not each have their own number'],
   [(r) => r.bad.length === 0, 'a step line is not in the form `- step <n> [<tag>]: pass|fail|not done`'],
   [(r) => r.listed.every((s) => r.lines.filter((l) => l.n === s.n).length === 1), 'a listed step has no step line, or more than one'],
   [(r) => r.lines.every((l) => r.listed.some((s) => s.n === l.n)), 'a step line names a step that is not listed'],
@@ -315,8 +319,6 @@ const AUTO_MAX_ROUND = 3;
 /** B8's conditions in order; each returns a reason when it is false, else null. */
 const DELIVER_CHECKS = [
   ({ level }) => (level.state === 'deliver' ? null : 'autonomy is not deliver'),
-  // F5: the undo lowers only main's record, so the branch may still say deliver.
-  ({ mainMetadata }) => (String(mainMetadata?.auto_stopped ?? '').startsWith('undone') ? 'main records an undo of this intent (auto_stopped: undone)' : null),
   ({ reviewHeader }) => (reviewHeader?.verdict === 'attest' ? null : `the verdict is ${reviewHeader?.verdict ?? 'missing'}, not attest`),
   ({ reviewHeader }) => diffReadProblem(reviewHeader),
   // F14: without the line, delivery could not give the change its sampling slot (B12).
@@ -350,8 +352,8 @@ const DELIVER_CHECKS = [
  * needed or recorded. Returns at the first false one, with its reason.
  * @returns {{ok:boolean, reason?:string}}
  */
-export function deliverEligible({ metadata, reviewHeader, reviewText, checkIntent, tier, people = null, mainMetadata = null }) {
-  const ctx = { metadata, reviewHeader, reviewText, checkIntent, tier, mainMetadata, level: parseAutonomy(metadata?.autonomy, people) };
+export function deliverEligible({ metadata, reviewHeader, reviewText, checkIntent, tier, people = null }) {
+  const ctx = { metadata, reviewHeader, reviewText, checkIntent, tier, level: parseAutonomy(metadata?.autonomy, people) };
   for (const check of DELIVER_CHECKS) {
     const reason = check(ctx);
     if (reason !== null) return { ok: false, reason };
@@ -387,12 +389,13 @@ export function loweredValue({ by, reason, was }) {
 
 const AUTONOMY_USAGE = `usage: npm run autonomy -- check <id> live-check --recheck <n,m>
        npm run autonomy -- check <id> deliver
-       npm run autonomy -- record-live-check <id> --recheck <n,m> --run "<the run's message>" [--trailer <line>]...
+       npm run autonomy -- record-live-check <id> --recheck <n,m> --run "<auto <id> | drain>" [--trailer <line>]...
        npm run autonomy -- lower <id> --reason "<reason>"`;
 
 const FLAGS = {
   '--recheck': (out, v) => { out.recheck = v.split(',').map(Number); },
-  '--run': (out, v) => { out.run = v; },
+  // F13: Git Bash rewrites an argument that starts with `/`, so the words come without it and it is added here.
+  '--run': (out, v) => { out.run = `/${v.replace(/^\//, '')}`; },
   '--reason': (out, v) => { out.reason = v; },
   '--trailer': (out, v) => { out.trailers.push(v); },
 };
@@ -401,6 +404,7 @@ const FLAGS = {
 const NEEDS = [
   (o) => o.recheck?.some((n) => !Number.isInteger(n) || n < 1) && '--recheck is a comma list of step numbers',
   (o) => o.cmd === 'record-live-check' && (!o.recheck || !o.run) && 'record-live-check needs --recheck and --run',
+  (o) => o.run && !/^\/(auto|drain)(\s|$)/.test(o.run) && `--run is the run's message without its slash ("auto <id>" or "drain"), not ${JSON.stringify(o.run)}`,
   (o) => o.cmd === 'lower' && !o.reason && 'lower needs --reason',
   (o) => o.cmd === 'check' && o.what === 'live-check' && !o.recheck && 'check live-check needs --recheck',
 ];

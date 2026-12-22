@@ -13,7 +13,9 @@ import { branchHasAutonomy, evidenceOf, tryGit } from './autonomy-io.mjs';
 import { byAutoLiveCheckedValue, deliverEligible, emptyAutoLiveCheck, liveCheckRecordable, liveCheckSteps, loweredValue, parseAutonomy, parseAutonomyArgs, tierOfPaths } from './autonomy-lib.mjs';
 import { runCheckIntent } from './deliver-auto.mjs';
 import { worktreeRowOf } from './deliver-cleanup.mjs';
+import { storyOf } from './deliver-batch-lib.mjs';
 import { commitMessage, insertAfterKey, setKeys } from './deliver-lib.mjs';
+import { historyOf, liveCheckUndone, refusalOnMain, withoutUndoneLiveCheck } from './main-story.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { whoami, readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, stampNow } from './maintainers-lib.mjs';
@@ -39,22 +41,23 @@ try {
 /** The path of the worktree (not the main checkout) holding the branch, or null. */
 const worktreeOf = (branch) => worktreeRowOf(root, branch)?.path ?? null;
 
-/** Has main merged this intent's branch? Then main's record is the one the queue reads (after `--auto`). */
-const mergedOnMain = (branch) =>
-  tryGit(root, 'merge-base', '--is-ancestor', branch, 'main') !== null && !!tryGit(root, 'log', 'main', '--merges', '--format=%h', `--grep=^Merge \u00a7${args.id}:`);
+/** Does main hold a merge of this intent that is not undone? Then main's record is the one that counts (F2), whatever the branch tip. */
+const mergedOnMain = () => storyOf(historyOf(root), args.id).live.length > 0;
 
 /** Where intent `id`'s metadata.yml lives now: its worktree once spawned and until it is merged, else the main checkout. */
 function metadataFile(dir) {
-  const wt = found && !mergedOnMain(found.branch) ? worktreeOf(found.branch) : null;
+  const wt = found && !mergedOnMain() ? worktreeOf(found.branch) : null;
   return { file: join(wt ?? root, dir, 'metadata.yml'), wt };
 }
 
 function judge() {
   const ev = evidenceOf(root, found.branch, found.dir);
   const evidence = { reviewText: ev.reviewText, reviewedAt: ev.reviewedAt, changes: ev.changes };
+  const held = refusalOnMain(root, args.id, found.metadata); // F2: for both kinds, main's record counts
+  if (held) return { ok: false, reason: held };
   if (args.what === 'deliver') {
-    const onMain = tryGit(root, 'show', `main:${found.dir}/metadata.yml`);
-    return deliverEligible({ mainMetadata: onMain === null ? null : parseMetadata(onMain), metadata: found.metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(root, found.branch, ev.reviewText ?? ''), tier: tierOfPaths(ev.changes), people });
+    const metadata = withoutUndoneLiveCheck(root, args.id, found.dir, found.metadata, ev.metadataText);
+    return deliverEligible({ metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(root, found.branch, ev.reviewText ?? ''), tier: tierOfPaths(ev.changes), people });
   }
   return liveCheckRecordable({ metadata: found.metadata, people, evidence, recheck: args.recheck });
 }
@@ -64,8 +67,17 @@ function requireBranch() {
   if (!branchHasAutonomy(root, found.branch)) done(3, 'branch predates \u00a7116: autonomy not applied');
 }
 
+const ALREADY = 'autonomy: live_checked is already recorded; nothing to check or record';
+
+/** Is a live check that still counts recorded in `text`? One from before an undo does not (F3). */
+function recorded(dir, text) {
+  const value = parseMetadata(text).live_checked;
+  return typeof value === 'string' && value !== '' && !liveCheckUndone(root, args.id, dir, text);
+}
+
 function recordLiveCheck() {
   requireBranch();
+  if (recorded(found.dir, evidenceOf(root, found.branch, found.dir).metadataText)) done(1, ALREADY);
   const verdict = judge();
   if (!verdict.ok) done(2, `not eligible: ${verdict.reason}`);
   const wt = worktreeOf(found.branch);
@@ -74,7 +86,7 @@ function recordLiveCheck() {
   if (git(wt, 'status', '--porcelain', '--', `${found.dir}/metadata.yml`)) done(1, `autonomy: ${found.dir}/metadata.yml has uncommitted changes in ${wt}`);
   const text = readFileSync(file, 'utf8');
   const meta = parseMetadata(text);
-  if (typeof meta.live_checked === 'string' && meta.live_checked !== '') done(1, 'autonomy: live_checked is already recorded');
+  if (recorded(found.dir, text)) done(1, ALREADY);
   const me = whoami(root);
   if (!me.ok) done(1, `autonomy: ${me.error}`);
   const ev = evidenceOf(root, found.branch, found.dir);
@@ -114,6 +126,7 @@ if (args.cmd === 'lower') lower();
 else if (args.cmd === 'record-live-check') recordLiveCheck();
 else {
   requireBranch();
+  if (args.what === 'live-check' && recorded(found.dir, evidenceOf(root, found.branch, found.dir).metadataText)) done(1, ALREADY);
   const verdict = judge();
   done(verdict.ok ? 0 : 2, verdict.ok ? 'eligible' : `not eligible: ${verdict.reason}`);
 }

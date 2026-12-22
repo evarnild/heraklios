@@ -182,6 +182,19 @@ function pushItems(pushPending = [], owedReads = []) {
   return items;
 }
 
+/** The item for one `behind` row, or null. */
+function behindItem(row, e, { items, me, blockers, reviewLinks }) {
+  const undone = row.update?.result === 'undone'; // §116 F4: waits for its rebase, behind or not
+  if (!(row.behind > 0 || undone) || !e || !inScope(e) || heldByOther(e, me)) return null;
+  if (undone) {
+    const said = items.some((i) => i?.id === row.id && i.answer === answerWords('rebase', row.id));
+    return said ? null : makeItem(row.id, e, 'undone on main, the branch still holds the reverted commits', 'rebase', RANKS.rebase);
+  }
+  if (!row.update) return makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind);
+  if (parseAutoColumn(e.auto).stopped?.startsWith('update from main')) return null;
+  return updateItem(row, e, runCovers(e, blockers, reviewLinks));
+}
+
 /**
  * Ranked items `{ id, title, stop, kind, answer, rank, link? }` for every
  * intent that waits on a maintainer, from queue rows. Options: `me` (this clone's
@@ -209,13 +222,8 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
     }
   }
   for (const row of behind) {
-    const e = byId.get(idKey(row.id));
-    if (!(row.behind > 0) || !e || !inScope(e) || heldByOther(e, me)) continue;
-    if (!row.update) {
-      items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
-    } else if (!parseAutoColumn(e.auto).stopped?.startsWith('update from main')) {
-      items.push(updateItem(row, e, runCovers(e, blockers, reviewLinks)));
-    }
+    const item = behindItem(row, byId.get(idKey(row.id)), { items, me, blockers, reviewLinks });
+    if (item) items.push(item);
   }
   for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
   items.push(...pushItems(pushPending, owedReads));
