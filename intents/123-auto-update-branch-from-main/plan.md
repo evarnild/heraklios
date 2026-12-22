@@ -390,8 +390,14 @@ with `§123:`.
 - **The resume point after `update from main red`** is read from the branch's state, since the stop text names no point (subtask 7).
 - **The update merge commit holds nothing else,** so B14's tree check holds. Clearing `auto_stopped` waits for that step's next commit.
 - **The new authorisation sentence is identical in four files,** tested like §110 F1's `/drain` sentence. The spec asks only that each says "the same", but identical copies cannot drift.
-- **Skill `metadata.version` is not bumped,** as §112 did not.
+- **Skill `metadata.version` is not bumped,** as §112 did not. *(Amended, review F4 a: the five changed skills are bumped, and the KonMari agent stamps follow to 0.1.2.)*
 - **The B11 conflict detail is printed by the script** (lines after the one-line result, as `red` prints its tail). The coordinator copies it into the stop report.
+
+## Amendments
+
+- 2026-12-22, eric@new-lenovo: "123 F1 a F4 a" (answered "yes"):
+  - F1 a: G1's case in B14 is `git merge-tree --write-tree main P2` equal to `main^{tree}` (exit 0), replacing `git cherry` and the no-merge clause in `update-branch-io.mjs`, `REVIEW-POLICY.md` rule 1 and `README.md`; tests for the revert case and the whitespace-only case (both block) and the rebased case (accepted). F2 and F3 follow it: the check's command failing blocks.
+  - F4 a: the skill version bumps stay; `.claude/agents/heraklios-konmari.md` and `.codex/agents/heraklios-konmari.toml` stamp `heraklios/konmari@0.1.2`.
 
 ## Progress
 
