@@ -7,7 +7,7 @@ status: accepted
 title: Sampled changes are read after merge by a fresh agent, and a maintainer judges its account
 review_tier: reviewed
 intent_accepted: 2026-12-22T14:35Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 129 130"
-spec_accepted:
+spec_accepted: 2026-12-22T14:45Z by-agent eric@new-lenovo    # eric@new-lenovo: "130 all recommended, spec accepted 130"
 plan_approved:
 live_checked:
 merged:
@@ -15,7 +15,7 @@ delivered:
 konmari:
 auto_authorized: 2026-12-22T14:35Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 130"
 auto_round:
-auto_stopped: spec questions
+auto_stopped:
 follows_up:
 found:
 links:

@@ -13,29 +13,29 @@ that depends on one is marked *(Q<n>)*.
 
 ## Decisions
 
-What you decide: Answer Q1-Q5 (or say all recommended), then `spec_accepted`.
+What you decide: Nothing open: Q1-Q5 are answered below.
 
 ### Open questions
 
 **Q1. When does a sampled read run?** (B2, B11)
 a) `/sample <id>` when a maintainer asks, and by itself at the end of a `/drain`, at most two per drain · b) only `/sample <id>` · c) by itself after every delivery that is sampled
-Recommend a: b relies on somebody asking, which is how all 16 were missed; c adds a heavy step to a delivery you are waiting on.
+Recommend a: b relies on somebody asking, which is how all 16 were missed; c adds a heavy step to a delivery you are waiting on. → taken: a
 
 **Q2. Which of the 16 owed reads are still owed?** (B1)
 a) the six reviewed since §104 made the report replace the diff read: §105, §108, §109, §117, §121, §122 · b) none of them, counting from §116's merge (what you settled for §116's inbox, its G5) · c) all 16
-Recommend a: five of the six are under 170 changed lines, and they give a first answer on whether reviews miss defects. It replaces G5's cut-off; one combined inbox item avoids the flood G5 was about.
+Recommend a: five of the six are under 170 changed lines, and they give a first answer on whether reviews miss defects. It replaces G5's cut-off; one combined inbox item avoids the flood G5 was about. → taken: a
 
 **Q3. Does the rate change, now that a read costs tokens and not your time?** (B12)
 a) no: every 3rd auto-run, every 5th manual, and §116's every 2nd auto-delivered change · b) every 2nd auto-run change · c) every change
-Recommend a: nothing has been measured yet. Look again when ten results are recorded; the scan shows found out of read.
+Recommend a: nothing has been measured yet. Look again when ten results are recorded; the scan shows found out of read. → taken: a
 
 **Q4. What does a confirmed CRITICAL or HIGH do, beyond the fix intent?** (B10)
 a) the coordinator proposes one change to the checker (a pass, a rule, or the path to Reviewed) and you decide · b) the same, and the next change to those paths is sampled automatically · c) the path moves to Reviewed at once
-Recommend a: one defect is one data point, and the policy says only an edit to it changes a tier.
+Recommend a: one defect is one data point, and the policy says only an edit to it changes a tier. → taken: a
 
 **Q5. Where is the account kept? The repo is public.** (B8, B9)
 a) outside the repo until you judge it, then committed as `sample.md` with your result; a security defect is committed as one neutral line until its fix is delivered · b) a private page, as for the live check, and only the `sample-result` line in the repo · c) committed as soon as the agent finishes
-Recommend a: nothing unjudged is published, and the other maintainer can still read the record. c would publish unchecked claims at the next push.
+Recommend a: nothing unjudged is published, and the other maintainer can still read the record. c would publish unchecked claims at the next push. → taken: a
 
 ### Weak points
 
@@ -48,7 +48,7 @@ Recommend a: nothing unjudged is published, and the other maintainer can still r
 
 ### Answers and amendments
 
-None.
+- 2026-12-22T14:45Z eric@new-lenovo: "130 all recommended, spec accepted 130" — Q1 a, Q2 a (replaces §116's plan G5), Q3 a, Q4 a, Q5 a.
 
 ## Sources that apply
 
