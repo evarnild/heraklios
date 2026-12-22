@@ -21,6 +21,12 @@ const ONLY_STARTS = '`merge main into <id>` only starts the merge: the run goes 
 
 const ROUTE = '(`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`)';
 
+/** §126, after round 3 (F1): nothing is written beside an open merge. */
+const MERGE_OPEN = "While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.";
+
+/** §126, after round 3 (F5): no second agent in one worktree. */
+const BUSY = '`merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree: it waits until that agent ends.';
+
 /** §126 F9: the one merge an implementer may make, in its own definition and in /spawn's brief. */
 const EXCEPTION = "only when launched for the owner's `merge main into <id>`, quoted in the brief, it merges `main` into the intent's own branch, in its worktree, pushes that branch with `npm run push-branch -- <id>`, and does nothing else.";
 
@@ -82,6 +88,22 @@ describe('the other places name the merge route (§126)', () => {
   it('/auto, /drain and /sessions say what a held worktree, a red verify and the phrase itself do (F10, F14)', () => {
     const places = [...autoPlaces(), flat('.claude/skills/drain/SKILL.md'), flat('.claude/skills/sessions/SKILL.md')];
     for (const text of places) for (const sentence of [HELD, RED, ONLY_STARTS]) expect(text).toContain(sentence);
+  });
+  it('/auto says what an open merge stops, where it writes: resume, update skip and stop (F1)', () => {
+    const skill = flat('.claude/skills/auto/SKILL.md');
+    const between = (from, to) => skill.slice(skill.indexOf(from), skill.indexOf(to, skill.indexOf(from)));
+    expect(between('## 1. Start or resume', '1. Read `metadata.yml`')).toContain(MERGE_OPEN);
+    expect(between('`up to date` or `skipped: <reason>`: go on', '- `conflict` or `not clean`')).toContain(`go on, except as follows. ${MERGE_OPEN}`);
+    expect(between('## 9. Every stop is visible', '1. Write `auto_round: <n>`')).toContain(MERGE_OPEN);
+  });
+  it('/drain and /sessions say the same about an open merge (F1)', () => {
+    const drain = flat('.claude/skills/drain/SKILL.md');
+    expect(drain.slice(drain.indexOf('## 1. Start'), drain.indexOf('## 2. A pass'))).toContain(MERGE_OPEN);
+    expect(flat('.claude/skills/sessions/SKILL.md')).toContain(`${ONLY_STARTS} ${MERGE_OPEN}`);
+  });
+  it('the launch waits for an agent already in the worktree, beside the held-session rule (F5)', () => {
+    for (const text of [...autoPlaces(), flat('.claude/skills/drain/SKILL.md'), flat('.claude/skills/sessions/SKILL.md')]) expect(text).toContain(`${HELD} ${BUSY}`);
+    expect(flat('CLAUDE.md')).toContain(`launches nothing and answers with the other phrase. ${BUSY} A maintainer merges`);
   });
   it('the /auto, /drain and /sessions skills give the commands, verify before commit (F5)', () => {
     for (const f of ['.claude/skills/auto/SKILL.md', '.claude/skills/drain/SKILL.md', '.claude/skills/sessions/SKILL.md']) {

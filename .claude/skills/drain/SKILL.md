@@ -64,6 +64,7 @@ before.
    person, as `/auto` step 1 writes it)
    and commit it (`§<id>: auto run started` or `auto run resumed`). The
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
+   While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
 3. Report every id the drain covers. An intent not in the list is not covered.
 
 ## 2. A pass
@@ -120,6 +121,7 @@ before.
   worktree, quoting those words in its brief, to merge `main`, resolve, `git add` the
   resolved files, verify, commit and push the branch; past a review this is a new round.
   If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`.
+  `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree: it waits until that agent ends.
   The commands it runs are
   (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
   On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
