@@ -3,7 +3,7 @@ name: drain
 description: Carry every accepted, unmerged heraklios intent as far as it can go, several at once, and end with one inbox of what waits on a maintainer. Use only when a maintainer types /drain (or /drain <id> <id> ...) in the coordinator session. Invoke as /drain.
 metadata:
   owner: evarnild
-  version: 0.1.1
+  version: 0.1.2
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -65,6 +65,9 @@ before.
    and commit it (`§<id>: auto run started` or `auto run resumed`). The
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
 3. Report every id the drain covers. An intent not in the list is not covered.
+4. In the worktree of each covered intent that has one, run `npm run mutant --
+   --status`. A record is handled as `/auto` step 1 does (§128): restored, or
+   that intent stops with `auto_stopped: mutant left in worktree`.
 
 ## 2. A pass
 
@@ -82,8 +85,9 @@ before.
 3. For each launch, run `/auto`'s next step for that intent (its resume table
    decides which). Launch implementers, reviewers, KonMari and live checkers
    as background agents.
-4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`
-   and mutant re-checks, `npm run e2e`, a live check, a trace or build a plan
+4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`,
+   `npm run mutant` (each one runs the full suite; `npm run verify:covered` is
+   not heavy, it runs nothing), `npm run e2e`, a live check, a trace or build a plan
    names, and an `npm run update-branch` (§123), which runs `npm run verify`. Each agent's brief names the heavy step it may run, and the next
    heavy step starts only after that agent reports. Keep the `/auto` step 10
    safety rules in every brief, unchanged.

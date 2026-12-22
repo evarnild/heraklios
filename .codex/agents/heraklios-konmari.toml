@@ -42,8 +42,9 @@ Safety: never run npm run deliver; never merge, push, rebase or delete a branch 
 worktree; never record a gate or edit intent_accepted, spec_accepted,
 plan_approved, live_checked, auto_authorized, auto_round, auto_stopped or konmari
 in metadata.yml; do not edit spec.md or plan.md; never touch a real saves/
-folder; restore mutants by copy, never git checkout --, and finish with git
-status --short clean; never kill a process you did not start.
+folder; try a mutant only with npm run mutant (it restores by copy), never git
+checkout --, never write under .git/heraklios/, and finish with git status
+--short clean; never kill a process you did not start.
 
 Report the commit hashes, the konmari.md outcome, the final npm run verify
 result with test and warning counts, and your assumptions.

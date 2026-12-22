@@ -85,8 +85,9 @@ same bullet form as `## Tidied`.
   `auto_stopped` or `konmari` in `metadata.yml`.
 - Do not edit `spec.md` or `plan.md`.
 - Never touch a real `saves/` folder.
-- Restore any mutant you try by copy, never `git checkout --`, and finish with
-  `git status --short` clean.
+- Try a mutant only with `npm run mutant -- --file <path> --find <text>
+  --replace <text>` (it restores by copy; never `git checkout --`), never write
+  under `.git/heraklios/`, and finish with `git status --short` clean.
 - Never kill a process you didn't start.
 
 Report: the commits (hashes), the `konmari.md` outcome, the final `npm run

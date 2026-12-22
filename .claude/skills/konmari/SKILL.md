@@ -3,7 +3,7 @@ name: konmari
 description: Run the KonMari tidy-up step on one heraklios intent in its worktree — an Opus agent simplifies the intent's own change without changing behaviour, the coordinator re-checks it, and a failed check discards the tidy-up. Use after a review round reaches attest or escalate, from /auto or by hand. Coordinator only. Invoke as /konmari <id>.
 metadata:
   owner: evarnild
-  version: 0.1.2
+  version: 0.1.3
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -31,6 +31,9 @@ Read `intents/<id>-<slug>/metadata.yml` in the worktree. Stop and say why if:
 - `konmari.md` exists and nothing was committed after its commits. A later run
   (after a rework round) covers only the commits since the last KonMari.
 
+Then run `npm run mutant -- --status` in the worktree. A record is a mutant an
+interrupted run left (§128): handle it as `/auto` step 1 does before going on.
+
 Record the head as `base`.
 
 ## 2. Launch the agent
@@ -53,8 +56,9 @@ In the worktree, one heavy command at a time:
    `src/ui/**`, `src/main.ts`, `e2e/**`);
 3. every mutant the latest `review.md` records as **killed** whose target file
    the tidy-up changed: re-apply it to the moved line by its recorded
-   description (restore by copy, never `git checkout --`); each must still be
-   killed;
+   description with `npm run mutant -- --file <path> --find <text> --replace
+   <text> --name <M-id>` (it restores by copy; never `git checkout --`); each
+   must still be killed;
 4. a tidy-up that shrank a baselined file lowered that file's ceiling in
    `scripts/size-baseline.json` in the same commit (the agent's reach covers
    it; `check:intent` rule 5 would fail otherwise). A ceiling that went up is
@@ -112,5 +116,6 @@ Nothing here sends the run back to rework or stops it.
 Never run `npm run deliver`; never merge, rebase or delete a branch or
 worktree; never push (the coordinator alone runs `npm run push-branch -- <id>` at the end: never forced, never `main`, never another branch); never record a gate; never write `konmari: skip` (only the owner, or
 an agent on the owner's words in a comment); never touch a real `saves/`
-folder; never raise the lint warning cap; restore mutants by copy; finish with
-`git status --short` clean.
+folder; never raise the lint warning cap; run mutants only with `npm run
+mutant` (it restores by copy; never `git checkout --`); never write under
+`.git/heraklios/`; finish with `git status --short` clean.

@@ -3,7 +3,7 @@ name: auto
 description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for a maintainer's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when a maintainer types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
-  version: 0.3.2
+  version: 0.4.0
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -84,6 +84,15 @@ this skill allows, in this conversation.
    rebase it first, or write the old gate form (`YYYY-MM-DD by-agent`): the new
    stamp form fails the old `GATE_RE` (a rebase since the review means a new review round, `REVIEW-POLICY.md` → "Merging" rule 1; past a review, writing the old form avoids that).
 
+**A mutant left behind comes first (§128 B12).** On every start or resume,
+when the worktree exists, run `npm run mutant -- --status` in it before any
+other step. `no mutant`: go on. A record: run `npm run mutant -- --restore`
+there. When it restores the file (or clears the record because the file is
+already the original), put `§<id> mutant <name> restored` in the report and
+redo the interrupted step as the table below says. When it refuses, **stop**
+with `auto_stopped: mutant left in worktree` and give its output (both hashes
+and the diff). Never restore it by hand yourself.
+
 Where the metadata lives: write only while no implementer is running in the
 worktree. All of this skill's writes happen at a stop, a start or a round
 boundary, never while the implementer works.
@@ -110,6 +119,7 @@ the build step, then round 1.
 | spec questions, spec drafted | step 2: the maintainer's answers or yes, then step 3 |
 | plan found the spec incomplete, plan.md exists unapproved | step 3 again, only after the maintainer has settled it; never approve a plan this run did not draft |
 | decision needed, spec or plan amendment needed | give the implementer the maintainer's answer (a new `heraklios-implementer` if it cannot be resumed), wait, then **a new round** `auto_round` + 1 (step 5, item 1) |
+| mutant left in worktree | the maintainer says the file is settled (`docs/runbook.md` §4): run `npm run mutant -- --status` again, and once it says `no mutant`, redo the step that stopped; **no new round** |
 | re-check mismatch | redo the re-check (step 6) for round `auto_round` and write that round's `review.md`; **no new round**. If the reviewer's report is not in this conversation (a new session), redo the review as the same round, then the re-check |
 | live check mismatch | re-run `/live-check` (step 7) for the same round; **no new round** |
 | escalate (only with `diff-read: needed`) | the maintainer's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
@@ -230,7 +240,9 @@ table marks "no new round" does not come through here):
    fresh `heraklios-reviewer` given only the hunks of `## Read before
    approving`, the spec and the plan, never the report; record each answer
    under its hunk ("second reading: agrees" or its objection) before you
-   commit. Commit it on the branch, then `npm run push-branch -- <id>`.
+   commit. Before you launch it, run `npm run mutant -- --status` in the
+   worktree (the reviewer may have been interrupted) and handle a record as
+   step 1 does. Commit it on the branch, then `npm run push-branch -- <id>`.
 5. Act on the verdict. For `attest` and `escalate`, **first run the KonMari
    step (5a)**, then act:
    - **`escalate`**: with `diff-read: not-needed` (§104 B22) it goes on, like
@@ -283,9 +295,15 @@ reading of the report both cover the tidied code.
 
 ## 6. The coordinator's re-check (B6)
 
-Before writing each round's `review.md`, re-run in the worktree, yourself:
+Before writing each round's `review.md`, do these in the worktree, yourself:
 
-- `npm run verify` and `npm run check:intent`;
+- **`npm run verify:covered -- --commit <the reviewed commit>` first (§128
+  B4).** It reads the record `npm run verify` itself wrote and prints one line.
+  `covered: …` (exit 0): do **not** run `npm run verify`; that line's files,
+  tests and warnings are the counts you compare. `not covered: …` (exit 3),
+  or any error: run `npm run verify`. Only the command decides, never an
+  agent's text, and you never write or edit anything under `.git/heraklios/`;
+- `npm run check:intent`, always;
 - `npm run e2e` when the changed paths call for it (`src/scenes/**`,
   `src/ui/**`, `src/main.ts`, `e2e/**`);
 - **every mutant the review lists as surviving**;
@@ -293,9 +311,15 @@ Before writing each round's `review.md`, re-run in the worktree, yourself:
   implementer's report and the previous round's findings (read from
   `review-history.md`, or below `# Round` in a `review.md` of the old layout).
 
-For a mutant: back up the target file by copy, apply the one-line change, run
-the full suite, restore by copy (never `git checkout --`), and end with `git
-status --short` clean.
+Run each mutant with `npm run mutant -- --file <path> --find <text> --replace
+<text> --name <M-id>`, one at a time: it records and backs up the file under
+the git dir, applies the one-line change, runs `npm test`, restores by copy
+(never `git checkout --`) and checks the hash. End with `git status --short`
+clean. Exit 0 is killed and 3 survived; 1 (refused) and 4 (restore failed)
+are no result: read the message. `killed, test unreadable` names no test and
+can also be a suite that crashed: run it again before you count it. A mutant
+that only an e2e scenario can catch stays by hand: apply it, run the
+scenario, restore by copy.
 
 Compare what you got with what the reviewer and the implementer quoted:
 files, tests, lint warnings, e2e passes, and each mutant's result (killed or
@@ -304,7 +328,10 @@ survived, and by which test). **Any mismatch stops the run**, with
 report. Do not write a green `review.md` over a mismatch.
 
 Put the results in the report's "Verified myself" section, each line marked
-**Coordinator, re-run**, as `/review` does for the commands it re-runs.
+**Coordinator, re-run**, as `/review` does for the commands it re-runs. When
+verify was skipped, its line is instead `- **Coordinator, record** — npm run
+verify not re-run: <verify:covered's line>` (§128 B6). No header field changes,
+and `sampled:` is not affected.
 
 ## 7. The stop rules (B7, B8, B11)
 
@@ -410,8 +437,10 @@ Put these in the brief of each agent you launch, and keep them yourself:
   (step 3), `auto_authorized`, `auto_round` and `auto_stopped`;
 - never touch a real `saves/` folder;
 - never raise the lint warning cap in `package.json`;
-- restore mutants by copy, never `git checkout --`, and finish with `git
-  status --short` clean;
+- run mutants only with `npm run mutant`, one at a time (it restores by copy;
+  an e2e-only mutant is restored by copy by hand), never `git checkout --`,
+  never write under `.git/heraklios/`, and finish with `git status --short`
+  clean;
 - never kill a process the run didn't start;
 - the implementer sets `status: in-review` and appends to `## Progress` only;
 - `heraklios-konmari` (step 5a) additionally: never edits `spec.md`, `plan.md`, a gate, an `auto_*` field or `konmari:`; changes only the diff's lines and the code they duplicate; changes no test assertion; adds no dependency.

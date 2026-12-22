@@ -26,25 +26,27 @@ what you check the diff against (pass 1).
   fails while another worktree holds it.
 
 Either way you are **read-only**: no `checkout` of files, `reset`, `stash`,
-`merge`, `commit`, or worktree creation/removal. If you mutate anything to
-probe (e.g. reverting a line to test a mutation), restore it immediately and
-end with `git status --short` clean — and say in your report that you did.
+`merge`, `commit`, or worktree creation/removal. A mutant is the one change
+you make to the code: it is restored right away, you end with `git status
+--short` clean, and you say in your report that you did.
 
-**How to restore, given `git checkout --` is forbidden to you.** Back the
-file up first and restore from the backup:
+**Mutants go through `npm run mutant`** (§128), in the worktree, one at a time,
+never `git checkout --`:
 
 ```bash
-cp src/engine/foo.ts "$TMPDIR/foo.bak"   # before mutating
-# … mutate, run the suite …
-cp "$TMPDIR/foo.bak" src/engine/foo.ts   # restore
+npm run mutant -- --file src/engine/foo.ts --find 'a > b' --replace 'a >= b' --name M1
 git status --short                        # must be empty
 ```
 
-This matters on Windows: `sed -i` rewrites line endings, so a mutated file
-stays "modified" even after the text is put back, and the obvious cleanup
-(`git checkout --`) is the banned command. It is also the safer habit in
-general — `git checkout -- <path>` restores to HEAD, which silently destroys
-any *uncommitted* work in that path.
+It takes only a tracked, unmodified file and a one-line `--find` that occurs
+exactly once; writes a backup and a record under the git dir before it touches
+the file; runs `npm test` (the FULL suite); restores by copy and checks the
+hash. It prints one line: `killed by <test>` (exit 0) or `survived` (exit 3);
+exit 1 is a refusal and 4 a failed restore, neither a result. `killed, test
+unreadable` names no test and can also be a suite that crashed: run it again.
+If a run was interrupted, `npm run mutant -- --status` shows the record and
+`npm run mutant -- --restore` brings the file back (`docs/runbook.md` §4). Never
+write under `.git/heraklios/` yourself.
 
 **To measure numbers quoted in prose, don't edit tracked files at all.** Run
 a throwaway script outside the repo against the real modules:
@@ -91,10 +93,10 @@ Do not accept a reported "green" without seeing it happen yourself.
    changed behavioural line — not from a mental list of what the feature
    does.** §15.6 shipped a self-review that mutation-tested the feature
    thoroughly and missed two surviving mutants on lines the same diff had
-   changed. For each: revert it, run the FULL suite, confirm something fails.
-   Guard your own harness — assert the file actually changed (`git diff
-   --quiet` returns non-zero) before running, or a patch that failed to apply
-   scores as a survivor (or worse, a false kill).
+   changed. For each: revert it with `npm run mutant` (above), which runs the
+   FULL suite, and confirm something fails. It checks that the file changed,
+   so a patch that failed to apply never scores as a survivor (or worse, a
+   false kill).
 3. **Every number in the prose.** Measurements in the intent's `plan.md`, `plan-history.md`, `README.md` and
    test comments should be ones you can reproduce. Stale measurements have
    been a finding twice.

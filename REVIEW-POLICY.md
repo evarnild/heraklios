@@ -331,9 +331,11 @@ Each pass reports `pass`, `findings`, or `not run` (with why).
    fitted to the one worked example rather than the general sentence is the
    failure §18 made twice — look for it.
 4. **Tests prove the rule, not only pass.** Enumerate mutations from the
-   diff, one per changed behavioural line; revert each, run the full suite,
-   confirm something fails. Guard the harness (assert the file actually
-   changed). Report killed/survived per line. Fixes must carry a test that
+   diff, one per changed behavioural line; run each with `npm run mutant --
+   --file <path> --find <text> --replace <text>` (§128: it runs the full suite,
+   guards the harness by checking that the file changed, and restores by copy;
+   never `git checkout --`), confirm something fails, and end with `git status
+   --short` clean. Report killed/survived per line. Fixes must carry a test that
    failed before the fix.
 5. **Engine/presentation boundary and conventions** (`CLAUDE.md`): rule logic
    in `src/engine`/`src/data` with tests; `GameState` mutations push history

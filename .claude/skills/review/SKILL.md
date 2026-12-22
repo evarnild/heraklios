@@ -3,7 +3,7 @@ name: review
 description: Run heraklios's review policy against a branch and write the review report (intents/<id>-<slug>/review.md) with passes, findings, a Not-checked section and an attest/escalate/rework verdict. Use before merging any heraklios branch into main, or to re-review after rework. Invoke as /review [branch].
 metadata:
   owner: evarnild
-  version: 0.4.0
+  version: 0.4.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -15,7 +15,7 @@ metadata:
 policy first, every time — it changes, and the version you remember may not
 be current.
 
-Stamp: `<!-- generated-by: heraklios/review@0.4.0 -->` as the first line of
+Stamp: `<!-- generated-by: heraklios/review@0.4.1 -->` as the first line of
 `review.md`.
 
 ## 0. Orient
@@ -68,8 +68,10 @@ Never lower a tier.
 Run all ten from `REVIEW-POLICY.md`, in order. For each, record
 `pass`, `findings (n)`, or `not run — <why>`. Pass 4 (mutations) is the
 expensive one and the one that has mattered most here: one mutation per
-changed behavioural line, full suite each time, back up and restore files
-yourself (never `git checkout --`), end with `git status --short` clean.
+changed behavioural line, full suite each time, run with `npm run mutant --
+--file <path> --find <text> --replace <text> --name <M-id>` (§128: it restores
+by copy; never `git checkout --`), one at a time, after `npm run mutant --
+--status` says `no mutant`; end with `git status --short` clean.
 
 ## 4. Write `review.md`
 
