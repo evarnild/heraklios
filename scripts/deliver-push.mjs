@@ -7,6 +7,7 @@ import { automatic, BATCH_WAITS, batchOf, clearPushedStops, mergedIds, pushPlan,
 import { cleanup, errText, gitOk, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { commitMessage } from './deliver-lib.mjs';
 import { fetchOrigin } from './branch-copy-io.mjs';
+import { parseReviewHeader } from './autonomy-lib.mjs';
 import { readOwed } from './inbox-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { commitEdits, mergeOriginAndRecheck, pushWithRetry, recheckMain, runVerify } from './main-sync.mjs';
@@ -176,8 +177,12 @@ function writeRecord(root, rel, text) {
   git(root, 'add', '--', rel);
 }
 
-/** One `git revert --no-commit`; a conflict on the record alone is settled with `record`. */
-function revertStep(root, args, { rel, text, id }) {
+/**
+ * One `git revert --no-commit`. A conflict in one of `records` (`{rel, text}`:
+ * the files the undo writes itself) is settled with its text; any other
+ * conflict aborts, naming `byHand`, the reverts that are still to do.
+ */
+function revertStep(root, args, { records, id, byHand }) {
   let failure = null;
   try {
     git(root, 'revert', '--no-commit', ...args);
@@ -185,12 +190,20 @@ function revertStep(root, args, { rel, text, id }) {
     failure = errText(e);
   }
   const conflicted = lines(git(root, 'diff', '--name-only', '--diff-filter=U'));
-  const others = conflicted.filter((p) => p !== rel);
+  const others = conflicted.filter((p) => !records.some((r) => r.rel === p));
   if (others.length || (failure && !conflicted.length)) {
     abortRevert(root);
-    throw new Stop('undo', `the revert of §${id} ${others.length ? `conflicts in ${others.join(', ')}` : `failed: ${failure}`}. It was aborted; main is unchanged.\nBy hand in the main checkout: git revert ${args.join(' ')}, resolve, empty merged: and delivered:, set status: in-review, git commit.`);
+    throw new Stop('undo', `the revert of §${id} ${others.length ? `conflicts in ${others.join(', ')}` : `failed: ${failure}`}. It was aborted; main is unchanged.\nBy hand in the main checkout, resolving and \`git add\`ing after each: ${byHand}; then empty merged: and delivered:, set status: in-review, git commit.`);
   }
-  if (conflicted.length) writeRecord(root, rel, text);
+  for (const r of records.filter((x) => conflicted.includes(x.rel))) writeRecord(root, r.rel, r.text);
+}
+
+/** A1: `review.md` of `dir` as `{rel, text}` when a sampled read is recorded in it, so the undo keeps it, else nothing. */
+function recordedRead(root, dir) {
+  const rel = `${dir}/review.md`;
+  if (!existsSync(join(root, rel))) return [];
+  const text = readFileSync(join(root, rel), 'utf8');
+  return parseReviewHeader(text)['sample-result'] ? [{ rel, text }] : [];
 }
 
 /**
@@ -213,10 +226,11 @@ export function runUndo(root, id, { words, trailers }, say) {
   if (!plan.ok) throw new Stop('start', plan.message);
   const book = lines(git(root, 'log', '--format=%H%x09%s', `${merge}..main`)).map((l) => l.split('\t')).find(([, s]) => s.startsWith(`§${id}: merged (`))?.[0];
   const advice = loc.branchExists ? `\n${adviceFor(root, merge, loc.branch)}` : '';
-  const record = { rel, text: plan.text, id };
-  if (book) revertStep(root, [book], record);
-  revertStep(root, ['-m', '1', merge], record);
-  writeRecord(root, rel, plan.text);
+  const records = [{ rel, text: plan.text }, ...recordedRead(root, loc.dir)];
+  const reverts = [...(book ? [[book]] : []), ['-m', '1', merge]];
+  const byHand = reverts.map((args) => `git revert --no-commit ${args.join(' ')}`).join(', then ');
+  for (const args of reverts) revertStep(root, args, { records, id, byHand });
+  for (const r of records) writeRecord(root, r.rel, r.text); // the merge revert removes review.md: a recorded read is kept
   withMessageFile(commitMessage(plan.subject, trailers), (f) => git(root, 'commit', '-q', '-F', f));
   say('done', 'undo', `reverted ${merge.slice(0, 7)} in ${git(root, 'rev-parse', '--short', 'HEAD')}; §${id} is in review again (supervised), its branch and worktree are kept`);
   try {

@@ -38,7 +38,8 @@ into local `main` without pushing (`autonomy: deliver`).
   `main`, pushes and removes the pushed worktrees and branches.
 - **"undo §<id>"**, before the push, is the request for `npm run deliver -- <id>
   --undo --words "<their words>" --trailer "…"`: one revert commit, the intent
-  back in review at `supervised`, its branch kept. Before any delivery the
+  back in review at `supervised`, its branch kept. A `review.md` with a recorded
+  `sample-result:` stays on `main`, so the reason stays readable. Before any delivery the
   branch is rebased (a maintainer's "rebase <id>"), in its worktree, with the
   command the undo prints: `git rebase --reapply-cherry-picks --onto main <old
   merge base> <branch>`. A plain rebase drops the work. Then a new review

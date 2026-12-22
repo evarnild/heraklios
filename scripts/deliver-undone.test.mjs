@@ -112,3 +112,39 @@ describe('a new commit does not switch the guard off (F5)', { timeout: 120_000 }
     expect(r.stderr).toMatch(/main records an undo/);
   });
 });
+
+describe('undo after the sampled read is recorded (F7, A1)', { timeout: 120_000 }, () => {
+  const recorded = (result) => {
+    w.auto(42);
+    w.stop(42);
+    w.auto(43); // the second auto-delivered change is sampled
+    w.stop(43);
+    w.change(w.repo, 'intents/43-t43/review.md', (t) => t.replace(/^(sampled: yes)$/m, `$1\nsample-result: ${result}`));
+    w.commit(w.repo, '§43: sampled read recorded');
+  };
+
+  it.each(['found — wrong text', 'clean'])('keeps review.md on main with "%s"', (result) => {
+    recorded(result);
+    const r = w.ship(['43', '--undo', '--words', 'undo 43']);
+    expect(r.status, r.out).toBe(0);
+    expect(w.has('docs', 't43.md')).toBe(false);
+    expect(w.has('docs', 't42.md')).toBe(true);
+    expect(w.read('intents/43-t43/review.md')).toContain(`sample-result: ${result}`);
+    expect(w.meta(43)).toMatch(/^status: in-review$/m);
+    expect(w.git(w.repo, 'status', '--porcelain')).toBe('');
+    expect(w.git(w.repo, 'log', '--format=%s', '-1')).toMatch(/^Revert §43:/);
+  });
+
+  it('still aborts on any other conflict, and the by-hand text names both reverts', () => {
+    recorded('found — x');
+    w.put(w.repo, 'docs/t43.md', 'changed since\n');
+    w.commit(w.repo, 'later edit');
+    const head = w.head();
+    const r = w.ship(['43', '--undo', '--words', 'undo 43']);
+    expect(r.status, r.out).toBe(1);
+    expect(r.out).toMatch(/conflicts in docs\/t43\.md/);
+    expect(r.out).toMatch(/git revert --no-commit [0-9a-f]{7,}[\s\S]*git revert --no-commit -m 1 [0-9a-f]{7,}/);
+    expect(w.head()).toBe(head);
+    expect(w.git(w.repo, 'status', '--porcelain')).toBe('');
+  });
+});
