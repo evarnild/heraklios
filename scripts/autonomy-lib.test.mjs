@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
-  parseAutonomy, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
+  parseAutonomy, autonomyProblems, liveCheckResult, liveCheckSteps, liveCheckEligible, openBlockingFindings, deliverEligible, tierOfPaths, parseZeroContextDiff, withPaths, tierCondition, REVIEWED,
 } from './autonomy-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { reviewText } from './test-support/autonomy-fixtures.mjs';
@@ -164,5 +164,60 @@ describe('tierCondition', () => {
     expect(tierCondition({ ...ok, reviewHeader: {} }).ok).toBe(false);
     expect(tierCondition({ ...ok, metadata: { review_tier: 'reviewed' } })).toMatchObject({ ok: false, reason: expect.stringContaining('review_tier') });
     expect(tierCondition({ ...ok, tier: { reviewed: true, why: ['x'] } })).toMatchObject({ ok: false, reason: expect.stringContaining('Reviewed') });
+  });
+});
+
+// ---- B8, AC4 ----------------------------------------------------------------------------
+
+describe('deliverEligible', () => {
+  const all = () => ({
+    metadata: { autonomy: `deliver ${STAMP} eric@desk`, live_checked: [], auto_round: '1', auto_stopped: [] },
+    reviewHeader: { verdict: 'attest', tier: 'attested', 'live-check': 'not-needed' },
+    reviewText: '# r\n\nverdict: attest\n\n## Findings\n\n1. minor, resolved.\n\n## Other\n',
+    checkIntent: { verdict: 'PASS' },
+    tier: { reviewed: false, why: [] },
+    people,
+  });
+  it('is ok on the all-true fixture', () => expect(deliverEligible(all())).toEqual({ ok: true }));
+  const flips = [
+    ['the level is supervised', (i) => { i.metadata.autonomy = 'supervised'; }, /autonomy is not deliver/],
+    ['the level is empty', (i) => { delete i.metadata.autonomy; }, /autonomy is not deliver/],
+    ['the verdict is escalate', (i) => { i.reviewHeader.verdict = 'escalate'; }, /verdict is escalate/],
+    ['the header tier is reviewed', (i) => { i.reviewHeader.tier = 'reviewed'; }, /tier is reviewed/],
+    ['review_tier: reviewed', (i) => { i.metadata.review_tier = 'reviewed'; }, /review_tier/],
+    ['a Reviewed path', (i) => { i.tier = { reviewed: true, why: ['REVIEW-POLICY.md is on a Reviewed path'] }; }, /Reviewed path/],
+    ['check:intent ROUTE', (i) => { i.checkIntent = { verdict: 'ROUTE' }; }, /check:intent is ROUTE/],
+    ['check:intent FAIL', (i) => { i.checkIntent = { verdict: 'FAIL' }; }, /check:intent is FAIL/],
+    ['a Needs decision finding', (i) => { i.reviewText = '## Findings\n\n1. Needs decision: a or b?\n'; }, /finding is open.*Needs decision/],
+    ['a CRITICAL finding', (i) => { i.reviewText = '## Findings\n\n1. CRITICAL: bad\n'; }, /finding is open.*CRITICAL/],
+    ['auto_round 4', (i) => { i.metadata.auto_round = '4'; }, /auto_round is 4/],
+    ['auto_stopped red verify', (i) => { i.metadata.auto_stopped = 'red verify'; }, /stopped \(red verify\)/],
+    ['a live check owed and not recorded', (i) => { i.reviewHeader['live-check'] = 'owed'; }, /live check is owed/],
+  ];
+  it.each(flips)('flipping only %s gives its own reason', (_n, flip, why) => {
+    const i = all();
+    flip(i);
+    const r = deliverEligible(i);
+    expect(r.ok).toBe(false);
+    expect(r.reason).toMatch(why);
+  });
+  it('accepts an owed live check once recorded in any form, and a ready stop', () => {
+    const i = all();
+    i.reviewHeader['live-check'] = 'owed';
+    i.metadata.live_checked = `${STAMP} by-auto eric@desk`;
+    i.metadata.auto_stopped = 'ready for /deliver';
+    expect(deliverEligible(i)).toEqual({ ok: true });
+    i.metadata.live_checked = '2026-12-01';
+    expect(deliverEligible(i)).toEqual({ ok: true });
+  });
+  it('returns the first false condition when several are false', () => {
+    const i = all();
+    i.metadata.autonomy = 'supervised';
+    i.reviewHeader.verdict = 'escalate';
+    expect(deliverEligible(i).reason).toMatch(/autonomy is not deliver/);
+  });
+  it('openBlockingFindings reads the current round only, and only Findings', () => {
+    const text = '## Findings\n\n1. Needs decision: x\n2. fine\n\n## Notes\n\nCRITICAL here is not a finding\n\n# Round 1 (history)\n\n## Findings\n\nCRITICAL old\n';
+    expect(openBlockingFindings(text)).toEqual(['1. Needs decision: x']);
   });
 });

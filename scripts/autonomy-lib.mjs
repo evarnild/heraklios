@@ -2,6 +2,7 @@
 // git. It imports only maintainers-lib and stops-lib, never intent-check-lib
 // (which imports this file), so there is no cycle.
 import { isKnownPerson, parseNamedStamp } from './maintainers-lib.mjs';
+import { stopKind } from './stops-lib.mjs';
 
 const unset = (v) => v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
 
@@ -259,4 +260,66 @@ function autoLiveCheckProblems(metadata, level, lc, evidence) {
   if (header.verdict !== 'attest') return say(`the verdict attest (it is ${header.verdict ?? 'missing'})`);
   const tier = tierCondition({ reviewHeader: header, metadata, tier: tierOfPaths(evidence.changes ?? []) });
   return tier.ok ? [] : say(`an Automated or Attested change (${tier.reason})`);
+}
+
+// ---- B8: when an intent may auto-deliver -----------------------------------------------
+
+/**
+ * The current round's `## Findings` lines that block an automatic delivery: one
+ * holding `Needs decision:` or the word `CRITICAL`. Resolved findings count
+ * too: a conservative reading that fails safe.
+ */
+export function openBlockingFindings(text) {
+  const current = text.split(/^# Round \d+ \(history\)/m)[0];
+  const out = [];
+  let inSection = false;
+  for (const raw of current.split(/\r?\n/)) {
+    if (/^## /.test(raw)) inSection = /^## Findings\s*$/.test(raw);
+    else if (inSection && (/Needs decision:/.test(raw) || /\bCRITICAL\b/.test(raw))) out.push(raw.trim());
+  }
+  return out;
+}
+
+const AUTO_MAX_ROUND = 3;
+
+/** B8's conditions in order; each returns a reason when it is false, else null. */
+const DELIVER_CHECKS = [
+  ({ level }) => (level.state === 'deliver' ? null : 'autonomy is not deliver'),
+  ({ reviewHeader }) => (reviewHeader?.verdict === 'attest' ? null : `the verdict is ${reviewHeader?.verdict ?? 'missing'}, not attest`),
+  ({ reviewHeader, metadata, tier }) => {
+    const t = tierCondition({ reviewHeader, metadata, tier });
+    return t.ok ? null : t.reason;
+  },
+  ({ checkIntent }) => (checkIntent?.verdict === 'PASS' ? null : `check:intent is ${checkIntent?.verdict ?? 'missing'}, not PASS`),
+  ({ reviewText }) => {
+    const open = openBlockingFindings(reviewText ?? '');
+    return open.length === 0 ? null : `a finding is open: ${open[0]}`;
+  },
+  ({ metadata }) => {
+    const round = Number(metadata?.auto_round);
+    if (Number.isFinite(round) && round > AUTO_MAX_ROUND) return `auto_round is ${round}, past ${AUTO_MAX_ROUND}`;
+    const kind = stopKind(metadata?.auto_stopped);
+    return kind === 'none' || kind === 'ready' ? null : `the run is stopped (${metadata.auto_stopped})`;
+  },
+  ({ reviewHeader, metadata }) => {
+    if (reviewHeader?.['live-check'] === 'not-needed') return null;
+    return typeof metadata?.live_checked === 'string' && metadata.live_checked !== '' ? null : 'a live check is owed and not recorded';
+  },
+];
+
+/**
+ * §116 B8: may `npm run deliver -- <id> --auto` merge this intent? All of: the
+ * level is `deliver`; the verdict is `attest`; the tier is Automated or
+ * Attested by three sources; `check:intent` is PASS; no blocking finding is
+ * open; the run is within its rounds and not stopped; and the live check is not
+ * needed or recorded. Returns at the first false one, with its reason.
+ * @returns {{ok:boolean, reason?:string}}
+ */
+export function deliverEligible({ metadata, reviewHeader, reviewText, checkIntent, tier, people = null }) {
+  const ctx = { metadata, reviewHeader, reviewText, checkIntent, tier, level: parseAutonomy(metadata?.autonomy, people) };
+  for (const check of DELIVER_CHECKS) {
+    const reason = check(ctx);
+    if (reason !== null) return { ok: false, reason };
+  }
+  return { ok: true };
 }
