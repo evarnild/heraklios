@@ -15,7 +15,7 @@ delivered:
 konmari:
 auto_authorized: 2026-12-22T13:24Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 127"
 auto_round:
-auto_stopped:
+auto_stopped: plan found the spec incomplete
 follows_up: 112
 found: 2026-12-22
 links:
