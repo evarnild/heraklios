@@ -39,3 +39,12 @@ describe('undoPlan and clearPushedStops (§116 AC7)', () => {
     expect(clearPushedStops('auto_stopped: red verify\n')).toBe('auto_stopped: red verify\n');
   });
 });
+
+describe('a finished auto merge that waits for the push (A2)', () => {
+  const book = '§6: merged (abc); status done; delivered by a@b; push pending';
+  it('is in the batch by its bookkeeping subject, until a newer merge or an undo', () => {
+    expect(batchOf({ subjects: [book, ...subjects], metaById })).toEqual(['6', '5']);
+    expect(batchOf({ subjects: ['Merge §6: again', book, ...subjects], metaById })).toEqual(['5']);
+    expect(batchOf({ subjects: ['Revert §6: b', book, ...subjects], metaById })).toEqual(['5']);
+  });
+});

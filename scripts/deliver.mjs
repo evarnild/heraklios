@@ -21,7 +21,8 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { autoGate, runCheckIntent } from './deliver-auto.mjs';
-import { runPush, runUndo, startProblem } from './deliver-push.mjs';
+import { PUSH_PENDING } from './deliver-batch-lib.mjs';
+import { runPush, runUndo, startCheck } from './deliver-push.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -35,6 +36,7 @@ import {
   acceptedUpdateLines,
   checkPreconditions,
   commitMessage,
+  insertAfterKey,
   isBookkept,
   konmariLine,
   markLiveChecked,
@@ -84,16 +86,17 @@ function checkStart(root, loc, { dryRun, auto }) {
   me = who.who;
   checkMetadataClean(root, loc);
   // §116 G2: a plain delivery would push the waiting batch with it. A dry run only says so.
-  const held = auto ? null : startProblem(root, loc);
+  const { problem: held, holdPush } = auto ? { problem: null, holdPush: false } : startCheck(root, loc);
   if (held && !dryRun) throw new Stop('start', held);
   if (held) say('note', 'start', held);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
-  // §116 G4: `--auto` changes only local main, so it neither fetches nor compares; `push main` does the one sync.
+  // §116 G4: `--auto` (and A2's finish) changes only local main, so it neither fetches nor compares; `push main` does the one sync.
   const branch = loc.branchExists ? loc.branch : null;
-  if (!auto) for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
+  if (!auto && !holdPush) for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
   const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
   if (behind) throw new Stop('start', behind);
+  return { holdPush };
 }
 
 function readState(root, id, loc, opts) {
@@ -202,10 +205,12 @@ function findMergeCommit(root, branch) {
 }
 
 /** The bookkeeping edit: `merged:` and `status: done` in metadata.yml (old and new text; bookkeeping() writes them). */
-function bookkeepMetadata(root, loc, hash, auto) {
+function bookkeepMetadata(root, loc, hash, auto, holdPush) {
   const file = join(root, loc.dir, 'metadata.yml');
   const before = readFileSync(file, 'utf8');
-  return { rel: `${loc.dir}/metadata.yml`, file, before, after: markMerged(before, hash, stampNow(), me, auto) };
+  let after = markMerged(before, hash, stampNow(), me, auto);
+  if (holdPush) after = insertAfterKey(after, 'delivered', 'auto_stopped', 'delivered, push pending'); // §116 A2: replaces the red-verify stop
+  return { rel: `${loc.dir}/metadata.yml`, file, before, after };
 }
 
 /**
@@ -213,18 +218,18 @@ function bookkeepMetadata(root, loc, hash, auto) {
  * failed write or commit puts the file back and unstages it, so the leftover
  * is never mistaken for another session's work by the next run.
  */
-function bookkeeping(root, loc, trailers, output, auto) {
+function bookkeeping(root, loc, { trailers, holdPush }, output, auto) {
   const id = loc.metadata.id;
   const hash = findMergeCommit(root, loc.branch).slice(0, 7);
   let shared;
   let edits;
   try {
     shared = sharedCountEdits(root, loc, output, { auto: !!auto }); // B8, B9: the cap, the baseline and `sampled:` join this commit
-    edits = [bookkeepMetadata(root, loc, hash, auto), ...shared.edits];
+    edits = [bookkeepMetadata(root, loc, hash, auto, holdPush), ...shared.edits];
   } catch (e) {
     throw new Stop('bookkeeping', `could not prepare the bookkeeping (nothing was written): ${errText(e)}`);
   }
-  const commit = commitEdits(root, edits, commitMessage(`§${id}: merged (${hash}); status done; delivered by ${me}`, trailers));
+  const commit = commitEdits(root, edits, commitMessage(`§${id}: merged (${hash}); status done; delivered by ${me}${holdPush ? PUSH_PENDING : ''}`, trailers));
   return [`merged: ${hash}, status done (${commit})`, ...shared.lines].join('; ');
 }
 
@@ -301,9 +306,9 @@ function afterMerge(root, loc, opts, auto) {
   } else {
     const verified = runVerify(root);
     say('done', 'verify', verified.text);
-    say('done', 'bookkeeping', bookkeeping(root, loc, opts.trailers, verified.output, auto));
+    say('done', 'bookkeeping', bookkeeping(root, loc, opts, verified.output, auto));
   }
-  if (opts.auto) return say('n/a', 'push', 'push pending: say "push main"'); // §116 B8, B11
+  if (opts.auto || opts.holdPush) return say('n/a', 'push', 'push pending: say "push main"'); // §116 B8, B11, A2
   // pushed is only ever true once the bookkeeping is on main, so a run that just booked always pushes
   if (loc.state.pushed) say('skipped', 'push', 'origin/main is already at main');
   else {
@@ -320,7 +325,7 @@ function execute(root, id, loc, opts, wt) {
     beforeMerge(root, loc, opts, wt);
     afterMerge(root, loc, opts, auto);
   }
-  if (opts.auto) {
+  if (opts.auto || opts.holdPush) {
     say('n/a', 'remove', 'the worktree and branch stay until "push main", so the change can be undone');
     return null;
   }
@@ -350,14 +355,15 @@ function main() {
       left = opts.push ? runPush(root, opts, say) : runUndo(root, opts.id, opts, say);
     } else {
       const loc = locate(root, opts.id);
-      checkStart(root, loc, opts);
+      const { holdPush } = checkStart(root, loc, opts);
+      const run = { ...opts, holdPush };
       const { wt, state } = readState(root, opts.id, loc, opts);
       loc.state = state;
       if (opts.dryRun) {
-        dryRun(root, loc, planSteps(state));
+        dryRun(root, loc, planSteps({ ...state, auto: holdPush }));
       } else {
         step = 'run';
-        left = execute(root, opts.id, loc, opts, wt);
+        left = execute(root, opts.id, loc, run, wt);
       }
     }
     finish(root, opts, 'shipped', opts.dryRun ? 'dry run' : left ?? 'complete', left);

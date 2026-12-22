@@ -16,12 +16,22 @@ export const mergedIds = (subjects) => [...new Set(subjects.map(mergeIdOf).filte
 /** Was `meta` (a parsed metadata.yml on main) delivered by auto? */
 const byAuto = (meta) => parseNamedStamp(typeof meta?.delivered === 'string' ? meta.delivered : '')?.by === 'auto';
 
+/** A2: how the bookkeeping subject of a finished auto merge ends: a person booked it, and it waits for "push main". */
+export const PUSH_PENDING = '; push pending';
+
+/** Was the newest merge of `id` (subjects newest first) booked with the A2 mark? */
+function finishedUnpushed(subjects, id) {
+  const booked = subjects.findIndex((s) => s.startsWith(`§${id}: merged (`) && s.endsWith(PUSH_PENDING));
+  return booked >= 0 && booked < subjects.findIndex((s) => s.startsWith(`Merge §${id}:`)) && !wasUndone(subjects, id);
+}
+
 /**
  * The push batch: the ids merged in `subjects` (`origin/main..main`) whose
- * record on main says `delivered: … by-auto …`. An undone one has that line
- * emptied, so it drops out. `metaById` maps an id to its parsed record.
+ * record on main says `delivered: … by-auto …` (an undone one has that line
+ * emptied, so it drops out), and those a maintainer finished after a red verify
+ * while the batch waited (A2). `metaById` maps an id to its parsed record.
  */
-export const batchOf = ({ subjects, metaById }) => mergedIds(subjects).filter((id) => byAuto(metaById[id]));
+export const batchOf = ({ subjects, metaById }) => mergedIds(subjects).filter((id) => byAuto(metaById[id]) || finishedUnpushed(subjects, id));
 
 /** Is the newest of `Merge §<id>:` and `Revert §<id>:` (subjects newest first) the revert? */
 export function wasUndone(subjects, id) {
@@ -54,8 +64,8 @@ function setAfter(text, after, key, value) {
   }
 }
 
-/** Was the merge an automatic one: booked by-auto, or left unbooked under a `deliver` level? */
-function automatic(text) {
+/** Was the merge of this record an automatic one: booked by-auto, or left unbooked under a `deliver` level (lowered or not)? */
+export function automatic(text) {
   const meta = parseMetadata(text);
   return byAuto(meta) || (!isBookkept(meta) && /^autonomy:.*\bdeliver\b/m.test(text));
 }
@@ -64,12 +74,13 @@ function automatic(text) {
  * B14 and G1: what `undo §<id>` writes. The record goes back to review at
  * `supervised`, with `merged:` and `delivered:` empty and the `undone` stop;
  * the subject says `(auto-delivered` so the scan counts the revert. Refuses a
- * merge origin already has, and one a person delivered.
+ * merge origin already has, and one a person delivered (`waiting`: it is in the
+ * push batch all the same, A2).
  * @returns {{ok:true, text:string, subject:string}|{ok:false, message:string}}
  */
-export function undoPlan({ metadataText, id, title, who, words, mergeOnOrigin }) {
+export function undoPlan({ metadataText, id, title, who, words, mergeOnOrigin, waiting = false }) {
   if (mergeOnOrigin) return { ok: false, message: `the merge of §${id} is on origin/main: the forward fix is a new intent.` };
-  if (!automatic(metadataText)) return { ok: false, message: `§${id} was not delivered by auto, so there is nothing for --undo to do.` };
+  if (!waiting && !automatic(metadataText)) return { ok: false, message: `§${id} was not delivered by auto, so there is nothing for --undo to do.` };
   let text = emptyKey(emptyKey(setKeys(metadataText, { status: 'in-review' }), 'merged'), 'delivered');
   text = setAfter(text, 'review_tier', 'autonomy', `supervised    # undone: ${who}: "${words.replace(/\s+/g, ' ').replace(/"/g, "'")}"`);
   text = setAfter(text, 'auto_round', 'auto_stopped', 'undone, rebase needed');

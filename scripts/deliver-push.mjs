@@ -3,7 +3,7 @@
 // one loop, and undoes by a revert commit: it rewrites nothing.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { BATCH_WAITS, batchOf, clearPushedStops, mergedIds, pushPlan, undoPlan, unfinishedOf, wasUndone } from './deliver-batch-lib.mjs';
+import { automatic, BATCH_WAITS, batchOf, clearPushedStops, mergedIds, pushPlan, undoPlan, unfinishedOf, wasUndone } from './deliver-batch-lib.mjs';
 import { cleanup, errText, gitOk, Stop } from './deliver-cleanup.mjs';
 import { commitMessage } from './deliver-lib.mjs';
 import { fetchOrigin } from './branch-copy-io.mjs';
@@ -34,11 +34,36 @@ function unpushed(root) {
 /** The auto-delivered ids waiting to be pushed (as origin was last fetched). */
 export const waitingBatch = (root) => batchOf(unpushed(root));
 
-/** G2 and G1: why a plain `deliver <id>` may not start, or null. */
-export function startProblem(root, loc) {
+/** `main`'s metadata.yml text for intent `id`, or ''. */
+function recordOnMain(root, id) {
+  const dir = findIntentDir(root, id);
+  return dir && gitOk(root, 'cat-file', '-e', `main:${dir}/metadata.yml`) ? git(root, 'show', `main:${dir}/metadata.yml`) : '';
+}
+
+const named = (ids) => ids.map((i) => `§${i}`).join(', ');
+
+/**
+ * What the waiting and the unbooked merges mean for a plain `deliver <id>`:
+ * `problem` stops it (G2, F1: its push would publish another change), and
+ * `holdPush` (A2) says it finishes an auto merge a red verify left unbooked
+ * while a batch waits, so it verifies and books, and leaves the push to
+ * "push main".
+ */
+export function startCheck(root, loc) {
+  const id = String(loc.metadata.id);
+  const waiting = unpushed(root);
+  const [batch, open] = [batchOf(waiting), unfinishedOf(waiting)];
+  if (batch.length && open.includes(id) && automatic(recordOnMain(root, id))) return { problem: null, holdPush: true };
+  const others = open.filter((i) => i !== id);
+  let problem = null;
+  if (batch.length) problem = `${BATCH_WAITS} (${named(batch)}).`;
+  else if (others.length) problem = `${named(others)} is merged into main but not booked (a red verify?): finish it (/deliver ${others[0]}) or undo it (undo §${others[0]}) first, or this push would publish it.`;
+  return { problem: problem ?? undoneProblem(root, loc), holdPush: false };
+}
+
+/** G1: why a plain `deliver <id>` of an undone branch may not start, or null. */
+function undoneProblem(root, loc) {
   const id = loc.metadata.id;
-  const batch = waitingBatch(root);
-  if (batch.length) return `${BATCH_WAITS} (${batch.map((i) => `§${i}`).join(', ')}).`;
   const undone = loc.branchExists && gitOk(root, 'merge-base', '--is-ancestor', loc.branch, 'main') && wasUndone(subjectsOf(root, 'main'), id);
   return undone ? `§${id} was undone on main; rebase its branch onto main and have it reviewed again first ("rebase ${id}").` : null;
 }
@@ -169,7 +194,8 @@ export function runUndo(root, id, { words, trailers }, say) {
   const rel = `${loc.dir}/metadata.yml`;
   const file = join(root, rel);
   if (!existsSync(file)) throw new Stop('start', `${rel} is missing on main.`);
-  const plan = undoPlan({ metadataText: readFileSync(file, 'utf8'), id, title: loc.metadata.title, who, words, mergeOnOrigin: gitOk(root, 'merge-base', '--is-ancestor', merge, 'origin/main') });
+  const waiting = waitingBatch(root).includes(String(id));
+  const plan = undoPlan({ metadataText: readFileSync(file, 'utf8'), id, title: loc.metadata.title, who, words, waiting, mergeOnOrigin: gitOk(root, 'merge-base', '--is-ancestor', merge, 'origin/main') });
   if (!plan.ok) throw new Stop('start', plan.message);
   const book = lines(git(root, 'log', '--format=%H%x09%s', `${merge}..main`)).map((l) => l.split('\t')).find(([, s]) => s.startsWith(`§${id}: merged (`))?.[0];
   const record = { rel, text: plan.text, id };
