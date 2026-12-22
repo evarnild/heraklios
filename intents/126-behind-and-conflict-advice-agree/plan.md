@@ -334,3 +334,9 @@ branch with `npm run push-branch -- <id>`, and does nothing else"), with the `/s
 person and both forms pinned. Push limits are unchanged. `/auto`, `/drain` and `/sessions` did not contradict
 it. Five mutants killed: the push dropped from each of the three texts, "never forced" dropped from each
 definition. The general timing lists (after a Progress or `in-review` commit) are unchanged.
+
+Follow-up, same day ("126 yes"): the five push lists (`CLAUDE.md`, `README.md`, the spawned brief, the
+orchestrator brief, `/spawn` step 5) name the merge asked for with `merge main into <id>`, "a maintainer" or
+"the owner" as each text speaks. Rule 6's timing sentence does not contradict its exception: unchanged.
+One new pin, five mutants (the new words dropped from each place) killed. 30 test files that read a changed
+file, one process each: 740 passed. Full suite and `verify` not run.
