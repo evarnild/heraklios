@@ -22,3 +22,4 @@ links:
   - intents/116-autonomy-levels
   - intents/104-report-first-review-agent-live-check
 blocked_by:
+  - 116    the fix must hold for its by-auto approvals, and both decide in the same lines whether an approval counts
