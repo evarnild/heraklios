@@ -164,3 +164,15 @@ this line is the implementer's to edit. -->
 - **check:intent:** `type-check: PASS (intent 127, fix)`; `5 file(s), 370 line(s) changed outside intents/`.
 - **Not run here:** the full `npm run verify` (the coordinator runs it; memory on this machine) and the plan's mutation targets (left to review).
 - **Divergences:** `cleanup`'s branch half moved into a `removeBranches` helper (function length); the ancestor and behind-count test is one private `aheadOfOrigin`, shared by the push and the dry note; a successful push at remove appears in the `done remove` line. When `origin/<b>` is already behind and the live check is also pending, the dry note shows the count only.
+
+### 2026-12-22 — rework after review round 1 (F1 to F3)
+
+- **Commits:** `b8478e66` (F1, F2, F3), then this entry.
+- **F1 (a):** `removeBranches` pushes only when `<b>` is in `main`. New sandbox test: `--cleanup` on a pushed, unmerged branch with one unpushed commit stops at `remove` with the safe text, exit 1; the local branch and `origin/<b>` are unchanged. It failed first (`deleted branch feat/8-t8`, exit 0). The test of a first push that failed still ends `done remove`.
+- **F2:** the five assertions (M19, M23, M24, M33, M34). The sandbox hook now declines updates of `feat/*` and lets deletes through.
+- **F3:** the `shipped` session event carries only the first line of `left`. Its assertion is in the `LEFT` test; the multi-line detail failed it first.
+- **F4 to F6:** unchanged.
+- **Mutants:** M19, M23, M24, M33, M34 and the new N1 (push without the "in `main`" condition) are all killed by `deliver-branch-push` and `deliver-lib`.
+- **Tests (single files):** `deliver-branch-push` 8, `deliver-lib` 75, `deliver` 40, `deliver-sync` 31, `deliver-update` 9, all passed. ESLint on `scripts/deliver*.mjs` clean; `check:intent` PASS.
+- **Not run here:** `npm run verify` and e2e (the coordinator's).
+- **Divergences:** none.
