@@ -240,3 +240,8 @@ worktree whose intent is on neither gets no behind line.
 **Subtask 3 (2026-12-22).** The sessions, drain and auto skills, `CLAUDE.md`, `REVIEW-POLICY.md` and
 `README.md` (also: the inbox's `send §<id> the merge notice` item). The B21 sentence is unchanged.
 T4 `behind-advice-docs.test.mjs`, 7 tests; `update-rules-docs.test.mjs` green unchanged.
+
+**Subtask 4 (2026-12-22).** T5 `behind-route.test.mjs`, 3 tests: the test runs the commands parsed from
+the delivery stop, then `push-branch` exits 0; the rebase control is `rejected`; inbox and sessions name
+`update 7` and `merge main into 8`. The sandbox intents carry a test file, so deliver's `check:intent`
+precondition passes, and intent 7 is pushed. `verify` is left to the coordinator (memory).
