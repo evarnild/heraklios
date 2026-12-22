@@ -140,3 +140,12 @@ Full suite (`npx vitest run`) each, one at a time; backed up and restored by cop
 - **Coordinator, re-run:** `npm run verify` exit 0, 154 files, 2398 passed, 2 skipped, 17 warnings; `check:intent` PASS, 14 files, 926 lines. M32 survives (2398 passed); M22 and M24 killed by "keeps an accepted lead time of zero" alone; M20 and M21 killed by "prints the counts of a section with 20 deliveries" alone. Restored by copy, status clean. All match the reviewer.
 - **Second reading (fresh `heraklios-reviewer`, hunks, spec and plan only):** both hunks agree.
 - **Taken on trust:** the DORA section's share of the scan time.
+
+## KonMari check
+
+`konmari.md`: outcome kept, base e699427; tidied 9d892b9 (one `foundTime` helper for `found:` instants, `intent-check-lib.mjs` and `dora-lib.mjs`), 0d26b65 (`dayStart` and `gateTime` for dora-lib's repeated time strings), 990a803 (`frequency` computes each month key once); record 1066684. No proposed refactor.
+
+- **Coordinator, re-run:** `npm run verify` exit 0, 154 files, 2398 passed, 2 skipped (the review's count), 17 warnings (not up); `check:intent` PASS, 14 files, 938 lines (926 before the rework and tidy-up helpers). No e2e path changed. No file in `scripts/size-baseline.json` shrank, and the baseline is unchanged.
+- **Coordinator, re-run** — the killed mutants whose file the tidy-up changed (`dora-lib.mjs`), re-applied to the moved lines: M22 (`stamped >= 0` → `> 0`) killed (1 failed); M24 (`days >= 0` → `> 0`) killed (1 failed); M27 (drop `else lead.acceptedNegative = 'stamped'`) killed (2 failed); M28 (drop `else lead.acceptedNegative = 'days'`) killed (1 failed); M32 (date-only filter `=== 'stamped'`) killed (1 failed). Restored by copy, backup checked against HEAD, status clean. (The batch was stopped for low memory during its closing verify, after the five mutants; verify was re-run alone.)
+- **Reviewer's read** (fresh `heraklios-reviewer`, the KonMari commits only): agrees. Within reach (`foundProblem` and its call were added by §125, B10); each helper builds exactly the string it replaced (`foundTime`'s length test picks the same branch as the old `m[2]` test, NaN for an invalid date is kept; the month key is the same expression computed once); no test, dependency or `eslint-disable` changed; principle 6 improved, 12 holds.
+
