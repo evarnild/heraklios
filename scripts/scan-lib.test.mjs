@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand, unionReviews } from './scan-lib.mjs';
+import { artefactOrigins, deliveredShares, unrecordedReads, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, runOf, sampledReads, sampleDue, sampleDueCommand, unionReviews } from './scan-lib.mjs';
 
 const intent = (over = {}) => ({ id: '1', merged: null, gates: {}, ...over });
 
@@ -151,6 +151,7 @@ describe('qualityByRun (spec §50 B14)', () => {
   it('T8: splits changes, follow-ups and reverts by the run kind of the change they name; a missing run: is manual', () => {
     expect(qualityByRun(input)).toEqual({
       auto: { attested: { changes: 2, followUps: 1, reverts: 1 } },
+      'auto-delivered': {},
       manual: {
         attested: { changes: 2, followUps: 0, reverts: 1 },
         reviewed: { changes: 1, followUps: 1, reverts: 1 },
@@ -318,7 +319,7 @@ describe('sampleDueCommand', () => {
     for (const args of [['--sample-due'], ['--sample-due', '--json'], ['--sample-due', 'bot'], ['--sample-due', 'auto', '--exclude'], ['--sample-due', 'auto', '--exclude', '--json']]) {
       const r = sampleDueCommand(args, intents);
       expect(r.exit).toBe(2);
-      expect(r.stderr).toMatch(/usage: sdlc:scan -- --sample-due <auto\|manual>/);
+      expect(r.stderr).toMatch(/usage: sdlc:scan -- --sample-due <auto\|manual\|auto-delivered>/);
       expect(r.stdout).toBeUndefined();
     }
   });
@@ -340,5 +341,48 @@ describe('unionReviews and sample-due with origin/main (§113 B10)', () => {
     expect(r.stdout).toBe('sample-due auto: nth approved auto change = 3, every 3, sampled: yes (counted with origin/main as last fetched)');
     expect(sampleDueCommand(['--sample-due', 'auto'], intents).stdout).not.toContain('origin/main');
     expect(sampleDueCommand(['--sample-due', 'auto'], intents, []).stdout).toContain('= 2,');
+  });
+});
+
+describe('auto-delivered as a run kind (§116 AC9)', () => {
+  const rv = (over = {}) => ({ tier: 'attested', verdict: 'attest', run: 'auto', ...over });
+  it('runOf puts a by-auto delivery in its own kind, and not in auto', () => {
+    expect(runOf(rv({ deliveredBy: 'auto' }))).toBe('auto-delivered');
+    expect(runOf(rv({ deliveredBy: 'owner' }))).toBe('auto');
+    expect(runOf(rv({ deliveredBy: null, run: 'manual' }))).toBe('manual');
+  });
+  it('sampleDue fires on the 2nd and 4th auto-delivered change, and counts no auto one', () => {
+    const delivered = (id) => ({ id, ...rv({ deliveredBy: 'auto' }) });
+    const reviews = [delivered(1), { id: 9, ...rv() }, { id: 10, ...rv() }];
+    expect(sampleDue({ reviews, run: 'auto-delivered' })).toEqual({ nth: 2, due: true, every: 2 });
+    expect(sampleDue({ reviews: [], run: 'auto-delivered' })).toMatchObject({ nth: 1, due: false });
+    expect(sampleDue({ reviews: [delivered(1), delivered(2)], run: 'auto-delivered' })).toMatchObject({ nth: 3, due: false });
+    expect(sampleDue({ reviews: [delivered(1), delivered(2), delivered(3)], run: 'auto-delivered' })).toMatchObject({ nth: 4, due: true });
+    expect(sampleDue({ reviews, run: 'auto' })).toMatchObject({ nth: 3 }); // the delivered one is not in auto
+  });
+  it('sampleDueCommand accepts the kind and names it in the usage', () => {
+    const intents = [{ id: 1, review: rv({ deliveredBy: 'auto' }) }];
+    expect(sampleDueCommand(['--sample-due', 'auto-delivered'], intents).stdout).toContain('nth approved auto-delivered change = 2, every 2, sampled: yes');
+    expect(sampleDueCommand(['--sample-due', 'x'], intents).stderr).toMatch(/auto-delivered/);
+  });
+  it('qualityByRun has the row, and an (auto-delivered revert counts against its tier though merged: is empty', () => {
+    const intents = [
+      { id: 1, type: 'feature', followsUp: null, review: rv({ deliveredBy: 'auto' }) },
+      { id: 2, type: 'feature', followsUp: null, review: rv({ tier: 'attested', deliveredBy: null }) }, // undone: delivered: emptied
+    ];
+    const reverts = [{ subject: 'Revert §2: Thing (auto-delivered, undone before push)' }, { subject: 'Revert §1 plain' }];
+    const merged = (i) => i.id === 1; // §2's merged: was emptied by the undo
+    const run = qualityByRun({ intents, reverts, mergedInWindow: merged });
+    expect(run['auto-delivered']).toEqual({ attested: { changes: 1, followUps: 0, reverts: 2 } });
+    expect(run.auto).toEqual({});
+    expect(qualityByTier({ intents, reverts, mergedInWindow: merged })).toEqual({ attested: { changes: 1, followUps: 0, reverts: 2 } });
+  });
+  it('gateShares and deliveredShares count auto without NaN', () => {
+    const intents = [{ id: 1, gates: { live_checked: '2026-12-22T10:00Z by-auto eric@desk' }, delivered: '2026-12-22T10:00Z by-auto eric@desk' }, { id: 2, gates: {}, delivered: '2026-12-22T10:00Z eric@desk' }, { id: 3, gates: {} }];
+    expect(gateShares(intents).live_checked).toEqual({ owner: 0, agent: 0, auto: 1 });
+    expect(deliveredShares(intents)).toEqual({ owner: 1, auto: 1 });
+  });
+  it('unrecordedReads counts sampled: yes with no result', () => {
+    expect(unrecordedReads([{ sampled: 'yes', sampleResult: null }, { sampled: 'yes', sampleResult: 'clean' }, { sampled: 'no', sampleResult: null }])).toBe(1);
   });
 });

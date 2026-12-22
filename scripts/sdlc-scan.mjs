@@ -11,14 +11,14 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
+import { GATE_FIELDS, parseGate, parseMetadata } from './intent-check-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { reviewsOnRef } from './main-sync.mjs';
 import { parseMaintainers } from './maintainers-lib.mjs';
 import { doraLines } from './dora-format.mjs';
 import { readDoraRecords } from './dora-io.mjs';
 import { computeDora } from './dora-lib.mjs';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
+import { artefactOrigins, deliveredShares, gateShares, metadataProblems, unrecordedReads, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -61,7 +61,7 @@ if (existsSync('intents')) {
     let review = null;
     if (files.includes('review.md')) {
       const text = readFileSync(join(path, 'review.md'), 'utf8');
-      review = parseReviewFields(text);
+      review = { ...parseReviewFields(text), deliveredBy: parseGate(meta.delivered).by ?? null }; // §116: a by-auto delivery is its own run kind
     }
     const followsUp = typeof meta.follows_up === 'string' ? meta.follows_up : null;
     const merged = typeof meta.merged === 'string' ? meta.merged : null;
@@ -153,6 +153,8 @@ const report = {
   perRun,
   problems,
   gateShares: gateShares(intents),
+  deliveredShares: deliveredShares(intents),
+  unrecordedReads: unrecordedReads(intents.filter((i) => i.review).map((i) => i.review)),
   // §125: read-only, from local main (dora-io.mjs); printed after everything else.
   dora: computeDora({ ...readDoraRecords(process.cwd(), intents), intents, since, now: new Date() }),
 };
@@ -175,9 +177,10 @@ if (asJson) {
   }
   for (const rv of r.intents.reviews) console.log(`  review §${rv.id}: verdict ${rv.verdict}, tier ${rv.tier}, round ${rv.round}, sampled ${rv.sampled}, run ${rv.run ?? 'manual'}, diff-read ${rv.diffRead ?? 'n/a'}, sample-result ${rv.sampleResult ?? 'none'}`);
   const sr = sampledReads(r.intents.reviews);
-  console.log(`Sampled reads: ${sr.sampled} sampled · ${sr.clean} clean · ${sr.found} found`);
-  console.log('\n## Gates recorded (owner / agent)');
-  for (const [field, n] of Object.entries(r.gateShares)) console.log(`${field}: ${n.owner} owner · ${n.agent} agent`);
+  console.log(`Sampled reads: ${sr.sampled} sampled · ${sr.clean} clean · ${sr.found} found · ${r.unrecordedReads} unrecorded before §116 (sampled: yes, no sample-result)`);
+  console.log('\n## Gates recorded (owner / agent / auto)');
+  for (const [field, n] of Object.entries(r.gateShares)) console.log(`${field}: ${n.owner} owner · ${n.agent} agent · ${n.auto} auto`);
+  console.log(`delivered: ${r.deliveredShares.owner} owner · ${r.deliveredShares.auto} auto`);
   console.log('\n## Outcome (first-parent commits on main, plan-only commits excluded)');
   console.log(`changes: ${r.outcome.changesOnMain} · per week: ${r.outcome.perWeek} · reference an intent/§: ${Math.round(r.outcome.intentReferenceRate * 100)}% · reverts: ${r.outcome.reverts} (${(r.outcome.revertRate * 100).toFixed(1)}%)`);
   console.log(`by month: ${Object.entries(r.outcome.byMonth).sort().map(([m, n]) => `${m}=${n}`).join(' ')}`);
@@ -185,7 +188,7 @@ if (asJson) {
   const tiers = Object.entries(r.perTier);
   if (!tiers.length) console.log('no merged, reviewed intents yet');
   for (const [tier, q] of tiers) console.log(`${tier}: ${q.changes} change(s) · ${q.followUps} follow-up fix(es) · ${q.reverts} revert(s)`);
-  console.log('\n## Quality per review tier and run kind (a review with no run: line counts as manual)');
+  console.log('\n## Quality per review tier and run kind (a review with no run: line counts as manual; auto-delivered is a by-auto delivery)');
   for (const [run, perTierOfRun] of Object.entries(r.perRun)) {
     const rows = Object.entries(perTierOfRun);
     if (!rows.length) console.log(`${run}: none`);

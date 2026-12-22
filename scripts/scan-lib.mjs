@@ -103,9 +103,14 @@ export function qualityByTier({ intents, reverts, mergedInWindow }, runKind = nu
   for (const i of intents.filter((x) => x.type === 'fix' && x.followsUp)) {
     if (tierOf.has(i.followsUp) && keep(i.followsUp)) bump(tierOf.get(i.followsUp), 'followUps');
   }
+  // §116 B18: an undo empties `merged:`, so the reverted auto-delivered change is not in `tierOf`; its subject
+  // says `(auto-delivered`, and it counts against its review's tier under that run kind.
+  const reviewTier = new Map(intents.filter((i) => i.review?.tier).map((i) => [String(i.id), i.review.tier]));
   for (const c of reverts) {
     const id = /§\s?(\d+)/.exec(c.subject)?.[1];
-    if (id && tierOf.has(id) && keep(id)) bump(tierOf.get(id), 'reverts');
+    if (id && /\(auto-delivered/.test(c.subject)) {
+      if (reviewTier.has(id) && (runKind === null || runKind === 'auto-delivered')) bump(reviewTier.get(id), 'reverts');
+    } else if (id && tierOf.has(id) && keep(id)) bump(tierOf.get(id), 'reverts');
   }
   return perTier;
 }
@@ -114,18 +119,21 @@ export function qualityByTier({ intents, reverts, mergedInWindow }, runKind = nu
  * The run kind a review records in its `run:` header line (REVIEW-POLICY.md →
  * "The report"). A review with no `run:` line predates auto mode, and any
  * value but `auto` is manual, so old reviews stay in the manual bucket.
+ * §116: a change whose `delivered:` is `by-auto` is its own kind,
+ * `auto-delivered`, whatever its `run:` says.
  */
 export function runOf(review) {
+  if (review?.deliveredBy === 'auto') return 'auto-delivered';
   return review?.run === 'auto' ? 'auto' : 'manual';
 }
 
 /** Per run kind, the same per-tier counts as qualityByTier (spec §50 B14). */
 export function qualityByRun(input) {
-  return { auto: qualityByTier(input, 'auto'), manual: qualityByTier(input, 'manual') };
+  return { auto: qualityByTier(input, 'auto'), 'auto-delivered': qualityByTier(input, 'auto-delivered'), manual: qualityByTier(input, 'manual') };
 }
 
 /** Sampling rate per run kind: every Nth approved change (attested or reviewed) gets a full diff read after merge (REVIEW-POLICY.md → "Sampling"; §104 B8). */
-export const SAMPLE_EVERY = { auto: 3, manual: 5 };
+export const SAMPLE_EVERY = { auto: 3, manual: 5, 'auto-delivered': 2 }; // §116 B12: every second auto-delivered change
 
 /**
  * Is the next approved change of this run kind the one to sample? Counts the
@@ -136,7 +144,7 @@ export const SAMPLE_EVERY = { auto: 3, manual: 5 };
  * `excludeId` leaves out the intent under review, whose earlier rounds must
  * not count as another change.
  *
- * @param {{reviews: {id?:unknown, verdict:string|null, run?:string|null, diffRead?:string|null}[], run:'auto'|'manual', excludeId?:unknown}} input
+ * @param {{reviews: {id?:unknown, verdict:string|null, run?:string|null, diffRead?:string|null, deliveredBy?:string|null}[], run:'auto'|'manual'|'auto-delivered', excludeId?:unknown}} input
  * @returns {{nth:number, due:boolean, every:number}}
  */
 export function sampleDue({ reviews, run, excludeId = null }) {
@@ -188,6 +196,19 @@ export function sampledReads(reviews) {
   };
 }
 
+/** §116 G5: reviews marked `sampled: yes` with no `sample-result:` yet, the backlog from before the owed-read rule. */
+export const unrecordedReads = (reviews) => reviews.filter((r) => r.sampled === 'yes' && r.sampleResult === null).length;
+
+/** §116 B12: how many `delivered:` values the owner wrote and how many were written by auto. */
+export function deliveredShares(intents) {
+  const out = { owner: 0, auto: 0 };
+  for (const i of intents) {
+    const g = parseGate(i.delivered);
+    if (g.state === 'recorded' && (g.by === 'owner' || g.by === 'auto')) out[g.by] += 1;
+  }
+  return out;
+}
+
 /**
  * §113 B10: the reviews on the working tree and on origin/main (as last
  * fetched), once per intent id. The working tree's copy wins a duplicate: it
@@ -198,10 +219,10 @@ export function unionReviews(local, remote) {
   return [...local, ...remote.filter((r) => !have.has(String(r.id)))];
 }
 
-const SAMPLE_USAGE = 'usage: sdlc:scan -- --sample-due <auto|manual> [--exclude <id>]';
+const SAMPLE_USAGE = 'usage: sdlc:scan -- --sample-due <auto|manual|auto-delivered> [--exclude <id>]';
 
 /**
- * `npm run sdlc:scan -- --sample-due <auto|manual> [--exclude <id>]`: null when
+ * `npm run sdlc:scan -- --sample-due <auto|manual|auto-delivered> [--exclude <id>]`: null when
  * the flag is absent (the normal scan runs), else what to print and the exit
  * code. A missing or unknown value is a usage error (exit 2), never the full
  * report with exit 0.
@@ -212,7 +233,7 @@ export function sampleDueCommand(args, intents, remoteReviews = null) {
   const at = args.indexOf('--sample-due');
   if (at < 0) return null;
   const run = args[at + 1];
-  if (!['auto', 'manual'].includes(run)) return { exit: 2, stderr: SAMPLE_USAGE };
+  if (!Object.keys(SAMPLE_EVERY).includes(run)) return { exit: 2, stderr: SAMPLE_USAGE };
   const ex = args.indexOf('--exclude');
   const excludeId = ex >= 0 ? args[ex + 1] : null;
   if (ex >= 0 && (excludeId === undefined || excludeId.startsWith('--'))) return { exit: 2, stderr: SAMPLE_USAGE };
