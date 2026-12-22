@@ -729,3 +729,36 @@ For each behaviour: the test, and the change that would make it fail.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — Phase A (subtasks 0 to 8); Phase B waits for §111
+
+Branch `feat/116-autonomy-levels` at `8af6d408`. Commits, one per subtask: 1 `f7776600`, 2 `0f2adc0d`, 3 `4ffbb682`, 4 `bd3502b5`, 5 `dcb09ffe`, 6 `5a32baed`, 7 `24bea649`, 8 `ac428b73`.
+
+**Subtask 0, the citations re-read on this base (Phase A files).** No meaning changed; only lines moved, and the plan's text did not need amending.
+- `maintainers-lib.mjs`: `NAMED_RE` `:107`, `parseNamedStamp` `:113-117`, `selfValue`/`agentValue` `:120-122`: same lines.
+- `intent-check-lib.mjs` (463 to 482 lines on this base; 460 now): `GATE_FIELDS` `:91`, `parseGate` `:106`, `deliveredProblem` `:130`, `parseAuto` `:171`, `checkChange` `:214` (was `:197`), `checkNamedFields` `:290`, `checkAuto` `:300`, `checkLiveCheck` `:320`, `parseReviewHeader` `:365`, `liveCheckResult` `:381` (was `:362-373`). `checkChange` sat at complexity 20, so the autonomy check went into `checkNamedFields` and the new `evidence` input has no default.
+- `check-intent.mjs` is now 190 lines (was ~175): `review` at `:71` kept as before, `checkChange(...)` at `:169`.
+- `stops-lib.mjs`: lists at `:11-44`, now with `branch push rejected/refused` in `RED` (§112); `stopKind` and `isKnownStop` as described. `drain-lib.mjs` is shorter (105 lines): `isAccepted`/`isMerged`/`isStopped` `:16-18`, `gateClearsStop` `:56`, `canMove` `:70`, `nextLaunches` `:100`.
+- `inbox-lib.mjs`, `inbox-io.mjs`, `queue-lib.mjs` (row at `:148`, `live_checked:` `:155`, `auto:` `:156`, `holder:` `:158`): as described. `scan-lib.mjs`: `metadataProblems` `:17` (`deliveredProblem` `:31`), `gateShares` `:40`, `qualityByTier` `:91`, `runOf` `:118`, `SAMPLE_EVERY` `:128`, `sampleDue` `:142`, `sampleDueCommand` `:211`. `sdlc-scan.mjs`: intent object `:69`.
+- Orchestrator: `actions.mjs` is 120 lines (§112 reshaped the routes: `shipRoute`/`gateRoute` are inside `createActions`); `gateAllowed` `orchestrator-lib.mjs:74`, `gateWrite` `:101`, `autoLaunch` `:258`; `server.mjs` routes `:94-100`; `app.js` `gateButton` `:76`; `state.mjs` row `:119`. `session-routes.mjs` also calls `autoLaunch` (the launch route enforces what the page shows), so it passes the level too.
+- Phase B files, only glanced at (re-read them at the gate): `deliver.mjs` is now 369 lines (was 468) because §112 and §113 moved the cleanup into `deliver-cleanup.mjs` and the sync into `main-sync.mjs`/`main-sync-lib.mjs`; `pushMain(root)` there takes only `root` (the plan assumed `pushMain(root, { id, stamp, trailers, recheck })`) and `syncMain(root, { id, dryRun, branch })` exists; `deliver-lib.mjs` `markMerged` `:221`, `setKeys` `:186`, `insertAfterKey` `:204`, `parseShipArgs` `:232`, `setSampled` `:342`. Subtasks 10 and 11 must re-read these.
+
+**What shipped (Phase A).**
+1. `parseNamedStamp` reads `by-auto` (`by: 'auto'`); `autonomy-lib.mjs` (`parseAutonomy`, `autonomyProblems`, `liveCheckResult` and `parseReviewHeader` moved in and re-exported); `deliveredProblem` accepts `by-auto` only under a matching level; `check:intent` fails a malformed level and `by-auto` on any gate but `live_checked`; template line. `gateShares` counts `auto`.
+2. `liveCheckSteps`, `liveCheckEligible`, `REVIEWED` data and `tierOfPaths`, `parseZeroContextDiff`, `withPaths`, `tierCondition`, `liveCheckRecordable` (the one rule `autonomyProblems` re-checks for a `by-auto` `live_checked:`); `check-intent.mjs` reads the evidence only when a `by-auto` value is recorded.
+3. `DELIVERED` stop and `'undone'` in `RED`, `lowersAutonomy`, `canMove` false for `delivered`, `nextDelivery`; `autoLaunch` refuses `delivered` and adds the level to its confirm (G6).
+4. `openBlockingFindings`, `deliverEligible` (a table of seven named conditions, first false wins).
+5. `npm run autonomy` (`check`, `record-live-check`, `lower`), with `autonomy-io.mjs` (git reads) and `parseAutonomyArgs`, `byAutoLiveCheckedValue`, `loweredValue` in the lib; exit 3 for a branch that predates §116.
+6. `runOf` returns `auto-delivered` (every second change sampled), `qualityByRun` row, `deliveredShares`, `unrecordedReads` (G5), the scan's headings and lines.
+7. Inbox: one `push main` item (rank 6.6) and one `owed-read` item per read (rank 6.3), reads only for intents merged at or after §116's merge (G5; none before §116 merges), queue rows carry `autonomy`.
+8. Orchestrator: `gateWrite(..., { autonomy })`, `lowerWrite`, the lower route, the level select and "Lower to supervised" button, and an `autonomy` field on each row.
+
+**Divergences from the plan.**
+- `inbox-io` lists owed reads from main's first-parent log and a `git show` per candidate, not one `git cat-file --batch`: only intents at or after §116's merge are read, so there are few.
+- Queue rows get `autonomy` in subtask 7 as planned, but `state.mjs` computes its own `autonomy` from the metadata it already reads (subtask 3, for the confirm text), because the page also needs it for an unspawned intent.
+- `parseReviewHeader` moved to `autonomy-lib.mjs` too (re-exported), because `liveCheckRecordable` needs it and the lib may not import `intent-check-lib.mjs`. `intent-check-lib.mjs` shrinks 482 to 460 lines; `autonomy-lib.mjs` is 399.
+- `check-intent.mjs` grew by 16 lines, `deliver.mjs` was not touched.
+- `liveCheckRecordable` was added (not in the plan) so `check`, `record-live-check` and `check:intent` share one rule.
+- Subtask 13 (policy text, skills, README) is Phase B in the plan and is not built: `README.md` stays as it is until then.
+
+**Phase gate (subtask 9).** `merged:` on `main`: §112 `b9e69d8`, §113 `b36bd56`, §111 empty (status accepted, its branch is in review). **Phase B waits for §111.** Not built: subtasks 10 to 14. `status` stays `accepted`; no rebase was done.

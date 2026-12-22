@@ -310,7 +310,7 @@ export function autoLaunch(autoStopped, id = '<id>', holding = null, autonomy = 
   else if (startsWithAny(stop, READY)) tail = 'It re-runs the ship dry-run and reports; it never ships.';
   else tail = `The run stopped at "${stop}". Click only if you have cleared that cause: the run redoes the step that stopped.`;
   // §116 G6: at autonomy: deliver the click is the same /auto message, so the run may act on the level.
-  const level = autonomy === 'deliver' ? ' This intent is at autonomy: deliver: the run may record the live check and merge into local main, never push.' : '';
+  const level = autonomy === 'deliver' ? ' This intent is at autonomy: deliver: the run may record the live check and merge into local main, and it does not push.' : '';
   return { allowed: true, confirmText: `${base} ${tail}${level} Launch it?` };
 }
 
