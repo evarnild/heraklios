@@ -561,6 +561,7 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
 
   it('names an existing merge of the branch when its tip moved after a red verify', () => {
     const w = makeIntent(46);
+    const head = git(repo, 'rev-parse', 'main');
     expect(ship(['46'], VERIFY_RED).status).toBe(1);
     writeFileSync(join(w.path, 'docs', 'more46.md'), 'later\n');
     git(w.path, 'add', '.');
@@ -569,6 +570,7 @@ describe('npm run deliver: preconditions, wiring and refusals', { timeout: 90_00
     expect(r.status, out(r)).toBe(1);
     expect(r.stdout).toMatch(/STOPPED\s+preconditions/);
     expect(r.stdout).toMatch(/main already carries [0-9a-f]+ "Merge §46/);
+    git(repo, 'reset', '-q', '--hard', head); // left unbooked, it would refuse every later delivery (§116 F1)
   });
 
   it('does not re-record a live check that is already on the branch', () => {
@@ -604,6 +606,7 @@ describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () =>
 
   it('stops before writing anything when metadata.yml has no merged: line', () => {
     const w = makeIntent(50, { noMerged: true });
+    const head = git(repo, 'rev-parse', 'main');
     const r = ship(['50']);
     expect(r.status, out(r)).toBe(1);
     expect(r.stdout).toMatch(/STOPPED\s+bookkeeping[\s\S]*could not prepare the bookkeeping \(nothing was written\)/);
@@ -611,6 +614,7 @@ describe('npm run deliver: failures after the merge', { timeout: 90_000 }, () =>
     expect(git(repo, 'log', '-1', '--merges', '--format=%s', 'main')).toBe('Merge §50: Thing 50');
     expect(read('intents', '50-t50', 'metadata.yml')).toContain('status: in-review');
     expect(branchExists(w.branch)).toBe(true);
+    git(repo, 'reset', '-q', '--hard', head); // as above (§116 F1)
   });
 
   it('puts the file back and unstages it when the bookkeeping commit is rejected, then resumes', () => {

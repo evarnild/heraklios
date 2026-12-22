@@ -87,14 +87,18 @@ function checkStart(root, loc, { dryRun, auto }) {
   me = who.who;
   checkMetadataClean(root, loc);
   // §116 G2: a plain delivery would push the waiting batch with it. A dry run only says so.
-  const { problem: held, holdPush } = auto ? { problem: undoneProblem(root, loc), holdPush: false } : startCheck(root, loc);
-  if (held && !dryRun) throw new Stop('start', held);
-  if (held) say('note', 'start', held);
+  const { problem: held, holdPush, unbooked } = auto ? { problem: undoneProblem(root, loc), holdPush: false } : startCheck(root, loc);
+  const refuse = (problem) => {
+    if (problem && !dryRun) throw new Stop('start', problem);
+    if (problem) say('note', 'start', problem);
+  };
+  refuse(held);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
   // §116 G4: `--auto` (and A2's finish) changes only local main, so it neither fetches nor compares; `push main` does the one sync.
   const branch = loc.branchExists ? loc.branch : null;
   if (!auto && !holdPush) for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
+  refuse(unbooked); // §116 F1: with an unbooked merge in main, syncMain only reads or stops
   const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
   if (behind) throw new Stop('start', behind);
   return { holdPush };

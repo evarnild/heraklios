@@ -45,7 +45,9 @@ const named = (ids) => ids.map((i) => `§${i}`).join(', ');
 
 /**
  * What the waiting and the unbooked merges mean for a plain `deliver <id>`:
- * `problem` stops it (G2, F1: its push would publish another change), and
+ * `problem` stops it (G2), `unbooked` stops it once main is brought up to date
+ * (F1: its push would publish another change; a diverged main gets §113's stop
+ * first, which names the same delivery), and
  * `holdPush` (A2) says it finishes an auto merge a red verify left unbooked
  * while a batch waits, so it verifies and books, and leaves the push to
  * "push main".
@@ -56,10 +58,12 @@ export function startCheck(root, loc) {
   const [batch, open] = [batchOf(waiting), unfinishedOf(waiting)];
   if (batch.length && open.includes(id) && automatic(recordOnMain(root, id))) return { problem: null, holdPush: true };
   const others = open.filter((i) => i !== id);
-  let problem = null;
-  if (batch.length) problem = `${BATCH_WAITS} (${named(batch)}).`;
-  else if (others.length) problem = `${named(others)} is merged into main but not booked (a red verify?): finish it (/deliver ${others[0]}) or undo it (undo §${others[0]}) first, or this push would publish it.`;
-  return { problem: problem ?? undoneProblem(root, loc), holdPush: false };
+  const unbooked =
+    others.length && !batch.length
+      ? `${named(others)} is merged into main but not booked (a red verify?): finish it (/deliver ${others[0]}) or undo it (undo §${others[0]}) first, or this push would publish it.`
+      : null;
+  const problem = batch.length ? `${BATCH_WAITS} (${named(batch)}).` : undoneProblem(root, loc);
+  return { problem, holdPush: false, unbooked };
 }
 
 /** The command that keeps the work of `branch`, whose delivery `merge` was (or is being) undone. */
