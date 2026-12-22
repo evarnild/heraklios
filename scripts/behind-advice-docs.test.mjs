@@ -33,6 +33,9 @@ describe('the other places name the merge route (§126)', () => {
       expect(flat(f)).not.toMatch(/maintainer rebases|rebase notice|rebase <id>/i);
     });
   }
+  it('CLAUDE.md sends a merge notice for a conflict or a held branch only, on the owner word (F3)', () => {
+    expect(flat('CLAUDE.md')).toContain("sends a merge notice only for a conflict or a branch a session holds, on the owner's word (`merge main into <id>` or `send §<id> the merge notice`)");
+  });
   it('/auto names the merge request in its resume row and in step 5 item 1a', () => {
     const skill = flat('.claude/skills/auto/SKILL.md');
     const row = /\| update from main conflict \|[^|]*\|/.exec(skill)?.[0] ?? '';
