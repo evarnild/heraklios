@@ -88,12 +88,17 @@ function fetchAge(root) {
   }
 }
 
+/** The texts of `paths` on `ref`, in one `git cat-file --batch` (an absent one is undefined). */
+function textsOnRef(cwd, ref, paths) {
+  const raw = execFileSync('git', ['cat-file', '--batch'], { cwd, input: paths.map((p) => `${ref}:${p}\n`).join(''), maxBuffer: 256 * 1024 * 1024 });
+  return parseCatFileBatch(raw, paths.length);
+}
+
 /** Lines of every budgeted file of `ref`'s tree (B7; check:intent measures a branch the same way). */
 export function measureRef(cwd, ref) {
   const paths = execFileSync('git', ['ls-tree', '-r', '--name-only', ref], { cwd, encoding: 'utf8' }).split('\n').filter((p) => p && isBudgeted(p));
   if (!paths.length) return {};
-  const raw = execFileSync('git', ['cat-file', '--batch'], { cwd, input: paths.map((p) => `${ref}:${p}\n`).join(''), maxBuffer: 256 * 1024 * 1024 });
-  const texts = parseCatFileBatch(raw, paths.length);
+  const texts = textsOnRef(cwd, ref, paths);
   return Object.fromEntries(paths.map((p, i) => [p, countLines(texts[i] ?? '')]));
 }
 
@@ -224,8 +229,7 @@ export function reviewsOnRef(root, ref) {
   if (!run(root, ['rev-parse', '--verify', '-q', ref]).ok) return null;
   const paths = run(root, ['ls-tree', '-r', '--name-only', ref, 'intents']).out.split(/\r?\n/).filter((p) => /^intents\/\d+-[^/]+\/review\.md$/.test(p));
   if (!paths.length) return [];
-  const raw = execFileSync('git', ['cat-file', '--batch'], { cwd: root, input: paths.map((p) => `${ref}:${p}\n`).join(''), maxBuffer: 256 * 1024 * 1024 });
-  const texts = parseCatFileBatch(raw, paths.length);
+  const texts = textsOnRef(root, ref, paths);
   return paths.map((p, i) => ({ id: /^intents\/(\d+)-/.exec(p)[1], text: texts[i] ?? '' }));
 }
 
