@@ -353,11 +353,15 @@ file, one process each: 740 passed. Full suite and `verify` not run.
   throwaway repository with a linked worktree: the command exits 0 with a commit on a conflicted and on a
   resolved, uncommitted merge, and 1 before the merge and after `git merge --abort`.
 - F5: one sentence beside the held-session rule in the three skills and in `CLAUDE.md`.
-- F6: **not written, needs a decision.** With `auto_stopped` cleared, `/auto` step 1 resumes by the first
-  step whose work is not done, where a review that is not `rework` is "redone as the same round". The
-  `update from main conflict` row, which says that past a review this is a new round, is no longer read. On
-  this branch's code, with the stop set `canMove` is false and the inbox says `merge main into 1`; cleared,
-  `canMove` is true and the inbox is empty.
+- F6: written (option a, not a new rule: decision F4 already says so). The three skills say the coordinator
+  clears `auto_stopped` once the merge is pushed. `/auto`'s resume text says an `attest` or `escalate` review is
+  past when `npm run deliver -- <id> --dry-run` names a later merge as `not a clean merge of main`, and the next
+  round is then `auto_round` + 1. Checked in sandboxes: a clean update merge is accepted, a resolved conflict is
+  named (attest and escalate), and a `rework` review stops on its verdict. With the stop set `canMove` is false
+  and the inbox says `merge main into 1`; cleared, `canMove` is true and the inbox is empty.
+- F1, drain: `/drain` also says such an intent has stopped for this drain and is named in its last output.
+- F6 and the drain clause: two new tests and one changed pin, seen failing first; 13 more mutants killed. The
+  same ten test files: 233 passed.
 
 Tests: three new, seen failing first; 20 mutants killed (each sentence dropped or turned round, per place).
 Ten test files that read a changed file, one process each: 231 passed. Full suite and `verify` not run.
