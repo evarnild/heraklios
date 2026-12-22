@@ -1,3 +1,4 @@
+import { deliveredProblem } from './intent-check-lib.mjs';
 import { describe, expect, it } from 'vitest';
 import {
   acceptedUpdateLines,
@@ -481,5 +482,28 @@ describe('the remote branch verdicts (§112 B17)', () => {
     expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: false, pushOk: false }).left).toContain(cmd);
     expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: false }).left).toBe(`run: ${cmd}`);
     expect(remoteRemoveVerdict({ branch: b, fetched: false, remoteExists: false }).left).toContain(cmd);
+  });
+});
+
+describe('automatic delivery (§116 AC7)', () => {
+  const none = { liveCheckRequested: false, liveCheckRecorded: false, merged: false, bookkept: false, pushed: false, cleanedUp: false };
+  it('planSteps marks push and remove n/a', () => {
+    const got = Object.fromEntries(planSteps({ ...none, auto: true }).map((p) => [p.id, p.status]));
+    expect(got).toMatchObject({ merge: 'todo', bookkeeping: 'todo', push: 'n/a', remove: 'n/a' });
+  });
+  it('markMerged writes the by-auto line for the level setter, naming the run', () => {
+    const out = markMerged('status: x\nmerged:\n', 'abc1234', '2026-12-22T09:05Z', 'ana@laptop', { setter: 'eric@desk', levelStamp: '2026-12-22T08:00Z' });
+    expect(out).toBe('status: done\nmerged: abc1234    # merged by auto (autonomy: deliver, set by eric@desk 2026-12-22T08:00Z); run by ana@laptop\ndelivered: 2026-12-22T09:05Z by-auto eric@desk    # run: ana@laptop\n');
+    const metadata = { autonomy: 'deliver 2026-12-22T08:00Z eric@desk' };
+    expect(deliveredProblem('2026-12-22T09:05Z by-auto eric@desk', null, metadata)).toBeNull();
+    expect(deliveredProblem('2026-12-22T09:05Z by-auto ana@laptop', null, metadata)).not.toBeNull();
+  });
+  it('parseShipArgs reads --auto, --push and --undo, and refuses what does not go together', () => {
+    expect(parseShipArgs(['7', '--auto'])).toMatchObject({ id: '7', auto: true });
+    expect(parseShipArgs(['--push', '--trailer', 't'])).toMatchObject({ id: null, push: true, trailers: ['t'] });
+    expect(parseShipArgs(['7', '--undo', '--words', 'undo 7'])).toMatchObject({ id: '7', undo: true, words: 'undo 7' });
+    for (const bad of [['7', '--auto', '--dry-run'], ['7', '--auto', '--cleanup'], ['7', '--auto', '--live-checked', 'ok'], ['7', '--push'], ['--push', '--dry-run'], ['7', '--undo'], ['--undo', '--words', 'x'], ['7', '--words', 'x'], ['7', '--undo', '--words', ' ']]) {
+      expect(() => parseShipArgs(bad), bad.join(' ')).toThrow();
+    }
   });
 });

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// `npm run deliver -- <id> [--live-checked "<maintainer's words>"] [--dry-run] [--cleanup] [--trailer "<line>"]...`
+// `npm run deliver -- <id> [--live-checked "<maintainer's words>"] [--dry-run] [--cleanup] [--auto] [--trailer "<line>"]...`
 //
 // Ships a reviewed intent the way REVIEW-POLICY.md → "Merging" says: record the
 // live check (only on the maintainer's word), check the merge preconditions from
@@ -10,15 +10,16 @@
 // it resumes (every step first checks whether it is already done). The
 // decisions live in deliver-lib.mjs; this file is the git half. Spec: intents/46-ship-skill/spec.md.
 //
+// `--auto` (§116 B8) is the coordinator's delivery under `autonomy: deliver`:
+// eligibility is checked first (deliver-auto.mjs), and nothing is pushed or removed.
 // Run it from the main checkout, on main. It never forces, resets, deletes with
 // -D, stages anything but the files a step wrote, or stops a process.
 //
 // Test seam, not an option: HERAKLIOS_SHIP_VERIFY, a command line that runs in
 // place of `npm run verify` (deliver.test.mjs sets it in a throwaway repository).
-import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
+import { autoGate, runCheckIntent } from './deliver-auto.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -39,11 +40,7 @@ import {
   mergeMessage,
   parseShipArgs,
   planSteps,
-  routeReasonStated,
 } from './deliver-lib.mjs';
-
-const here = dirname(fileURLToPath(import.meta.url));
-const CHECK_INTENT = join(here, 'check-intent.mjs');
 
 // Who is delivering (§110): resolved once, in checkStart, from this clone's git config.
 let me = null;
@@ -74,7 +71,7 @@ ${dirty}`);
 }
 
 /** Step B4: where it runs and what must be clean. */
-function checkStart(root, loc, dryRun) {
+function checkStart(root, loc, { dryRun, auto }) {
   if (pathKey(git(process.cwd(), 'rev-parse', '--show-toplevel')) !== pathKey(root)) {
     throw new Stop('start', `run from the main checkout (${root}), not from a worktree.`);
   }
@@ -86,8 +83,9 @@ function checkStart(root, loc, dryRun) {
   checkMetadataClean(root, loc);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
+  // §116 G4: `--auto` changes only local main, so it neither fetches nor compares; `push main` does the one sync.
   const branch = loc.branchExists ? loc.branch : null;
-  for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
+  if (!auto) for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
   const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
   if (behind) throw new Stop('start', behind);
 }
@@ -154,12 +152,6 @@ function preconditionInputs(root, loc) {
   return { reviewHeader: review.header, isAncestor, commits, konmariText: readKonmari(root, loc), intentDir: loc.dir, reviewText: review.text };
 }
 
-function runCheckIntent(root, branch, reviewText) {
-  const r = spawnSync(process.execPath, [CHECK_INTENT, branch], { cwd: root, encoding: 'utf8' });
-  const verdict = r.status === 0 ? 'PASS' : r.status === 2 ? 'ROUTE' : 'FAIL';
-  return { verdict, reasonStated: routeReasonStated(reviewText), output: (r.stdout || r.stderr || '').trim() };
-}
-
 /** Evaluates preconditions; `withCheck` false evaluates the review part only (before anything is written). */
 function evaluatePreconditions(root, loc, withCheck) {
   const input = preconditionInputs(root, loc);
@@ -204,10 +196,10 @@ function findMergeCommit(root, branch) {
 }
 
 /** The bookkeeping edit: `merged:` and `status: done` in metadata.yml (old and new text; bookkeeping() writes them). */
-function bookkeepMetadata(root, loc, hash) {
+function bookkeepMetadata(root, loc, hash, auto) {
   const file = join(root, loc.dir, 'metadata.yml');
   const before = readFileSync(file, 'utf8');
-  return { rel: `${loc.dir}/metadata.yml`, file, before, after: markMerged(before, hash, stampNow(), me) };
+  return { rel: `${loc.dir}/metadata.yml`, file, before, after: markMerged(before, hash, stampNow(), me, auto) };
 }
 
 /**
@@ -215,14 +207,14 @@ function bookkeepMetadata(root, loc, hash) {
  * failed write or commit puts the file back and unstages it, so the leftover
  * is never mistaken for another session's work by the next run.
  */
-function bookkeeping(root, loc, trailers, output) {
+function bookkeeping(root, loc, trailers, output, auto) {
   const id = loc.metadata.id;
   const hash = findMergeCommit(root, loc.branch).slice(0, 7);
   let shared;
   let edits;
   try {
-    shared = sharedCountEdits(root, loc, output); // B8, B9: the cap, the baseline and `sampled:` join this commit
-    edits = [bookkeepMetadata(root, loc, hash), ...shared.edits];
+    shared = sharedCountEdits(root, loc, output, { auto: !!auto }); // B8, B9: the cap, the baseline and `sampled:` join this commit
+    edits = [bookkeepMetadata(root, loc, hash, auto), ...shared.edits];
   } catch (e) {
     throw new Stop('bookkeeping', `could not prepare the bookkeeping (nothing was written): ${errText(e)}`);
   }
@@ -295,16 +287,17 @@ function beforeMerge(root, loc, opts, wt) {
   say('done', 'merge', `merged ${loc.branch} into main (${mergeBranch(root, loc, opts.trailers).slice(0, 7)})`);
 }
 
-/** Steps 4 to 6: verify, bookkeeping, push. */
-function afterMerge(root, loc, opts) {
+/** Steps 4 to 6: verify, bookkeeping, push. `auto` is `autoGate`'s result for `--auto`. */
+function afterMerge(root, loc, opts, auto) {
   const resumed = loc.state.bookkept;
   if (resumed) {
     say('skipped', 'bookkeeping', 'already on main');
   } else {
     const verified = runVerify(root);
     say('done', 'verify', verified.text);
-    say('done', 'bookkeeping', bookkeeping(root, loc, opts.trailers, verified.output));
+    say('done', 'bookkeeping', bookkeeping(root, loc, opts.trailers, verified.output, auto));
   }
+  if (opts.auto) return say('n/a', 'push', 'push pending: say "push main"'); // §116 B8, B11
   // pushed is only ever true once the bookkeeping is on main, so a run that just booked always pushes
   if (loc.state.pushed) say('skipped', 'push', 'origin/main is already at main');
   else {
@@ -317,8 +310,13 @@ function afterMerge(root, loc, opts) {
 
 function execute(root, id, loc, opts, wt) {
   if (!opts.cleanup) {
+    const auto = opts.auto ? autoGate(root, loc, loc.state) : null; // §116 B8: before anything is written
     beforeMerge(root, loc, opts, wt);
-    afterMerge(root, loc, opts);
+    afterMerge(root, loc, opts, auto);
+  }
+  if (opts.auto) {
+    say('n/a', 'remove', 'the worktree and branch stay until "push main", so the change can be undone');
+    return null;
   }
   const c = cleanup(root, id, loc);
   say(c.left ? 'LEFT' : 'done', 'remove', c.text);
@@ -334,7 +332,7 @@ function main() {
     process.exit(1);
   }
   if (!opts.id) {
-    console.error('usage: npm run deliver -- <id> [--live-checked "<maintainer\'s words>"] [--dry-run] [--cleanup] [--trailer "<line>"]...');
+    console.error('usage: npm run deliver -- <id> [--live-checked "<maintainer\'s words>"] [--dry-run] [--cleanup] [--auto] [--trailer "<line>"]...');
     process.exit(1);
   }
   const root = mainCheckout(process.cwd());
@@ -342,7 +340,7 @@ function main() {
   let left = null;
   try {
     const loc = locate(root, opts.id);
-    checkStart(root, loc, opts.dryRun);
+    checkStart(root, loc, opts);
     const { wt, state } = readState(root, opts.id, loc, opts);
     loc.state = state;
     if (opts.dryRun) {

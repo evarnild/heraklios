@@ -23,6 +23,8 @@ import {
   resolveSharedCounts,
   stalenessLine,
 } from './main-sync-lib.mjs';
+import { parseMetadata } from './intent-check-lib.mjs';
+import { parseNamedStamp } from './maintainers-lib.mjs';
 import { commitPaths, withMessageFile } from './session-io.mjs';
 import { parseReviewFields, runOf, sampleDue } from './scan-lib.mjs';
 import { checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
@@ -227,23 +229,30 @@ export function runVerify(root) {
 
 const readOr = (file) => (existsSync(file) ? readFileSync(file, 'utf8') : null);
 
-/** The `intents/<n>-*\/review.md` texts on `ref` as `{id, text}`; null when the ref does not exist. */
+/**
+ * The `intents/<n>-*\/review.md` texts on `ref` as `{id, text, deliveredBy}`; null when
+ * the ref does not exist. `deliveredBy` is `'auto'` for a by-auto `delivered:` in the
+ * intent's metadata.yml on that ref (§116 B12: its own sampling kind), else null.
+ */
 export function reviewsOnRef(root, ref) {
   if (!run(root, ['rev-parse', '--verify', '-q', ref]).ok) return null;
   const paths = run(root, ['ls-tree', '-r', '--name-only', ref, 'intents']).out.split(/\r?\n/).filter((p) => /^intents\/\d+-[^/]+\/review\.md$/.test(p));
   if (!paths.length) return [];
-  const texts = textsOnRef(root, ref, paths);
-  return paths.map((p, i) => ({ id: /^intents\/(\d+)-/.exec(p)[1], text: texts[i] ?? '' }));
+  const texts = textsOnRef(root, ref, [...paths, ...paths.map((p) => p.replace(/review\.md$/, 'metadata.yml'))]);
+  const byAuto = (text) => parseNamedStamp(String(parseMetadata(text ?? '').delivered ?? ''))?.by === 'auto';
+  return paths.map((p, i) => ({ id: /^intents\/(\d+)-/.exec(p)[1], text: texts[i] ?? '', deliveredBy: byAuto(texts[paths.length + i]) ? 'auto' : null }));
 }
 
 /**
  * B8 and B9: the edits that join the bookkeeping commit. The lint cap and the
  * baseline are lowered to what the merged tree measures (never raised); the
- * review's `sampled:` is set to the slot the delivery order gives it.
+ * review's `sampled:` is set to the slot the delivery order gives it, in the
+ * `auto-delivered` kind for an `auto` delivery (§116 B12). With `loc` null (a
+ * push re-check, §116) only the cap and the baseline are looked at.
  *
  * @returns {{edits:{rel:string,file:string,before:string,after:string}[], lines:string[]}}
  */
-export function sharedCountEdits(root, loc, output) {
+export function sharedCountEdits(root, loc, output, { auto = false } = {}) {
   const edits = [];
   const lines = [];
   const pkg = join(root, 'package.json');
@@ -253,12 +262,12 @@ export function sharedCountEdits(root, loc, output) {
   if (r.pkg !== undefined) edits.push({ rel: 'package.json', file: pkg, before: pkgText, after: r.pkg });
   if (r.baseline !== undefined) edits.push({ rel: 'scripts/size-baseline.json', file: baseline, before: baselineText, after: r.baseline });
   lines.push(...r.lines);
-  const reviewFile = join(root, loc.dir, 'review.md');
-  const own = readOr(reviewFile);
+  const reviewFile = loc ? join(root, loc.dir, 'review.md') : null;
+  const own = loc ? readOr(reviewFile) : null;
   if (own !== null) {
     const fields = parseReviewFields(own);
-    const kind = runOf(fields);
-    const reviews = (reviewsOnRef(root, 'main') ?? []).map((x) => ({ id: x.id, ...parseReviewFields(x.text) }));
+    const kind = runOf({ ...fields, deliveredBy: auto ? 'auto' : null });
+    const reviews = (reviewsOnRef(root, 'main') ?? []).map((x) => ({ id: x.id, ...parseReviewFields(x.text), deliveredBy: x.deliveredBy }));
     const s = sampleDue({ reviews, run: kind, excludeId: loc.metadata.id });
     const want = s.due ? 'yes' : 'no';
     if (/^sampled:/m.test(own) && fields.sampled !== want) { // F10: no sampled: line, nothing to change
@@ -317,7 +326,7 @@ export function recheckBeforeResume(root, ctx) {
 }
 
 /** After origin/main moved: merge it into main, re-verify, and book the shared counts again if they changed. */
-function mergeOriginAndRecheck(root, ctx) {
+export function mergeOriginAndRecheck(root, ctx) {
   const { id, stamp, trailers } = ctx;
   const before = run(root, ['rev-parse', 'HEAD']).out;
   const message = (note = '') => commitMessage(`Merge origin/main into main (§${id} delivery, ${stamp})`, trailers, note);
@@ -343,7 +352,7 @@ export function pushWithRetry(root, ctx) {
     if (pushOutcome({ ok: false, originInMain: inMain }) === 'stop') {
       throw new Stop('push', `git push origin main was rejected: ${r.stderr} (never forced; look at origin/main, then re-run).`);
     }
-    if (tries >= PUSH_TRIES) throw new Stop('push', `lost the push race ${PUSH_TRIES} times (origin/main keeps moving); main holds everything merged so far. Re-run: npm run deliver -- ${ctx.id}`);
+    if (tries >= PUSH_TRIES) throw new Stop('push', `lost the push race ${PUSH_TRIES} times (origin/main keeps moving); main holds everything merged so far. Re-run: ${ctx.rerun ?? `npm run deliver -- ${ctx.id}`}`);
     mergeOriginAndRecheck(root, ctx);
   }
 }

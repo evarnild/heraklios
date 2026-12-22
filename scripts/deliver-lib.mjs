@@ -22,7 +22,8 @@ export const STEPS = [
  * `todo` otherwise. A re-run therefore resumes where the last one stopped.
  *
  * @param {{liveCheckRequested:boolean, liveCheckRecorded:boolean, merged:boolean,
- *          bookkept:boolean, pushed:boolean, cleanedUp:boolean}} s
+ *          bookkept:boolean, pushed:boolean, cleanedUp:boolean, auto?:boolean}} s
+ * `auto` (§116 B8): an automatic delivery neither pushes nor removes.
  */
 export function planSteps(s) {
   const doneBy = {
@@ -35,6 +36,7 @@ export function planSteps(s) {
     remove: s.cleanedUp,
   };
   return STEPS.map((step) => {
+    if (s.auto && (step.id === 'push' || step.id === 'remove')) return { ...step, status: 'n/a' };
     if (doneBy[step.id]) return { ...step, status: 'done' };
     if (step.id === 'live-check' && !s.liveCheckRequested) return { ...step, status: 'n/a' };
     return { ...step, status: 'todo' };
@@ -226,10 +228,15 @@ export function insertAfterKey(text, after, key, value) {
   return lines.join('');
 }
 
-/** `merged:`, `delivered:` (the stamp of the person who asked) and `status: done` (§110 B6). */
-export function markMerged(text, hash, stamp, who) {
-  const merged = setKeys(text, { merged: `${hash}    # merged on ${who}'s explicit request`, status: 'done' });
-  return insertAfterKey(merged, 'merged', 'delivered', `${stamp} ${who}`);
+/**
+ * `merged:`, `delivered:` (the stamp of the person who asked) and `status: done` (§110 B6).
+ * With `auto` (`{ setter, levelStamp }`, §116 B9) the delivery is `by-auto` the person
+ * who set the level, and `who` is the person whose run did it.
+ */
+export function markMerged(text, hash, stamp, who, auto = null) {
+  const why = auto ? `merged by auto (autonomy: deliver, set by ${auto.setter} ${auto.levelStamp}); run by ${who}` : `merged on ${who}'s explicit request`;
+  const merged = setKeys(text, { merged: `${hash}    # ${why}`, status: 'done' });
+  return insertAfterKey(merged, 'merged', 'delivered', auto ? `${stamp} by-auto ${auto.setter}    # run: ${who}` : `${stamp} ${who}`);
 }
 
 /** `live_checked:` on a person's word (B6); `words` is quoted, so any " in it becomes '. */
@@ -237,20 +244,39 @@ export function markLiveChecked(text, stamp, who, words) {
   return setKeys(text, { live_checked: `${stamp} by-agent ${who}    # ${who}: "${words.replace(/"/g, "'")}"` });
 }
 
+const SHIP_SWITCHES = { '--dry-run': 'dryRun', '--cleanup': 'cleanup', '--auto': 'auto', '--push': 'push', '--undo': 'undo' };
+
+/** The quoted value of a flag that needs a maintainer's words; empty is refused. */
+function wordsOf(flag, value) {
+  const words = (value ?? '').trim();
+  if (!words) throw new Error(`${flag} needs the maintainer words (quoted), not an empty string`);
+  return words;
+}
+
+/** §116: which flags may not go together; returns the refusal or null. */
+function shipFlagProblem(o) {
+  const others = o.liveChecked !== null || o.cleanup || o.dryRun;
+  if (o.push && (o.id !== null || others || o.auto || o.undo || o.words !== null)) return '--push takes no id and no other flag than --trailer';
+  if (o.undo && (o.id === null || o.words === null || others || o.auto)) return '--undo needs an id and --words "<maintainer words>", and no other flag than --trailer';
+  if (o.auto && others) return '--auto cannot go with --live-checked, --cleanup or --dry-run';
+  if (o.words !== null && !o.undo) return '--words is only for --undo';
+  return null;
+}
+
 /** The arguments of `npm run deliver` (§46; moved here so deliver.mjs does not grow). */
 export function parseShipArgs(argv) {
-  const out = { id: null, liveChecked: null, dryRun: false, cleanup: false, trailers: [] };
+  const out = { id: null, liveChecked: null, dryRun: false, cleanup: false, trailers: [], auto: false, push: false, undo: false, words: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--live-checked') {
-      out.liveChecked = (argv[++i] ?? '').trim();
-      if (!out.liveChecked) throw new Error('--live-checked needs the maintainer words (quoted), not an empty string');
-    } else if (a === '--trailer') out.trailers.push(argv[++i] ?? '');
-    else if (a === '--dry-run') out.dryRun = true;
-    else if (a === '--cleanup') out.cleanup = true;
+    if (a === '--live-checked') out.liveChecked = wordsOf(a, argv[++i]);
+    else if (a === '--words') out.words = wordsOf(a, argv[++i]);
+    else if (a === '--trailer') out.trailers.push(argv[++i] ?? '');
+    else if (SHIP_SWITCHES[a]) out[SHIP_SWITCHES[a]] = true;
     else if (/^\d+$/.test(a) && out.id === null) out.id = a;
     else throw new Error(`unexpected argument "${a}"`);
   }
+  const problem = shipFlagProblem(out);
+  if (problem) throw new Error(problem);
   return out;
 }
 
