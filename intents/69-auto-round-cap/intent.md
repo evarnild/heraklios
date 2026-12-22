@@ -9,7 +9,7 @@
 
 `/auto` stops a run after three review rounds, and the intent then "continues by hand". The runs that reach that point are usually nearly done, and the work goes on anyway, with more messages from the owner.
 
-- **It happens often.** Of the 64 intents on `main` with a recorded round, 25 ended in round 3. Eight of them stopped with `out of rounds`: §52, §55, §61, §110, §111, §113, §123 and §125, six of these in December 2026.
+- **It happens often.** Of the 64 intents on `main` with a recorded round, 25 ended in round 3. Eight of them stopped with `out of rounds`: §52, §55, §61, §110, §111, §113, §123 and §125, five of these in December 2026.
 - **None was dropped.** All eight were finished by hand and merged. §123 took one round more, §55 two, and §110 many more. §126 is at the same point today: three sentences in the rules needed a by-hand fix and a fourth review.
 - **By hand costs more than a round.** The owner has to name each finding ("125 F1 by hand"), and the coordinator does the same fix and review without `/auto`'s steps to follow.
 
