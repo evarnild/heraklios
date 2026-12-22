@@ -575,6 +575,8 @@ rule changes (spec Non-functional).
 
 ## Amendments
 
+- 2026-12-22, eric@new-lenovo: "111 F29 a, F30 by hand" (the review of the merge of main): §113 has landed and `deliver` fast-forwards a `main` that is behind (`syncMain`), so subtask 5's "Until §113 …" lines in `CLAUDE.md` (and the Risks entry's "Until then") no longer apply; the two lines are deleted. F30: the duplicate §52 orchestrator paragraph that rework round 1 (196803a) left in `README.md` is deleted.
+
 - 2026-12-22, eric@new-lenovo: "111 F1 F2 F5, F3 a F4 a" (answered "yes"): spec B4 amended, the listing fetches through §112's fetch. The merge review's F1 (hold's B13 pointer line), F2 (a failed-fetch claim test), F3 (a: "A second exception (§111):" and "the one push an agent may make, besides `/intent`'s claim (§111)") and F5 (a Progress line for the merge's test changes) are fixed by hand.
 
 - 2026-12-21, eric@new-lenovo: "111 fetch a, merge main into 111 and 113": spec B1 now uses §112's fetch (`branch-copy-io.mjs` `fetchOrigin`, with `--prune`); §111's own `fetchOrigin` in `main-sync.mjs` goes, and `main` is merged into the branch, conflicts resolved to §112's homes.

@@ -120,8 +120,6 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   checker and KonMari agents push nothing. A `rejected` or `refused` push stops
   the caller; `origin not reached` does not.
   A second exception (§111): `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.
-  Until §113, a `deliver` that stops on "origin/main has commits that main lacks"
-  after the other computer's claim needs `git merge --ff-only origin/main` first.
 - A change to `src/scenes/`, `src/ui/`, `src/map-editor/`, `src/main.ts`,
   `index.html`, `map-editor.html`, `vite.config.ts` or
   `.claude/settings.json` owes a **live check**, and so does any other
