@@ -233,7 +233,7 @@ export function roleLaunch(role, { id, slug, worktreePath, mainPath, brief, bran
     port ? `Its dev port is ${port}.` : null,
     `Read intents/${id}-${slug}/ (intent, spec, plan) and CLAUDE.md, then start the plan's subtasks in order.`,
     `Use absolute paths in the worktree and leave the main checkout ${mainPath} alone.`,
-    'Never merge, rebase or record a gate. Never push, except this intent\'s own branch through `npm run push-branch -- <id>`: never forced, never `main`, never another branch; never a raw `git push`. Run it after each `## Progress` commit and after the `in-review` commit; on `rejected` or `refused`, stop and report. When `npm run verify` is green and the work is done, set `status: in-review` in metadata.yml and commit.',
+    'Never merge, rebase or record a gate. Never push, except this intent\'s own branch through `npm run push-branch -- <id>`: never forced, never `main`, never another branch; never a raw `git push`. Run it after each `## Progress` commit and after the `in-review` commit, and after the merge a maintainer asked for with `merge main into <id>`; on `rejected` or `refused`, stop and report. When `npm run verify` is green and the work is done, set `status: in-review` in metadata.yml and commit.',
     brief ? `\n${brief}` : null,
   ];
   return { cwd: worktreePath, prompt: lines.filter((l) => l !== null).join('\n'), agent: IMPLEMENTER_AGENT };

@@ -108,6 +108,19 @@ describe('the other places name the merge route (§126)', () => {
       expect(flat(f)).toMatch(/\(never forced, never `?main`?, never another branch, never a raw `?git push`?\)/);
     }
   });
+  it('the five push lists name the merge asked for with merge main into <id>', () => {
+    const MAINTAINER = 'and after the merge a maintainer asked for with `merge main into <id>`';
+    expect(flat('CLAUDE.md')).toContain(`and the implementer after each \`## Progress\` commit and its \`in-review\` commit, ${MAINTAINER}. The reviewer, live checker and KonMari agents push nothing.`);
+    expect(flat('README.md')).toContain(`and the implementer after each \`## Progress\` entry and its \`in-review\` commit, ${MAINTAINER}.`);
+    expect(flat('tools/orchestrator/orchestrator-lib.mjs')).toContain(`Run it after each \`## Progress\` commit and after the \`in-review\` commit, ${MAINTAINER}; on`);
+    expect(flat('.claude/skills/spawn/SKILL.md')).toContain(
+      'The implementer pushes its own branch the same way after each `## Progress` commit and its `in-review` commit, and after the merge the owner asked for with `merge main into <id>`.',
+    );
+    const brief = flatText(sessionBrief({ id: '7', slug: 's', type: 'fix', branch: 'fix/7-s', intentDir: 'intents/7-s', port: 5207, coordinatorPath: '/repo' }));
+    expect(brief).toContain(
+      "intent's own branch through `npm run push-branch -- 7`: never forced, never `main`, never another branch; never a raw `git push` (after each `## Progress` commit and after the `in-review` commit, and after the merge the owner asked for with `merge main into 7`).",
+    );
+  });
   it('the spawned brief keeps the owner word and the review limits (F11, F14)', () => {
     const brief = flatText(sessionBrief({ id: '7', slug: 's', type: 'fix', branch: 'fix/7-s', intentDir: 'intents/7-s', port: 5207, coordinatorPath: '/repo' }));
     expect(brief).toContain(

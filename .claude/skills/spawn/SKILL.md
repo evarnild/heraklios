@@ -57,7 +57,8 @@ You are the **coordinator** (the main checkout). This skill wraps
      worktree is kept (`rejected`: the other computer pushed first, `git fetch origin`
      and `git log <branch>..origin/<branch>` show what; it is never forced). The
      implementer pushes its own branch the same way after each `## Progress` commit
-     and its `in-review` commit.
+     and its `in-review` commit, and after the merge the owner asked for with
+     `merge main into <id>`.
    - **Missing:** don't launch. Report the path, branch, port and gates, say
      which gate is missing, and give the hand-over: `cd "<path>" && claude`,
      or open the folder in the Claude Code desktop app.

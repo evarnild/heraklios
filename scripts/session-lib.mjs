@@ -368,7 +368,8 @@ export function sessionBrief({ id, slug, type, branch, intentDir, port, coordina
 - **Nobody edits the queue**: \`npm run queue\` generates it from \`metadata.yml\`.
 - **Do not merge into \`main\`** and do not rebase other branches. Never push, except this
   intent's own branch through \`npm run push-branch -- ${id}\`: never forced, never \`main\`, never another branch;
-  never a raw \`git push\` (after each \`## Progress\` commit and after the \`in-review\` commit).
+  never a raw \`git push\` (after each \`## Progress\` commit and after the \`in-review\` commit,
+  and after the merge the owner asked for with \`merge main into ${id}\`).
 - When \`npm run verify\` is green and the work is done, set \`status: in-review\` in
   \`metadata.yml\`, commit, and say so. The coordinator runs \`/review\` and the owner merges.
 - On the owner's merge notice (\`main\` moved), run \`git merge --no-commit main\` in this worktree, never a rebase

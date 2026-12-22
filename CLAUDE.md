@@ -117,7 +117,8 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   coordinator after each commit it makes on an intent branch (`/auto`'s run
   start, round starts, `review.md`, stops and the ship stop; `/review`'s and
   `/live-check`'s commits; the end of `/konmari`); and the implementer after
-  each `## Progress` commit and its `in-review` commit. The reviewer, live
+  each `## Progress` commit and its `in-review` commit, and after the merge a
+  maintainer asked for with `merge main into <id>`. The reviewer, live
   checker and KonMari agents push nothing. A `rejected` or `refused` push stops
   the caller; `origin not reached` does not.
   A second exception (§111): `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.

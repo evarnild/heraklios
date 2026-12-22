@@ -1169,7 +1169,7 @@ a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
 with exit 0, 0, 1, 3). It is the one push an agent may make, besides `/intent`'s claim (§111): `npm run spawn` runs
 it once the worktree exists, the coordinator after each commit it makes on a
 branch, and the implementer after each `## Progress` entry and its `in-review`
-commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
+commit, and after the merge a maintainer asked for with `merge main into <id>`. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
 first (15 s cap, `--no-fetch` skips; an unreachable origin prints one line to
 stderr and they go on with the last-fetched branches) and read `origin/<b>`
 beside the local branch: the local copy speaks when it is ahead (`unpushed <n>`),
