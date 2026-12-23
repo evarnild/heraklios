@@ -5,7 +5,7 @@
 
 **Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Read `## Read before approving` before you deliver. Nothing to answer, and no live check. The tidy-up step comes next.
+**You.** Read `## Read before approving` before you deliver. Nothing to answer, and no live check. The tidy-up step found nothing to change.
 
 verdict: escalate
 tier: reviewed
@@ -259,3 +259,12 @@ Text mutants, run in a throwaway copy against the seven doc-test files, not with
 - **Coordinator, re-run** — `npm run check:intent`: PASS, the text above.
 - **Coordinator, re-run** — M6, M20, M21 and M22, which the rework says it kills: all killed, by the tests named above.
 - On trust: the implementer's failing-first quotes.
+
+## KonMari check
+
+`konmari.md`: outcome: nothing to tidy. The step made no commit except its record (2b00e3de).
+
+- **Coordinator, re-run:** `git diff 84eeb155..2b00e3de` holds only `konmari.md`, so the code is the code of the `npm run verify` above (2971 passed, 17 warnings). That run was not repeated.
+- **Coordinator, re-run:** `npm run check:intent`: PASS.
+- No killed mutant to re-apply and no commit for a reviewer to read: no script or test changed.
+- It proposes one refactor for later: a shared helper module for the seven doc-test files, once §116, §126 and §129 are merged.
