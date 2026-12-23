@@ -317,6 +317,10 @@ Each becomes a code comment (or a policy sentence) where it is implemented.
 - **A3** (same words, F9 a): lowering empties a `by-auto` `live_checked:`; an undo empties any `live_checked:`. Changes B5 and B14.
 - **A4** (2026-12-22T21:27Z, eric@new-lenovo: "/auto 116 F7 a, F8 a", review round 2 F7 a): an undone merge blocks no other delivery. `/deliver <id>` merges a moved `origin/main` and goes on when the only unpushed merges of other ids are undone ones, and "push main" verifies and sends undone merges when nothing else waits. Changes B14, and adds the case to §113's rule in `REVIEW-POLICY.md` → "Merging".
 - **A5** (same words, F8 a): `--auto` stops at `start` while another id's merge is unbooked, naming it. Changes B8.
+- **A6** (2026-12-23T10:29Z, eric@new-lenovo: "116 F2 a, F3 a, F5 b", review round 4 F2 a): `--auto` and both `autonomy -- check` kinds also read `origin/main` as last fetched, without fetching, and refuse an intent when it holds an undo of it that local `main` lacks. Changes B5 and G4; `--auto` still makes no network call.
+- **A7** (same words, F3 a): under `autonomy: deliver`, and after a lowering or an undo, a recorded `live_checked:` of any form counts only when the `review.md` in the commit that gave it names the current `reviewed-commit`. Otherwise it reads as not recorded, for `--auto` and for a plain `/deliver`. An intent that never had the level is unchanged. Changes B8; §137 generalises it.
+- **A8** (same words, F3 a): finishing an auto merge that a red `verify` left unbooked stops at `live-check` while the review owes a check and `main`'s record holds no approval that counts; `--live-checked` writes it to `main` first. Changes B14 (A2).
+- **A9** (same words, F5 b): the level refuses a change to its own rules: every script that `deliver.mjs`, `autonomy.mjs` or `check-intent.mjs` imports, directly or not, those three and `verify-run.mjs`, `maintainers.yml`, `intents/README.md`, `CLAUDE.md`, and the `verify` line of `package.json`. A test derives the script list from the imports. Such an intent runs as `supervised` does; its tier does not change. Changes B7.
 
 ## Out of scope
 
