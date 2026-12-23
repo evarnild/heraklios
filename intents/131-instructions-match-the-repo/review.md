@@ -1,54 +1,43 @@
 <!-- generated-by: heraklios/review@0.4.1 -->
-# §131 review, round 2 — The agent instructions match the repo and each other
+# §131 review, round 3 — The agent instructions match the repo and each other
 
-**What changed.** Round 1's five fixes: the last two copies of the old text are corrected, `AGENTS.md` points Codex to `CLAUDE.md` for a skill's limits, and the tests hold the push and claim limits.
+**What changed.** `main` (with §126) was merged into the branch, on your "merge main into 131", and one conflicting sentence was resolved. The rest of the intent is word for word what round 2 reviewed.
 
 **Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Read `## Read before approving` before you deliver. Nothing to answer, and no live check. The tidy-up step found nothing to change.
+**You.** Read `## Read before approving` before you deliver; only its first passage is new since round 2. Nothing to answer, and no live check.
 
 verdict: escalate
 tier: reviewed
-reviewed-commit: 1db90246
-round: 2
+reviewed-commit: 4471f59c
+round: 3
 sampled: yes
 run: auto
 live-check: not-needed
 diff-read: not-needed
 
-The tier comes from input 1, the paths: files under `.claude/agents/**` and `.claude/skills/**`. This round's changes touch none of them.
+The tier comes from input 1, the paths: the merge resolution edits `.claude/agents/heraklios-implementer.md`.
 
 ## Findings
 
-Round 1's F1 to F5 are closed. F6 and F7 stay as they were: worth a look, no change needed.
+Round 1's F6 and F7 stay as they were, no change needed.
 
-**F1 · LOW** Worth a look (no change needed): three slips in round 1's report, which change nothing in it.
-- "Two code comments" is three, all in `agent.ts`.
-- "No other test reads these texts" is too wide: `stops-lib.test.mjs` reads `/auto`'s skill. It passes.
-- The search for repeats left out `docs/research/`, `plan-history.md` and the other intents' folders.
+**F1 · LOW** Worth a look (no change needed here): two sentences on `main` say "never merges" without §126's exception, `CLAUDE.md:216-219` about a spawned session and the orchestrator's implementer brief (`orchestrator-lib.mjs:236`). Both came with §126 and are not among §131's points. A session might hesitate at your merge notice; nothing is loosened. A small follow-up could say "never merges into `main`".
 
 ## The change
 
-Since round 1, outside `intents/`:
-- `src/engine/agent.ts` — "two interfaces" is "three", in a comment.
-- `scripts/deliver-lib.mjs` — the step is printed as `bookkeeping commit`, without `(metadata.yml)`. The branch's only change to running code.
-- `AGENTS.md` — a skill's limits are those it and `CLAUDE.md` state.
-- `scripts/instruction-refs-docs.test.mjs` — one new test and four new assertions.
-
-The rest of the branch is as in round 1 (`review-history.md`).
-
-## Read before approving
-
-The 13 changed places on Reviewed paths, and the two in `AGENTS.md`, which carry push and gate rules.
+- `.claude/agents/heraklios-implementer.md:3` — the description keeps §131's push sentence and §126's merge limit.
+- `scripts/behind-advice-docs.test.mjs:139` — expects that sentence instead of §126's older one.
+- Everything else in the merge is `main` as delivered, merged by git.
 
 ### `.claude/agents/heraklios-implementer.md`
 
 ```diff
 @@ -3 +3 @@
--description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Never pushes, merges, or touches main.
-+description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Pushes only the intent's own branch, through `npm run push-branch`; never merges or touches main.
+-description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Never pushes or touches main, and merges only as rule 6 allows.
++description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Pushes only the intent's own branch, through `npm run push-branch`; never touches main, and merges only as rule 6 allows.
 ```
-The description names the one push the agent makes; it matches its rule 6. Second reading: agrees.
+New in round 3: the merge keeps both rules, the one push (§131) and "merges only as rule 6 allows" (§126). Neither older wording would be true now. Two tests hold it. Second reading: agrees; it loses no limit of either side.
 
 ```diff
 @@ -28,3 +28,3 @@
@@ -127,14 +116,14 @@ Drops an incident; "one mutation per changed line" and its reason stay. Second r
 Drops a remark about an older limit; five and the stop stay. Second reading: agrees.
 
 ```diff
-@@ -116 +116 @@
+@@ -118 +118 @@
 -(spec B13, amended). The reason text is the one the stop wrote (step 9); an
 +(spec B13). The reason text is the one the stop wrote (step 9); an
 ```
 The spec's B13 holds its own amendment. Second reading: agrees.
 
 ```diff
-@@ -208 +208 @@
+@@ -212 +212 @@
 -rules (step 9). Wait for it; you are notified when it ends. Do not poll.
 +rules (step 10). Wait for it; you are notified when it ends. Do not poll.
 ```
@@ -196,20 +185,20 @@ Changed in round 2 (F5): `/review` and `/sessions` do not fully state their own 
 ```
 Merges, pushes and gates follow `CLAUDE.md`, with the four push limits and the claim. Second reading: agrees.
 
-Both second readings were done by fresh reviewers who had not seen the reports. This round's one also read the hunks in `agent.ts` and `deliver-lib.mjs`, and agrees with all three.
+The second reading of the new passage was done by a fresh reviewer who had not seen the reports; it also read the changed test line, and agrees with both. The other answers are from rounds 1 and 2, on the same text.
 
 ## Live check
 
-- not needed: no path on the policy's list, `agent.ts` runs the same code, and a test holds the one changed printed line.
+- not needed: the resolution is one line of text and one test line. The code that came with §126 had its own live check.
 
 ## Not checked
 
-- Whether an agent obeys the new sentences; a doc test cannot show that.
-- Whether Codex reads `AGENTS.md` and the skills as meant. No Codex session was run.
-- Conflicts with the open branches of §116, §126 and §129, which change some of the same files.
+- Whether an agent obeys the sentences, and whether Codex reads them as meant.
+- Conflicts with the open branches of §116 and §129.
 
 ## Earlier rounds
 
+- r2: escalate — no finding needed rework
 - r1: rework — F1 to F5 fixed; F6 and F7 needed no change
 
 ---
@@ -220,14 +209,14 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent match | pass; the printed step is outside the plan's file list, but inside outcome 1 |
+| 1 | Intent match | pass; you asked for the merge, and only its resolution was added |
 | 2 | Type check | pass |
 | 3 | Rulebook fidelity | pass; no rule code |
-| 4 | Tests prove the rule | pass; every line of the rework has a test that fails without it |
-| 5 | Boundary and conventions | pass; comments only in `src/engine` |
+| 4 | Tests prove the rule | pass; two tests hold the merged line |
+| 5 | Boundary and conventions | pass |
 | 6 | Numbers in prose | pass |
-| 7 | Documentation | pass |
-| 8 | Guardrails | pass; 17 warnings, cap 17, no new dependency |
+| 7 | Documentation | pass; F1 is about text already on `main` |
+| 8 | Guardrails | pass; cap 17 unchanged, no new dependency |
 | 9 | Footguns | pass; none apply |
 | 10 | Architecture | pass |
 
@@ -235,36 +224,32 @@ Evidence: what the verdict rests on.
 
 ```
 type-check: PASS (intent 131, fix)
-  note:  12 file(s), 246 line(s) changed outside intents/.
+  note:  13 file(s), 248 line(s) changed outside intents/.
 ```
 
 ## Mutants
 
-Text mutants, run in a throwaway copy against the seven doc-test files, not with `npm run mutant`.
+40 text mutants in a throwaway copy, against the eight doc-test files, not with `npm run mutant`.
 
 | Mutant | Result |
 | --- | --- |
-| M6c "the three interfaces" becomes "both interfaces", `agent.ts` | survived, accepted: a new wording, not the old claim |
-| M11, M14, M16, M24 and N1 to N5 | survived, accepted in round 1 |
-| M6 "two separate interfaces" back in `CLAUDE.md`; M6b "two interfaces" back in `agent.ts` | killed by `neither file defers computer players to later` |
-| M20 callers dropped; M21 "once, without force" dropped; M23 the claim reduced | killed by `names the one push with its four limits` |
-| M22 the skills' limit dropped; M22b "and `CLAUDE.md`" dropped; M22c the coordinator remark dropped | killed by `names no short list of skills` |
-| M25 the old step label back | killed by `the step npm run deliver prints does not say it holds metadata.yml` |
-| Round 1's other killed ones | killed again |
+| M6c, M11, M14, M24 and N1 to N5 | survived, accepted in earlier rounds |
+| D1 the description loses "merges only as rule 6 allows"; D2 loses "never touches main"; D3 §131's wording back; D4 `main`'s wording back | killed by `the implementer definitions and the /spawn brief carry the one exception, no wider (F9)` |
+| D5 "through `npm run push-branch`" dropped | killed by the same test and by point 6's |
+| M16 the description loses its merge and `main` limits | killed; survived in rounds 1 and 2 |
+| Round 2's other killed ones | killed again |
 
 ## Verified myself vs. taken on trust
 
-- Reviewer, ran: `check:intent`, `tsc`, `eslint` on the changed code files, 16 single test files (all that import or run `deliver`, the orchestrator's and the doc tests), and 34 text mutants. One `deliver-sync` test was marked failed in a run that the reviewer's own time limit cut off; it passed alone and in a complete run.
-- **Coordinator, re-run** — `npm run verify` at 1db90246: exit 0, 184 files, 2971 tests passed, 2 skipped, 17 warnings. The reviewer had not run it.
+- Reviewer, ran: the merge again in a scratch clone (the only differences are the two above), `check:intent`, `tsc`, `eslint` on the changed code files, 15 single test files, and the 40 mutants.
+- **Coordinator, re-run** — `npm run verify` at 353d5c77, which adds only `metadata.yml` to the reviewed commit: exit 0, 188 files, 3034 tests passed, 2 skipped, 17 warnings. The implementer's own green run was before the merge was committed, so the record did not count it.
+- **Coordinator, re-run** — a first run at the same commit was red: `fetches by default` in `deliver-sync.test.mjs` hit its 60 s limit while other test runs were going on beside it (3033 passed, 1 failed). Its group passed alone in 28 s, and the run above is a complete new one.
 - **Coordinator, re-run** — `npm run check:intent`: PASS, the text above.
-- **Coordinator, re-run** — M6, M20, M21 and M22, which the rework says it kills: all killed, by the tests named above.
-- On trust: the implementer's failing-first quotes.
+- **Coordinator, re-run** — M6, M20, M21 and M22 were re-run in round 2; the lines they change are the same.
 
 ## KonMari check
 
-`konmari.md`: outcome: nothing to tidy. The step made no commit except its record (2b00e3de).
+`konmari.md` (2b00e3de): outcome: nothing to tidy. The step was not run again: since that record the branch has no commit of its own outside `intents/`, only the merge of `main`.
 
-- **Coordinator, re-run:** `git diff 84eeb155..2b00e3de` holds only `konmari.md`, so the code is the code of the `npm run verify` above (2971 passed, 17 warnings). That run was not repeated.
-- **Coordinator, re-run:** `npm run check:intent`: PASS.
-- No killed mutant to re-apply and no commit for a reviewer to read: no script or test changed.
-- It proposes one refactor for later: a shared helper module for the seven doc-test files, once §116, §126 and §129 are merged.
+- **Coordinator, re-run:** `git log --no-merges --first-parent 2b00e3de..HEAD` outside `intents/` is empty.
+- The merge itself is covered by this round and by the `npm run verify` above.
