@@ -144,6 +144,19 @@ describe('deliver --auto', { timeout: 90_000 }, () => {
     expect(git(repo, 'status', '--porcelain')).toBe('');
   });
 
+  it('a left mutant stops it before anything is merged (§128 B11, round 4 F7)', () => {
+    const w = makeIntent(28);
+    const state = join(git(w.path, 'rev-parse', '--absolute-git-dir'), 'heraklios');
+    mkdirSync(state, { recursive: true });
+    writeFileSync(join(state, 'mutant.json'), JSON.stringify({ file: 'src/a.ts', name: 'M4', startedAt: '2026-12-22T11:00:00Z' }));
+    const before = head();
+    const r = ship(['28', '--auto']);
+    expect(r.status, r.out).toBe(1);
+    expect(r.out).toMatch(/STOPPED\s+start\s+mutant M4 is left in src\/a\.ts/);
+    expect(head()).toBe(before);
+    expect(existsSync(join(repo, 'docs', 't28.md'))).toBe(false);
+  });
+
   it('stops on a supervised intent and on a branch without §116', () => {
     makeIntent(24, { autonomy: 'supervised' });
     expect(ship(['24', '--auto']).out).toMatch(/autonomy is not deliver/);
