@@ -1248,6 +1248,21 @@ interrupted, the record stays: `npm run sessions` shows `mutant`, `npm run
 verify` and `npm run deliver` refuse, and `npm run mutant -- --restore` brings
 the file back (`docs/runbook.md` §4).
 
+## Review facts and open findings (§129)
+
+The passes of a review are listed in `REVIEW-POLICY.md` → "Passes"; a report
+names on one line those that do not apply to the change. `npm run review:checks
+-- <branch>` prints what a search can find for them: the game and kit paths
+changed, merges of `main` settled by hand with the tests and lines they lost,
+wrong citations, and two-word phrases removed from the kit's text that still
+stand elsewhere. `--phrase "<text>"` lists every place a wording stands. It
+runs no test and writes nothing, and it judges no meaning.
+
+A finding does not ship open: each ends with a `Closed:` line (a fix, a
+follow-up intent on `main` that names it, or a decision taken), and `npm run
+deliver` refuses a report written under `/review` 0.5.0 or later that still has
+an open finding or an unexplained surviving mutant.
+
 ## Drain and the inbox
 
 `/drain` (a coordinator skill, `.claude/skills/drain/SKILL.md`) runs `/auto`'s

@@ -161,6 +161,15 @@ describe('the review template, the policy and /review (B14-B16, AC1, AC2, AC4)',
     expect(withoutTrailingKonMari([...REVIEW, KONMARI])).toEqual(REVIEW);
   });
 
+  it('has the closing forms in the findings comment, Do not apply above the passes, and the survivor rule (§129 T19)', () => {
+    const between = (a, b) => t.slice(t.indexOf(a), t.indexOf(b)).replace(/\s+/g, ' ');
+    const findings = between('## Findings', '## The change');
+    for (const form of ['Closed: fixed <hash>', 'Closed: follow-up §<id>', 'Closed: decided <letter> (<who>)']) expect(findings, form).toContain(form);
+    expect(between('## Passes', '## Type check')).toContain('Do not apply: 3 (no game path), 11 (no merge of main).');
+    expect(between('## Passes', '## Type check').indexOf('Do not apply:')).toBeLessThan(between('## Passes', '## Type check').indexOf('| # |'));
+    expect(between('## Mutants', '## Verified myself')).toContain('names its finding (`F<n>`) or says `equivalent — <why>`');
+  });
+
   it('has exactly the nine header keys, and nothing else before the first ## reads as a field (AC2)', () => {
     expect(Object.keys(parseReviewHeader(t))).toEqual(NINE);
     let comment = false;
@@ -212,7 +221,7 @@ describe('the review template, the policy and /review (B14-B16, AC1, AC2, AC4)',
   });
 
   it('bumps the four drafting and review skills\' stamps to the version in their metadata (B22)', () => {
-    const versions = { spec: '0.2.0', 'build-plan': '0.3.0', review: '0.4.1' };
+    const versions = { spec: '0.2.0', 'build-plan': '0.3.0', review: '0.5.0' };
     for (const [name, v] of Object.entries(versions)) {
       const s = skill(name);
       expect(s).toContain(`  version: ${v}`);

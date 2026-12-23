@@ -3,7 +3,7 @@ name: auto
 description: Carry one accepted heraklios intent from acceptance to a merge-ready branch without a prompt between the steps, stopping only for a maintainer's questions and decisions, the feature's spec acceptance, the live check and the ship. Use only when a maintainer types /auto <id> in the coordinator session. Invoke as /auto <id>.
 metadata:
   owner: evarnild
-  version: 0.4.0
+  version: 0.4.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -138,6 +138,7 @@ the build step, then round 1.
 | re-check mismatch | redo the re-check (step 6) for round `auto_round` and write that round's `review.md`; **no new round**. If the reviewer's report is not in this conversation (a new session), redo the review as the same round, then the re-check |
 | live check mismatch | re-run `/live-check` (step 7) for the same round; **no new round** |
 | escalate (only with `diff-read: needed`) | the maintainer's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
+| ship dry-run blocked | once the cause is gone (for leftovers, the follow-up intent is on `main`: write the `Closed:` lines in `review.md` in one commit, `§<id>: findings closed`, and push the branch), step 8 again; **no new round** |
 | live check owed | step 7: if the maintainer approves the live-check result and `live_checked` is recorded, step 8; a defect they describe goes to the implementer, then a new round |
 | out of rounds | report the open findings again; the intent continues by hand (B9) |
 | ready for /deliver | run the dry-run (step 8) again and report |
@@ -240,11 +241,14 @@ table marks "no new round" does not come through here):
    `auto_stopped` if a resume left it set (step 1, item 3). Then `npm run push-branch -- <id>`.
 3. Delegate `/review` to `heraklios-reviewer`, telling it `run: auto` and
    that every finding needing rework must say "Needs rework:" or "Needs
-   decision:" (`REVIEW-POLICY.md` → "The report").
+   decision:" (`REVIEW-POLICY.md` → "The report"). When the round's passes start,
+   read `.claude/skills/review/SKILL.md` and `intents/_templates/review.md` **in
+   the worktree** (§129): a report is never held to a rule its reviewer had not
+   read. Name the version that worktree copy states in the reviewer's brief.
 4. **Re-check (step 6) before writing `review.md`.** Then read
    `.claude/skills/review/SKILL.md` and write `review.md` as its step 4 does:
    its stamp line as the first line (`<!-- generated-by:
-   heraklios/review@<the version that skill states> -->`, copied from the
+   heraklios/review@<the version that worktree copy states> -->`, copied from the
    skill, never remembered), the layout of `intents/_templates/review.md`
    (`REVIEW-POLICY.md` → "The report" points to it), including `## Type check`
    with the pasted `npm run check:intent` output and the `## Verified myself vs.
@@ -420,7 +424,9 @@ and does not even fetch. Report:
 with the verdict, tier, round count, the dry-run's report, and the
 sampling line (`sampled: yes` means a post-merge full read is due). If the
 dry-run shows something in the way, stop with `auto_stopped: ship dry-run
-blocked` and relay it. Set `auto_stopped: ready for /deliver` and commit it, so
+blocked` and relay it. For an `open-findings` stop, list the findings left and
+give the words to say, `/intent --fix the leftovers of §<id>: F2, F3`: you never
+claim an id or draft that intent yourself. Set `auto_stopped: ready for /deliver` and commit it, so
 `npm run sessions` shows the end state, then `npm run push-branch -- <id>`.
 
 Never run `/deliver`, `npm run deliver` without `--dry-run`, or any merge,

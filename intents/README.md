@@ -243,6 +243,8 @@ type needs were recorded.
   gates its type needs are not recorded yet, it may draft the missing
   `spec.md` (`/spec`) or `plan.md` (`/build-plan`) with the skills, then stops for you to accept it.
 - **The reviewer / `/review`** writes `review.md` and `review-history.md` and nothing else here.
+  The coordinator also writes the `Closed:` lines of `review.md` once a follow-up
+  intent is on `main` (`REVIEW-POLICY.md` → "Closing a finding").
 - **The KonMari agent** (`heraklios-konmari`, Opus, launched by `/konmari` or
   `/auto`) writes `konmari.md` and tidies code: only the lines the intent
   added or changed and existing code they duplicate, with no test assertion

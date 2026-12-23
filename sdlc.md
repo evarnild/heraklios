@@ -126,8 +126,9 @@ say in the same message that you approve the live-check result (or ran the check
 the main checkout, on `main`. It first checks that nothing but the review, the
 metadata and, for the KonMari step, `konmari.md` and the commits it lists
 changed after the reviewed commit, that `check:intent` passes,
-and that any owed live check is recorded, and refuses if not
-(`REVIEW-POLICY.md` → "Merging").
+that any owed live check is recorded, and that no finding or surviving mutant
+of the current round is open (each has its `Closed:` line, reports stamped
+`/review` 0.5.0 or later), and refuses if not (`REVIEW-POLICY.md` → "Merging").
 
 ## Running the steps on their own: `/auto`
 

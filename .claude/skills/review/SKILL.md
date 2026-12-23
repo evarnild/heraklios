@@ -3,7 +3,7 @@ name: review
 description: Run heraklios's review policy against a branch and write the review report (intents/<id>-<slug>/review.md) with passes, findings, a Not-checked section and an attest/escalate/rework verdict. Use before merging any heraklios branch into main, or to re-review after rework. Invoke as /review [branch].
 metadata:
   owner: evarnild
-  version: 0.4.1
+  version: 0.5.0
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -15,7 +15,7 @@ metadata:
 policy first, every time — it changes, and the version you remember may not
 be current.
 
-Stamp: `<!-- generated-by: heraklios/review@0.4.1 -->` as the first line of
+Stamp: `<!-- generated-by: heraklios/review@0.5.0 -->` as the first line of
 `review.md`.
 
 ## 0. Orient
@@ -48,9 +48,14 @@ verify` only when its record does not already cover the reviewed commit,
 ```bash
 npm run verify          # build + lint + test; must be green
 npm run check:intent    # PASS / ROUTE / FAIL — paste the output
+npm run review:checks -- <branch>   # facts for passes 3, 6, 7, 9 and 11; runs no test
 npm run e2e             # only when the diff touches src/scenes, src/ui, src/main.ts or e2e/
 
 ```
+
+`review:checks` reads the committed tip of the branch. When the branch does not
+have the script, run it from the main checkout with the branch as argument. Its
+first line is the report's `Do not apply:` line.
 
 If `node_modules` is missing in a worktree, `npm install` there (see
 `docs/runbook.md` §4 — never junction into a worktree you'll delete, never trust bare
@@ -68,8 +73,13 @@ Never lower a tier.
 
 ## 3. Run the passes
 
-Run all ten from `REVIEW-POLICY.md`, in order. For each, record
-`pass`, `findings (n)`, or `not run — <why>`. Pass 4 (mutations) is the
+Run every pass of `REVIEW-POLICY.md` → "Passes" that applies, in order. For
+each, record `pass`, `findings (n)`, or `not run — <why>`; one that does not
+apply has no row. The setup check of pass 4 and the lists of the other passes
+stand in the policy only: read them there. For the same rule in several files
+(pass 7), look up each changed rule with `npm run review:checks -- <branch>
+--phrase "<text>"`, name the phrases used and say `agrees` or `differs` for each
+place listed outside the diff. Pass 4 (mutations) is the
 expensive one and the one that has mattered most here: one mutation per
 changed behavioural line, full suite each time, run with
 `MSYS_NO_PATHCONV=1 npm run mutant -- --file <path> --find <text> --replace
@@ -113,6 +123,14 @@ last one, appended by `/konmari`; `/review` never writes that heading. Rules:
   behaviours, or changes what the spec or plan says) or "Worth a look". When
   unsure, write "Needs decision:": a wrong "Needs rework:" lets an auto run
   decide for the owner (spec B7).
+- **Closing and numbers** (the policy's "Closing a finding", §129). A finding
+  that is settled ends with `Closed: fixed <hash>`, `Closed: follow-up §<id>`
+  or, on a "Needs decision:" finding only, `Closed: decided <letter> (<who>)`
+  when its `Recommend` line ends in `→ taken: <that letter>`. A surviving
+  mutant's row names its finding or says `equivalent — <why>`. Numbers run on
+  through the rounds: repeat a finding still open with its number, and give a
+  new one the next number never used. In a round that needs rework anyway, mark
+  every LOW finding with a known fix "Needs rework:".
 - **Not checked** is honest and specific — untested paths, a rule passage
   you couldn't resolve, manual browser behaviour you couldn't see, mutants
   you didn't run and why. An empty Not-checked section is almost always wrong.
@@ -190,6 +208,9 @@ summary>" when it is, and what they do next — "read the report and merge",
 "read `## Read before approving`, then merge" (Reviewed), "read the diff"
 (only with `diff-read: needed`), or "rework, then /review again". A live
 check owed comes before the merge: "run `/live-check <id>`, approve its
-result, record `live_checked:`, then merge". If they ask you to merge, apply
+result, record `live_checked:`, then merge". When the only findings or
+survivors left open are leftovers that need no rework, list them and give the
+words to say: `/intent --fix the leftovers of §<id>: F2, F3`. Once that intent
+is on `main`, write the `Closed:` lines; `npm run deliver` refuses until then. If they ask you to merge, apply
 `REVIEW-POLICY.md` → "Merging" (its preconditions, then `verify` on `main`
 and the bookkeeping).

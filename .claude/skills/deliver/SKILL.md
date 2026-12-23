@@ -3,7 +3,7 @@ name: deliver
 description: Merge a reviewed heraklios intent into main, do the bookkeeping, push, and remove its worktree and branch, stopping at the first step that fails. Use only when a maintainer asks to ship or merge a named intent, or asks whether it can ship. Invoke as /deliver <id>.
 metadata:
   owner: evarnild
-  version: 0.1.2
+  version: 0.1.3
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -84,6 +84,13 @@ Delivery also deletes the intent's remote branch `origin/<b>` (§112 B17) once i
 hashes, the push range, removed paths), or the step it stopped at and why.
 Then:
 
+- **Stopped at `open-findings`:** list each finding or survivor the script
+  names. A finding that needs no rework is closed by a follow-up intent; give
+  the words to say, `/intent --fix the leftovers of §<id>: F2, F3`. Once that intent
+  is on `main`, write the `Closed:` lines in `review.md` on the intent's
+  branch in one commit, `§<id>: findings closed`, run `npm run push-branch --
+  <id>`, and run `/deliver` again only on the maintainer's request. Never
+  claim an id or write a `Closed:` line for a follow-up that is not there.
 - **Stopped:** say which step and what the script advises. Don't work around
   it: no `--force`, no reset, no `branch -D`, no hand-editing to get past a
   check, and don't commit another session's uncommitted intent folder as your

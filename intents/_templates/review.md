@@ -37,7 +37,12 @@ a) <option> · b) <option>
 Recommend a: <reason, one line>
 or, for a note that needs no change:
 Worth a look.
-Severities: CRITICAL, HIGH, MEDIUM, LOW (REVIEW-POLICY.md). -->
+Severities: CRITICAL, HIGH, MEDIUM, LOW (REVIEW-POLICY.md).
+Numbers run on through the rounds. When the finding is settled, the last line of its block is one of
+Closed: fixed <hash>
+Closed: follow-up §<id>
+Closed: decided <letter> (<who>)   (a "Needs decision:" finding only, with "→ taken: <letter>" ending its Recommend line)
+(REVIEW-POLICY.md, "Closing a finding"; npm run deliver refuses an open one). -->
 
 ## The change
 
@@ -76,9 +81,11 @@ Evidence: what the verdict rests on.
 
 ## Passes
 
+Do not apply: 3 (no game path), 11 (no merge of main).
+
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass |
+| 1 | Intent and plan match; also gives the reason for a ROUTE | pass |
 | … | … | findings (2) |
 
 ## Type check
@@ -91,7 +98,7 @@ Evidence: what the verdict rests on.
 | --- | --- |
 | <the change tried> | survived / killed by <test> |
 
-<!-- One row per mutant, survivors first. -->
+<!-- One row per mutant, survivors first. A survivor's row names its finding (`F<n>`) or says `equivalent — <why>`. -->
 
 ## Verified myself vs. taken on trust
 
