@@ -872,3 +872,27 @@ Commits: 10 `c3501660`, 11 `6548e751`, 12 `b600bc98`, 13 `fbace100`.
 - F9: the two sentences.
 
 **Tests.** Single files, `--maxWorkers=2`: every delivery, autonomy, queue, sessions, inbox, drain, check-intent, update, spawn, hold, claim and orchestrator file, and the docs tests, pass. `tsc --noEmit` and `eslint scripts tools/orchestrator` are clean. Mutants also red: the F1, F6, F7 guards and both halves of F8 removed. The full `verify`, `build` and `e2e` were not run. The skills' new text was not tried in a real `/auto` or `/drain`.
+
+### 2026-12-23: review round 4 rework, by hand (A6 to A9)
+
+Commits `8da88034` (F1, F2), `0c971d05` (F6), then F7, F5 with F3, F4 with F9 and F10, and F1's early stop (`a5943947`).
+
+**Failing first.**
+- F1: `STOPPED push ... conflicts in intents/61-t61/metadata.yml ... git merge origin/main, resolve the files` where the undo had to be named.
+- F2: `--auto` printed `done merge merged feat/61-t61 into main` (exit 0, 1 expected).
+- F4, F9: the queue row of a booked automatic merge had `main_speaks: false`; the step 0 pins were red.
+- F5: `check 61 deliver` was eligible for a change to `intents/README.md`.
+- F6: `lowered §61 to supervised` on a booked record; the page's `lowerWrite` did not throw.
+- F7: the new case passes on the code as it was, and fails on the `!auto` mutant.
+- F10: the docs pin was red; the dry-run case is red with the new branch taken out.
+
+**Per finding.**
+- F1, F2 (A6): `originUndoProblem` in `main-story.mjs` is the one answer. Used by "push main" at start, by `mergeOriginAndRecheck` (every merge of origin/main: a resumed push, a lost push race), by `--auto` and both `check` kinds. A delivery by hand is told that `--undo` does not apply. Tests: `deliver-origin-undo.test.mjs` (two clones, files and records on origin, the named way out run).
+- F3 (A7, A8): the README's bullet says both; a new case holds "an intent that never had the level is unchanged".
+- F4, F9: `/auto` step 0, 1 and 9 and `/deliver` read the queue row's `main_speaks`, now also true for a booked automatic merge that origin lacks. Tests: `deliver-finish.test.mjs`, `gate-forms-docs.test.mjs`.
+- F5 (A9): `OWN_RULES` in `autonomy-lib.mjs`, refused in `tierCondition` with its own reason; the tier is unchanged. `autonomy-own-rules.test.mjs` derives the list from the imports.
+- F6: once `main` has booked the delivery, `autonomy lower`, the page's lower button and the mutant rule change nothing.
+- F7: one case in `deliver-auto.test.mjs`.
+- F10: the dry run's `preconditions check-intent:` line ends `only because a live check is owed and not recorded.`; `/auto` step 8 names it.
+
+**Checks.** Single test files with `--maxWorkers=2`, `tsc --noEmit` and `eslint scripts tools/orchestrator` are clean; `check:intent` fails only on the owed live check. The full `verify`, `build`, `e2e` and `npm run mutant` were not run; the skills' text was not tried in a real run.
