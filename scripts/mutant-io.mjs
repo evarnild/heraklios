@@ -121,15 +121,14 @@ export function restoreNow(ctx, writeOriginal = writeFileSync) {
     if (hashOf(abs) !== record.origHash) return { ok: false, why: `${record.file} does not hash to the original after the copy` };
     const dirty = statusOf(ctx.top, record.file);
     if (dirty) return { ok: false, why: `git status still shows ${dirty}` };
-    rmSync(recordFile(ctx.dir), { force: true });
-    rmSync(backupFile(ctx.dir), { force: true });
+    clearMutant(ctx.dir);
     return { ok: true };
   } catch (e) {
     return { ok: false, why: e.message };
   }
 }
 
-/** Removes record and backup without touching the file (it already is the original). */
+/** Removes record and backup, once the file is the original again; never touches the file. */
 export function clearMutant(dir) {
   rmSync(recordFile(dir), { force: true });
   rmSync(backupFile(dir), { force: true });
