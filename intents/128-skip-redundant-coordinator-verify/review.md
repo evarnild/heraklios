@@ -693,6 +693,15 @@ The second reading was done by a fresh reviewer who had not seen this report. It
   6. [agent] Run `npm run mutant -- --restore`, then `npm run mutant -- --status` and `git status --short`. — you should see: `mutant LIVE in src/engine/dice.ts restored`, `no mutant`, an empty status, and the file equal to the saved copy byte for byte.
   7. [agent] Run `MSYS_NO_PATHCONV=1 npm run -s mutant -- --file src/engine/dice.ts --find 'Every die in the game' --replace '// Every die in the game' --name ARG` (inside a comment, so no test can fail). — you should see two lines: `ARG: applied in src/engine/dice.ts: >>>// Every die in the game<<< in place of >>>Every die in the game<<<` with both slashes, then `ARG: survived, <F> files, <T> tests` with the counts of step 1; exit 3, and `git status --short` empty.
 
+result: pass
+
+Run by a fresh live checker on 2026-12-23 at 5e49e8b2, after the KonMari step. Page: https://claude.ai/artifact/9M6f6F14dLoKwmVxdRYWjG (private). Copy: [`live-check/result.md`](live-check/result.md).
+
+- Step 1 [agent]: pass. `covered: 5e49e8b …, 182 files, 2943 tests, 17 warnings`, the counts of verify's own output.
+- Step 2 [agent]: pass. Step 3 [agent]: pass. Step 4 [agent]: pass; nothing changed. Step 5 [agent]: pass. Step 6 [agent]: pass; the file is back byte for byte. Step 7 [agent]: pass.
+- **Coordinator, re-run:** steps 2 to 7 with the checker's scripts, into another folder: the same results.
+- Seen besides: the hard kill of step 3 leaves folders of the interrupted tests in the temp folder.
+
 ## Not checked
 
 1. The live-check steps on the code after the KonMari step, which may still change it.
