@@ -142,3 +142,84 @@ Re-read on `main` at `e905e8be`.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtasks 0-10 (implementer)
+
+Commits: `4467e7ce` (S1), `67fc3922` (S2), `3a59863d` (S3), `8222455c` (S4),
+`d9d97269` (S5), `0c5df867` (S6), `2e4c82d0` (S7), `3d2da131` (S8),
+`81d5ac9f` (S9), `c4d876db` (lint count).
+
+Shipped: `npm run verify` is `scripts/verify-run.mjs` and records each run;
+`npm run verify:covered`; `npm run mutant` (apply, `--status`, `--restore`);
+the `mutant left in worktree` red stop; `sessions` and `deliver` name a left
+mutant; the skills, agents (G1 a), policy and runbook. S0: §116 is not on this
+branch and the cited lines used still meant what the plan says. The vitest and
+eslint fixtures (`scripts/test-support/tool-output.mjs`) are copied from real
+single-file runs of this checkout, shortened.
+
+Tests, run file by file: verify-record-lib 29, mutant-lib 45, mutant 10,
+verify-run 9, verify-covered 4, mutant-rules-docs 13 (new); stops-lib 34,
+session-lib 42, sessions 5, deliver 41; claim-docs, gate-forms-docs,
+main-sync-lib, push-rules-docs, templates-docs, update-rules-docs pass.
+Lint: `17 problems (0 errors, 17 warnings)`, the cap. `check:intent`: PASS.
+
+**Left to the coordinator (memory):** the full `npm run verify` and the full
+suite were not run, so S10's real `verify` then `verify:covered -- --commit
+HEAD`, and any real `npm run mutant`, are still to do (also the live check).
+`verify:covered` on this branch answered `not covered: no verify record`.
+
+Divergences:
+- `STEPS` lives in `verify-record-lib.mjs`; `coveredVerdict` takes `dirtyNow`
+  (porcelain lines, so a dirty lock file is named) instead of `cleanNow`.
+- One more "not covered" reason: the record's steps are not build, lint and
+  test (a record written under the test seam never covers).
+- `restoreNow` with a run's own context leaves another run's record alone (a
+  refused second apply must not restore the first one's mutant).
+- A suite that ends without an exit code gives `no result`, exit 1.
+- `mutantLines` keeps the row order, as `behindLines` does.
+- `templates-docs.test.mjs` pins the review skill's version: 0.4.0 → 0.4.1.
+- `sessionsData`'s session object moved to a helper to keep 17 warnings.
+- Not changed: `CLAUDE.md`'s command list (no subtask names it) and the
+  orchestrator page's `dirty` cell, which does not show `mutant`.
+
+### 2026-12-22 — rework after review round 1 (implementer)
+
+Commits: `55d87abf` (F1), `5eec1bb1` (F2/A1, F12, F3), `e25303ba` (F4, F5,
+F6/A2, F12, F13/A3, F14/A4, F15, F16, F17 in the texts).
+
+Shipped: a red run with no named test is `no result`, exit 1; `npm run mutant`
+prints the text it applied; every recipe carries `MSYS_NO_PATHCONV=1` and the
+load-error rule; mutants on a branch without the script run with the main
+checkout's script; a run in progress is never a stop; the mutant stop keeps an
+earlier reason; e2e mutants are copied first; the README paragraph.
+
+Tests, run file by file: verify-run 11, mutant-lib 49, mutant 15,
+mutant-rules-docs 28, stops-lib 34, templates-docs 20, push-rules-docs 11,
+gate-forms-docs 6, update-rules-docs 32, claim-docs 8. The mutants R5, R7, I4,
+L12, M1, M5, M8, M9, T3, K1, K2, L9, T4 (and T6, X4, X5) are killed; T3 and T4
+were re-aimed at the moved lines. The full suite and verify were not run
+(memory). `check:intent`: FAIL only because the live check is owed.
+
+Divergences:
+- **Not done: the two `CLAUDE.md` command lines of A2.** The implementer may
+  not change `CLAUDE.md` on an agent's message; left to the coordinator.
+- `suiteOutcome` in `mutant-lib.mjs` now holds the line and exit code (testable
+  without a signal); `restoreNow` takes an injected writer.
+- The texts add to A3: a mutant left by the main checkout's script on an old
+  branch is found with that script's `--status`.
+- In Git Bash the main checkout's script path must be `C:/…`: the `/c/…` form
+  fails with the prefix.
+
+### 2026-12-23 — rework after review round 2 (implementer)
+
+Commits: `9070fef7` (F1, F5, F6, F8, F9, F10, F11, F12, F13; texts and
+their doc tests, no script behaviour).
+
+Tests, run file by file: mutant-rules-docs 35, templates-docs 20,
+push-rules-docs 11, gate-forms-docs 6, update-rules-docs 32, claim-docs 8,
+stops-lib 34, review-layout 6. The new and changed sentences were seen failing
+first; each was then dropped once from each file (35 mutants, all killed). No
+verify, full suite or build (another run had the heavy slot).
+
+Divergences: none. `.codex/agents/heraklios-reviewer.toml` is unchanged: it is
+read-only and runs no mutants (G1 a).

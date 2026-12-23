@@ -273,6 +273,52 @@ output schema (see [§1](#1-agent-workflow)). The feature brief
 `npm run queue` points at) is the only per-run content the prompts
 need to carry; process rules live in the agent files.
 
+### A mutant left by an interrupted run
+
+`npm run mutant` (§128) writes a backup (`mutant.bak`) and a record
+(`mutant.json`) under the worktree's git dir
+(`git rev-parse --absolute-git-dir`, then `heraklios/`) before it changes the
+file, and deletes them once the file is back. A memory kill, a closed session
+or `TerminateProcess` leaves both, and the mutant, in place. `npm run
+sessions` then shows `mutant` in the `dirty` column, and `npm run verify` and
+`npm run deliver` refuse.
+
+In that worktree:
+
+```bash
+npm run mutant -- --status    # no mutant, or file, name, age and whether its pid runs
+npm run mutant -- --restore   # restores by copy and checks the hash
+```
+
+On a branch cut before §128 there is no `mutant` script (`Missing script`): use
+the main checkout's, from the worktree, as `node
+<main checkout>/scripts/mutant.mjs --status` (the main checkout written as
+`C:/…`).
+
+A refusal changes nothing:
+
+- **the process that applied the mutant is still running**: a run is in
+  progress. Wait for it. Windows reuses process ids, so check what the pid is
+  (`tasklist /FI "PID eq <pid>"`; in Git Bash `tasklist //FI "PID eq <pid>"`);
+  if it is another program, restore by hand as below.
+- **the file was edited since the mutant was applied**: the command prints the
+  hashes and the diff against the backup. Keep what you want of the edit, then
+  restore by hand.
+- **the backup is missing or does not hash to the recorded original**: compare
+  the file with `git diff`, and undo the `find`/`replace` pair the record holds
+  by editing.
+
+A restore that fails (exit 4) is not a refusal: the record stays, in phase
+`restoring`, and the next `--restore` copies the backup over whatever the file
+holds, edits included. Save any edit elsewhere first.
+
+By hand: copy `heraklios/mutant.bak` over the file (or keep your edit, without
+the mutant), check `git diff` and `git status --short`, then delete
+`mutant.json` and `mutant.bak`. Never `git checkout --`, which would also drop
+uncommitted work in the file.
+
+---
+
 ## 5. The Unity shell and its parity gate (§85)
 
 A second front end lives in `unity/`: a Unity 6000.6.12f1 project that runs the

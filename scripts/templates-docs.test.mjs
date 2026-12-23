@@ -212,7 +212,7 @@ describe('the review template, the policy and /review (B14-B16, AC1, AC2, AC4)',
   });
 
   it('bumps the four drafting and review skills\' stamps to the version in their metadata (B22)', () => {
-    const versions = { spec: '0.2.0', 'build-plan': '0.3.0', review: '0.4.0' };
+    const versions = { spec: '0.2.0', 'build-plan': '0.3.0', review: '0.4.1' };
     for (const [name, v] of Object.entries(versions)) {
       const s = skill(name);
       expect(s).toContain(`  version: ${v}`);

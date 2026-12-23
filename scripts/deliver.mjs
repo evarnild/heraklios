@@ -26,6 +26,7 @@ import { branchPushDryNote, cleanup, errText, gitOk, leftoverFolder, pushBranchI
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
+import { mutantProblem } from './mutant-io.mjs';
 import { cleanUpdateMerge } from './update-branch-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, commitPaths, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
@@ -87,6 +88,10 @@ function checkStart(root, loc, dryRun) {
   if (!who.ok) throw new Stop('start', who.error);
   me = who.who;
   checkMetadataClean(root, loc);
+  // §128 B11: before the first write (syncMain). A dry run says so and goes on.
+  const mutant = mutantProblem([root, loc.branchExists ? worktreeRowOf(root, loc.branch)?.path : null]);
+  if (mutant && !dryRun) throw new Stop('start', mutant);
+  if (mutant) say('WOULD STOP', 'start', mutant);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
   const branch = loc.branchExists ? loc.branch : null;

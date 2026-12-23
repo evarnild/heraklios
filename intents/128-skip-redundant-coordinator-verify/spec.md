@@ -49,7 +49,7 @@ Recommend a: in a hash-matched case a restore is exact and loses nothing; any ot
 
 - An agent with a shell could write the record by hand; nothing makes it tamper-evident. The briefs forbid writing under `.git/heraklios/`.
 - A flaky test that passed once is covered as green. Today's re-run would be a second sample.
-- The counts are parsed from vitest 5.0.3's default reporter and eslint's stylish summary; a reporter change makes them `unreadable`, which forces verify (safe), and the mutant result then says "killed, test unreadable".
+- The counts are parsed from vitest 5.0.3's default reporter and eslint's stylish summary; a reporter change makes them `unreadable`, which forces verify (safe), and the mutant command then says "no result" *(A1)*.
 - A hard kill (memory kill, `TerminateProcess`) cannot run a handler; only the record covers it. Orphaned vitest workers may keep memory after such a kill.
 - "Verify has never disagreed with the reviewer" is this session's memory, not a measured history.
 
@@ -57,6 +57,11 @@ Recommend a: in a hash-matched case a restore is exact and loses nothing; any ot
 
 - 2026-12-22T14:15Z eric@new-lenovo: "128 all recommended, spec accepted" — Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a.
 - 2026-12-22T14:32Z eric@new-lenovo: "128 G1 a" (plan G1) — B13 and AC9 cover only the files that carry the mutant rule today: `.claude/agents/heraklios-{reviewer,konmari}.md`, `.codex/agents/heraklios-konmari.toml`, `/review`, `/auto`, `/konmari` and `REVIEW-POLICY.md` pass 4. The two implementer files and `.codex/agents/heraklios-reviewer.toml` (read-only) stay as they are, and AC9 also asserts that the Codex reviewer still says "Do not modify files".
+- 2026-12-22T21:27Z eric@new-lenovo: "/auto 128 F2 a, F6 a, F13 a, F14 a" (review round 1):
+  - **A1** (F2 a): a red run that names no failing test or file is `no result`, exit 1, never "killed". Changes B8.
+  - **A2** (F6 a): the README paragraph and two lines in `CLAUDE.md`'s command list. Adds to B13.
+  - **A3** (F13 a): on a branch without the `mutant` script, `Missing script` from `--status` means go on, and mutants run with the main checkout's script from the worktree. Changes B12 and B13.
+  - **A4** (F14 a): a mutant run in progress is skipped or left for the next pass, never a stop. Changes B12.
 
 ## Sources that apply
 
@@ -101,7 +106,7 @@ Kit tooling:
   - It writes the backup (`<git-dir>/heraklios/mutant.bak`) and then the record (`mutant.json`: file, name, find, replace, `origHash`, `mutantHash`, pid, `whoami`, start time, `phase: applied`) **before** it writes the mutant. Then it checks that the file's hash changed.
   - It runs `npm test` and restores by copy from the backup. It checks that the file hashes to `origHash` and that `git status --porcelain -- <file>` is empty, then deletes the record and the backup.
   - Bytes outside the replaced text, CRLF line endings and a BOM are kept.
-- **B8** The result is one line: `<name>: killed by <test> [+N more] (<F> failed)` (exit 0), `<name>: survived, <files> files, <tests> tests` (exit 3), or a load or compile failure named as the failing file (killed). If the restore fails, the record stays and the exit code is 4. On SIGINT, SIGTERM, SIGHUP or SIGBREAK the command restores before it exits.
+- **B8** The result is one line: `<name>: killed by <test> [+N more] (<F> failed)` (exit 0), `<name>: survived, <files> files, <tests> tests` (exit 3), or a load or compile failure named as the failing file (killed). A red run that names no failing test or file is no result: `<name>: no result, the suite named no failing test` (exit 1) *(A1)*. If the restore fails, the record stays and the exit code is 4. On SIGINT, SIGTERM, SIGHUP or SIGBREAK the command restores before it exits.
 - **B9** *(Q7)* `npm run mutant -- --status` prints `no mutant` or the record (file, name, age, whether its pid is alive). `npm run mutant -- --restore` works by hashes:
   - if the backup does not hash to `origHash`, it refuses;
   - if the recorded pid is alive on this computer, it refuses;
@@ -113,7 +118,9 @@ Kit tooling:
 - **B12** *(Q7)* `/auto` step 1 (every start or resume), `/drain`'s start, `/konmari` before its check, and `/auto` 5.4 before the second reading run `npm run mutant -- --status` in the worktree.
   - A record that B9 can restore is restored, the report says `§<id> mutant <name> restored`, and the interrupted step is redone as the resume table says.
   - Otherwise the run stops with `auto_stopped: mutant left in worktree`, a new `RED` reason cleared by the maintainer's word.
-- **B13** The mutant recipe in prose is replaced by `npm run mutant`, with "never `git checkout --`" and "end with `git status --short` clean" kept. This applies to the reviewer, implementer and KonMari agents (Claude and Codex), `/review` §3, `/auto` steps 6 and 10, `/konmari` §3 and Safety, and `REVIEW-POLICY.md` pass 4. `/drain` item 4 lists `npm run mutant` as a heavy step and `verify:covered` as not heavy. `docs/runbook.md` §4 gains "A mutant left by an interrupted run" (status, restore, what a refusal means).
+  - A mutant run still in progress is not a leftover *(A4)*: a worktree that a session or one of the coordinator's own agents is using is skipped, and while the record's process is alive nothing is written and that intent waits for the next pass. The stop is for a restore that is refused for another reason, or that fails.
+  - On a branch cut before §128 there is no `mutant` script, so there can be no record: go on *(A3)*.
+- **B13** The mutant recipe in prose is replaced by `npm run mutant`, with "never `git checkout --`" and "end with `git status --short` clean" kept. This applies to the reviewer, implementer and KonMari agents (Claude and Codex), `/review` §3, `/auto` steps 6 and 10, `/konmari` §3 and Safety, and `REVIEW-POLICY.md` pass 4. `/drain` item 4 lists `npm run mutant` as a heavy step and `verify:covered` as not heavy. `docs/runbook.md` §4 gains "A mutant left by an interrupted run" (status, restore, what a refusal means). On a branch cut before §128, mutants run through the main checkout's script, started in the worktree: `node <main checkout>/scripts/mutant.mjs …` *(A3)*. `README.md` has a short paragraph on the record, the skip and the mutant command, and `CLAUDE.md`'s command list names `npm run verify:covered` and `npm run mutant` *(A2)*.
 
 ## Interpretations
 

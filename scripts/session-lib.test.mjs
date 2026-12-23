@@ -9,6 +9,7 @@ import {
   eventRecordFrom,
   formatEvent,
   formatStatusTable,
+  mutantLines,
   sessionsData,
   gateSummary,
   latestEventByWorktree,
@@ -374,6 +375,7 @@ describe('sessionsData (sessions --json, spec §52 B3)', () => {
       {
         id: '27', branch: 'refactor/27-x', path: 'C:/wt/27-x', status: 'in-progress', gates: 'I·P', auto: '',
         ahead: 2, behind: 0, dirty: 3, port: 5227,
+        mutant: { file: 'src/a.ts', name: 'M1', since: '2026-12-22T11:00:00Z' },
         session: { state: 'working', since: '2026-10-07T11:56:00Z', detail: '' },
       },
       {
@@ -386,19 +388,38 @@ describe('sessionsData (sessions --json, spec §52 B3)', () => {
     expect(sessionsData(rows, now)).toEqual([
       {
         id: '30', branch: 'feat/30-y', path: 'C:/wt/30-y', status: 'accepted', gates: 'I·-·-', auto: 'auto · r1',
-        ahead: 0, behind: 1, dirty: 0, port: 5230, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: null,
+        ahead: 0, behind: 1, dirty: 0, port: 5230, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: null, mutant: null,
         session: { state: 'needs you', since: '2026-10-07T11:59:30Z', ageSeconds: 30, detail: 'Claude needs permission' },
       },
       {
         id: '27', branch: 'refactor/27-x', path: 'C:/wt/27-x', status: 'in-progress', gates: 'I·P', auto: '',
         ahead: 2, behind: 0, dirty: 3, port: 5227, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: null,
+        mutant: { file: 'src/a.ts', name: 'M1', since: '2026-12-22T11:00:00Z' },
         session: { state: 'working', since: '2026-10-07T11:56:00Z', ageSeconds: 240, detail: '' },
       },
       {
         id: null, branch: 'main', path: 'C:/repo', status: null, gates: '', auto: '',
-        ahead: null, behind: null, dirty: null, port: null, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: { ahead: 2, deliveries: [{ id: '5', who: null }], ageSeconds: 60 },
+        ahead: null, behind: null, dirty: null, port: null, kind: 'worktree', pushed: null, holder: null, staleDays: null, reviewed: false, originMain: { ahead: 2, deliveries: [{ id: '5', who: null }], ageSeconds: 60 }, mutant: null,
         session: { state: 'no events', since: null, ageSeconds: null, detail: '' },
       },
+    ]);
+  });
+});
+
+describe('a mutant left in a worktree (§128 B10)', () => {
+  const row = (over) => ({ id: '27', branch: 'feat/27-x', path: 'C:/wt/27-x', ahead: 0, behind: 0, dirty: 1, session: { state: 'idle', since: null, detail: '' }, ...over });
+  const mutant = { file: 'src/a.ts', name: 'M1', since: '2026-12-22T11:00:00Z' };
+  it("shows 'mutant' in the dirty column, also when git counts nothing", () => {
+    for (const dirty of [1, 0]) {
+      const table = formatStatusTable([row({ dirty, mutant })], Date.now()).split('\n');
+      expect(table[2].slice(table[0].indexOf('dirty'), table[0].indexOf('session')).trim()).toBe('mutant');
+    }
+    expect(formatStatusTable([row({ mutant: null })], Date.now())).not.toContain('mutant');
+  });
+  it('gives one line per mutant with its restore command, naming the branch without an id', () => {
+    expect(mutantLines([row({ mutant }), row({ id: '28' }), row({ id: null, branch: 'main', path: 'C:/repo', mutant })])).toEqual([
+      '§27: mutant M1 in src/a.ts since 2026-12-22T11:00:00Z; npm run mutant -- --restore in C:/wt/27-x',
+      'main: mutant M1 in src/a.ts since 2026-12-22T11:00:00Z; npm run mutant -- --restore in C:/repo',
     ]);
   });
 });
