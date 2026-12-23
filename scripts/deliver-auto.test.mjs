@@ -119,6 +119,21 @@ describe('deliver --auto', { timeout: 90_000 }, () => {
     expect(existsSync(join(repo, 'x.txt'))).toBe(false);
   });
 
+  it("leaves origin's older copy of the branch alone (§127 pushes it on a plain delivery); push main sends and removes it", () => {
+    const w = makeIntent(29);
+    git(repo, 'push', '-q', '-u', 'origin', `${w.branch}~1:refs/heads/${w.branch}`);
+    git(repo, 'branch', '-q', `--set-upstream-to=origin/${w.branch}`, w.branch);
+    const older = git(origin, 'rev-parse', w.branch);
+    const r = ship(['29', '--auto']);
+    expect(r.status, r.out).toBe(0);
+    expect(r.out).not.toMatch(/push-branch/);
+    expect(git(origin, 'rev-parse', w.branch)).toBe(older);
+    const p = ship(['--push']);
+    expect(p.status, p.out).toBe(0);
+    expect(p.out).toContain(`deleted branch ${w.branch}`);
+    expect(p.out).toContain(`deleted origin/${w.branch}`);
+  });
+
   it('stops at the preconditions on an escalate review, changing nothing', () => {
     makeIntent(23, { verdict: 'escalate' });
     const before = head();

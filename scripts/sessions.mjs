@@ -15,6 +15,7 @@ import {
   formatEvent,
   behindLines,
   formatStatusTable,
+  mutantLines,
   latestEventByWorktree,
   metadataColumns,
   originMovedLine,
@@ -32,6 +33,7 @@ import { whoami } from './maintainers-io.mjs';
 import { loadInbox } from './inbox-io.mjs';
 import { behindBase, originMoved } from './main-sync.mjs';
 import { waitingSection } from './inbox-lib.mjs';
+import { mutantSummary } from './mutant-io.mjs';
 
 const args = process.argv.slice(2);
 const root = mainCheckout(process.cwd());
@@ -90,6 +92,7 @@ function rowFor(wt, latest) {
     reviewed: isReviewed(wt.branch, intent?.dir),
     originMain: wt.branch === 'main' ? originMoved(root) : null,
     dirty: dirtyCount(wt.path),
+    mutant: mutantSummary(wt.path),
     port: parsed ? portFor(parsed.id) : null,
     session: sessionState(latest.get(pathKey(wt.path))),
   };
@@ -101,6 +104,8 @@ function printTable(rows) {
   console.log(formatStatusTable(rows, Date.now()));
   const behind = behindLines(rows);
   if (behind.length) console.log(`\n${behind.join('\n')}`);
+  const mutants = mutantLines(rows);
+  if (mutants.length) console.log(`\n${mutants.join('\n')}`);
   const ready = rows.filter((r) => r.status === 'in-review');
   if (ready.length) console.log(`Ready for /review: ${ready.map((r) => `§${r.id} ${r.branch}`).join(', ')}`);
   // What waits on the owner (§115 B9), from the same library as `npm run inbox`.

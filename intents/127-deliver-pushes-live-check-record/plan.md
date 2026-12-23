@@ -42,6 +42,8 @@ Recommend a: REVIEW-POLICY "Merging" already lets the coordinator push the branc
 ### Answers and amendments
 
 - 2026-12-22T14:11Z eric@new-lenovo: "127 all recommended" — G1 a, G2 a, G3 a, G4 a, G5 a.
+- 2026-12-22T21:27Z eric@new-lenovo: "/auto 127 F1 a" (review round 1, F1 a):
+  - F1: before `git branch -d`, `removeBranches` pushes only when `<b>` is already in `main` (`git merge-base --is-ancestor <b> main`), so `--cleanup` on an unmerged branch refuses as it did before. This narrows G1's second point by one clause. A test covers a pushed, unmerged branch with an unpushed commit.
 
 ## Goal
 
@@ -150,3 +152,31 @@ The existing `deliver.test.mjs` suite must stay green unchanged.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-22 — subtasks 0-5, one pass
+
+- **Commits:** `da857d78` failing-first test, `4c93284e` pure verdicts (1), `d83f41e9` push after the live-check step (2), `1048b05c` push before `branch -d` and the refusal text (3), `2f6ed718` dry run (4), `218aecdf` header (5).
+- **Subtask 0:** `git diff fbdf7d43 HEAD` is empty outside `intents/`; no cited line moved.
+- **Failing first** (`deliver-branch-push.test.mjs` on the unchanged scripts): 6 failed, 1 passed (the never-pushed branch, as expected). The first case printed the reported bug: `STOPPED  remove  git branch -d feat/8-t8 refused: warning: not deleting branch 'feat/8-t8' that is not yet merged to 'refs/remotes/origin/feat/8-t8', even though it is merged to HEAD ... hint: ... run 'git branch -D feat/8-t8'`.
+- **Shipped:** `branchPushVerdict` and `branchDeleteRefusal` (deliver-lib); `pushBranchIfBehind` and `branchPushDryNote` (deliver-cleanup); the push before the merge and before `branch -d`; the header.
+- **Tests (single files):** `deliver-branch-push` 7, `deliver-lib` 74, `deliver` 40, `deliver-sync` 31, `deliver-update` 9, all passed; the three existing end-to-end files are unchanged.
+- **Lint:** `17 problems (0 errors, 17 warnings)`, the cap of 17, none in `scripts/deliver*`.
+- **check:intent:** `type-check: PASS (intent 127, fix)`; `5 file(s), 370 line(s) changed outside intents/`.
+- **Not run here:** the full `npm run verify` (the coordinator runs it; memory on this machine) and the plan's mutation targets (left to review).
+- **Divergences:** `cleanup`'s branch half moved into a `removeBranches` helper (function length); the ancestor and behind-count test is one private `aheadOfOrigin`, shared by the push and the dry note; a successful push at remove appears in the `done remove` line. When `origin/<b>` is already behind and the live check is also pending, the dry note shows the count only.
+
+### 2026-12-22 — rework after review round 1 (F1 to F3)
+
+- **Commits:** `b8478e66` (F1, F2, F3), then this entry.
+- **F1 (a):** `removeBranches` pushes only when `<b>` is in `main`. New sandbox test: `--cleanup` on a pushed, unmerged branch with one unpushed commit stops at `remove` with the safe text, exit 1; the local branch and `origin/<b>` are unchanged. It failed first (`deleted branch feat/8-t8`, exit 0). The test of a first push that failed still ends `done remove`.
+- **F2:** the five assertions (M19, M23, M24, M33, M34). The sandbox hook now declines updates of `feat/*` and lets deletes through.
+- **F3:** the `shipped` session event carries only the first line of `left`. Its assertion is in the `LEFT` test; the multi-line detail failed it first.
+- **F4 to F6:** unchanged.
+- **Mutants:** M19, M23, M24, M33, M34 and the new N1 (push without the "in `main`" condition) are all killed by `deliver-branch-push` and `deliver-lib`.
+- **Tests (single files):** `deliver-branch-push` 8, `deliver-lib` 75, `deliver` 40, `deliver-sync` 31, `deliver-update` 9, all passed. ESLint on `scripts/deliver*.mjs` clean; `check:intent` PASS.
+- **Not run here:** `npm run verify` and e2e (the coordinator's).
+- **Divergences:** none.
+
+### 2026-12-23 — rework after review round 2 (F1)
+
+- `418aa6a8`: one case in `deliver-branch-push.test.mjs` (a branch equal to `origin/<b>`, no live check to record, held by another maintainer: delivers, no `push-branch` line, both branches gone). No script changed. P3a, P3b, N1 and M23 are killed. `deliver-branch-push` 9, `deliver-lib` 75, `deliver` 40 passed; ESLint clean on the test file. F2 to F4 unchanged.

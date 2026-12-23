@@ -7,8 +7,9 @@ import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runPushBranch } from './branch-copy-io.mjs';
 import { removeEvidence } from './deliver-evidence.mjs';
-import { remoteRemoveVerdict, remoteStartVerdict } from './deliver-lib.mjs';
+import { branchDeleteRefusal, branchPushVerdict, remoteRemoveVerdict, remoteStartVerdict } from './deliver-lib.mjs';
 import { git } from './session-io.mjs';
 import { parseWorktreeList, pathKey, worktreePathFor } from './session-lib.mjs';
 import { PROMPT_FREE_ENV } from './push-branch-lib.mjs';
@@ -62,6 +63,41 @@ export function remoteStartProblem(root, loc) {
   return remoteStartVerdict({ branch: loc.branch, remoteExists, remoteInLocal });
 }
 
+/** How many commits origin/<b> (as last fetched) lacks of <b>, when a push would send them; else 0. */
+function aheadOfOrigin(root, loc) {
+  const b = loc.branch;
+  if (!loc.branchExists || !gitOk(root, 'rev-parse', '--verify', '-q', `refs/heads/${b}`)) return 0;
+  const remote = remoteTip(root, b);
+  if (remote === null || !gitOk(root, 'merge-base', '--is-ancestor', remote, `refs/heads/${b}`)) return 0;
+  return Number(git(root, 'rev-list', '--count', `${remote}..refs/heads/${b}`));
+}
+
+/**
+ * §127 G4 dry run: what would be pushed, or null. `pending` says the run
+ * records the live check first, which is itself a commit to push.
+ */
+export function branchPushDryNote(root, loc, pending) {
+  const b = loc.branch;
+  if (!loc.branchExists || remoteTip(root, b) === null) return null;
+  const ahead = aheadOfOrigin(root, loc);
+  const would = `would push ${b} to origin/${b} (push-branch)`;
+  if (ahead) return `${would} (${ahead} commit${ahead === 1 ? '' : 's'} origin/${b} lacks)`;
+  return pending ? `${would} after recording the live check` : null;
+}
+
+/**
+ * §127 G1: pushes <b> through push-branch when origin/<b> exists and is a strict
+ * ancestor of <b> (the live-check commit, or any other unpushed commit of the
+ * intent), so that `git branch -d`, which compares with the upstream, is not
+ * refused for it. A branch origin does not have is never pushed. Returns null
+ * when there is nothing to push, else push-branch's `{ status, output }`.
+ */
+export function pushBranchIfBehind(root, loc) {
+  if (!aheadOfOrigin(root, loc)) return null;
+  const r = runPushBranch(root, String(loc.metadata.id));
+  return { status: r.status, output: `${r.stdout ?? ''}${r.stderr ?? ''}` };
+}
+
 /** B17 dry run: what the remove step would do about origin/<b> (as last fetched). */
 export function remoteDryNote(root, loc) {
   return remoteTip(root, loc.branch) ? `would delete origin/${loc.branch}` : `no origin/${loc.branch} (as last fetched)`;
@@ -84,6 +120,35 @@ function removeRemoteBranch(root, b) {
   return remoteRemoveVerdict({ branch: b, fetched, remoteExists, remoteInMain, pushOk });
 }
 
+/**
+ * §127 G3: push what origin/<b> lacks, then `git branch -d` and B17's remote
+ * delete, appending to `parts`. A failed push keeps both branches and returns
+ * before `-d`. It pushes only a branch already in main: `-d` accepts a branch
+ * merged into its upstream, so pushing an unmerged one (`--cleanup`) would
+ * delete what git refuses today. Returns what is left for the owner, or null.
+ */
+function removeBranches(root, id, loc, parts) {
+  const b = loc.branch;
+  const inMain = gitOk(root, 'merge-base', '--is-ancestor', `refs/heads/${b}`, 'main');
+  const pushed = inMain ? pushBranchIfBehind(root, loc) : null;
+  if (pushed) {
+    const v = branchPushVerdict({ ...pushed, branch: b, id, at: 'remove' });
+    parts.push(v.text);
+    if (v.kind === 'left') return v.left;
+  }
+  if (loc.branchExists && gitOk(root, 'show-ref', '--verify', '--quiet', `refs/heads/${b}`)) {
+    try {
+      git(root, 'branch', '-d', b);
+    } catch (e) {
+      throw new Stop('remove', branchDeleteRefusal({ branch: b, id, gitText: errText(e) }));
+    }
+    parts.push(`deleted branch ${b}`);
+  }
+  const remote = removeRemoteBranch(root, b);
+  if (remote.text) parts.push(remote.text);
+  return remote.left;
+}
+
 /** Step 7. Returns report text and what, if anything, is left for the owner. */
 export function cleanup(root, id, loc) {
   const parts = [];
@@ -96,19 +161,10 @@ export function cleanup(root, id, loc) {
     }
     parts.push(`removed worktree ${wt.path}`);
   }
-  if (loc.branchExists && gitOk(root, 'show-ref', '--verify', '--quiet', `refs/heads/${loc.branch}`)) {
-    try {
-      git(root, 'branch', '-d', loc.branch);
-    } catch (e) {
-      throw new Stop('remove', `git branch -d ${loc.branch} refused: ${errText(e)}`);
-    }
-    parts.push(`deleted branch ${loc.branch}`);
-  }
-  const remote = removeRemoteBranch(root, loc.branch);
-  if (remote.text) parts.push(remote.text);
+  const branchLeft = removeBranches(root, id, loc, parts);
   const ev = removeEvidence(root, id);
   if (ev.text) parts.push(ev.text);
   const text = parts.join('; ') || 'worktree and branch already gone';
   const folder = (wt && existsSync(wt.path) ? wt.path : null) ?? leftoverFolder(root, id, loc);
-  return { text, left: [folder ? folderLeft(folder, id) : null, remote.left, ev.left].filter(Boolean).join('; ') || null };
+  return { text, left: [folder ? folderLeft(folder, id) : null, branchLeft, ev.left].filter(Boolean).join('; ') || null };
 }

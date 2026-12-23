@@ -800,6 +800,45 @@ describe('npm run deliver: KonMari commits after the review (§61 F1)', { timeou
   });
 });
 
+describe('npm run deliver: a mutant left behind (§128 B11)', { timeout: 90_000 }, () => {
+  const leave = (w) => {
+    const dir = join(git(w, 'rev-parse', '--absolute-git-dir'), 'heraklios');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'mutant.json'), JSON.stringify({ file: 'src/a.ts', name: 'M4', startedAt: '2026-12-22T11:00:00Z' }));
+    return () => rmSync(dir, { recursive: true, force: true });
+  };
+
+  it('stops at start before the first write, for a mutant in the worktree or in the main checkout', () => {
+    const w = makeIntent(70);
+    pushFromElsewhere('e70'); // origin/main is ahead: the start step would fast-forward main
+    try {
+      for (const where of [w.path, repo]) {
+        const clear = leave(where);
+        try {
+          const before = snapshot(w);
+          const r = ship(['70']);
+          expect(r.status, out(r)).toBe(1);
+          expect(r.stdout).toMatch(/STOPPED\s+start\s+mutant M4 is left in src\/a\.ts/);
+          expect(r.stdout).toContain('npm run mutant -- --restore');
+          expect(snapshot(w)).toEqual(before);
+          const dry = ship(['70', '--dry-run']);
+          expect(dry.status, out(dry)).toBe(0);
+          expect(dry.stdout).toMatch(/WOULD STOP\s+start\s+mutant M4 is left in src\/a\.ts/);
+          expect(dry.stdout).toMatch(/preconditions/);
+          expect(snapshot(w)).toEqual(before);
+        } finally {
+          clear();
+        }
+      }
+      expect(ship(['70', '--dry-run']).stdout).not.toContain('mutant');
+    } finally {
+      catchUpWithOrigin();
+      git(repo, 'worktree', 'remove', '--force', w.path);
+      git(repo, 'branch', '-D', w.branch);
+    }
+  });
+});
+
 describe('npm run deliver: the intent\'s remote branch (§112 B17)', { timeout: 90_000 }, () => {
   const originHas = (b) => {
     try {

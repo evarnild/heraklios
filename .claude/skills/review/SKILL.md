@@ -3,7 +3,7 @@ name: review
 description: Run heraklios's review policy against a branch and write the review report (intents/<id>-<slug>/review.md) with passes, findings, a Not-checked section and an attest/escalate/rework verdict. Use before merging any heraklios branch into main, or to re-review after rework. Invoke as /review [branch].
 metadata:
   owner: evarnild
-  version: 0.4.0
+  version: 0.4.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -15,7 +15,7 @@ metadata:
 policy first, every time — it changes, and the version you remember may not
 be current.
 
-Stamp: `<!-- generated-by: heraklios/review@0.4.0 -->` as the first line of
+Stamp: `<!-- generated-by: heraklios/review@0.4.1 -->` as the first line of
 `review.md`.
 
 ## 0. Orient
@@ -39,6 +39,9 @@ For a substantial branch, delegate the passes to the `heraklios-reviewer`
 agent with this skill's instructions and the policy, then assemble its
 output into the report. Do not trust an implementer's self-report — and do
 not trust a sub-agent's either: re-run the commands whose results you quote.
+(One exception, for the coordinator of an `/auto` run only: it re-runs `npm run
+verify` only when its record does not already cover the reviewed commit,
+`/auto` step 6, §128 B4. The reviewer always runs it.)
 
 ## 1. Mechanical checks first
 
@@ -68,8 +71,26 @@ Never lower a tier.
 Run all ten from `REVIEW-POLICY.md`, in order. For each, record
 `pass`, `findings (n)`, or `not run — <why>`. Pass 4 (mutations) is the
 expensive one and the one that has mattered most here: one mutation per
-changed behavioural line, full suite each time, back up and restore files
-yourself (never `git checkout --`), end with `git status --short` clean.
+changed behavioural line, full suite each time, run with
+`MSYS_NO_PATHCONV=1 npm run mutant -- --file <path> --find <text> --replace
+<text> --name <M-id>` (§128: it restores by copy; never `git checkout --`), one
+at a time, after `npm run mutant -- --status` says `no mutant` (on `Missing
+script`, ask the main checkout's script, below); end with `git status --short`
+clean.
+In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
+`--replace` that starts with `/` can be changed on the way in. In PowerShell
+leave it out. `no result` (exit 1) means a red run that named no failing test,
+for example a crashed worker: run it again once; a second `no result` goes
+under Not checked. For every result, compare the `applied` line with the
+mutant you meant: a shell can change the text, so quote `--find` and
+`--replace` with single quotes. A mutant that does not parse proves nothing:
+fix the text and run it again. On a branch cut before §128 there is no
+`mutant` script: run `MSYS_NO_PATHCONV=1 node <main
+checkout>/scripts/mutant.mjs` with the same options from the worktree, the
+main checkout written as `C:/…`.
+A mutant that only an e2e scenario can catch stays by hand: copy the file to
+your scratch folder first, apply the change, run the scenario, copy it back,
+and check that `git status --short` is clean.
 
 ## 4. Write `review.md`
 

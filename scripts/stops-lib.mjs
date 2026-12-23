@@ -37,13 +37,15 @@ export const READY = ['ready for /deliver', 'ready for /ship'];
 export const DELIVERED = ['delivered'];
 /**
  * Stops the owner clears by saying the cause is gone (/auto step 1's last row):
- * a red, an agent error, a mismatch, a held worktree, too many sessions.
+ * a red, an agent error, a mismatch, a mutant left in the worktree, a held
+ * worktree, too many sessions.
  */
 export const RED = [
   'red verify',
   'red check:intent',
   'agent error',
   're-check mismatch',
+  'mutant left in worktree',
   'live check mismatch',
   'ship dry-run blocked',
   'branch push rejected',
