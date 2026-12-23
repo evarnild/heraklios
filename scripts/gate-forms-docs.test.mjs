@@ -149,7 +149,7 @@ describe('the old rule is never stated without the level (\u00a7116 F11)', () =>
 describe('the skills say where the record is read and made (\u00a7116)', () => {
   const skill = (name) => flat(readFileSync(`.claude/skills/${name}/SKILL.md`, 'utf8'));
   it('F2: main\'s copy once main holds the merge, and nothing written on the branch for three stops', () => {
-    expect(skill('auto')).toContain('from then on read `main`\'s copy');
+    expect(skill('auto')).toContain('read `main`\'s copy (`git show main:intents/<id>-<slug>/metadata.yml`)');
     expect(skill('auto')).toMatch(/`red verify after the auto merge`, write nothing on the branch/);
   });
   it('F13: the run\'s words go without their slash', () => {
@@ -169,3 +169,32 @@ describe('the skills say where the record is read and made (\u00a7116)', () => {
     expect(flat(readFileSync('REVIEW-POLICY.md', 'utf8'))).toContain('it still finishes, without a push, an auto merge');
   });
 });
+
+// §116 review round 3: the sentences that keep a run on the right record.
+describe('the skills after an automatic delivery (\u00a7116, round 3)', () => {
+  const skill = (name) => flat(readFileSync(`.claude/skills/${name}/SKILL.md`, 'utf8'));
+  it('F3: main\'s copy after an undo only until the branch is rebuilt', () => {
+    expect(skill('auto')).toContain('once that merge is undone (it starts with `Revert`), read `main`\'s copy until the branch is rebuilt');
+    expect(skill('auto')).toContain('no longer says the branch holds the reverted commits, read and write the branch\'s copy again');
+    expect(skill('auto')).not.toContain('reverted or not');
+  });
+  it('F8: only main is written while it holds the merge, and the level\'s path comes before the ready stop', () => {
+    const auto = skill('auto');
+    expect(auto).toContain('**write only on `main`**: no commit on the branch and no `push-branch`');
+    expect(auto).toContain('items 0 and 1 write on `main`, and nothing is pushed');
+    expect(auto).toContain('this comes before any `ready` report or stop. First clear an old stop');
+    expect(auto.indexOf('this comes before any `ready` report or stop')).toBeLessThan(auto.indexOf('Set `auto_stopped: ready for /deliver`'));
+    expect(auto).toContain('a session closed after `--auto`, before its stop');
+  });
+  it('F2, F6, F7: an approval that does not count, and asking for one to finish a red merge', () => {
+    expect(skill('auto')).toContain('A recorded `live_checked:` does not always count.** One from before an undo does not');
+    expect(skill('auto')).toContain('Run the check whatever `live_checked:` holds');
+    expect(skill('auto')).toContain('"live check approved <id>, /deliver <id>"');
+    expect(skill('deliver')).toContain('**Finishing a red automatic merge** stops at `live-check`');
+  });
+  it('F9: "push main" names no id, and words naming the level and the id raise it', () => {
+    expect(skill('drain')).toContain('Words that name no id authorise nothing, except "push main"');
+    expect(flat(readFileSync('CLAUDE.md', 'utf8'))).toContain('without a maintainer\'s words naming the level and the id');
+  });
+});
+

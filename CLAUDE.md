@@ -110,7 +110,8 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   `YYYY-MM-DD by-agent` values stay valid. Each intent has a `holder:` on
   `main`; `/spawn` and `/auto` refuse one another person holds (`npm run hold`).
   `by-auto` records exist only under `intents/README.md` → "The autonomy level"
-  (§116), and no agent ever raises an intent's `autonomy:`.
+  (§116), and no agent ever raises an intent's `autonomy:` without a maintainer's words
+  naming the level and the id.
 - Merges into `main` are local. (Under "The autonomy level", §116, a `/auto` or
   `/drain` run may merge without pushing, and "push main" sends the batch.)
   An agent merges, pushes, deletes a branch

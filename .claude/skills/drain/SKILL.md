@@ -116,7 +116,7 @@ before.
   as today: "spec accepted 114, live check approved 108, /deliver 109". Record
   each gate named, under its own rule (`by-agent`, the words quoted), run each
   `/deliver` as the `/deliver` skill runs it, one at a time, then start the
-  next pass. Words that name no id authorise nothing.
+  next pass. Words that name no id authorise nothing, except "push main" (the `/deliver` skill's request, which takes no id).
 - After a merge a maintainer asked for, the next pass starts every intent the
   merge unblocked. An open branch now behind `main` is brought up to date by its
   own run at that run's next update point (`/auto` step 5 item 1a, step 7, step 8: `npm run

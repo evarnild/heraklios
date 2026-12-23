@@ -190,12 +190,16 @@ type needs were recorded.
   re-checks the evidence. Every stop that needs a person lowers the level to
   `supervised` (`npm run autonomy -- lower`), and a maintainer may write
   `supervised` at any time; lowering also empties a `by-auto` `live_checked:`.
+  Under the level, and after a lowering or an undo, a recorded `live_checked:`
+  of any form counts only when it was given on the current review, so after its
+  `reviewed-commit`: an earlier round's approval reads as not recorded.
   The merges wait on local `main` until a maintainer says "push main" (`npm run
   deliver -- --push`); before that, "undo §<id>" is `npm run deliver -- <id>
   --undo --words "<their words>"`, which empties `live_checked:` and leaves a
   branch that is rebased with the command it prints. A merge that a red `verify`
   left unbooked is finished by `/deliver <id>`, without a push while a batch
-  waits. A branch cut before §116 does not know `by-auto`: the level is not
+  waits, and only with a live-check approval on `main`'s record when the review
+  owes one (`--live-checked` writes it there). A branch cut before §116 does not know `by-auto`: the level is not
   applied to it.
 - **The orchestrator's gate buttons** (§52, `npm run orchestrator`). Your
   click on a gate button, after its confirm dialog, is you writing the gate

@@ -46,11 +46,19 @@ this skill allows (and, under "The autonomy level", step 7's `by-auto` live chec
   reads the holder through the intent's branch, local or origin, §112 B9). If
   another person holds the intent, stop and say who and `npm run hold -- <id>`
   (a handover is only on the person's explicit request).
-- `intents/<id>-*/metadata.yml` exists (on `main`, or on the intent's
-  branch in its worktree once spawned: read the worktree's copy then, unless
-  `main` already holds a `Merge §<id>:` commit: from then on read `main`'s copy,
-  `git show main:intents/<id>-<slug>/metadata.yml`, where an automatic
-  delivery's stops and a lowering are) and
+- **Which copy of `metadata.yml` counts**, for every read and write below:
+  `main`'s before the branch exists, the worktree's once spawned, except:
+  - while `main` holds a merge of the intent that is not undone (`git log main
+    -1 --format=%s -E --grep="^(Merge|Revert) §<id>:"` starts with `Merge`),
+    read `main`'s copy (`git show main:intents/<id>-<slug>/metadata.yml`) and
+    **write only on `main`**: no commit on the branch and no `push-branch`,
+    whatever a step below says;
+  - once that merge is undone (it starts with `Revert`), read `main`'s copy
+    until the branch is rebuilt: when `npm run deliver -- <id> --dry-run`
+    reaches its step list and no longer says the branch holds the reverted
+    commits, read and write the branch's copy again (the rebuild carries
+    `auto_round:` over, so the rounds used still count).
+- `intents/<id>-*/metadata.yml` exists and its
   `intent_accepted` is recorded, in any of the four forms (`YYYY-MM-DDTHH:MMZ
   <handle>@<computer>`, the same with `by-agent`, or an old `YYYY-MM-DD` or
   `YYYY-MM-DD by-agent`). If
@@ -64,11 +72,14 @@ this skill allows (and, under "The autonomy level", step 7's `by-auto` live chec
 ## 1. Start or resume (B1, B13)
 
 1. Read `metadata.yml`: `auto_authorized`, `auto_round`, `auto_stopped`.
-   Once `main` holds a `Merge §<id>:` commit, reverted or not, read `main`'s
-   copy (step 0). For the stops `delivered, push pending`, `undone, rebase
+   Read the copy step 0 names. For the stops `delivered, push pending`, `undone, rebase
    needed` and `red verify after the auto merge`, write nothing on the branch
    (no `auto_authorized`, no resume commit): report what the table says. An
    `undone` run writes again only once the branch is rebuilt after "rebase <id>".
+   While `main` holds a standing merge and its copy says none of those three
+   (a session closed after `--auto`, before its stop), write the stop on `main`
+   first: `delivered, push pending` when `merged:` is filled in, else `red
+   verify after the auto merge` (and lower the level).
 2. Write `auto_authorized: <stamp> by-agent <who>` (the current UTC time to the
    minute, `YYYY-MM-DDTHH:MMZ`, and `npm run whoami`'s person), with the
    person's words in a comment, the way a gate is recorded:
@@ -127,7 +138,7 @@ the build step, then round 1.
 | ready for /deliver | run the dry-run (step 8) again and report |
 | delivered, push pending | nothing to resume: report that "push main" sends it and "undo §<id>" reverts it (`/deliver`) |
 | undone, rebase needed | only after the maintainer's "rebase <id>": in the branch's worktree, run the commands `npm run deliver -- <id> --dry-run` prints (a rebase with `--reapply-cherry-picks`, or, when the branch took `main` in, `git switch -C <branch> main` and a `git cherry-pick`; a plain rebase drops the work), then **a new round** |
-| red verify after the auto merge | the maintainer chooses: "undo §<id>", or the cause cleared and their `/deliver <id>` |
+| red verify after the auto merge | the maintainer chooses: "undo §<id>", or the cause cleared and their `/deliver <id>`. When the review says `live-check: owed` and `main`'s copy has no approval, ask for it with that: "live check approved <id>, /deliver <id>" (lowering emptied a `by-auto` record, and `/deliver` stops without one) |
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
@@ -342,6 +353,10 @@ a finding, and it goes to rework first (step 5, against the same cap).
   is recorded as today, on the maintainer's request (`deliver` also takes it with
   `--live-checked`); it means "I read the live-check result, did the
   owner-only steps, and approve it". Then continue to step 8.
+- **A recorded `live_checked:` does not always count.** One from before an undo
+  does not, and neither, under the level (also after a lowering), does one given
+  before the current review. The scripts decide (`scripts/live-approval.mjs`):
+  the queue's `live_checked` is then false and a new approval replaces the line.
 - **Under `autonomy: deliver`** (`intents/README.md` → "The autonomy level"),
   before that stop: `npm run autonomy -- check <id> live-check --recheck <n,m>`
   (the two steps you re-ran). Exit 0: `npm run autonomy -- record-live-check
@@ -350,11 +365,12 @@ a finding, and it goes to rework first (step 5, against the same cap).
   rewrites an argument that starts with `/`, and the script adds it),
   `npm run push-branch -- <id>`, and go on
   to step 8. This is the only place the record is made (`/live-check` does not).
-  When `live_checked:` is already recorded, run neither and go to step 8.
+  Run the check whatever `live_checked:` holds: when it prints `live_checked
+  is already recorded`, that approval counts: go to step 8.
   Exit 2: stop with `live check owed` as below (step 9 lowers the
   level). Exit 3: the branch predates §116; say "branch predates §116: autonomy
   not applied", do not lower, stop as below. Exit 1 (of either command): stop
-  with `live check owed` and relay what it printed.
+  with `live check owed` and relay what it printed (`already recorded` apart).
 - Defect: the maintainer describes it and says to rework. Resume the implementer
   with that description and continue the loop at step 5 (it is the next
   round, against the same cap).
@@ -382,18 +398,12 @@ check is recorded or `not-needed`, and `npm run deliver -- <id> --dry-run`
 and does not even fetch. Only a line marked `WOULD STOP` or `STOPPED` is in
 the way: a `note` line, such as `note start auto-delivered changes wait to be
 pushed`, is not (it is the batch, which `--auto` joins).
-Report:
-
-> ready: `/deliver <id>`
-
-with the verdict, tier, round count, the dry-run's report, and the
-sampling line (`sampled: yes` means a post-merge full read is due). If the
-dry-run shows something in the way, stop with `auto_stopped: ship dry-run
-blocked` and relay it. Set `auto_stopped: ready for /deliver` and commit it, so
-`npm run sessions` shows the end state, then `npm run push-branch -- <id>`.
-
-**Under `autonomy: deliver`** (`intents/README.md` → "The autonomy level"), a
-clean dry run is not the end. Run `npm run autonomy -- check <id> deliver`. On
+**Under `autonomy: deliver`** (`intents/README.md` → "The autonomy level"),
+this comes before any `ready` report or stop. First clear an old stop: empty
+`auto_stopped`, commit, `npm run push-branch -- <id>`, then the dry run (a stop
+left there reads as "the run is stopped"). Something in the way of the dry run
+is `ship dry-run blocked`, as below. A clean dry run is not the end: run
+`npm run autonomy -- check <id> deliver`. On
 exit 0, run `npm run deliver -- <id> --auto --trailer "<your attribution line>"`
 from the main checkout (a heavy step: it runs `verify`; in a drain, one at a
 time). It merges, keeps the worktree and branch, and pushes nothing. Then write
@@ -411,7 +421,19 @@ relay it (the maintainer finishes it or undoes it). Exit 2: the run ends at
 "ready: `/deliver <id>`" as above, with the reason, and the level is lowered;
 when the lowering emptied a `by-auto` `live_checked:` it is not ready: stop with
 `live check owed` instead, the refusal as the reason.
+When the refusal says a live check is owed (an approval from before an undo or
+the current review), it is not ready either: stop with `live check owed`.
 Exit 3: as above with "branch predates §116: autonomy not applied", not lowered.
+
+Otherwise, and where the paragraph above ends at "ready", report:
+
+> ready: `/deliver <id>`
+
+with the verdict, tier, round count, the dry-run's report, and the
+sampling line (`sampled: yes` means a post-merge full read is due). If the
+dry-run shows something in the way, stop with `auto_stopped: ship dry-run
+blocked` and relay it. Set `auto_stopped: ready for /deliver` and commit it, so
+`npm run sessions` shows the end state, then `npm run push-branch -- <id>`.
 
 Never run `/deliver`, `npm run deliver` without `--dry-run`, or any merge,
 branch deletion or worktree removal, even if the maintainer seems to imply it:
@@ -422,7 +444,8 @@ another branch, never a raw `git push`.
 
 ## 9. Every stop is visible (B12)
 
-On each stop, before you report:
+On each stop, before you report (while `main` holds a merge of the intent that
+is not undone, step 0: items 0 and 1 write on `main`, and nothing is pushed):
 
 0. If the intent is at `autonomy: deliver` and the stop needs a person (every
    stop except `blocked by`, `blocked_by record broken`, `spec drafted` and
