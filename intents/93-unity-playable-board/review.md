@@ -129,6 +129,18 @@ Round 1's M20 (`BoardScene.ts:1937`) still survives. Its line is unchanged, and 
 
 Steps 1-12 are owner only, on the computer with Unity 6000.6.12f1. Steps 13 and 16 are agent; 14 and 15 are agent, owner judges.
 
+result: pass pending owner
+
+Run by a fresh live checker on 2026-12-23 at 011012ae (this branch with `main` ef2fe4e6 merged in), web game only. Page: https://claude.ai/artifact/4pvLptZoZo722BT4wdSin2 (private). Copy: [`live-check/result.md`](live-check/result.md).
+
+- Steps 1 to 12 [owner only]: open. They need Unity 6000.6.12f1. For step 10 use [`live-check/slot-1.json`](live-check/slot-1.json).
+- Step 13 [agent]: pass.
+- Step 14 [agent, owner judges]: the highlighted units and the log pass, the same as on `main` after every click. The look is the owner's: [union](live-check/step-14-multi-03-two-attackers-union.png), [target](live-check/step-14-multi-04-target-red.png), [attacker removed](live-check/step-14-multi-06-attacker-removed-prune.png), [cavalry joins](live-check/step-14-multi-09-cavalry-joins.png).
+- Step 15 [agent, owner judges]: the units and the log pass, the same as on `main`: [common targets](live-check/step-15-single-03-two-attackers-common.png), [second target refused](live-check/step-15-single-07-second-target-refused.png). In the second picture the other enemy stays orange although it can't be chosen; `main` does the same.
+- Step 16 [agent]: the save passes. Loading a save made by Unity is not done: it waits for step 9.
+- **Coordinator, re-run:** the checker's script again on this branch, with its own saves folder: 46 checks, 0 failed, and the same highlighted units as both of the checker's runs.
+- Not covered: the Drawn view, ship boarding highlights, the second seat as attacker.
+
 ## Verified myself vs. taken on trust
 
 **The reviewer (round 2) verified**, at eb782b9:
