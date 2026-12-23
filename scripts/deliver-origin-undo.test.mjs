@@ -45,6 +45,7 @@ describe('"push main" refuses a delivery the other computer undid (F1)', { timeo
     const before = w.originMain();
     const r = w.ship(['--push']);
     expect(r.status, r.out).toBe(1);
+    expect(r.out).toMatch(/STOPPED\s+start\s/); // said at once, before the batch is looked at
     expect(r.out).toMatch(HELD);
     expect(r.out).toContain('npm run deliver -- 61 --undo --words');
     expect(w.originMain()).toBe(before);
