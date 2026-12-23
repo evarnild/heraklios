@@ -190,7 +190,8 @@ type needs were recorded.
   `live_checked:` and `delivered:`; `check:intent` FAILs it anywhere else and
   re-checks the evidence. **Its own rules are refused:** a change to any script
   that `deliver.mjs`, `autonomy.mjs` or `check-intent.mjs` imports, directly or
-  not, to those three or `verify-run.mjs`, to `maintainers.yml`,
+  not, to those three, to `verify-run.mjs`, `verify-record-io.mjs` or
+  `spawn-intent.mjs`, to `maintainers.yml`,
   `intents/README.md` or `CLAUDE.md`, or to the `verify` line of
   `package.json`, runs as `supervised` does, at its own tier. Every stop that
   needs a person lowers the level to

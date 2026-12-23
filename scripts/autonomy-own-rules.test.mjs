@@ -1,6 +1,6 @@
 // §116 A9 (review round 4 F5): the level refuses a change to its own rules. The
 // script list is derived here from the imports, so a new module cannot be forgotten.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -27,10 +27,12 @@ const eligible = (changes) => deliverEligible({ metadata: { autonomy: LEVEL }, r
 const REFUSED = /^the change touches the level's own rules \(.+\), so the level does not apply$/;
 
 describe('the list of the level\u2019s own rules (\u00a7116 A9)', () => {
-  it('holds every script deliver.mjs, autonomy.mjs and check-intent.mjs import, those three and verify-run.mjs', () => {
-    const derived = imported(['scripts/deliver.mjs', 'scripts/autonomy.mjs', 'scripts/check-intent.mjs']);
+  it('holds deliver.mjs, autonomy.mjs, check-intent.mjs and verify-run.mjs with all they import, and spawn-intent.mjs (A10)', () => {
+    const derived = imported(['scripts/deliver.mjs', 'scripts/autonomy.mjs', 'scripts/check-intent.mjs', 'scripts/verify-run.mjs']);
     expect(derived).toContain('scripts/live-approval.mjs');
-    expect([...OWN_RULES.scripts].sort()).toEqual([...derived, 'scripts/verify-run.mjs'].sort());
+    expect(derived).toContain('scripts/verify-record-io.mjs');
+    // delivery runs spawn-intent.mjs without importing it; A10 names that script, not what it imports
+    expect([...OWN_RULES.scripts].sort()).toEqual([...new Set([...derived, 'scripts/spawn-intent.mjs'])].sort());
   });
 
   it('refuses each of them, the three files and the verify line, without changing the tier', () => {
@@ -45,9 +47,10 @@ describe('the list of the level\u2019s own rules (\u00a7116 A9)', () => {
 
   it('refuses nothing else', () => {
     const changes = [
-      { path: 'scripts/spawn.mjs' }, { path: 'README.md' }, { path: 'docs/runbook.md' }, { path: 'intents/61-t61/plan.md' },
+      { path: 'scripts/holder-io.mjs' }, { path: 'README.md' }, { path: 'docs/runbook.md' }, { path: 'intents/116-autonomy-levels/plan.md' },
       { path: 'package.json', lines: ['+    "verify:covered": "node x",', '+    "dev": "vite",'] },
     ];
+    for (const { path } of changes) expect(existsSync(join(root, path)), path).toBe(true);
     expect(eligible(changes)).toEqual({ ok: true });
   });
 

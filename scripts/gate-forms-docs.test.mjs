@@ -223,7 +223,7 @@ describe('the texts after review round 4 (\u00a7116)', () => {
     expect(readme()).toContain('Once `main` has booked the delivery nothing lowers it');
   });
   it('A9: the level refuses a change to its own rules', () => {
-    expect(readme()).toContain('a change to any script that `deliver.mjs`, `autonomy.mjs` or `check-intent.mjs` imports, directly or not, to those three or `verify-run.mjs`, to `maintainers.yml`, `intents/README.md` or `CLAUDE.md`, or to the `verify` line of `package.json`, runs as `supervised` does, at its own tier');
+    expect(readme()).toContain('a change to any script that `deliver.mjs`, `autonomy.mjs` or `check-intent.mjs` imports, directly or not, to those three, to `verify-run.mjs`, `verify-record-io.mjs` or `spawn-intent.mjs`, to `maintainers.yml`, `intents/README.md` or `CLAUDE.md`, or to the `verify` line of `package.json`, runs as `supervised` does, at its own tier');
   });
   it('A7, A8: which approval counts, and finishing a red automatic merge', () => {
     expect(readme()).toContain('a recorded `live_checked:` of any form counts only when it was given on the current review, so after its `reviewed-commit`: an earlier round\'s approval reads as not recorded, for `--auto` and for a plain `/deliver`. An intent that never had the level is unchanged');

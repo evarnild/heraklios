@@ -896,3 +896,9 @@ Commits `8da88034` (F1, F2), `0c971d05` (F6), then F7, F5 with F3, F4 with F9 an
 - F10: the dry run's `preconditions check-intent:` line ends `only because a live check is owed and not recorded.`; `/auto` step 8 names it.
 
 **Checks.** Single test files with `--maxWorkers=2`, `tsc --noEmit` and `eslint scripts tools/orchestrator` are clean; `check:intent` fails only on the owed live check. The full `verify`, `build`, `e2e` and `npm run mutant` were not run; the skills' text was not tried in a real run.
+
+### 2026-12-23: amendment A10
+
+The commit of this entry. `OWN_RULES.scripts` also holds `spawn-intent` and `verify-record-io`; the README's sentence says so. Failing first: the list test missed both names, and the docs pin was red. Dropping either name from a copy fails the list test.
+
+**Checks.** `autonomy-own-rules`, `autonomy-lib` and `gate-forms-docs` test files pass, `tsc` and `eslint` are clean; `check:intent` fails only on the owed live check. No full `verify`, `build`, `e2e` or `npm run mutant`.

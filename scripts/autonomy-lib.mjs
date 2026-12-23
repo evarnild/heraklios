@@ -179,9 +179,10 @@ export const REVIEWED = {
 };
 
 /**
- * §116 A9: the level's own rules. A change to one of these is delivered as under
- * `supervised`; its tier does not change. `scripts` is everything deliver.mjs,
- * autonomy.mjs and check-intent.mjs import, those three and verify-run.mjs
+ * §116 A9, A10: the level's own rules. A change to one of these is delivered as
+ * under `supervised`; its tier does not change. `scripts` is everything
+ * deliver.mjs, autonomy.mjs, check-intent.mjs and verify-run.mjs import, those
+ * four, and spawn-intent.mjs, which delivery runs
  * (autonomy-own-rules.test.mjs derives the list from the imports and compares).
  */
 export const OWN_RULES = {
@@ -192,6 +193,7 @@ export const OWN_RULES = {
     'main-story', 'main-sync-lib', 'main-sync', 'maintainers-io', 'maintainers-lib', 'mutant-io',
     'mutant-lib', 'push-branch-lib', 'queue-lib', 'scan-lib', 'session-io', 'session-lib', 'size-budget-lib',
     'stops-lib', 'update-branch-io', 'update-branch-lib', 'verify-record-lib', 'verify-run',
+    'verify-record-io', 'spawn-intent',
   ].map((name) => `scripts/${name}.mjs`),
   files: ['maintainers.yml', 'intents/README.md', 'CLAUDE.md'],
   /** `package.json` when a changed line holds this: the `verify` script. */
