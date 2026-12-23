@@ -275,6 +275,17 @@ describe('refusals', () => {
 });
 
 describe('B14: cleanUpdateMerge', () => {
+  it.each([
+    ['git merge main, git\'s default message', [['merge', '-q', '--no-edit', 'main']]],
+    ['git merge --no-commit main, then git commit (§126)', [['merge', '-q', '--no-commit', 'main'], ['commit', '-q', '--no-edit']]],
+  ])('accepts a clean hand merge: %s', (_name, commands) => {
+    const s = setup();
+    for (const command of commands) s.git(s.wt, ...command);
+    const parents = s.git(s.wt, 'log', '-1', '--format=%P').split(' ');
+    expect(parents).toHaveLength(2);
+    expect(cleanUpdateMerge(s.repo, s.git(s.wt, 'rev-parse', 'HEAD'), parents).clean).toBe(true);
+  });
+
   it('accepts an update merge, and blocks a hand edit and a merge of a branch not in main', () => {
     const s = setup();
     s.update();

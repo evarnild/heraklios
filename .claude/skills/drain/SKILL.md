@@ -34,7 +34,7 @@ recorded or done without a maintainer's words naming them:
 - `intent_accepted`, `spec_accepted` and `live_checked`;
 - every `/deliver`, merge into `main` or another branch (except `npm run update-branch -- <id>`, which merges `main` into the intent's own branch at `/auto`'s update points, §123), push (except the intent's own branch through `npm run push-branch -- <id>`, never forced, never `main`, never another branch, never a raw `git push`), branch deletion, worktree removal and rebase
   of an intent branch (`npm run deliver` is never run, except
-  `npm run deliver -- <id> --dry-run` at `/auto` step 8).
+  `npm run deliver -- <id> --dry-run` at `/auto` step 8 and for the resume check in its step 1).
 
 A subagent never records a gate: the coordinator writes the two this skill
 allows, in this conversation. A feature's run still stops once for
@@ -63,6 +63,7 @@ computer, on the explicit request of the maintainer taking it over). An unheld i
    person, as `/auto` step 1 writes it)
    and commit it (`§<id>: auto run started` or `auto run resumed`). The
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
+   While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word. For the drain, such an intent has stopped for this drain and is named in its last output, so the loop can end.
 3. Report every id the drain covers. An intent not in the list is not covered.
 4. In the worktree of each covered intent that has one, run `npm run mutant --
    --status`. One that a session or one of your own agents is using is skipped.
@@ -121,8 +122,18 @@ computer, on the explicit request of the maintainer taking it over). An unheld i
   merge unblocked. An open branch now behind `main` is brought up to date by its
   own run at that run's next update point (`/auto` step 5 item 1a, step 7, step 8: `npm run
   update-branch -- <id>`, a merge of `main` into the branch, never a rebase); a conflict shows in
-  the inbox as `rebase <id>`, for a maintainer to ask for: the drain never rebases and never
-  resolves a conflict. A branch
+  the inbox as `merge main into <id>`, for a maintainer to ask for: the drain never rebases and never
+  resolves a conflict.
+  On the owner's `merge main into <id>`, the coordinator launches an implementer in the
+  worktree, quoting those words in its brief, to merge `main`, resolve, `git add` the
+  resolved files, verify, commit and push the branch; past a review this is a new round.
+  If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`.
+  `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree: it waits until that agent ends.
+  The commands it runs are
+  (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
+  On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
+  `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict`, or when the merge makes the `attest` or `escalate` review of round `auto_round` past as `/auto` step 1 says (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows.
+  A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.
 

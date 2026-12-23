@@ -50,6 +50,23 @@ Recommend a: the intent's constraint says merges of intent branches "stay the ow
 ### Answers and amendments
 
 - 2026-12-22T12:10Z eric@new-lenovo: "126 all recommended" — G1 a, G2 a, G3 a, G4 a, G5 a, G6 a, G7 a
+- 2026-12-22T14:34Z eric@new-lenovo: "126 all recommended /auto 126" (review round 1, F1 a, F3 a, F4 a, F5 a):
+  - F1: `behindAdvice` gains a by-hand action for `origin-ahead`, `diverged`, `in-progress` and `prior-merge` (words `update §<id> by hand: <reason>`, its own line head), read by the sessions lines and the inbox alike; the `/sessions` skill describes it, and says a dirty worktree is skipped until it is clean.
+  - F3: `CLAUDE.md` says a merge notice is sent only for a conflict or a branch a session holds, on the owner's word (replaces the sentence in subtask 3).
+  - F4: on the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree to merge `main`, resolve, verify, commit and push the branch; past a review the result is a new round. The `/auto`, `/drain` and `/sessions` skills say so.
+  - F5: every text of the conflict route verifies before it commits, as `update-branch` does (`git merge --no-commit main`, resolve, `npm run verify`, `git commit`, `npm run push-branch -- <id>`).
+- 2026-12-22T17:43Z eric@new-lenovo: "/auto 126 F9 a, F10 a, F14 a" (review round 2, F9 a, F10 a, F14 a):
+  - F9: rule 6 of `heraklios-implementer` in `.claude/agents/` and `.codex/agents/`, and the brief in `/spawn` step 5, carry the exception `/auto` step 10 has: only when launched for the owner's `merge main into <id>`, quoted in the brief, the implementer merges `main` into the intent's own branch, in its worktree, and nothing else. "Do NOT merge" stays.
+  - F10: one meaning per phrase, in `CLAUDE.md`, `/sessions`, `/auto` and `/drain`. `merge main into <id>` launches the implementer; `send §<id> the merge notice` sends the notice. If a session holds the worktree when `merge main into <id>` arrives, the coordinator launches nothing and answers with the other phrase. `/sessions` drafts a notice only for held rows. This replaces the sentence of F3 above, and the held-worktree exception of the first rework.
+  - F14: every text of the route says to resolve and `git add` the resolved files; on a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports; `merge main into <id>` only starts the merge, and the run goes on with `/auto <id>` or `/drain`.
+- 2026-12-22T21:27Z eric@new-lenovo: "126 yes", to the question whether the implementer's push list may name the merge asked for with `merge main into <id>`:
+  - The five places that list when the implementer pushes gain "and after the merge you asked for with `merge main into <id>`" (each in its own person: "a maintainer asked for" where the text speaks of the maintainer): `CLAUDE.md` ("Three callers push, nobody else"), `README.md`, `scripts/session-lib.mjs`, `tools/orchestrator/orchestrator-lib.mjs` and `.claude/skills/spawn/SKILL.md`. Rule 6 of both implementer definitions already carries the exception; its timing sentence must not contradict it. `scripts/behind-advice-docs.test.mjs` pins all of them.
+- **2026-12-22, eric@new-lenovo: "126 a by hand"** (round 3, F1, F5 and F6). Done by hand after the third round, then a fresh review of this change only. In `/auto`, `/drain` and `/sessions`, and in `CLAUDE.md`'s sentence about `merge main into <id>` for the second point:
+  - **F1:** while a merge is open in the intent's worktree, `/auto` and `/drain` write and commit nothing there. They stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
+  - **F5:** `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree. It waits until that agent ends.
+  - **F6:** once the merge is pushed, the coordinator clears `auto_stopped`, so `/drain` goes on as well as `/auto <id>`.
+  - Each sentence is pinned by a test.
+- 2026-12-23T08:43Z eric@new-lenovo: "126 F7 b, draft the fix intent" (review round 4, F7 b): the branch ships as it is; §138 makes a tested command decide what a pushed merge clears, and takes F4, F5 and F8 with it.
 
 ## Goal
 
@@ -206,3 +223,156 @@ Re-read on `main` at `2d0f6f82` (`main` has since moved to `8af6d408`, two §116
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+**Subtask 0 (2026-12-22, base `566b8d87`).** Every "Verified against the codebase" entry re-read on the
+branch's base, the `[§123]` ones included. No meaning changed; §123's merged `inbox-lib` and `stops-lib`
+carry B19 and B20 as cited. Moved lines (cited -> now):
+
+- `main-sync.mjs` `conflictStop` call 198 -> 201 (`onMergeConflict` at 184); `deliver.mjs` `syncMain` 88 -> 90, branch merge 187 -> 188
+- `sessions.mjs` the row's `pushed` 77 -> 80
+- `main-sync-lib.test.mjs` 161-165 -> 184-188
+- `CLAUDE.md` 207-208 -> 209-210; `REVIEW-POLICY.md` 279-285 -> 285-288; `README.md` 1207, 1209, 1233 -> 1220, 1222, 1245-1246
+- the other entries are where cited (within the function or paragraph)
+
+Seen and not in the plan's list: `.claude/skills/auto/SKILL.md:84`, `.claude/skills/live-check/SKILL.md:34`
+and `intents/README.md:209` say "rebase it first" for a branch cut before §110. Left unchanged.
+
+**Subtask 1 (2026-12-22, `7860d8e0`).** T1 was run first, against today's code, with its own
+stand-in for `behindAdvice`'s words: 10 failed, 4 passed (`Behind main (rebase before review): §1 (-2)`
+where `update <id>` was expected; `rebase 1` where `merge main into 1` was; `conflictStop` had no
+`git merge main`; the reviewed line said `do not rebase`). Then `behind-advice-lib.mjs` and the pure
+surfaces. 192 tests in 7 files. Notes: the update line reads `Behind main (update <id>)` with no "clean"
+label (skips such as origin-ahead land there without a conflict check). A session-held behind branch is
+inbox kind `merge-notice`, rank 8 (`RANKS`). `main-sync-lib.test.mjs` also pinned the brief's rebase
+sentence (line 246), updated. The plan's table sends the by-hand skips to `update <id>`, while the inbox
+keeps `update §<id> by hand: <reason>` for them: the two differ there, outside the four cases.
+
+**Subtask 2 (2026-12-22).** `behindChecks` and `loadInbox({ behind })`; `sessions.mjs` checks once, only
+for the table (not `--json`). Diverged in `deliver-sync.test.mjs` (the §511 test): its branch is behind
+`origin/main` only, which by the plan prints no behind line, so the test now asserts that with the `±main`
+`-1` (F11), then fast-forwards `main` and asserts the reviewed, clean line. The branch is also pushed in
+the test: the check rows come from the queue, which lists an intent from `main` or `origin` only, so a
+worktree whose intent is on neither gets no behind line.
+
+**Subtask 3 (2026-12-22).** The sessions, drain and auto skills, `CLAUDE.md`, `REVIEW-POLICY.md` and
+`README.md` (also: the inbox's `send §<id> the merge notice` item). The B21 sentence is unchanged.
+T4 `behind-advice-docs.test.mjs`, 7 tests; `update-rules-docs.test.mjs` green unchanged.
+
+**Subtask 4 (2026-12-22).** T5 `behind-route.test.mjs`, 3 tests: the test runs the commands parsed from
+the delivery stop, then `push-branch` exits 0; the rebase control is `rejected`; inbox and sessions name
+`update 7` and `merge main into 8`. The sandbox intents carry a test file, so deliver's `check:intent`
+precondition passes, and intent 7 is pushed. `verify` is left to the coordinator (memory).
+
+**Close (2026-12-22).** Run one file set at a time, not the full suite: 19 files with 349 tests, then
+`deliver-sync`, `deliver-update`, `inbox-io` and `holder` with 59 tests, all passed. `npm run lint`: 0
+errors, 17 warnings (the cap). `npm run verify` not run here.
+
+**Rework after review round 1 (2026-12-22).** Commits `fd6632f4` (F1), `bf07ebed` (F2), `267950fa` (F3),
+`d578e594` and `c6690e33` (F4), `bd00dd85` (F5).
+
+- F1: `behindAdvice` has a `by-hand` action for `origin-ahead`, `diverged`, `in-progress` and `prior-merge`
+  (`update §<id> by hand: <reason>`, two new line heads); each intent on the sessions line carries its
+  reason. `inbox-lib` dropped `BY_HAND_SKIPS`; item text, kind and rank are unchanged. The `/sessions` skill
+  and the README say so. Proven by `behind-advice.test.mjs` (the by-hand table), `behind-advice-lib.test.mjs`
+  and `behind-advice-docs.test.mjs` (12 failed before the code).
+- F2: T4 pins `/auto`'s resume row and step 5 item 1a, and forbids bare rebase wording. With M9 in place
+  `behind-advice-docs.test.mjs` had 2 failed, 7 passed; restored by copy.
+- F3: the `CLAUDE.md` sentence, pinned in `behind-advice-docs.test.mjs`.
+- F4: `/auto` (resume row, step 5 item 1a, step 10's exception), `/drain` and `/sessions` carry one sentence
+  on who merges, pinned in `behind-advice-docs.test.mjs`.
+- F5: the route is `git merge --no-commit main`, resolve, `npm run verify`, `git commit`, push-branch.
+  `behind-route.test.mjs` follows the printed commands through a conflict to `pushed`.
+  `update-branch.test.mjs` (B14) has two new cases: a clean hand merge, with git's default message and with
+  `--no-commit` then `git commit`, is a clean update (F8 too).
+- F6, F7: left as they are.
+
+Tests: `behind-*`, `session-lib`, `sessions`, `inbox-*`, `main-sync-lib`, `deliver-sync`, `deliver-update`,
+`stops-lib`, `update-*`, `*-docs`, `spawn-intent`, `review-layout`, `architecture-rules`: 23 files, 490
+passed. Lint: 17 problems (0 errors, 17 warnings), the cap. `npm run verify` not run (left to the
+coordinator). `check:intent`: FAIL, one error, "A live check is owed and not recorded" (round 1's
+`review.md` says `live-check: owed`; the gate is the maintainer's).
+
+Divergences and open points: the `/sessions` skill also says that for a held worktree
+`merge main into <id>` sends the notice (no implementer goes into a worktree a session holds). The
+`heraklios-implementer` agent definitions (`.claude/`, `.codex/`) still say an implementer never merges;
+they were not changed, so the brief of the implementer launched on `merge main into <id>` has to name that
+request. Round 1's live-check step 3 now follows the new command order.
+
+**Rework after review round 2 (2026-12-22).** Commits `347523a6` (F9), `e619453d` (F14), `2b0c8a77` (F10 and
+F14, the skills and `CLAUDE.md`), `1c60092c` (F11 and the pins for F9, F10 and F14).
+
+- F9: rule 6 of both `heraklios-implementer` definitions and the brief in `/spawn` step 5 carry one sentence:
+  never merges, except when launched for the owner's `merge main into <id>`, quoted in the brief, into the
+  intent's own branch, in its worktree, and nothing else. The frontmatter `description:` of the `.claude`
+  agent said it never merges; it now says it merges only as rule 6 allows. The launch sentence in `/auto`,
+  `/drain` and `/sessions` says the brief quotes the owner's words, which the condition needs.
+- F10: `merge main into <id>` launches the implementer, or for a held worktree launches nothing and answers
+  `send §<id> the merge notice`. `/sessions` drafts a notice for held rows only, in step 3 and "After a
+  merge". The `CLAUDE.md` sentence replaces the F3 one. The printed words, the inbox and the spawned brief
+  needed no change for this.
+- F14: `CONFLICT_COMMANDS` has `git add <resolved files>`; a new `RESOLVE_ANY` is the one wording for the
+  notice and the brief; `conflictStop` prints the same resolve line as before. `REVIEW-POLICY.md` and the
+  three skills have the step. The skills say what a red verify does and that the phrase only starts the merge.
+- F11: the loose sentences are pinned, the brief through `sessionBrief`.
+- F12: the `git commit` item only: the route now says `git commit --no-edit`, since F14 edited the same
+  lines and the fix is a word. The fast-forward case and `npm ci` are left. F13: left.
+
+Tests: before the code, `behind-advice-docs` had 10 failed, 8 passed. On the final code 19 files, one vitest
+process each, 397 passed (`*-docs`, `behind-*`, `session-lib`, `inbox-*`, `main-sync-lib`, `stops-lib`,
+`spawn-intent`, `review-layout`, `architecture-rules`, `deliver-sync`). `eslint`: 0 errors, 17 warnings.
+`check:intent`: FAIL, only the owed live check. Full suite, `verify`, build and e2e not run.
+
+Mutants, each alone and restored by copy, 40 of 40 killed. S8 and S9 (the brief test), D10 (the held-row
+test), D13 (the `REVIEW-POLICY.md` test), D15 and D16 (the README test). D8's sentence is gone: the
+equivalent puts `merge main into <id>` back as a second word for sending the notice (held-row test). D9's
+is now "row draft no notice", turned to drafting one (held-row test). The others: the exception widened in
+each of its four texts, a held worktree launched into anyway (five places), a draft for a row that is not
+held, `git add` dropped (list, notice, stop, each skill, policy), committing on a red verify (four places),
+the phrase resuming the run, the brief no longer quoting the words, and `--no-edit` dropped.
+
+Not changed: `CLAUDE.md` "A spawned session ... never merges" and the brief's "Do not merge into `main`"
+speak of a session, which merges `main` into its own branch on the notice; the orchestrator's implementer
+brief keeps "Never merge", since its button is not the launch for that phrase. The konmari and live-checker
+"never merge" lines concern other agents.
+
+Follow-up, same day: the F9 exception now includes the push that the F4 amendment decided ("pushes that
+branch with `npm run push-branch -- <id>`, and does nothing else"), with the `/spawn` brief in the second
+person and both forms pinned. Push limits are unchanged. `/auto`, `/drain` and `/sessions` did not contradict
+it. Five mutants killed: the push dropped from each of the three texts, "never forced" dropped from each
+definition. The general timing lists (after a Progress or `in-review` commit) are unchanged.
+
+Follow-up, same day ("126 yes"): the five push lists (`CLAUDE.md`, `README.md`, the spawned brief, the
+orchestrator brief, `/spawn` step 5) name the merge asked for with `merge main into <id>`, "a maintainer" or
+"the owner" as each text speaks. Rule 6's timing sentence does not contradict its exception: unchanged.
+One new pin, five mutants (the new words dropped from each place) killed. 30 test files that read a changed
+file, one process each: 740 passed. Full suite and `verify` not run.
+
+**By hand after round 3 (2026-12-22, "126 a by hand").**
+
+- F1: one sentence in `/auto` (top of step 1, item 1a's skip bullet, step 9), `/drain` (step 1) and `/sessions`:
+  nothing is written or committed while a merge is open in the intent's worktree (`MERGE_HEAD`). Checked in a
+  throwaway repository with a linked worktree: the command exits 0 with a commit on a conflicted and on a
+  resolved, uncommitted merge, and 1 before the merge and after `git merge --abort`.
+- F5: one sentence beside the held-session rule in the three skills and in `CLAUDE.md`.
+- F6: written (option a, not a new rule: decision F4 already says so). The three skills say the coordinator
+  clears `auto_stopped` once the merge is pushed. `/auto`'s resume text says an `attest` or `escalate` review is
+  past when `npm run deliver -- <id> --dry-run` names a later merge as `not a clean merge of main`, and the next
+  round is then `auto_round` + 1. Checked in sandboxes: a clean update merge is accepted, a resolved conflict is
+  named (attest and escalate), and a `rework` review stops on its verdict. With the stop set `canMove` is false
+  and the inbox says `merge main into 1`; cleared, `canMove` is true and the inbox is empty.
+- F1, drain: `/drain` also says such an intent has stopped for this drain and is named in its last output.
+- F6 and the drain clause: two new tests and one changed pin, seen failing first; 13 more mutants killed. The
+  same ten test files: 233 passed.
+
+Tests: three new, seen failing first; 20 mutants killed (each sentence dropped or turned round, per place).
+Ten test files that read a changed file, one process each: 231 passed. Full suite and `verify` not run.
+
+
+After the review of the by-hand change (2026-12-22): only `update from main conflict` is cleared and any other
+stop stays; the past review is the one of round `auto_round`; the three places that limit the dry run allow the
+resume check. One new test and two changed pins, seen failing first; 12 mutants killed; the same ten test files,
+234 passed.
+
+Correction (2026-12-22): the stop is also cleared when the merge makes the review of round `auto_round` past, so
+`live check owed`, `ready for /deliver` and `escalate` lead to the new round decision F4 asks for. The pin failed
+first; the condition dropped in each of four places is killed; ten test files, 234 passed.

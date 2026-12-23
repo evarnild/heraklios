@@ -34,8 +34,8 @@ function conflicting() {
 const behindItem = (items) => items.find((i) => i.id === 5 && /^behind main by/.test(i.stop));
 
 describe('loadInbox with the update check', { timeout: 60_000 }, () => {
-  it('shows rebase <id> with the paths for a conflicting branch', () => {
-    expect(behindItem(loadInbox(conflicting()))).toMatchObject({ kind: 'rebase', stop: 'behind main by 1; conflict in same.txt', answer: 'rebase 5' });
+  it('shows merge main into <id> with the paths for a conflicting branch', () => {
+    expect(behindItem(loadInbox(conflicting()))).toMatchObject({ kind: 'merge-main', stop: 'behind main by 1; conflict in same.txt', answer: 'merge main into 5' });
   });
   it('with noMergeCheck no merge-tree runs: the conflict reads as would update (G2)', () => {
     expect(behindItem(loadInbox(conflicting(), { noMergeCheck: true }))).toMatchObject({ kind: 'update', stop: 'behind main by 1', answer: 'update 5' });

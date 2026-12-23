@@ -46,22 +46,20 @@ function checkedUpdate(root, id, noMergeCheck) {
   }
 }
 
-/**
- * The inbox items for the repository at `root`. `behind` is computed here
- * (`git rev-list --count <branch>..main` per open intent with a branch), so
- * `npm run inbox` and `npm run sessions` list the same `rebase <id>` items.
- * Each behind branch also carries what `update-branch --check` decides (§123 B19), read-only;
- * `noMergeCheck` (the orchestrator's poll, G2) skips its merge-tree.
- * A live-check stop's evidence link is read from review.md on the intent's
- * branch, else from main.
- */
-export function loadInbox(root, { noMergeCheck = false } = {}) {
-  const io = queueIo(root);
-  const who = whoami(root);
-  const myself = who.ok ? who.who : null; // no person for this clone: no holder is judged (as before §110)
+/** The queue's intents, from every branch. */
+function queueEntries(io) {
   const data = queueData(io.collectEntries(), { knownIds: io.allIntentIds() });
   const { problems: _problems, ...groups } = data;
-  const entries = Object.values(groups).flat();
+  return Object.values(groups).flat();
+}
+
+/**
+ * One row `{ id, behind, update }` per open intent with a branch: `git rev-list
+ * --count <branch>..main`, and for a behind one what `update-branch --check`
+ * decides (§123 B19), read-only; `noMergeCheck` (the orchestrator's poll, G2)
+ * skips its merge-tree.
+ */
+function checkRows(root, io, entries, noMergeCheck) {
   const behind = behindRows(entries, (branch) => {
     const n = io.tryGit('rev-list', '--count', `${branch}..main`);
     return n === null ? Number.NaN : Number(n);
@@ -69,6 +67,28 @@ export function loadInbox(root, { noMergeCheck = false } = {}) {
   for (const row of behind) {
     if (row.behind > 0) row.update = checkedUpdate(root, row.id, noMergeCheck);
   }
+  return behind;
+}
+
+/** The behind rows of the repository at `root`, for `npm run sessions` to print and pass to `loadInbox` (§126). */
+export function behindChecks(root, { noMergeCheck = false } = {}) {
+  const io = queueIo(root);
+  return checkRows(root, io, queueEntries(io), noMergeCheck);
+}
+
+/**
+ * The inbox items for the repository at `root`. `behind` is `behindChecks`'
+ * rows, computed here unless the caller already has them, so `npm run inbox`
+ * and `npm run sessions` name the same action per behind branch.
+ * A live-check stop's evidence link is read from review.md on the intent's
+ * branch, else from main.
+ */
+export function loadInbox(root, { noMergeCheck = false, behind } = {}) {
+  const io = queueIo(root);
+  const who = whoami(root);
+  const myself = who.ok ? who.who : null; // no person for this clone: no holder is judged (as before §110)
+  const entries = queueEntries(io);
+  const behindNow = behind ?? checkRows(root, io, entries, noMergeCheck);
   const reviewLinks = {};
   for (const e of entries) {
     if (stopKind(parseAutoColumn(e.auto).stopped) !== 'live-check') continue;
@@ -77,7 +97,7 @@ export function loadInbox(root, { noMergeCheck = false } = {}) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
+  const items = inboxItems(entries, { behind: behindNow, reviewLinks, sessions: sessionRows(root), me: myself });
   // An unknown clone must not look normal (§110 R6-3): one item first, naming what whoami says.
   if (!who.ok) items.unshift({ id: 0, title: 'This clone has no known person', stop: who.error, kind: 'whoami', answer: answerWords('whoami', 0), rank: RANKS.whoami });
   return items;

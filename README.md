@@ -1139,7 +1139,8 @@ a cap or baseline left above what verify measured, records the review's
 `origin/main`, re-checks and pushes again (never forced, at most three tries).
 `npm run sessions` shows `origin/main moved: +N (§<id> delivered by <who>)`
 (it fetches first, `--no-fetch` skips that; the orchestrator shows the same line), splits the
-behind notice into rebase-before-review and reviewed (do not rebase),
+behind notice into one line per next action and review state (`update <id>`, `merge main into <id>`,
+the merge notice, or `update §<id> by hand: <reason>`; no line advises a rebase),
 `sdlc:scan --sample-due` counts `origin/main`'s reviews too, `check:intent`
 fails a raised lint cap and routes an edit to `OVERVIEW.md` or the grid (edited
 on an up-to-date `main` only). A changed `package-lock.json` from the other
@@ -1168,7 +1169,7 @@ a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
 with exit 0, 0, 1, 3). It is the one push an agent may make, besides `/intent`'s claim (§111): `npm run spawn` runs
 it once the worktree exists, the coordinator after each commit it makes on a
 branch, and the implementer after each `## Progress` entry and its `in-review`
-commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
+commit, and after the merge a maintainer asked for with `merge main into <id>`. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
 first (15 s cap, `--no-fetch` skips; an unreachable origin prints one line to
 stderr and they go on with the last-fetched branches) and read `origin/<b>`
 beside the local branch: the local copy speaks when it is ahead (`unpushed <n>`),
@@ -1217,10 +1218,11 @@ file). Results: `updated`, `up to date`, `skipped: <reason>` (exit 0), `conflict
 `/auto` runs it by itself, on the maintainer's `/auto` or `/drain` message, before a
 review round, before the live check and before the ship dry run (a delivery moves
 `main`, so the next drain pass reaches one of these for every open run). A conflict stops the
-run with `update from main conflict` (the inbox says `rebase <id>, then /drain`), a red
+run with `update from main conflict` (the inbox says `merge main into <id>, then /drain`), a red
 verify with `update from main red`. A maintainer's "update <id>" asks for it once outside a run.
-The inbox shows a behind branch only when nothing else will move it: `update <id>`, `rebase <id>`
-with the conflicted paths, or `update §<id> by hand: <reason>` (origin ahead, diverged, an
+The inbox shows a behind branch only when nothing else will move it: `update <id>`, `merge main into <id>`
+with the conflicted paths, `send §<id> the merge notice` (a session holds the worktree),
+or `update §<id> by hand: <reason>` (origin ahead, diverged, an
 operation in progress, a prior merge on `main`). `npm run deliver` accepts such a merge after
 `reviewed-commit` when its second parent is in `main` (or, after a rebase of
 unpushed `main` commits, when merging it into `main` gives exactly `main`'s tree, so it
@@ -1261,7 +1263,7 @@ removal stay the owner's. It keeps at most five runs open and one heavy step
 (`verify`, mutants, e2e, a live check) at a time, waits for background agents
 instead of polling, and writes no ledger: each run's state is its
 `metadata.yml`. After a merge it starts what the merge unblocked and lists the
-open branches now behind `main` as a conflict (`rebase <id>`) for the owner to ask for;
+open branches now behind `main` as a conflict (`merge main into <id>`) for the owner to ask for;
 a clean one is brought up to date by its own run (below), and the drain never rebases.
 A `ready for /deliver` intent gets its dry run once per drain and again after
 `main` moves, then waits in the inbox as a delivery; a recorded `spec_accepted`

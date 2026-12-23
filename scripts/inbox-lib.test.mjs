@@ -82,10 +82,10 @@ describe('inboxItems', () => {
     expect(inboxItems(entries)).toEqual([]);
   });
 
-  it('adds a rebase item only for an open intent that is behind', () => {
+  it('adds a behind item only for an open intent that is behind', () => {
     const entries = [entry(1, { auto: 'auto · r1' }), entry(2, { status: 'done', merged: 'x' })];
     const got = inboxItems(entries, { behind: [{ id: 1, behind: 3 }, { id: 2, behind: 1 }, { id: 99, behind: 1 }, { id: 1, behind: 0 }] });
-    expect(got.map((i) => [i.id, i.answer])).toEqual([[1, 'rebase 1']]);
+    expect(got.map((i) => [i.id, i.answer])).toEqual([[1, 'update 1']]);
   });
 
   it('carries a live-check page link only for a live-check stop', () => {
@@ -146,7 +146,7 @@ describe('behindRows', () => {
     });
     expect(rows).toEqual([{ id: 1, behind: 3 }, { id: 2, behind: 0 }]);
     expect(seen).toEqual(['feat/1-s1', 'feat/2-s2', 'feat/3-s3']);
-    expect(inboxItems([e(1)], { behind: rows }).map((i) => i.answer)).toEqual(['rebase 1']);
+    expect(inboxItems([e(1)], { behind: rows }).map((i) => i.answer)).toEqual(['update 1']);
   });
 });
 
@@ -191,7 +191,7 @@ describe('inboxItems and holder: (\u00a7110 F2)', () => {
 describe('the update check on a behind branch (§123 B19)', () => {
   const row = (id, update, behind = 2) => ({ id, behind, update });
   const items = (entries, rows, me = null) => inboxItems(entries, { behind: rows, me });
-  const ONLY_BEHIND = (list) => list.filter((i) => ['update', 'rebase', 'update-by-hand', 'behind'].includes(i.kind));
+  const ONLY_BEHIND = (list) => list.filter((i) => ['update', 'merge-main', 'merge-notice', 'update-by-hand', 'behind'].includes(i.kind));
 
   it('gives no item for a clean, covered, movable intent', () => {
     expect(items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'would update' })])).toEqual([]);
@@ -203,9 +203,9 @@ describe('the update check on a behind branch (§123 B19)', () => {
     const waiting = ONLY_BEHIND(items([at(2, 'decision needed')], [row(2, { result: 'would update' })]));
     expect(waiting.map((i) => i.answer)).toEqual(['update 2']);
   });
-  it('gives rebase <id> with the paths for a conflict', () => {
+  it('gives merge main into <id> with the paths for a conflict', () => {
     const [i] = items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'conflict', paths: ['a.txt', 'b.txt'] })]);
-    expect(i).toMatchObject({ kind: 'rebase', stop: 'behind main by 2; conflict in a.txt, b.txt', answer: 'rebase 1' });
+    expect(i).toMatchObject({ kind: 'merge-main', stop: 'behind main by 2; conflict in a.txt, b.txt', answer: 'merge main into 1', rank: 8 });
   });
   it('gives update §<id> by hand for a skip a maintainer must clear', () => {
     for (const key of ['origin-ahead', 'diverged', 'in-progress', 'prior-merge']) {
@@ -213,9 +213,13 @@ describe('the update check on a behind branch (§123 B19)', () => {
       expect(i).toMatchObject({ kind: 'update-by-hand', answer: `update \u00a71 by hand: why ${key}`, stop: `behind main by 2; why ${key}` });
     }
   });
-  it('gives update <id> with the reason for the other skips', () => {
+  it('gives the merge notice for a branch a session holds', () => {
     const [i] = items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'skipped', key: 'session', reason: 'session holds it' })]);
-    expect(i).toMatchObject({ kind: 'update', stop: 'behind main by 2; session holds it', answer: 'update 1' });
+    expect(i).toMatchObject({ kind: 'merge-notice', stop: 'behind main by 2; session holds it', answer: 'send §1 the merge notice', rank: 8 });
+  });
+  it('gives update <id> with the reason for the other skips', () => {
+    const [i] = items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'skipped', key: 'dirty', reason: 'uncommitted change in the worktree' })]);
+    expect(i).toMatchObject({ kind: 'update', stop: 'behind main by 2; uncommitted change in the worktree', answer: 'update 1' });
   });
   it('gives no item when up to date or with no commits of its own', () => {
     expect(items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'up to date' })])).toEqual([]);
@@ -228,12 +232,12 @@ describe('the update check on a behind branch (§123 B19)', () => {
   it('an update-from-main stop gives one item, not two', () => {
     const got = items([at(1, 'update from main conflict')], [row(1, { result: 'conflict', paths: ['a'] })]);
     expect(got).toHaveLength(1);
-    expect(got[0]).toMatchObject({ kind: 'conflict', answer: 'rebase 1, then `/drain`', rank: 2 });
+    expect(got[0]).toMatchObject({ kind: 'conflict', answer: 'merge main into 1, then `/drain`', rank: 2 });
     const red = items([at(1, 'update from main red')], [row(1, { result: 'would update' })]);
     expect(red).toHaveLength(1);
     expect(red[0]).toMatchObject({ kind: 'red', answer: 'say the cause is cleared, then `/drain`' });
   });
-  it('a row with no update decision is the old rebase item', () => {
-    expect(items([entry(1)], [{ id: 1, behind: 2 }]).find((i) => i.kind === 'behind')).toMatchObject({ answer: 'rebase 1' });
+  it('a row with no update decision gives update <id>', () => {
+    expect(items([entry(1)], [{ id: 1, behind: 2 }]).find((i) => i.kind === 'behind')).toMatchObject({ answer: 'update 1' });
   });
 });

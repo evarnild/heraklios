@@ -30,7 +30,7 @@ to another id, and it covers none of these, which stay the maintainer's:
 - `/deliver` and every merge, push, branch deletion and worktree removal (the one push you do make is the intent's own branch through `npm run push-branch -- <id>`, steps 1, 5, 5a, 8 and 9: never forced, never `main`, never another branch). The one merge you do run is `npm run update-branch -- <id>` (steps 5, 7 and 8, §123): it merges `main` into the intent's own branch (never a rebase, never another branch, never a conflict resolved), and the maintainer's `/auto <id>` or `/drain` message is that request, for that intent and that run.
 
 You never run `/deliver` or `npm run deliver` except `npm run deliver -- <id>
---dry-run` at step 8. A subagent never records a gate: you write the one gate
+--dry-run` at step 8 and for the resume check in step 1. A subagent never records a gate: you write the one gate
 this skill allows, in this conversation.
 
 ## 0. Check the preconditions, and stop with the reason if one fails
@@ -58,6 +58,8 @@ this skill allows, in this conversation.
   is, stop (B11).
 
 ## 1. Start or resume (B1, B13)
+
+While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
 
 1. Read `metadata.yml`: `auto_authorized`, `auto_round`, `auto_stopped`.
 2. Write `auto_authorized: <stamp> by-agent <who>` (the current UTC time to the
@@ -125,7 +127,9 @@ the rework is unfinished: relaunch the implementer with round `auto_round`'s
 findings (a new `heraklios-implementer` if it cannot be resumed) and wait.
 **A new round starts only once that Progress entry exists.** Otherwise (that
 verdict is not `rework`, or no `review.md` exists for the round) the round's
-review is redone as the same round. An empty `auto_round` (a close before round 1) is round 0:
+review is redone as the same round.
+The `attest` or `escalate` review of round `auto_round` is past when `npm run deliver -- <id> --dry-run` names a merge after its `reviewed-commit` as `not a clean merge of main` (as after a resolved conflict; `REVIEW-POLICY.md` → "Merging" rule 1): the next round is then `auto_round` + 1, through the cap in step 5, item 1.
+An empty `auto_round` (a close before round 1) is round 0:
 the build step, then round 1.
 
 | `auto_stopped` | Resume |
@@ -144,7 +148,7 @@ the build step, then round 1.
 | critical finding | like a decision: give the implementer the maintainer's answer, wait, then **a new round** (never a re-review of an unchanged branch) |
 | branch push rejected, branch push refused | clear the cause (the maintainer says it is: fetch and look, or `npm run hold`), then `npm run push-branch -- <id>` again and redo the step that stopped |
 | update from main red | clear the cause (the maintainer says it is), then redo the update (`npm run update-branch -- <id>`) at the point the run had reached: no `review.md` for round `auto_round`, or one that says `rework`, is step 5 item 1a; `attest` or `escalate` with `live-check: owed` and no result yet is step 7; otherwise step 8 |
-| update from main conflict | the maintainer rebases (their own request), then follows `REVIEW-POLICY.md` → "Merging" rule 1: a rebase past a review is a new round; a conflict on a branch with no review yet goes on at step 5 item 1a |
+| update from main conflict | On the owner's `merge main into <id>`, the coordinator launches an implementer in the worktree, quoting those words in its brief, to merge `main`, resolve, `git add` the resolved files, verify, commit and push the branch; past a review this is a new round (`REVIEW-POLICY.md` → "Merging" rule 1 accepts only a clean merge, §123 B14). If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`. `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree: it waits until that agent ends. On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports. `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict`, or when the merge makes the `attest` or `escalate` review of round `auto_round` past as `/auto` step 1 says (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows. Once the merge is pushed, a conflict on a branch with no review yet goes on at step 5 item 1a |
 | red verify, red check:intent, agent error, worktree held, too many sessions | clear the cause (the maintainer says it is), then redo the step that stopped; a failed implementer is relaunched, a failed review is redone as the same round |
 
 A new round always passes the cap in step 5, item 1. Never redo a recorded
@@ -228,10 +232,19 @@ table marks "no new round" does not come through here):
    aborts the merge: nothing is reset). Its result decides:
    - `updated`: `npm run push-branch -- <id>`. The merge commit holds nothing else
      (not `auto_stopped`, not a gate), so the next commit of the step clears a stale stop;
-   - `up to date` or `skipped: <reason>`: go on;
+   - `up to date` or `skipped: <reason>`: go on, except as follows.
+     While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
    - `conflict` or `not clean`: **stop** with `auto_stopped: update from main conflict`
-     and report the paths and the `main` commits the script lists. You never resolve it;
-     the maintainer rebases;
+     and report the paths and the `main` commits the script lists. You never resolve it.
+     On the owner's `merge main into <id>`, the coordinator launches an implementer in the
+     worktree, quoting those words in its brief, to merge `main`, resolve, `git add` the
+     resolved files, verify, commit and push the branch; past a review
+     this is a new round (B14 accepts only a clean merge).
+     If a session holds the worktree when those words arrive, the coordinator launches nothing and answers with `send §<id> the merge notice`. `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree: it waits until that agent ends.
+     The commands it runs are
+     (`git merge --no-commit main`, resolve, `git add <resolved files>`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- <id>`).
+     On a red `npm run verify` the implementer commits and pushes nothing, leaves the merge in place and reports.
+     `merge main into <id>` only starts the merge: once the merge is pushed, the coordinator clears `auto_stopped` when it is `update from main conflict`, or when the merge makes the `attest` or `escalate` review of round `auto_round` past as `/auto` step 1 says (its own commit on the branch, then `npm run push-branch -- <id>`), and any other stop stays; the run then goes on with `/auto <id>` or `/drain` as its stop allows.
    - `red`: **stop** with `auto_stopped: update from main red`, naming the failure.
    Put one line in the run's report: `§<id> update from main: <result>`.
 2. Write `auto_round: <n>` into the branch's `metadata.yml` and commit it
@@ -431,7 +444,9 @@ another branch, never a raw `git push`.
 
 ## 9. Every stop is visible (B12)
 
-On each stop, before you report:
+While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word.
+
+Otherwise, on each stop, before you report:
 
 1. Write `auto_round: <n>` (the number of the round in progress or just
    finished, never above 3) and `auto_stopped: <reason>` into the branch's
@@ -461,7 +476,9 @@ and a later `/auto <id>` resumes from the recorded `auto_round` and
 Put these in the brief of each agent you launch, and keep them yourself:
 
 - never run `npm run deliver` (the coordinator alone runs `--dry-run` at step
-  8), never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do); never push, except
+  8 and for the resume check in step 1), never merge, rebase or delete a branch or worktree (the coordinator may merge `main` into the branch between steps, never while you work; you never do, except an implementer launched for the
+  owner's `merge main into <id>`: it merges `main` into the intent's own branch, in
+  its worktree, and nothing else); never push, except
   (the implementer only) the intent's own branch through `npm run push-branch
   -- <id>`: never forced, never `main`, never another branch, never a raw
   `git push`. The reviewer, KonMari and live-checker briefs say they push nothing (you push for them);

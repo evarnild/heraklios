@@ -2,6 +2,7 @@
 // sessions` and the session-event hook. Kept free of git/fs calls so it can
 // be unit-tested; see session-lib.test.mjs. The workflow it serves is written
 // down for humans in CLAUDE.md → "Parallel sessions".
+import { behindAdvice, lineHead, LINE_HEADS, RESOLVE_ANY } from './behind-advice-lib.mjs';
 import { parseAuto, parseGate, PREFIX_TO_TYPE, TYPE_RULES } from './intent-check-lib.mjs';
 import { ageText, deliveriesText } from './main-sync-lib.mjs';
 
@@ -325,16 +326,22 @@ export function originMovedLine({ ahead, deliveries, ageSeconds }) {
   return `origin/main moved: +${ahead}${who}, fetched ${ageText(ageSeconds)} ago — npm run deliver brings main up to date, or git merge --ff-only origin/main`;
 }
 
-/** §113 B14: the behind notice, split on whether a review is committed (a reviewed branch is merged as it is, never rebased). */
+/**
+ * §126: one behind line per action and review state (`behindAdvice`); a by-hand
+ * intent carries its own reason. A row with
+ * no `check` (closed, elsewhere, behind `origin/main` only) is in no line.
+ */
 export function behindLines(rows) {
-  const behind = rows.filter((r) => r.id && r.behind > 0 && r.session.state !== 'closed');
-  const list = (xs) => xs.map((r) => `§${r.id} (-${r.behind})`).join(', ');
-  const lines = [];
-  const open = behind.filter((r) => !r.reviewed);
-  const reviewed = behind.filter((r) => r.reviewed);
-  if (open.length) lines.push(`Behind main (rebase before review): ${list(open)}`);
-  if (reviewed.length) lines.push(`Behind main, reviewed (deliver merges it as is; do not rebase): ${list(reviewed)}`);
-  return lines;
+  const groups = new Map();
+  for (const r of rows) {
+    if (!r.id || !(r.behind > 0) || !r.check || r.session.state === 'closed') continue;
+    const advice = behindAdvice(r);
+    if (!advice) continue;
+    const head = lineHead(advice.action, Boolean(r.reviewed));
+    const reason = advice.action === 'by-hand' ? `; ${r.check.reason}` : '';
+    groups.set(head, [...(groups.get(head) ?? []), `§${r.id} (-${r.behind}${reason})`]);
+  }
+  return LINE_HEADS.filter((head) => groups.has(head)).map((head) => `${head}: ${groups.get(head).join(', ')}`);
 }
 
 /** One log line for the event tail: `2026-10-07T21:40:12Z  §27  Notification  Claude needs your permission…`. */
@@ -374,11 +381,13 @@ export function sessionBrief({ id, slug, type, branch, intentDir, port, coordina
 - **Nobody edits the queue**: \`npm run queue\` generates it from \`metadata.yml\`.
 - **Do not merge into \`main\`** and do not rebase other branches. Never push, except this
   intent's own branch through \`npm run push-branch -- ${id}\`: never forced, never \`main\`, never another branch;
-  never a raw \`git push\` (after each \`## Progress\` commit and after the \`in-review\` commit).
+  never a raw \`git push\` (after each \`## Progress\` commit and after the \`in-review\` commit,
+  and after the merge the owner asked for with \`merge main into ${id}\`).
 - When \`npm run verify\` is green and the work is done, set \`status: in-review\` in
   \`metadata.yml\`, commit, and say so. The coordinator runs \`/review\` and the owner merges.
-- If you are told \`main\` moved and no review is committed yet, rebase this branch on it and re-run
-  \`npm run verify\`. Once a review is committed, do not rebase: \`npm run deliver\` merges the branch as
-  reviewed, and a rebase would mean a new review round (§113).
+- On the owner's merge notice (\`main\` moved), run \`git merge --no-commit main\` in this worktree, never a rebase
+  (push-branch never forces a push); ${RESOLVE_ANY}, \`npm run verify\`, \`git commit --no-edit\`, then
+  \`npm run push-branch -- ${id}\`. A clean merge keeps a committed review (§123); a conflict resolved
+  after a review means a new review round (§113).
 `;
 }
