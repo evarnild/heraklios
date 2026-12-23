@@ -17,7 +17,7 @@ base: b5e8ea68
 - The sandbox helpers of `behind-route.test.mjs`: a test file changes only for a moved or renamed symbol.
 - `\u00a7` beside `§` in `behind-advice-lib.mjs`: the scripts mix both forms.
 - Review round 5's F1 and F2, and everything that came from `main` (§127, §128): out of reach.
-- Review mutants on the moved lines (round 1's L2 to L7; MS1 and MS2 of rounds 1 and 2): not run here; the coordinator re-applies them. Round 5's R1 to R5 are not touched.
+- Review mutants on the moved lines (round 2's L2 to L7; MS1 and MS2 of rounds 2 and 3): not run here; the coordinator re-applies them. Round 5's R1 to R5 are not touched.
 
 ## Proposed refactor intents
 - none
