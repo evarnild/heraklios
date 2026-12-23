@@ -22,7 +22,7 @@ export const stateDir = (cwd) => join(gitOut(cwd, 'rev-parse', '--absolute-git-d
 export const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const hashOf = (path) => (existsSync(path) ? sha(readFileSync(path)) : null);
 const recordFile = (dir) => join(dir, 'mutant.json');
-export const backupFile = (dir) => join(dir, 'mutant.bak');
+const backupFile = (dir) => join(dir, 'mutant.bak');
 
 /** The record in `dir`, or null. One that cannot be read still counts as a mutant. */
 export function readMutant(dir) {
@@ -47,7 +47,7 @@ function writeRecord(dir, record, create = false) {
 }
 
 /** Whether `pid` runs on this computer (EPERM means it does). */
-export function pidAlive(pid) {
+function pidAlive(pid) {
   if (!Number.isInteger(pid) || pid <= 0) return false;
   try {
     process.kill(pid, 0);

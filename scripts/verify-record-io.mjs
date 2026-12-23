@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { join, resolve } from 'node:path';
 import { gitOut, sha } from './mutant-io.mjs';
 
-export const KEEP = 20;
+const KEEP = 20;
 const runsFile = (dir) => join(dir, 'verify-runs.jsonl');
 
 /** `{top, head, tree, dirty}` of the worktree at `cwd`; `dirty` holds the porcelain lines. */
