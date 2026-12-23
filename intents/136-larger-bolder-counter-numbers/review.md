@@ -5,7 +5,7 @@
 
 **Verdict.** attest — no finding needs rework; approve if you agree (Attested tier: this report is the review).
 
-**You.** Nothing to answer. The live check comes next; you judge how the numbers look, above all on green.
+**You.** Judge the pictures of the live check: zoom 1 (the 5 and the 0), green, and the ships. Then approve, or say what to change.
 
 verdict: attest
 tier: attested
@@ -41,6 +41,18 @@ Two notes, no change asked for: `vectorCounters.test.ts:87-89` has one dense 208
   5. [agent] zoom 2.5 → one corner of a counter — you should see: a square corner (F1).
   6. [agent, owner judges] Menu → "2" → the army builder's 14 rows; then "Use default army" and "Confirm army" for both players → Placement's list — you should see: the same larger digits, nothing cut off.
 
+result: pass pending owner
+
+Run by a fresh live checker on 2026-12-23 at 9b5c5764, against `main` at 191f715a. Page: https://claude.ai/artifact/LFGct5GxvV8mJ93pZMoZTx (private). Copy: [`live-check/result.md`](live-check/result.md).
+
+- Step 1 [agent, owner judges]: done, for you to judge. Larger and thicker at every zoom; all openings clear at 2.5; at 1.5 the opening of the 4 is a tint. At zoom 1 the middle of the 0 is weaker than before, and the 5 fills in and can look like a 6 or an 8 ([five digits](live-check/step-01-zoom-1-single-digits.png), [zoom 1](live-check/step-01-zoom-1.png), [1.5](live-check/step-01-zoom-1.5.png), [2.5](live-check/step-01-zoom-2.5.png)).
+- Step 2 [agent, owner judges]: done, for you to judge. `(0)` and `(2)` read as such ([picture](live-check/step-02-brackets-zoom-2.5.png)).
+- Step 3 [agent, owner judges]: done, for you to judge. The dot touches no value (1.2 px at the nearest); the bottom digits stand on the border line. New: on the ships, the facing arrow's dark edge covers the right edge of the last digit of `10` and `25` ([picture](live-check/step-03-activity-dot-zoom-2.5.png)).
+- Step 4 [agent, owner judges]: done, for you to judge. Readable in all four colours at 2.5; green has the least contrast ([green](live-check/step-04-green-large.png), [four colours](live-check/step-04-four-colours.png)).
+- Step 5 [agent]: pass. The corner is square, as on `main`.
+- Step 6 [agent, owner judges]: done, for you to judge. Nothing is cut off ([builder](live-check/step-06-army-builder.png), [Placement](live-check/step-06-placement-list.png)).
+- Measured on all 56 counters: digits 23 to 24% higher with their outline, strokes 34 to 40% thicker, no digit over the border.
+- **Coordinator, re-run:** steps 1 and 5 and the measurements, into another folder: the five pictures are identical, and so is every measurement.
 
 ## Not checked
 
