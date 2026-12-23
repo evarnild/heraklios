@@ -3,7 +3,7 @@ name: grid
 description: Draft or update heraklios's AI-native SDLC grid (docs/sdlc-grid.md) — the L0–L4 level per stage (Intent, Design, Build, Test, Deploy, Maintain), the evidence behind each, the outcome measures, and the two stages to move next. Use at the start of a quarter, after a pilot change, or when asked "where does heraklios stand".
 metadata:
   owner: evarnild
-  version: 0.1.3
+  version: 0.1.4
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -16,7 +16,7 @@ the user confirms. The scan cannot see deliberate choices ("Maintain is out
 of scope", "Design and Build are one step for features") — keep any the user
 already recorded.
 
-Stamp: keep or add `<!-- generated-by: heraklios/grid@0.1.3 -->` as the first
+Stamp: keep or add `<!-- generated-by: heraklios/grid@0.1.4 -->` as the first
 line of `docs/sdlc-grid.md`.
 
 ## 1. Collect evidence — don't ask for it
@@ -24,7 +24,13 @@ line of `docs/sdlc-grid.md`.
 ```bash
 npm run -s sdlc:scan            # readiness, intents, stamps, verdicts, outcome
 git log --first-parent main --since=<last grid date> --oneline
+npm run coverage -- --write     # a heavy command: run it alone
 ```
+
+`npm run coverage -- --write` writes `scripts/coverage-history.json`, an edit
+like any other: do section 5's `main` check first, and commit
+`scripts/coverage-history.json` with the grid. If it fails or refuses, say why
+and copy no figure.
 
 Also read: the existing `docs/sdlc-grid.md` (previous levels and the user's
 declared choices), `intents/*/metadata.yml` and `review.md` files, and
@@ -59,6 +65,10 @@ Copy the scan's `## DORA` section into the second Measures table (date,
 window, deliveries per week, lead time median, change failure `k of n`,
 restore median with its group), and cite it in the Deploy and Maintain
 evidence, never a rate without its counts.
+Copy the line and branch coverage of the watched areas (`src/engine`,
+`src/data`, `server`) that `npm run coverage` printed, with the entry's date and
+commit, into the Coverage table under Measures and into the Test stage's
+evidence.
 Rules from the strategy: never report throughput without the revert rate
 beside it, and if levels climbed for two quarters with no outcome movement,
 say so — the model is wrong for this area.

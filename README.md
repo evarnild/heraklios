@@ -53,6 +53,7 @@ http://localhost:4173 by default, or the next free port if that one is taken
 
 ```
 npm test    # run the engine's unit tests (Vitest)
+npm run coverage  # how much of the code the unit tests run, by area (heavy; docs/runbook.md section 8)
 npm run build   # production build
 npm run lint    # ESLint
 npm run verify  # build + lint + test — run before considering a change done

@@ -428,3 +428,27 @@ readings from the dev hook (`window.__heraklios`: `placement()`, `cameraScroll()
 
 **Time.** About 11 minutes for the agent run; a coordinator re-run of two steps
 about 1 minute.
+
+## 8. Test coverage (§132)
+
+`npm run coverage` runs the whole unit suite once with V8 coverage and prints,
+by area, the share of lines and of branches that ran at least once. It is a
+heavy command, about as much as `npm test` or more, so run it alone (section 5,
+"Machine load"). It is separate from `npm run verify`, and neither `verify` nor
+`npm test` measures coverage.
+
+- **Watched areas** are `src/engine`, `src/data` and `server`: a drop of 1.0
+  point or more in lines or branches since the latest entry is marked `DOWN`.
+  The command still succeeds. No figure is given for the whole repository.
+- **Counted:** every source file under `src/`, `server/`, `scripts/` and
+  `tools/`, also one that no test loads, and the programs that a test starts.
+  Test files, `*.d.ts` and `scripts/test-support/` are left out.
+- **Not counted:** what `npm run e2e`, live checks and the Python tools run. A
+  line that ran is not a line whose defect a test would notice; the review's
+  mutants answer that.
+- **Recording:** `npm run coverage -- --write` adds the current commit's entry to
+  `scripts/coverage-history.json`, or replaces it, and does not commit it. It
+  refuses while a measured path or a test has uncommitted changes. `/grid` runs
+  it; `/review` does not.
+- A failing test makes the command fail: it prints no table and writes nothing.
+  The raw report goes to a temporary folder that the command removes.
