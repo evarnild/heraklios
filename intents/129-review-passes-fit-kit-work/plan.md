@@ -219,3 +219,256 @@ T14 to T19 read the real files with whitespace collapsed. Each is seen to fail o
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-23: subtasks 0 to 8 (implementer)
+
+**Commits.** `07a6353b` S1, `aed86150` and `0e165961` S2, `8cac5aa3` S3, `8072efa4` S4,
+`73edac47` S5 and S7, `a90fd3ca` S6.
+
+**S0.** On the base `dbfd8908`, §127 and §128 are merged; §116, §126, §130 and
+§131 are not, and nothing was changed for them. Lines moved, meaning unchanged:
+`deliver.mjs` `preconditionInputs` 157 and the dry run 258; `CLAUDE.md` command
+line 28; `/auto` resume table 141, step 5 210, step 8 406; `/review` was 0.4.1
+and `/auto` 0.4.0 (§128), so `/review` is 0.5.0, `/auto` 0.4.1, `/deliver` 0.1.3.
+
+**What shipped.** S1 `scripts/open-findings-lib.mjs` and the `open` list of
+`checkPreconditions`. S2 `scripts/open-findings-io.mjs` and `deliver.mjs`. S3
+`scripts/review-checks-lib.mjs`. S4 `review-checks-io.mjs`, `review-checks.mjs`,
+`npm run review:checks`, the `CLAUDE.md` line. S5 the policy's passes, the
+`deliver-lib.mjs` comment, `/review` §1 and §3, both reviewer agents. S6 the
+template, `/review`, `/auto`, `/deliver`, `sdlc.md`, `intents/README.md`, the
+policy's "Merging" rule 4 and "The report", a `README.md` section. S7 the 16
+names on the Reviewed row and the search. **S7 added no name beyond the 16**:
+the search on the real `scripts/` (§127's and §128's included) names nothing else.
+
+**Seen failing first.** T1-T7 on the old `checkPreconditions`: `expected
+{ ok: true } to match object { ok: false, failed: 'open-findings' }` and
+`expected 'check-intent' to be 'open-findings'` (the reader itself is a new
+module). T8-T10 on the old `deliver.mjs`: the dry run printed `ok
+preconditions hold (check:intent PASS)` for an open LOW. T14, T16-T19 on the
+old texts, 15 failures, among them `table: pass 4 is "undefined", wanted
+"Tests prove the rule, and their setup is real"`, `auto: 0 of 0 uses of the
+words`, and the template and version pins. T11-T13 test new modules, so they
+were checked by mutants instead, and T15 passes on the old reader by design.
+Mutants, each restored by copy, each killed: T1 (search the block for
+`Closed:` anywhere), T3 (`>` for `>=`), T4 (lower `CLOSINGS_SINCE`), T5, T6
+(accept any F<n>), T7, T8 (leave `open` out), T11 (`scripts/unity-*` as kit),
+T12 (9 places; no join over lines; scripts ignored), T13 (compare with a
+parent; an error as an empty list), T15 (skip `## Passes`), T17, T19.
+
+**Tests run** (single files, `--maxWorkers=2`): the 11 files that exercise this change (the five `deliver*`, both `review-checks*`,
+`review-passes-docs`, `templates-docs`, `review-layout`, `mutant-rules-docs`):
+320 tests passed.
+`tsc --noEmit` and eslint on the changed `.mjs` files are clean;
+`check:intent`: PASS. **Not run:** `npm run verify`, the full suite, `npm run
+e2e` (not called for), the live check's step 3.
+
+**Divergences and readings.**
+- The search's exceptions list `inbox-lib.mjs` for `rebase` only: it holds no
+  quoted `push`, and an unused exception would let a later one pass.
+- A survivor's `F<n>` or `equivalent — <why>` is read outside its row's first
+  cell, where the mutant's own name may look like a finding.
+- A `Closed:` line may have backticks and a full stop; two in one block leave
+  the finding open. An HTML comment that starts a line is not read.
+- A deferred follow-up closes a finding (B13: not delivered, not abandoned).
+- `p2BringsNothing` counts a merge as one of `main` only when `--base` is `main`.
+- The citation check also lists the shorthand `110/plan.md:221` as a missing
+  file, and will list the lines quoted in the trial below.
+
+**Subtask 8, the trial (AC13).** `npm run review:checks` on this branch:
+
+```text
+Do not apply: 3 (no game path), 11 (no merge of main).
+
+Pass 3, game paths changed
+  none
+
+Pass 6, citations
+  commit on neither the branch nor the base: 47b757cb (intents/129-review-passes-fit-kit-work/spec.md)
+  commit on neither the branch nor the base: 73e5efb0 (intents/129-review-passes-fit-kit-work/plan.md)
+  scripts/autonomy-lib.mjs:148-165 (intents/129-review-passes-fit-kit-work/plan.md:97): no such file
+  scripts/deliver-push.mjs:111 (intents/129-review-passes-fit-kit-work/plan.md:98): no such file
+  "until §113" (intents/129-review-passes-fit-kit-work/spec.md:83): §113 is merged
+  "once §113" (intents/129-review-passes-fit-kit-work/spec.md:83): §113 is merged
+  "until §113" (intents/129-review-passes-fit-kit-work/plan.md:215): §113 is merged
+
+Pass 7, leftovers (removed here, still standing elsewhere)
+  "reports pass": REVIEW-POLICY.md:255
+
+Pass 9, kit paths changed
+  .claude/agents/heraklios-reviewer.md
+  .claude/skills/auto/SKILL.md
+  .claude/skills/deliver/SKILL.md
+  .claude/skills/review/SKILL.md
+  .codex/agents/heraklios-reviewer.toml
+  scripts/deliver-lib.mjs
+  scripts/deliver-lib.test.mjs
+  scripts/deliver.mjs
+  scripts/deliver.test.mjs
+  scripts/main-sync.mjs
+  scripts/open-findings-io.mjs
+  scripts/open-findings-lib.mjs
+  scripts/review-checks-io.mjs
+  scripts/review-checks-lib.mjs
+  scripts/review-checks-lib.test.mjs
+  scripts/review-checks.mjs
+  scripts/review-checks.test.mjs
+  scripts/review-passes-docs.test.mjs
+  scripts/templates-docs.test.mjs
+  scripts/update-branch-io.mjs
+
+Pass 11, merges from main
+  no merge on the branch
+```
+
+`npm run review:checks -- 6f592749 --base 6f592749^2`: it names `scripts/hold.mjs` with its lost
+`npm run claim` line (under `cafe1b46`) and the lost cases of
+`scripts/main-sync-lib.test.mjs` (under `6f592749`).
+
+```text
+Do not apply: 3 (no game path).
+
+Pass 3, game paths changed
+  none
+
+Pass 6, citations
+  scripts/queue.mjs:78-90 (intents/111-intent-ids-claimed-on-main/spec.md:23): scripts/queue.mjs has 41 lines
+  110/plan.md:297-298 (intents/111-intent-ids-claimed-on-main/plan.md:112): no such file
+  110/plan.md:221 (intents/111-intent-ids-claimed-on-main/plan.md:192): no such file
+  110/plan.md:222 (intents/111-intent-ids-claimed-on-main/plan.md:193): no such file
+  110/plan.md:223 (intents/111-intent-ids-claimed-on-main/plan.md:194): no such file
+  110/plan.md:224 (intents/111-intent-ids-claimed-on-main/plan.md:195): no such file
+  110/plan.md:225 (intents/111-intent-ids-claimed-on-main/plan.md:196): no such file
+  110/plan.md:297-298 (intents/111-intent-ids-claimed-on-main/plan.md:197): no such file
+  110/plan.md:300 (intents/111-intent-ids-claimed-on-main/plan.md:198): no such file
+  110/plan.md:246 (intents/111-intent-ids-claimed-on-main/plan.md:199): no such file
+  110/plan.md:328 (intents/111-intent-ids-claimed-on-main/plan.md:200): no such file
+  110/plan.md:12-15 (intents/111-intent-ids-claimed-on-main/plan.md:201): no such file
+  "until §113" (CLAUDE.md:123): §113 is merged
+  "until §112" (intents/111-intent-ids-claimed-on-main/spec.md:149): §112 is merged
+  "until §113" (intents/111-intent-ids-claimed-on-main/plan.md:438): §113 is merged
+  "once §110" (intents/111-intent-ids-claimed-on-main/plan.md:509): §110 is merged
+  "once §112" (intents/111-intent-ids-claimed-on-main/plan.md:601): §112 is merged
+
+Pass 7, leftovers (removed here, still standing elsewhere)
+  none
+
+Pass 9, kit paths changed
+  .claude/skills/build-plan/SKILL.md
+  .claude/skills/intent/SKILL.md
+  .claude/skills/spec/SKILL.md
+  scripts/claim-docs.test.mjs
+  scripts/claim-lib.mjs
+  scripts/claim-lib.test.mjs
+  scripts/claim.mjs
+  scripts/claim.test.mjs
+  scripts/hold.mjs
+  scripts/holder.test.mjs
+  scripts/main-sync.mjs
+  scripts/queue-io.mjs
+  scripts/queue-lib.mjs
+  scripts/queue-lib.test.mjs
+  scripts/queue.mjs
+  scripts/queue.test.mjs
+  scripts/session-io.mjs
+  scripts/spawn-intent.mjs
+
+Pass 11, merges from main
+  6f592749: settled by hand (git show --remerge-diff 6f592749)
+    .claude/skills/intent/SKILL.md
+      lost line: cause. **Leave every gate empty.** Set `holder:` to the `whoami` result.
+      lost line: version: 0.1.7
+      lost line: Stamp: `<!-- generated-by: heraklios/intent@0.1.7 -->` as line 1 of
+      lost line: `intent.md`, and `# generated-by: heraklios/intent@0.1.7` as line 1 of
+      lost line: restore starts from. **Leave every gate empty.** Set `holder:` to this clone's
+    scripts/main-sync-lib.mjs
+    scripts/main-sync-lib.test.mjs
+      lost test: plans none, push and rebase-then-push
+      lost test: lists every refused commit, not only the first
+      lost test: are exactly push origin main
+      lost test: refuse every force, delete or other ref
+      lost test: reads git messages
+      lost line: import { PUSH_ARGS, assertSafePush, classifyMain, pushRejection, syncPlan } from './main-sync-lib.mjs';
+      lost line: describe('syncPlan', () => {
+      lost line: const c = (hash) => ({ hash, parents: ['p'], subject: `s${hash}`, files: [] });
+      lost line: const accept = (commit) => (commit.hash === 'x' || commit.hash === 'y' ? `bad ${commit.hash}` : null);
+      lost line: it('plans none, push and rebase-then-push', () => {
+      lost line: expect(syncPlan('behind', [], accept).action).toBe('none');
+      lost line: it('lists every refused commit, not only the first', () => {
+      lost line: const plan = syncPlan('ahead', [c('x'), c('a'), c('y')], accept);
+      lost line: expect(plan.refused.map((r) => r.hash)).toEqual(['x', 'y']);
+      lost line: expect(plan.refused[0].reason).toBe('bad x');
+      lost line: describe('push arguments', () => {
+      lost line: it('are exactly push origin main', () => {
+      lost line: it('refuse every force, delete or other ref', () => {
+      lost line: for (const bad of [['push', '--force', 'origin', 'main'], ['push', '--force-with-lease', 'origin', 'main'], ['push', '-f…
+      lost line: expect(() => assertSafePush(bad), bad.join(' ')).toThrow();
+      lost line: describe('pushRejection', () => {
+      lost line: it('reads git messages', () => {
+      lost line: expect(pushRejection(' ! [rejected]        main -> main (fetch first)')).toBe('non-fast-forward');
+      lost line: expect(pushRejection(' ! [rejected]        main -> main (non-fast-forward)')).toBe('non-fast-forward');
+      lost line: expect(pushRejection('Updates were rejected because the remote contains work that you do not have locally.')).toBe('non-…
+      lost line: expect(pushRejection("remote: error: cannot lock ref 'refs/heads/main': is at 523d548 but expected 8fd4bfe\n ! [remote r…
+      lost line: expect(pushRejection("remote: error: cannot lock ref 'refs/heads/main': Unable to create 'main.lock': File exists")).toB…
+      lost line: expect(pushRejection('fatal: Authentication failed for x')).toBe('other');
+      lost line: expect(pushRejection('remote: error: protected branch hook declined')).toBe('other');
+      lost line: expect(pushRejection('fatal: Could not resolve host: github.com')).toBe('other');
+      lost line: expect(pushRejection(' ! [remote rejected] main -> main (pre-receive hook declined)')).toBe('other');
+    scripts/main-sync.mjs
+      lost line: // on one checkout (`root`). The fetch is branch-copy-io.mjs's `fetchOrigin` (§112). Push never prompts for credentials.
+      lost line: import { spawnSync } from 'node:child_process';
+      lost line: import { PUSH_ARGS, assertSafePush } from './main-sync-lib.mjs';
+      lost line: const r = run(root, ['rebase', 'origin/main']);
+  cafe1b46: settled by hand (git show --remerge-diff cafe1b46)
+    CLAUDE.md
+      lost line: the preconditions in `REVIEW-POLICY.md` → "Merging". One exception, narrow:
+    README.md
+      lost line: fetches `origin` first (never pruning; `--no-fetch` skips it) and also counts
+    intents/README.md
+    scripts/claim.mjs
+      lost line: import { aheadBehind, fetchOrigin, hasOrigin, pushMain, rebaseOntoOrigin, unpushedCommits } from './main-sync.mjs';
+      lost line: if (!fetched.ok) fail(`could not fetch origin (${fetched.reason}).\n${unclaimedText(currentId)}`);
+    scripts/hold.mjs
+      lost line: console.log(`on main, not pushed: npm run claim -- ${id} pushes it (on your request)`);
+    scripts/holder.test.mjs
+      lost test: rewrites only the holder line, commits that file alone, and warns it never pushes (one side removed it)
+      lost line: expect(r.stdout).toContain('npm run claim -- 60');
+    scripts/main-sync-lib.mjs
+      lost line: /** Fetch timeout, the same value as §112's CLI fetch cap. */
+      lost line: export const FETCH_TIMEOUT_MS = 15000;
+    scripts/main-sync.mjs
+      lost line: // on one checkout (`root`). Fetch and push never prompt for credentials.
+      lost line: import { FETCH_TIMEOUT_MS, PUSH_ARGS, assertSafePush } from './main-sync-lib.mjs';
+      lost line: /** `git fetch origin` (no --prune). Returns `{ok:true}` or `{ok:false, reason}`. */
+      lost line: export function fetchOrigin(root) {
+      lost line: if (!hasOrigin(root)) return { ok: false, reason: 'no origin remote' };
+      lost line: const r = run(root, ['fetch', '-q', 'origin'], { timeout: FETCH_TIMEOUT_MS });
+      lost line: const reason = r.err.split(/\r?\n/).filter(Boolean).pop() ?? 'fetch failed';
+      lost line: return { ok: false, reason };
+    scripts/queue-io.mjs
+      lost line: import { git, intentDirsAt, nextIdSources, readIntentMetadataFromBranch } from './session-io.mjs';
+      lost line: for (const dir of intentDirsAt(root, MAIN)) {
+      lost line: import { git } from './session-io.mjs';
+      lost line: const dirs = intentDirs(MAIN);
+    scripts/queue.mjs
+      lost line: // committed yet). §111: `--next-id` first fetches origin (never --prune, never
+      lost line: // a push; `--no-fetch` skips it) and also counts origin/main and the remote
+      lost line: // intent branches, so two computers do not draft the same id. The warning
+      lost line: // goes to stderr, stdout stays one number. The listing never fetches.
+      lost line: // The listing shows committed intents only (those on main). The pure half is queue-lib.mjs.
+      lost line: import { fetchOrigin } from './main-sync.mjs';
+      lost line: const fetched = args.includes('--no-fetch') ? { ok: true } : fetchOrigin(root);
+      lost line: if (!fetched.ok) console.error(`not fetched (${fetched.reason}): \u00a7${id} is unclaimed until npm run claim -- ${id} s…
+      lost line: // committed yet). The listing shows committed intents only (those on main,
+      lost line: // plus those another computer pushed, §112); it fetches origin first (15 s cap, `--no-fetch` skips). The pure half is q…
+      lost line: // B7: fetch first (not for --next-id, which is §111's), the failure line to stderr so --json stays JSON
+      lost line: if (!args.includes('--next-id')) {
+      lost line: if (fetched.line) console.error(fetched.line);
+    scripts/queue.test.mjs
+      lost test: shows the holder main records, not the one the branch says (one side removed it)
+      lost test: counts a remote intent branch, and keeps it after origin deletes it (no --prune)
+      lost test: the listing does not fetch (B4)
+      lost line: it('counts a remote intent branch, and keeps it after origin deletes it (no --prune)', () => {
+      lost line: it('the listing does not fetch (B4)', () => {
+      lost line: run();
+```

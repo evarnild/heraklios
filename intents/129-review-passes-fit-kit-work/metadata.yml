@@ -3,7 +3,7 @@ id: 129
 slug: review-passes-fit-kit-work
 holder: eric@new-lenovo
 type: feature
-status: accepted
+status: in-review
 title: The review passes find what escapes today - rules worded differently in several files, tests that pass whatever the code does, kit footguns and merges of main
 review_tier: reviewed
 intent_accepted: 2026-12-22T14:35Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 129 130"
