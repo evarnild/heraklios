@@ -6,8 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { UNIT_TYPES, type UnitType } from '../../data/units';
 import { PLAYER_COLOR_NAMES } from '../hexRender';
 import {
+  COUNTER_FONT_SIZE,
   COUNTER_HEIGHT,
   COUNTER_WIDTH,
+  DIGIT_OUTLINE_WIDTH,
   borderRect,
   counterTexturePixels,
   counterTexts,
@@ -76,6 +78,33 @@ describe('the values on a counter (B5, AC1)', () => {
     const odd: UnitType = { ...type('fantassins'), attack: 1, rangedAttack: 2, range: 3, defense: 4, movement: 5 };
     const v = counterValues(odd);
     expect([v.attack, v.ranged, v.range, v.defense, v.movement]).toEqual(['1', '(2)', '3', '4', '5']);
+  });
+});
+
+describe('the larger digits (§136)', () => {
+  it('are 1.2 times the print\'s height, on the print\'s row centres', () => {
+    expect(COUNTER_FONT_SIZE).toBeCloseTo((1.2 * PRINT_METRICS.digitHeight) / 0.716);
+    expect(counterTexts(type('archers'))[0]!.y).toBeCloseTo(PRINT_METRICS.topCentreY + 0.6 * PRINT_METRICS.digitHeight);
+    expect(counterTexts(type('archers'))[3]!.y).toBeCloseTo(PRINT_METRICS.bottomCentreY + 0.6 * PRINT_METRICS.digitHeight);
+  });
+  it('keep every value of the 14 types, outline included, inside the border and off its neighbours', () => {
+    // Arial Black's glyph table, in units of 2048: advances, top, and the reach of round digits and parentheses below the baseline.
+    const em = (units: number): number => (units / 2048) * COUNTER_FONT_SIZE;
+    const [half, inner] = [DIGIT_OUTLINE_WIDTH / 2, PRINT_METRICS.borderWidth];
+    for (const u of UNIT_TYPES) {
+      let last = { right: 0, y: 0 };
+      for (const t of counterTexts(u)) {
+        const width = [...t.text].reduce((w, c) => w + em('()'.includes(c) ? 797 : 1366), 0);
+        const left = t.x - { left: 0, center: width / 2, right: width }[t.align] - half;
+        const right = left + width + 2 * half;
+        expect(left, u.id).toBeGreaterThanOrEqual(inner);
+        expect(right, u.id).toBeLessThanOrEqual(COUNTER_WIDTH - inner);
+        expect(t.y - em(1491) - half, u.id).toBeGreaterThanOrEqual(inner);
+        expect(t.y + em(t.text.startsWith('(') ? 431 : 25) + half, u.id).toBeLessThanOrEqual(COUNTER_HEIGHT - inner);
+        if (last.y === t.y) expect(left - last.right, u.id).toBeGreaterThanOrEqual(11);
+        last = { right, y: t.y };
+      }
+    }
   });
 });
 
