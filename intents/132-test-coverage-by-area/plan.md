@@ -216,3 +216,27 @@ version. Each check has a counter-case that fails.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-23 — subtasks 0 to 3
+
+- **0, re-read.** Moved lines only: `package.json` `verify` 32 -> 33 and is now
+  `node scripts/verify-run.mjs` (§128), so "`verify` unchanged" means unchanged
+  from `main`; `vitest` 47 -> 49; `CLAUDE.md` 28 -> 30; `docs/runbook.md` 283
+  -> 329. `docs/sdlc-grid.md` was refreshed; its Measures section moved. The
+  grid skill is still 0.1.3. No changed meaning.
+- **1** (26510789). `@vitest/coverage-v8` 5.0.3. npm 11.6.1 also recomputed the
+  `peer` flag of about 100 unrelated lock entries; those were put back by hand,
+  so the lock diff is 12 new entries and the root line only. `npm ci --dry-run`
+  and `npm ls` accept it.
+- **2** (d2761c1a). `coverage-lib.mjs`, 27 tests, seen failing first (module
+  missing). Divergence: `98.3 - 97.3` is exactly 1 in Node, so the plan's pair
+  would not catch a floating-point comparison; the test uses 64.6 to 63.6
+  (0.99999999999999).
+- **3.** `coverage.mjs`, the `coverage` script, 20 tests, seen failing first
+  (module missing).
+- **Tried end to end** on `src/engine/hex.test.ts` and
+  `scripts/push-branch.test.mjs`, through `runCoverage` with a scratch runner
+  that appends the file filter (the command gained no option): 10 s,
+  `scripts/push-branch.mjs` 21 of 22 lines, no test, `*.d.ts` or
+  `test-support` file listed, temporary folder removed, git clean. The whole
+  suite was not run with coverage (subtask 5).
