@@ -842,3 +842,13 @@ Exit 1, for that one reason. `./node_modules/.bin/tsc --noEmit` exits 0.
 - **Coordinator, re-run:** D1 to D5, F5a, F8b, F9a, F10b and F12b, one at a time: all killed, by the same tests.
 - **Coordinator:** round 2's surviving script mutants were re-run by the coordinator in round 2; the scripts are identical, so they were not repeated.
 - **Coordinator:** F7 to F10 were checked by reading the texts and scripts; none was staged. Files restored from copies; the worktree is clean and `--status` says `no mutant`.
+
+## KonMari check
+
+The tidy-up is kept: 052d0543, 047ac7a0 and a0c7a842, all in `scripts/mutant-io.mjs`, `scripts/mutant.mjs` and `scripts/verify-record-io.mjs`. Record: `konmari.md`.
+
+- **Coordinator, re-run:** `npm run verify` at a9ab0fa0: exit 0, 182 test files, 2941 passed, 2 skipped, lint 17 warnings. The same counts as the review.
+- **Coordinator, re-run:** `npm run check:intent`: the owed live check is its only error.
+- **Coordinator, re-run:** round 3's killed mutants are on texts the tidy-up did not touch. The 21 script mutants that rounds 1 and 2 recorded as killed on the three files were applied again, one at a time: all killed (I4, M1, M5, M8, M9, T3, T6, N8, N17 to N28, W21; N28 on its new wording). M15 still survives, as recorded.
+- `npm run e2e`: no path calls for it. No baselined file changed.
+- **Reviewer's read** of the KonMari commits only, by a fresh reviewer: keep. No behaviour change, within reach, the three dropped exports are used nowhere else, no test or guardrail touched. One nit: `konmari.md` says the root and folder were asked for "two or three times"; it was at most twice each.
