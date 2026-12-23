@@ -421,3 +421,15 @@ On the resolved lines of `scripts/sessions.mjs`, each alone over the full suite.
 - **Coordinator, re-run** — R5, the only survivor: it survives again.
 - **Coordinator** — resolved the conflict, and checked by script that every added line quoted above is still in its file.
 - On trust: rounds 1 to 4 for the branch's own change.
+
+## KonMari check
+
+The tidy-up is kept: f9b3068f (`scripts/behind-advice-lib.mjs`) and d4d30df6 (`scripts/main-sync-lib.mjs`). Record: `konmari.md`.
+
+- **Coordinator, re-run:** `npm run verify` at 8ba0f39a: exit 0, 187 test files, 3018 passed, 2 skipped, lint 17 warnings. The same counts as the review.
+- **Coordinator, re-run:** `npm run check:intent`: the owed live check is its only error.
+- Mutants: this round's killed ones (R1 to R4) are all in `scripts/sessions.mjs`, which the tidy-up did not touch, so none is owed again.
+- **Coordinator, re-run, besides:** the ten that rounds 2 and 3 killed on the moved lines (L2 to L7, MS1 and MS2 of both rounds). They ran in a throwaway copy of 8ba0f39a against their nearest test file, not with `npm run mutant` over the full suite. All ten made a test fail, with the copy green before.
+- `npm run e2e`: no path calls for it. No baselined file changed.
+- **Reviewer's read** of the KonMari commits only, by a fresh reviewer: keep. Within reach, and no difference in 1174 comparisons of `behindAdvice` and 193 of the conflict stop. One LOW note, no change needed: the comment at `scripts/behind-advice-lib.mjs:17` says "`UPDATE_REASONS` keys", but `no-own-commits` and `prior-merge` come from `updateDecision` (passed on to §138, which edits this file).
+
