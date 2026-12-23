@@ -75,7 +75,7 @@ const metadataText = (id, eol, live = '', noMerged = false) =>
  * extra file in the work commit and the review text.
  */
 function makeIntent(id, extra = {}) {
-  const { verdict = 'escalate', liveCheck = 'not-needed', file = `docs/t${id}.md`, body = '', eol = '\n', live = '', afterReview, reviewedCommit, noMerged = false } = extra;
+  const { verdict = 'escalate', liveCheck = 'not-needed', file = `docs/t${id}.md`, body = '', eol = '\n', live = '', afterReview, reviewedCommit, noMerged = false, stamp = '', findings = '- none\n', beforeReview } = extra;
   const branch = `feat/${id}-t${id}`;
   const path = wt(`${id}-t${id}`);
   git(repo, 'worktree', 'add', '-q', '-b', branch, path, 'main');
@@ -85,6 +85,7 @@ function makeIntent(id, extra = {}) {
   for (const f of ['intent.md', 'spec.md', 'plan.md']) writeFileSync(join(dir, f), `# §${id} ${f}\n`);
   mkdirSync(dirname(join(path, file)), { recursive: true });
   writeFileSync(join(path, file), `work ${id}\n`);
+  if (beforeReview) beforeReview(path);
   git(path, 'add', '.');
   git(path, 'commit', '-q', '-m', `§${id}: work`);
   let reviewed = git(path, 'rev-parse', '--short', 'HEAD');
@@ -93,7 +94,7 @@ function makeIntent(id, extra = {}) {
   else if (reviewedCommit) reviewed = reviewedCommit;
   writeFileSync(
     join(dir, 'review.md'),
-    `# §${id} review\n\nverdict: ${verdict}\ntier: reviewed\nreviewed-commit: ${reviewed}\nround: 2\nsampled: no\ndiff-read: needed - sandbox\nlive-check: ${liveCheck}\n\n## Type check\nPASS\n\n## Findings\n- none\n${body}`,
+    `${stamp ? `${stamp}\n` : ''}# §${id} review\n\nverdict: ${verdict}\ntier: reviewed\nreviewed-commit: ${reviewed}\nround: 2\nsampled: no\ndiff-read: needed - sandbox\nlive-check: ${liveCheck}\n\n## Type check\nPASS\n\n## Findings\n${findings}${body}`,
   );
   git(path, 'add', '.');
   git(path, 'commit', '-q', '-m', `§${id}: review`);
@@ -134,6 +135,54 @@ afterAll(() => {
 });
 
 describe('npm run deliver', { timeout: 90_000 }, () => {
+  // §129 B14: a report stamped with the new /review may not ship an open finding
+  const NEW = '<!-- generated-by: heraklios/review@0.5.0 -->';
+  const open = (id, extra = {}) => makeIntent(id, { stamp: NEW, findings: '', body: `\n**F2 · LOW** \`docs/x.md\` — stale.\nWorth a look.\n${extra.closing ?? ''}`, ...extra });
+  const refs = (w) => [git(repo, 'rev-parse', 'main'), git(repo, 'rev-parse', w.branch), git(origin, 'rev-parse', 'main'), git(repo, 'status', '--porcelain'), git(w.path, 'status', '--porcelain')];
+
+  it('a dry run stops at the preconditions on an open LOW, names it and changes nothing (§129 T8)', () => {
+    const w = open(171);
+    const before = refs(w);
+    const r = ship(['171', '--dry-run']);
+    expect(r.status, out(r)).toBe(0);
+    expect(r.stdout).toMatch(/WOULD STOP\s+preconditions\s+open-findings: .*F2 \(no "Closed:" line\)/);
+    expect(r.stdout).toContain('/intent --fix the leftovers of §171: F2');
+    expect(refs(w)).toEqual(before);
+  });
+
+  it('a real run with --live-checked stops before it writes anything (§129 T9)', () => {
+    const w = open(172, { liveCheck: 'owed' });
+    const before = refs(w);
+    const r = ship(['172', '--live-checked', 'fine']);
+    expect(r.status, out(r)).toBe(1);
+    expect(r.stdout).toMatch(/STOPPED\s+preconditions\s+open-findings/);
+    expect(git(w.path, 'show', 'HEAD:intents/172-t172/metadata.yml')).toContain('live_checked:\n');
+  });
+
+  it('goes on once a follow-up on main names the finding, read from main (§129 T10)', () => {
+    const followUp = (root) => {
+      const dir = join(root, 'intents', '174-t174');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'metadata.yml'), 'id: 174\nstatus: draft\nmerged:\n');
+      writeFileSync(join(dir, 'intent.md'), '# §174\n\nThe leftovers of §173 F2.\n');
+      git(root, 'add', 'intents/174-t174');
+      git(root, 'commit', '-q', '-m', '§174: intent');
+    };
+    // the follow-up is on the intent's own branch first (part of the reviewed code): not an intent on main
+    open(173, { beforeReview: followUp, closing: 'Closed: follow-up §174\n' });
+    expect(ship(['173', '--dry-run']).stdout).toMatch(/open-findings.*follow-up §174 is not on main/);
+    followUp(repo);
+    const r = ship(['173', '--dry-run']);
+    expect(r.stdout, out(r)).toMatch(/ok\s+preconditions\s+hold/);
+  });
+
+  it('notes a review with no stamp and delivers it as today (§129 T10, G4)', () => {
+    makeIntent(175, { body: '\n**F2 · LOW** `docs/x.md` — stale.\n', findings: '' });
+    const r = ship(['175', '--dry-run']);
+    expect(r.stdout, out(r)).toMatch(/note\s+open-findings\s+open findings not checked: review\.md has no \/review stamp/);
+    expect(r.stdout).toMatch(/ok\s+preconditions\s+hold/);
+  });
+
   it('refuses to run without an id', () => {
     const r = ship([]);
     expect(r.status).toBe(1);

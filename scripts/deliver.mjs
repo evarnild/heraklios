@@ -27,6 +27,7 @@ import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.
 import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { mutantProblem } from './mutant-io.mjs';
+import { openFor } from './open-findings-io.mjs';
 import { cleanUpdateMerge } from './update-branch-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, commitPaths, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
@@ -159,7 +160,9 @@ function preconditionInputs(root, loc) {
   const rc = review.header?.['reviewed-commit'];
   const isAncestor = !!rc && gitOk(root, 'merge-base', '--is-ancestor', rc, loc.branch);
   const commits = isAncestor ? commitsAfter(root, rc, loc.branch) : [];
-  return { reviewHeader: review.header, isAncestor, commits, konmariText: readKonmari(root, loc), intentDir: loc.dir, reviewText: review.text };
+  const konmariText = readKonmari(root, loc);
+  const input = { reviewHeader: review.header, isAncestor, commits, konmariText, intentDir: loc.dir, reviewText: review.text };
+  return { ...input, ...openFor(root, input) }; // §129 B14
 }
 
 function runCheckIntent(root, branch, reviewText) {
@@ -173,7 +176,7 @@ function evaluatePreconditions(root, loc, withCheck) {
   const input = preconditionInputs(root, loc);
   const checkIntent = withCheck ? runCheckIntent(root, loc.branch, input.reviewText) : undefined;
   const result = checkPreconditions({ ...input, checkIntent });
-  return { result, checkIntent, commits: input.commits };
+  return { result, checkIntent, commits: input.commits, openNote: input.openNote };
 }
 
 // ---- steps --------------------------------------------------------------------
@@ -270,8 +273,9 @@ function dryRun(root, loc, steps) {
   if (konmari) say('note', 'konmari', konmari.replace(/^konmari: /, ''));
   if (push) say('note', 'push-branch', push);
   if (loc.state.merged) return;
-  const { result, checkIntent, commits } = evaluatePreconditions(root, loc, !pending);
+  const { result, checkIntent, commits, openNote } = evaluatePreconditions(root, loc, !pending);
   for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
+  if (openNote) say('note', 'open-findings', openNote);
   const note = pending ? ' (review only; check:intent runs after the live check is recorded)' : ` (check:intent ${checkIntent.verdict})`;
   if (result.ok) say('ok', 'preconditions', `hold${note}`);
   else say('WOULD STOP', 'preconditions', `${result.failed}: ${result.message}`);
@@ -307,7 +311,8 @@ function beforeMerge(root, loc, opts, wt) {
     say('done', 'live-check', recordLiveCheck(root, loc, wt, opts, opts.trailers));
   }
   pushBeforeMerge(root, loc);
-  const { result, checkIntent, commits } = evaluatePreconditions(root, loc, true);
+  const { result, checkIntent, commits, openNote } = evaluatePreconditions(root, loc, true);
+  if (openNote) say('note', 'open-findings', openNote);
   if (!result.ok) throw new Stop('preconditions', `${result.failed}: ${result.message}\n${checkIntent?.output ?? ''}${priorMergeHint(root, id)}`);
   for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
   say('done', 'preconditions', `hold (check:intent ${checkIntent.verdict})`);
