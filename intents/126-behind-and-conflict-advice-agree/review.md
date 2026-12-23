@@ -1,16 +1,16 @@
-<!-- generated-by: heraklios/review@0.4.0 -->
-# §126 review, round 4 — The behind and conflict advice agrees everywhere, and never asks for a rebase a push cannot follow
+<!-- generated-by: heraklios/review@0.4.1 -->
+# §126 review, round 5 — The behind and conflict advice agrees everywhere, and never asks for a rebase a push cannot follow
 
-**What changed.** The three rules of "126 a by hand" are in: nothing is written beside an open merge, a requested merge waits for a running agent, and a pushed merge clears the stop it answers. Sixteen text hunks and their tests changed; no script did.
+**What changed.** `main` (with §127 and §128) was merged into the branch, on your "yes for the merges", and one conflict in `scripts/sessions.mjs` was resolved by hand. The intent's own change is word for word what round 4 reviewed.
 
-**Verdict.** rework — one finding needs your decision (F7). The first reader found nothing to rework; the second reading found one stop that a merge clears too early.
+**Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Nothing open in the findings: F7 answered b on 2026-12-23 ("126 F7 b, draft the fix intent"), so nothing changes here and §138 holds the follow-up. The branch now conflicts with `main` in `scripts/sessions.mjs`: `merge main into 126` is yours to say, and a new round follows it.
+**You.** Nothing to answer. The tidy-up step and the live check come next; you judge its step 6.
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: 034f0c65
-round: 4
+reviewed-commit: b6987fae
+round: 5
 sampled: no
 run: manual
 live-check: owed
@@ -18,55 +18,30 @@ diff-read: not-needed
 
 ## Findings
 
-This round reads only the change made by hand after round 3 (2bbc0f0e to 034f0c65), in three passes: F1, F2, F3 and F6 were found, fixed and seen closed inside the round. The numbers below continue from there.
+Round 4's F7, with F4, F5 and F8, was answered b: the text ships as it is and §138 holds the follow-up. The two notes below are new, and both come from §126's and §128's rules meeting.
 
-**F7 · MEDIUM** `.claude/skills/auto/SKILL.md:126,222`, `.claude/skills/drain/SKILL.md:128`, `.claude/skills/sessions/SKILL.md:70` — a pushed merge can clear a stop that still waits for your answer (second reading).
-- The sentence clears any stop once the merge makes an `attest` or `escalate` review past. The first reader took this as safe, because a question to you normally comes with a `rework` review. There is one exception.
-- After an `attest`, you describe a defect in the live check and the implementer is resumed. It reports that the fix needs a spec change, so the run stops with `spec or plan amendment needed`. The review on file still says `attest`.
-- If the branch also conflicts and you say `merge main into <id>`, the coordinator then clears that stop. The question leaves the inbox and `/drain` starts a new review of code that does not have the fix.
-- The harm is limited: one wasted round, and a question that only the conversation remembers. Nothing unreviewed reaches `main`. It takes four rare things at once.
+**F1 · LOW** `.claude/skills/auto/SKILL.md:62` against `:89-111`, `.claude/skills/drain/SKILL.md:67` — two rules both claim to come first when a run starts.
+- §126 says: beside an open merge write nothing, stop and say so. §128 says: before any other step, look for a left mutant and restore it. No text covers both at once, and `merge main into <id>` is launched with no look for a mutant.
+- Nothing wrong can be committed: in a throwaway repository verify refused and named the restore command, the restore left the merge open, and git refused a one-file commit beside it. The cost is one wasted launch, or a report that does not name the mutant.
 
 Blocks: no
+Worth a look (no change needed); for §138, which rewrites this rule in the same places.
 
-Needs decision (with F4, F5 and F8, which are smaller cases of the same rule):
-a) by hand, now: for a past review, clear only the stops that review led to (`live check owed`, `live check mismatch`, `escalate`, `ready for /deliver`, `ship dry-run blocked`); every other stop stays. Pinned by a test, then a fresh look at that sentence · b) ship as it is, and write a follow-up fix in which a tested command decides what a pushed merge clears, instead of a sentence in three skills
-Recommend b: this sentence was corrected twice in this round, and each correction in words left another case open. A command with tests can cover all the stops at once, also when a session made the merge. Until then the worst outcome is a wasted round. → taken: b (§138, with F4, F5 and F8)
-
-**F4 · LOW** `.claude/skills/auto/SKILL.md:62`, `.claude/skills/drain/SKILL.md:67` — the open-merge rule also stops on an update that a closed session left half done.
-- §123 B9 lets `npm run update-branch` clean that up by itself, but `/auto` and `/drain` now stop before they reach it. The inbox shows nothing for it; only the run's own report names it.
-- `update <id>` clears it. Nothing is lost.
+**F2 · LOW** `.claude/skills/auto/SKILL.md:141` with `:151` and `:247` — the stop `mutant left in worktree, was: update from main conflict` hides the conflict stop from the rule that clears it.
+- After the merge is pushed the stop stays, the inbox asks again for a merge that is done, and `/drain` does not go on; `/auto <id>` does. The reverse exists too: with a past review, `mutant left in worktree, was: decision needed` is cleared, which is round 4's F7 in a new form.
+- It needs a refused or failed restore together with a conflict.
 
 Blocks: no
-Worth a look (no change needed); for the follow-up.
-
-**F5 · LOW** the route's texts — two states have no written way out.
-- After a red merge, the inbox still says `merge main into <id>`. Repeating it fails at once: git answers "You have not concluded your merge" and exits 128 (reproduced by the coordinator). You use your own words to finish or abort it.
-- After `send §<id> the merge notice`, a session does the merge and nobody clears the stop. `/auto <id>` goes on after a conflict stop; `/drain` does not.
-
-Blocks: no
-Worth a look (no change needed); for the follow-up.
-
-**F8 · LOW** `/auto`'s row for `re-check mismatch` — if `main` is merged with a resolved conflict at that stop, the re-check compares old numbers with the merged tree and will probably mismatch again. A new session redoes the review instead (second reading).
-
-Blocks: no
-Worth a look (no change needed); for the follow-up.
-
-Round 3's F2, F3 and F4 stand as they were: no change needed. A live-check approval recorded before a merge survives it; that is older than this intent and has its own (§137).
+Worth a look (no change needed); §138's plan covers both, and its test table should hold one `was:` reason.
 
 ## The change
 
-Since round 3:
-
-- `.claude/skills/auto/SKILL.md` — the open-merge rule (step 1, step 5 item 1a, step 9), when a review is past (step 1), the launch that waits and the stops a merge clears (resume row, step 5 item 1a), and the dry run allowed for the resume check.
-- `.claude/skills/drain/SKILL.md`, `.claude/skills/sessions/SKILL.md` — the same rules, and how the drain ends beside an open merge.
-- `CLAUDE.md` — the launch waits for a running agent.
-- `scripts/behind-advice-docs.test.mjs` — 26 tests now; six are new and pin the sentences.
-
-The rest of the branch is as round 3 describes it (`review-history.md`): one module, `scripts/behind-advice-lib.mjs`, gives the words, and the sessions view, the inbox, the delivery stop, the spawned brief and the skills use them.
+- `scripts/sessions.mjs` — the one file resolved by hand. It holds every line of both sides: §126's one check per run for the behind lines and the inbox, and §128's line about a left mutant, printed between the behind lines and "Ready for /review".
+- Everything else in the merge is git's own result, and the branch's own change is identical before and after it (911 added and removed lines compared).
 
 ## Read before approving
 
-All 22 text hunks of the branch on the Reviewed paths and in two files that say what an agent may do. Thirteen are new or changed since round 3.
+Round 4's 22 hunks, unchanged; only line numbers moved in `/auto`, `/drain` and `CLAUDE.md`. No Reviewed hunk is new in this round, so the second readings of rounds 3 and 4 stand. Where one says "objection", the finding it names is round 4's, and §138 holds it.
 
 1. `.claude/agents/heraklios-implementer.md` — the description points to rule 6.
 ```diff
@@ -343,36 +318,53 @@ Second reading: not changed since round 3 (agrees there).
 
 The second reading was done by a fresh reviewer who had not seen this report: 13 hunks read, 7 agreed, 6 objected with five points. It found no sentence that lets an agent merge, push, rebase or resolve something you did not ask for.
 
+The resolution (an Attested path), against `main`:
+```diff
+-import { loadInbox } from './inbox-io.mjs';
++import { behindChecks, loadInbox } from './inbox-io.mjs';
+-  const behind = behindLines(rows);
+-  if (behind.length) console.log(`\n${behind.join('\n')}`);
++  // §126: one check per run, for the behind lines and the inbox below them.
++  const checks = behindChecks(root);
++  const checkOf = new Map(checks.map((c) => [String(c.id), c.update]));
++  const lines = behindLines(rows.map((r) => (r.kind === 'worktree' ? { ...r, check: checkOf.get(String(r.id)) } : r)));
++  if (lines.length) console.log(`\n${lines.join('\n')}`);
+   const mutants = mutantLines(rows);
+   if (mutants.length) console.log(`\n${mutants.join('\n')}`);
+-  const waiting = waitingSection(loadInbox(root));
++  const waiting = waitingSection(loadInbox(root, { behind: checks }));
+```
+
 ## Live check
 
 - owed: rule 3. The "Not checked" item is the whole route in a full clone, with its real `verify`. Rules 1 and 2 do not apply.
-- setup, in a new folder `T` inside the evidence folder (`<worktrees>/live-checks/126-r4/`). **Not in the OS temp folder: two guard tests fail there and step 3's verify goes red.** `W` is the worktree of §126, `H` the commit to check. The only `origin` is a bare repository inside `T`. The `deliver` and `push-branch` runs below act on that sandbox only. The checker's "never deliver, never push" rule is about the real repository, and the brief must say so.
+- setup, in a new folder `T` inside the evidence folder (`<worktrees>/live-checks/126-r5/`). **Not in the OS temp folder: two guard tests fail there and step 3's verify goes red.** `W` is the worktree of §126, `H` the tip of its branch when the check starts (the reviewed commit plus report commits). The only `origin` is a bare repository inside `T`. The `deliver` and `push-branch` runs below act on that sandbox only. The checker's "never deliver, never push" rule is about the real repository, and the brief must say so.
   - `git clone --bare --single-branch -b fix/126-behind-and-conflict-advice-agree "$W" "$T/origin.git"`, then in it `git remote remove origin` and `git branch -m main`. Check that `git rev-parse main` is `H`.
   - `git clone "$T/origin.git" "$T/repo"`. In it, copy `user.name`, `user.email` and `heraklios.computer` from `git -C "$W" config <key>` (keep the values out of the evidence), then `npm ci`. Every command below runs in `$T/repo` unless it says otherwise.
   - On `main`, add `intents/901-probe/`, `902-probe/` and `903-probe/`, each with a one-line `intent.md` and a `metadata.yml` of: `id: <n>`, `slug: probe`, `type: adjustment`, `status: accepted`, `title: Probe <n>`, `intent_accepted: 2026-10-01`, `live_checked:`, `merged:`. Commit, then `git push origin main`.
   - `npm run spawn -- 901 --no-install`, and the same for 902. The worktrees are `$T/heraklios-wt/901-probe` and `902-probe`.
   - In 901's worktree, commit a new `docs/probe-901.md`.
   - In 902's worktree, commit a new `docs/probe-902.md` and `status: in-review`. Then, in a second commit, add `intents/902-probe/review.md` with the lines `verdict: attest`, `tier: automated`, `reviewed-commit: <902's first commit>`, `round: 1`, `sampled: no`, `run: manual`, `live-check: not-needed`, and the sections `## Findings` (None) and `## Type check` (PASS).
-  - `npm run push-branch -- 901` and `npm run push-branch -- 902`. Then on `main` commit a different `docs/probe-902.md` with the subject `§900: main work`, and `git push origin main`.
+  - `npm run push-branch -- 901` and `npm run push-branch -- 902`. Both must print `pushed` or `up to date`: step 2 relies on 902 being on `origin`. Then on `main` commit a different `docs/probe-902.md` with the subject `§900: main work`, and `git push origin main`.
 - steps:
-  1. [agent] `npm run sessions -- --no-fetch`, then `npm run inbox -- --no-fetch` — you should see: `Behind main (update <id>): §901 (-2)` and `Behind main, reviewed, conflicts (merge main into <id>, then /review: a new round): §902 (-1)`. The inbox says `update 901` and `merge main into 902` with `conflict in docs/probe-902.md`. The word `rebase` is in neither output.
-  2. [agent] `npm run deliver -- 902` — you should see: exit 1, `STOPPED merge`, `docs/probe-902.md`, `§900`, and in this order `git merge --no-commit main`, `(resolve docs/probe-902.md, then git add the resolved files)`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- 902`, then `/review adjust/902-probe`. `git rev-parse main origin/main` is the same before and after.
+  1. [agent] `npm run sessions -- --no-fetch`, then `npm run inbox -- --no-fetch` — you should see: `Behind main (update <id>): §901 (-2)` and `Behind main, reviewed, conflicts (merge main into <id>, then /review: a new round): §902 (-1)`. There is no line about a left mutant. The inbox says `update 901` and `merge main into 902` with `conflict in docs/probe-902.md`. The word `rebase` is in neither output.
+  2. [agent] `npm run deliver -- 902` — you should see: exit 1, `STOPPED merge`, `docs/probe-902.md`, `§900`, and in this order `git merge --no-commit main`, `(resolve docs/probe-902.md, then git add the resolved files)`, `npm run verify`, `git commit --no-edit`, `npm run push-branch -- 902`, then `/review adjust/902-probe`. There is no `push-branch` step line, because the setup already pushed the branch (§127 pushes only what `origin` lacks). `git rev-parse main origin/main origin/adjust/902-probe` is the same before and after.
   3. [agent] In 902's worktree: `npm ci`; `git merge --no-commit main`; write one line into `docs/probe-902.md`; `git add docs/probe-902.md`; `npm run verify`; `git commit --no-edit`; `npm run push-branch -- 902` — you should see: the merge stops on the conflict, verify exits 0 before anything is committed, no editor opens, the new commit has two parents, and `push-branch` prints `pushed` and exits 0.
-  4. [agent] In `$T/repo`: `npm run deliver -- 902 --dry-run` — you should see: `WOULD STOP preconditions unreviewed-changes`, naming the merge as `not a clean merge of main: its parents conflict`.
+  4. [agent] In `$T/repo`: `npm run deliver -- 902 --dry-run` — you should see: `WOULD STOP preconditions unreviewed-changes`, naming the merge as `not a clean merge of main: its parents conflict`. There is no `push-branch` note, because step 3 pushed, and no `WOULD STOP start`.
   5. [agent] `npm run spawn -- 903 --no-install`, then read `$T/heraklios-wt/903-probe/CLAUDE.local.md` — you should see: "On the owner's merge notice", then `git merge --no-commit main`, "never a rebase", `git add`, `npm run verify`, `git commit --no-edit` and `npm run push-branch -- 903` in that order. The push list ends with "after the merge the owner asked for with `merge main into 903`". There is no `git rebase`.
   6. [agent, owner judges] Put `.claude/skills/sessions/SKILL.md` step 3 and "After a merge" beside step 1's output — you should see: each printed line is in the skill, and the skill says what to do for it. Nothing is sent for `update`. No notice is drafted for the conflict row; your `merge main into <id>` launches an implementer. A held row gets a draft, sent only on your word.
-- afterwards: check that no `node_modules` in `T` is a link, then remove `T`.
+- afterwards: check that no `node_modules` in `T` is a link, then remove `T`. Keep the evidence files beside it.
 
 ## Not checked
 
-- How a live coordinator session behaves with these texts. Both readers walked them on paper and in throwaway repositories.
+- How a live coordinator session behaves with these texts, an open merge that meets a left mutant (F1) included. The texts were read and the commands tried in throwaway repositories.
 - The whole route in a full clone with the real `npm run verify`. This is why the live check is owed.
-- F7's case from start to end. The coordinator read the four texts and the stop list; no run was staged.
-- A push that does not reach `origin`: "once the merge is pushed" then leaves the stop in place, and no text says who tries again.
+- The branch's other known survivors (W-drop, D14, IO2, SE3), not run again: their lines did not change.
 - `npm run e2e`: not called for. No `src/` or `e2e/` path changed.
 
 ## Earlier rounds
 
+- r4: rework — F7 decided b ("126 F7 b, draft the fix intent"): §138 holds it with F4, F5 and F8; no change here
 - r3: rework — F1, F5 and F6 decided "126 a by hand", done in this round's change; F2, F3 and F4 left (Worth a look)
 - r2: rework — F9 decided a, resolved in both definitions, `/spawn` and `/auto` step 10; F10 decided a, resolved in `CLAUDE.md`, `/sessions`, `/auto` and `/drain`; F11 fixed, all seven survivors are killed; F12's editor point fixed with `--no-edit`, the rest left (Worth a look); F13 left (Worth a look); F14 decided a, resolved in every text of the route; the push lists decided by "126 yes", done
 - r1: rework — F1, F3, F4 and F5 decided a, resolved (F3's sentence was later replaced by F10); F2 fixed; F6 and F7 left (Worth a look); F8 resolved by two tests
@@ -385,20 +377,20 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass: the change is the three decided rules, each with a test |
+| 1 | Intent and plan match | pass: the merge changed nothing of the intent's own |
 | 2 | Type check | pass: FAIL only on the owed live check |
 | 3 | Rulebook fidelity | not run: no rule touched |
-| 4 | Tests prove the rule | pass: they prove the sentences are there, not that they are right together (F7 passes all 26) |
+| 4 | Tests prove the rule | pass: both halves of the resolved file are pinned |
 | 5 | Boundary and conventions | pass |
-| 6 | Numbers in prose | pass: re-run by the coordinator |
-| 7 | Documentation | findings (F5, F8, notes) |
-| 8 | Guardrails and hygiene | pass: cap not raised, no dependency |
-| 9 | Footguns | findings (F4, F7) |
-| 10 | Architecture | pass: no script changed in this round |
+| 6 | Numbers in prose | pass |
+| 7 | Documentation | findings (F1, F2) |
+| 8 | Guardrails and hygiene | pass: 17 warnings, cap 17, no dependency |
+| 9 | Footguns | pass |
+| 10 | Architecture | pass |
 
 ## Type check
 
-`npm run check:intent` on 9b6fa418:
+`npm run check:intent` on b6987fae:
 
 ```text
 type-check: FAIL (intent 126, fix)
@@ -411,36 +403,21 @@ Exit 1. The only error is the owed live check.
 
 ## Mutants
 
-55 mutants over the three passes, each alone against `scripts/behind-advice-docs.test.mjs`. 54 killed, 1 survived. Round 3's table for the rest of the branch is in `review-history.md`.
+On the resolved lines of `scripts/sessions.mjs`, each alone over the full suite.
 
-| Mutants | Result |
+| Mutant | Result |
 | --- | --- |
-| W-drop `.claude/skills/auto/SKILL.md:390`: "Otherwise," dropped in step 9 | survived; harmless, the sentence above it still forbids the write |
-| Open-merge sentence dropped or turned round: `/auto` (three places), `/drain`, `/sessions` | all 10 killed |
-| "launches nothing while an agent works" dropped or turned round, five places | all 10 killed |
-| "clears `auto_stopped`" dropped or turned round, four places | all 8 killed |
-| The "past" sentence, the drain's ending and "except as follows" | all 6 killed |
-| Conflict condition, "any other stop stays", "as its stop allows", four places each | all 12 killed |
-| "of round `auto_round`" dropped; the step 1 exception dropped in three places | all 4 killed |
-| The "past" condition dropped, four places | all 4 killed |
+| R1 `:93` `mutant: mutantSummary(wt.path)` → `mutant: null` | killed by `sessions.test.mjs`, "names a mutant left in a worktree…" |
+| R2 `:109` `if (mutants.length)` → `if (!mutants.length)` | killed by the same test |
+| R3 `:106` `behindLines` without the check (`main`'s side of the conflict) | killed by `behind-route.test.mjs`, "…name the same action per behind branch", and one more |
+| R4 `:107` `if (lines.length)` → `if (mutants.length)` | killed by the same test and three more |
+| R5 `:113` `loadInbox(root, { behind: checks })` → `loadInbox(root)` | survived; harmless, and known from round 3 (SE2): the same output, the check only runs twice |
 
 ## Verified myself vs. taken on trust
 
-Verified by the reviewers, at 281589e9, c816fd13 and 034f0c65:
-
-- `MERGE_HEAD` in a linked worktree: set while a merge is conflicted or resolved but not committed, gone after an abort and after the commit.
-- The delivery dry run after a resolved conflict names the merge as `not a clean merge of main`, for `attest` and `escalate`; a clean update merge is accepted; a `rework` review stops on its verdict.
-- `canMove` and the inbox for nine stops, before and after the stop is cleared.
-
-Re-run by the coordinator, on 9b6fa418 (034f0c65 with `main` merged in cleanly):
-
-- **Coordinator, re-run:** `npm run verify`: exit 0, 180 test files passed, 2855 tests passed, 2 skipped, lint 0 errors and 17 warnings (the cap).
-- **Coordinator, re-run:** `npm run check:intent`: the text above.
-- **Coordinator, re-run:** 16 mutants one at a time (conflict condition, "past" condition and "any other stop stays" in four places each, "of round `auto_round`", the step 1 exception in three places): all 16 killed.
-- **Coordinator, re-run:** the five known survivors of the branch together (W-drop and round 3's D14, IO2, SE2, SE3) over the full suite: 2855 passed, so all five still survive. Files restored from copies; the worktree is clean.
-- **Coordinator:** the 22 hunks above are taken from the diff itself. The objections were checked against the texts, `scripts/stops-lib.mjs`, `canMove` and §123 B9; the second `git merge` over an open one was reproduced.
-
-On trust:
-
-- The other 39 killed mutants, and the reviewers' walk-throughs of each stop.
-- The rest of the branch, reviewed at 2bbc0f0e.
+- Reviewer, ran: `npm run verify` on b6987fae (exit 0: 187 files, 3018 tests passed and 2 skipped, 17 warnings), `npm run check:intent`, the five mutants, 14 single test files (296 tests), the merge against git's own result and both parents, and the states behind F1 and F2.
+- **Coordinator, record** — npm run verify not re-run: covered: b6987fa tree b88a4f5, green, 187 files, 3020 tests, 17 warnings, 2026-12-23T09:53:03Z
+- **Coordinator, re-run** — `npm run check:intent`: the text above.
+- **Coordinator, re-run** — R5, the only survivor: it survives again.
+- **Coordinator** — resolved the conflict, and checked by script that every added line quoted above is still in its file.
+- On trust: rounds 1 to 4 for the branch's own change.
