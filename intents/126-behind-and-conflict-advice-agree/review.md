@@ -5,7 +5,7 @@
 
 **Verdict.** escalate — no finding needs rework; Reviewed tier: read `## Read before approving`, then approve.
 
-**You.** Nothing to answer. The tidy-up step and the live check come next; you judge its step 6.
+**You.** The live check passed; judge its step 6 on the page linked under `## Live check`, then approve and deliver.
 
 verdict: escalate
 tier: reviewed
@@ -354,6 +354,19 @@ The resolution (an Attested path), against `main`:
   5. [agent] `npm run spawn -- 903 --no-install`, then read `$T/heraklios-wt/903-probe/CLAUDE.local.md` — you should see: "On the owner's merge notice", then `git merge --no-commit main`, "never a rebase", `git add`, `npm run verify`, `git commit --no-edit` and `npm run push-branch -- 903` in that order. The push list ends with "after the merge the owner asked for with `merge main into 903`". There is no `git rebase`.
   6. [agent, owner judges] Put `.claude/skills/sessions/SKILL.md` step 3 and "After a merge" beside step 1's output — you should see: each printed line is in the skill, and the skill says what to do for it. Nothing is sent for `update`. No notice is drafted for the conflict row; your `merge main into <id>` launches an implementer. A held row gets a draft, sent only on your word.
 - afterwards: check that no `node_modules` in `T` is a link, then remove `T`. Keep the evidence files beside it.
+
+result: pass pending owner
+
+Run by a fresh live checker on 2026-12-23 at 121534e4, in a sandbox clone with its own `origin`. Page: https://claude.ai/artifact/J7NxjeJhjpmrzJxLq1yC2t (private). Copy: [`live-check/result.md`](live-check/result.md).
+
+- Step 1 [agent]: pass. Both behind lines and both inbox answers as asked; `rebase` is in neither output. The word "mutant" appears once in each, in the title of the real intent §139, not as a line about a left mutant.
+- Step 2 [agent]: pass. Exit 1 at `merge`, the file, `§900` and the commands in order; the three refs are the same before and after.
+- Step 3 [agent]: pass. The merge stops on the conflict, `verify` is green before anything is committed (187 files, 3021 passed, 2 skipped), no editor opens, the commit has two parents, and the push is accepted.
+- Step 4 [agent]: pass. `WOULD STOP preconditions unreviewed-changes`, "not a clean merge of main: its parents conflict".
+- Step 5 [agent]: pass. The brief has the merge notice and its commands in order, "never a rebase", and the push sentence.
+- Step 6 [agent, owner judges]: done, for you to judge. Both printed lines are in the `/sessions` skill word for word, with what to do for each; the sandbox has no held row, so that case is quoted from the skill only.
+- Seen besides, not part of this change: `npm run sessions` also lists §902 under "Ready for /review" while its behind line says to merge `main` first; the inbox lists 901 and 902 twice (no run yet, and behind `main`).
+- **Coordinator, re-run:** the setup and steps 1 and 2 in a second sandbox: the same output, apart from times, folder names and commit numbers.
 
 ## Not checked
 
