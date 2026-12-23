@@ -44,3 +44,40 @@ describe('reviewing a branch another worktree holds (point 2)', () => {
     }
   });
 });
+
+describe('the agent interfaces (point 3)', () => {
+  // comment leaders off first, so a phrase wrapped inside a comment is still found
+  const source = () => flat(read('src/engine/agent.ts').replace(/^\s*\/?\*+\/?/gm, ''));
+  it('CLAUDE.md names every interface agent.ts exports', () => {
+    const names = [...read('src/engine/agent.ts').matchAll(/^export interface (\w+)/gm)].map((m) => m[1]);
+    expect(names.length).toBeGreaterThanOrEqual(3);
+    const t = read('CLAUDE.md');
+    expect(names.filter((n) => !t.includes(`\`${n}\``))).toEqual([]);
+  });
+  it('neither file defers computer players to later', () => {
+    for (const t of [flat(read('CLAUDE.md')), source()]) {
+      expect(t).not.toMatch(/eventually, a bot|a future bot|deferred to Stage 4/);
+    }
+    expect(flat(read('CLAUDE.md'))).toContain('(human or computer)');
+    expect(source()).toContain('BoardScene.runAiSeats');
+  });
+});
+
+describe('the README rule of the implementer (point 4)', () => {
+  it('moves a bullet out of "Known simplifications" only when one is listed', () => {
+    const t = read('.claude/agents/heraklios-implementer.md');
+    const rule = flat(t.slice(t.indexOf('\n5. '), t.indexOf('\n6. ')));
+    expect(rule).toContain('If the work implements an item listed under "Known simplifications"');
+    expect(rule).not.toContain('move the implemented item out of');
+  });
+});
+
+describe('the /deliver bookkeeping commit (point 5)', () => {
+  it('names all that can join it', () => {
+    const t = flat(read('.claude/skills/deliver/SKILL.md'));
+    expect(t).not.toContain('holds `metadata.yml` only');
+    const sentence = /The bookkeeping commit holds (.*?)\.(?: |$)/.exec(t)?.[1];
+    expect(sentence).toBeDefined();
+    for (const part of ['`metadata.yml`', 'lint cap', 'size baseline', '`sampled:`']) expect(sentence).toContain(part);
+  });
+});

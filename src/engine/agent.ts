@@ -3,8 +3,8 @@ import type { Action } from './actions';
 import type { GameState, Unit } from './state';
 
 /**
- * The interface both a human (via `BoardScene`'s prompts) and a future bot
- * (Stage 2+) satisfy for the *mid-resolution* decisions the engine asks
+ * The interface both a human (via `BoardScene`'s prompts) and a computer
+ * seat (a bot) satisfy for the *mid-resolution* decisions the engine asks
  * about once a combat's outcome forces a choice — "the agent answers every
  * decision the engine asks for." Sketched in plan.md §6.3 as part of a
  * larger four-method interface that also included `chooseAction`; this is
@@ -79,7 +79,7 @@ export interface PlayerAgent {
 
 /**
  * DESIGN NOTE — top-level action selection is NOT unified between hotseat
- * and AI yet; this is the interface `BoardScene` actually implements for it,
+ * and AI; this is the interface `BoardScene` actually implements for it,
  * and it is intentionally NOT "the next action to take" in the pull sense
  * plan.md §6.3 sketched (`chooseAction(state, legal): Promise<Action>`,
  * called by a driver as `const a = await agent.chooseAction(...);
@@ -102,10 +102,10 @@ export interface PlayerAgent {
  * caller watch what a human did as it happens — a spectator/replay
  * interface, not a decision interface. Nothing in Stage 1 calls it (hotseat
  * play needs no driver loop), but it's real, wired via `reportAction` at
- * every commit site in `BoardScene`, not a stub. Unifying *choosing* a
- * top-level action between human and AI play remains open — deferred to
- * Stage 4 alongside per-seat Human/AI configuration, once there's an actual
- * AI driver loop to design the contract against.
+ * every commit site in `BoardScene`, not a stub. *Choosing* a top-level
+ * action is not unified between human and AI play: a computer seat is driven
+ * by `BoardScene.runAiSeats` through `ActionChooser`, a human seat commits by
+ * click, and no shared interface is planned or needed for that.
  */
 export interface ActionObserver {
   /** Resolves with the next `Action` this agent commits, AFTER it has
@@ -134,12 +134,10 @@ export interface ActionObserver {
  * - `ActionChooser` — top-level action selection, bots only.
  * - `ActionObserver` — top-level action *reporting*, `BoardScene` only.
  *
- * Unifying the last two behind one interface both a human seat and a bot
- * seat satisfy is still open and still deferred to Stage 4 (plan.md §6.4),
- * where per-seat Human/AI configuration finally forces the question. Naming
- * the bot side explicitly here is what lets Stage 3 exist without
- * pre-judging that: `RandomAgent` already had this method structurally, and
- * `HeuristicAgent` needs the same one, so the alternative was two classes
+ * The last two are not merged behind one interface: a computer seat is driven
+ * by `BoardScene.runAiSeats` through `ActionChooser`, a human seat commits by
+ * click, and no shared interface is planned or needed for that. Naming the
+ * bot side explicitly here keeps `RandomAgent` and `HeuristicAgent` from
  * agreeing on an unwritten convention.
  *
  * Synchronous, unlike `PlayerAgent`'s methods: a bot's action choice is pure

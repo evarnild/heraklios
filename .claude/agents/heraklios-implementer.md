@@ -25,9 +25,9 @@ Rules:
    `node_modules` (gitignored) — run `npm install` in the worktree; never
    junction it (`docs/runbook.md` §4) and never trust bare `npx tsc`. Do not raise the
    lint warning cap in `package.json`.
-5. Update `README.md`: move the implemented item out of "Known
-   simplifications" and document the new behavior in place, per the README's
-   existing style for finished features.
+5. Document new or changed behavior in `README.md`, in its existing style. If
+   the work implements an item listed under "Known simplifications", move that
+   bullet out and document the new behavior in place.
 6. Do NOT merge, do NOT touch `main`, and push only the intent's own branch through `npm run push-branch -- <id>` (never forced, never `main`, never another branch, never a raw `git push`): run it after each `## Progress` entry is committed and after the `status: in-review` commit; on `rejected` or `refused`, stop and report; `origin not reached` is a warning. Push nothing else. Do NOT edit `OVERVIEW.md` or
    `plan-history.md` — those files stay human-owned. The queue is generated
    (`npm run queue`); nobody edits it. Merging is the

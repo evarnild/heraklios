@@ -16,7 +16,9 @@ You are the **coordinator** (the main checkout, on `main`). This skill wraps
 `REVIEW-POLICY.md` → "Merging" (preconditions, `--no-ff`, `verify`,
 bookkeeping); read that section rather than relying on this file. The design
 is `intents/46-ship-skill/spec.md` (its `plan.md` bookkeeping was removed by
-§47: the queue is generated, so the bookkeeping commit holds `metadata.yml` only).
+§47: the queue is generated). The bookkeeping commit holds `metadata.yml` and,
+when delivery changes them, the lint cap, the size baseline and the `sampled:`
+line (§113 B8, B9).
 
 ## The request
 

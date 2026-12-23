@@ -260,13 +260,13 @@ and rendering.
   primitive (`history.ts`), save-file serialization/validation
   (`saveGame.ts`), an injectable die roll (`dice.ts`), and the headless
   action layer `actions.ts`'s `legalActions`/`applyAction` enumerate and
-  apply every move/attack/end-phase the active player (human or,
-  eventually, a bot) can take. `agent.ts` defines two separate interfaces:
+  apply every move/attack/end-phase the active player (human or computer)
+  can take. `agent.ts` defines three separate interfaces:
   `PlayerAgent` (the mid-resolution decisions a retreat/push/advance/exchange
-  can force) and `ActionObserver` (an after-the-fact "what action just got
+  can force), `ActionObserver` (an after-the-fact "what action just got
   committed" hook — NOT a top-level action chooser; see its doc comment for
-  why unifying hotseat and AI action *selection* is still open, deferred to
-  Stage 4). Stage 2 (`plan-history.md` §6.3) adds `rng.ts` (a seeded LCG for
+  why human and computer action *selection* do not share one interface) and
+  `ActionChooser` (top-level action selection, bots only). Stage 2 (`plan-history.md` §6.3) adds `rng.ts` (a seeded LCG for
   deterministic replay), `randomAgent.ts`'s `RandomAgent` (a trivial
   uniform-random `PlayerAgent`, driven by that seed), and `fuzzHarness.ts`
   (`playRandomGame(seed)`, a fully headless self-play driver — no Phaser,
