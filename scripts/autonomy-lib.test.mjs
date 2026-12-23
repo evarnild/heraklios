@@ -126,7 +126,7 @@ describe('tierOfPaths', () => {
     expect(tierOfPaths([c('scripts/x.mjs', ['+// eslint-disable'])]).reviewed).toBe(false);
   });
   it.each(['src/ui/x.ts', 'scripts/x.mjs', 'src/data/other.ts', 'docs/architecture.md', 'README.md', 'intents/1-a/review.md'])('does not put %s in Reviewed', (path) => {
-    expect(tierOfPaths([c(path)])).toEqual({ reviewed: false, why: [] });
+    expect(tierOfPaths([c(path)])).toEqual({ reviewed: false, why: [], ownRules: [] });
   });
   it('names why', () => {
     expect(tierOfPaths([c('REVIEW-POLICY.md'), c('src/ui/a.ts')]).why).toEqual(['REVIEW-POLICY.md is on a Reviewed path']);

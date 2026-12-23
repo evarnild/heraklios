@@ -178,6 +178,32 @@ export const REVIEWED = {
   coveredTokens: ['eslint.config.js', 'package.json', 'lint', '--max-warnings', 'eslint-disable', 'src/'],
 };
 
+/**
+ * §116 A9: the level's own rules. A change to one of these is delivered as under
+ * `supervised`; its tier does not change. `scripts` is everything deliver.mjs,
+ * autonomy.mjs and check-intent.mjs import, those three and verify-run.mjs
+ * (autonomy-own-rules.test.mjs derives the list from the imports and compares).
+ */
+export const OWN_RULES = {
+  scripts: [
+    'autonomy-io', 'autonomy-lib', 'autonomy', 'blockers-lib', 'branch-copy-io', 'branch-copy-lib',
+    'check-intent', 'deliver-auto', 'deliver-batch-lib', 'deliver-cleanup', 'deliver-evidence', 'deliver-lib',
+    'deliver-push', 'deliver', 'drain-lib', 'holder-lib', 'inbox-lib', 'intent-check-lib', 'live-approval',
+    'main-story', 'main-sync-lib', 'main-sync', 'maintainers-io', 'maintainers-lib', 'mutant-io',
+    'mutant-lib', 'push-branch-lib', 'queue-lib', 'scan-lib', 'session-io', 'session-lib', 'size-budget-lib',
+    'stops-lib', 'update-branch-io', 'update-branch-lib', 'verify-record-lib', 'verify-run',
+  ].map((name) => `scripts/${name}.mjs`),
+  files: ['maintainers.yml', 'intents/README.md', 'CLAUDE.md'],
+  /** `package.json` when a changed line holds this: the `verify` script. */
+  packageLine: '"verify":',
+};
+
+/** The level's own rule one change touches, or null. */
+function ownRule({ path, lines = [] }) {
+  if (OWN_RULES.scripts.includes(path) || OWN_RULES.files.includes(path)) return path;
+  return path === 'package.json' && lines.some((l) => l.includes(OWN_RULES.packageLine)) ? 'the verify line of package.json' : null;
+}
+
 const globMatch = (glob, path) => (glob.endsWith('/**') ? path.startsWith(glob.slice(0, -2)) : path === glob);
 
 /** Why one change is Reviewed, or null. `lines` keep their `+` or `-` sign. */
@@ -192,11 +218,12 @@ function reviewedReason({ path, lines = [] }) {
 /**
  * §116 B7: is any changed path or line Reviewed? `changes` is
  * `[{ path, lines }]` (every changed path; `lines` the changed lines, signed).
- * @returns {{reviewed:boolean, why:string[]}}
+ * `ownRules` names what of the level's own rules is changed (A9).
+ * @returns {{reviewed:boolean, why:string[], ownRules:string[]}}
  */
 export function tierOfPaths(changes) {
   const why = changes.map(reviewedReason).filter(Boolean);
-  return { reviewed: why.length > 0, why };
+  return { reviewed: why.length > 0, why, ownRules: changes.map(ownRule).filter(Boolean) };
 }
 
 /** Turns `git diff -U0` output into `[{ path, lines }]`, lines signed `+`/`-`, headers dropped. */
@@ -226,6 +253,7 @@ export function withPaths(paths, zeroChanges) {
  * @returns {{ok:boolean, reason?:string}}
  */
 export function tierCondition({ reviewHeader, metadata, tier }) {
+  if (tier.ownRules?.length) return { ok: false, reason: `the change touches the level's own rules (${tier.ownRules.join(', ')}), so the level does not apply` };
   const t = reviewHeader?.tier;
   if (t !== 'automated' && t !== 'attested') return { ok: false, reason: `the review's tier is ${t ?? 'missing'}, not automated or attested` };
   if (metadata?.review_tier === 'reviewed') return { ok: false, reason: 'review_tier: reviewed is set in metadata.yml' };

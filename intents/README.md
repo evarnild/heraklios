@@ -183,18 +183,26 @@ type needs were recorded.
   never covers `intent_accepted`, `spec_accepted`, `plan_approved` (which
   `/auto` and `/drain` already cover), an `agent, owner judges` or `owner only`
   step, an `escalate` verdict, `diff-read: needed`, a Reviewed-tier change, a
+  change to its own rules, a
   push, a worktree removal outside `deliver -- --push`, or a rebase. A record
   made under it reads `<stamp> by-auto <who>`, where `<who>` set the level, with
   the evidence and the run in its comment. `by-auto` is valid only on
   `live_checked:` and `delivered:`; `check:intent` FAILs it anywhere else and
-  re-checks the evidence. Every stop that needs a person lowers the level to
+  re-checks the evidence. **Its own rules are refused:** a change to any script
+  that `deliver.mjs`, `autonomy.mjs` or `check-intent.mjs` imports, directly or
+  not, to those three or `verify-run.mjs`, to `maintainers.yml`,
+  `intents/README.md` or `CLAUDE.md`, or to the `verify` line of
+  `package.json`, runs as `supervised` does, at its own tier. Every stop that
+  needs a person lowers the level to
   `supervised` (`npm run autonomy -- lower`), and a maintainer may write
   `supervised` at any time; lowering also empties a `by-auto` `live_checked:`.
   Once `main` has booked the delivery nothing lowers it: its `delivered:` rests
   on that level and that live check.
   Under the level, and after a lowering or an undo, a recorded `live_checked:`
   of any form counts only when it was given on the current review, so after its
-  `reviewed-commit`: an earlier round's approval reads as not recorded.
+  `reviewed-commit`: an earlier round's approval reads as not recorded, for
+  `--auto` and for a plain `/deliver`. An intent that never had the level is
+  unchanged.
   `--auto` and both `autonomy -- check` kinds also read `origin/main` as last
   fetched, without fetching, and refuse an intent when it holds an undo of it
   that local `main` lacks (one made on the other computer); "push main", and

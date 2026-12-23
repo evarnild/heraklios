@@ -64,6 +64,14 @@ describe('an approval of an earlier round does not deliver a later one (F6)', { 
     ok(w.run('autonomy.mjs', ['check', '81', 'deliver']));
   });
 
+  it('an intent that never had the level is unchanged: the earlier approval delivers (A7)', () => {
+    w.makeIntent(82, { ...JUDGED, approved: APPROVED, autonomy: 'supervised' });
+    w.rework({ id: 82, path: join(w.sandbox, 'heraklios-wt', '82-t82'), dir: w.dirOf(82) }, { 'docs/t82-new.md': 'new\n' }, JUDGED);
+    const r = w.ship(['82']);
+    ok(r);
+    expect(w.onMain('docs/t82-new.md')).toBe(true);
+  });
+
   it('the coordinator replaces it by-auto when the new check is all-agent', () => {
     const made = twoRounds({ live: 'owed', tail: section('agent') });
     ok(w.run('autonomy.mjs', ['record-live-check', '81', '--recheck', '1,2', '--run', 'drain']));
