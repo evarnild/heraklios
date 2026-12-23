@@ -14,7 +14,7 @@ merged:
 delivered:
 konmari:
 auto_authorized: 2026-12-23T08:43Z by-agent eric@new-lenovo    # eric@new-lenovo: "/drain"
-auto_round:
+auto_round: 1
 auto_stopped:
 follows_up:
 found:
