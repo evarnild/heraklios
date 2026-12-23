@@ -28,7 +28,11 @@ None.
 
 ### Answers and amendments
 
-None.
+- **A1** (2026-12-23T12:09Z, eric@new-lenovo: "132 a"): `docs/sdlc-grid.md` is not
+  changed on this branch, because it is edited on `main` only (§113 B17). The
+  grid skill says that the first `/grid` that records coverage adds the
+  `### Coverage (from npm run coverage)` table under Measures. Changes subtask
+  4 and its docs test, and takes the file off "Modules touched".
 
 ## Goal
 
