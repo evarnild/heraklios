@@ -5,7 +5,7 @@
 
 **Verdict.** rework — one finding needs your decision (F7). The first reader found nothing to rework; the second reading found one stop that a merge clears too early.
 
-**You.** Answer F7: `126 F7 b` ships as it is with a follow-up intent (recommended), `126 F7 a` changes the sentence by hand first.
+**You.** Nothing open in the findings: F7 answered b on 2026-12-23 ("126 F7 b, draft the fix intent"), so nothing changes here and §138 holds the follow-up. The branch now conflicts with `main` in `scripts/sessions.mjs`: `merge main into 126` is yours to say, and a new round follows it.
 
 verdict: rework
 tier: reviewed
@@ -30,7 +30,7 @@ Blocks: no
 
 Needs decision (with F4, F5 and F8, which are smaller cases of the same rule):
 a) by hand, now: for a past review, clear only the stops that review led to (`live check owed`, `live check mismatch`, `escalate`, `ready for /deliver`, `ship dry-run blocked`); every other stop stays. Pinned by a test, then a fresh look at that sentence · b) ship as it is, and write a follow-up fix in which a tested command decides what a pushed merge clears, instead of a sentence in three skills
-Recommend b: this sentence was corrected twice in this round, and each correction in words left another case open. A command with tests can cover all the stops at once, also when a session made the merge. Until then the worst outcome is a wasted round.
+Recommend b: this sentence was corrected twice in this round, and each correction in words left another case open. A command with tests can cover all the stops at once, also when a session made the merge. Until then the worst outcome is a wasted round. → taken: b (§138, with F4, F5 and F8)
 
 **F4 · LOW** `.claude/skills/auto/SKILL.md:62`, `.claude/skills/drain/SKILL.md:67` — the open-merge rule also stops on an update that a closed session left half done.
 - §123 B9 lets `npm run update-branch` clean that up by itself, but `/auto` and `/drain` now stop before they reach it. The inbox shows nothing for it; only the run's own report names it.

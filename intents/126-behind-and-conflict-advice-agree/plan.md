@@ -66,6 +66,7 @@ Recommend a: the intent's constraint says merges of intent branches "stay the ow
   - **F5:** `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree. It waits until that agent ends.
   - **F6:** once the merge is pushed, the coordinator clears `auto_stopped`, so `/drain` goes on as well as `/auto <id>`.
   - Each sentence is pinned by a test.
+- 2026-12-23T08:43Z eric@new-lenovo: "126 F7 b, draft the fix intent" (review round 4, F7 b): the branch ships as it is; §138 makes a tested command decide what a pushed merge clears, and takes F4, F5 and F8 with it.
 
 ## Goal
 
