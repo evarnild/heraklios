@@ -5,7 +5,7 @@
 
 **Verdict.** rework — 2 findings need rework, 1 of them your decision (F2).
 
-**You.** Answer F2: `/auto 136 F2 a` keeps the counters as they are now (recommended), `/auto 136 F2 b` keeps the parentheses at their old size.
+**You.** Nothing open: F2 is answered (a). F1 and F4 go to the rework, then round 2.
 
 verdict: rework
 tier: attested
@@ -36,7 +36,7 @@ The intent measured the top row as ending at 20.2 units. That is right for digit
 No digit overlaps a drawing on any type, and `(0)` and `(2)` can be read at zoom 1.5 and 2.5. The foot of the parenthesis runs into the drawing, because the two colours are almost the same.
 Needs decision:
 a) Accept the overlap: no code change. · b) Larger digits, but parentheses at their old size: the overlap goes back to about what it was, at the cost of a second font size inside one value. · c) A step smaller than 20% for all the numbers.
-Recommend a: every digit stays clear and the parentheses still read as parentheses; b adds code for a small gain, and c gives up part of what you asked for.
+Recommend a: every digit stays clear and the parentheses still read as parentheses; b adds code for a small gain, and c gives up part of what you asked for. → taken: a (eric@new-lenovo: "/auto 136 F2 a, keep the larger brackets")
 
 **F3 · LOW** `src/ui/counterArt/counterLayout.ts:72` — the outline is 0.5 units, not the 0.8 the intent starts from, because at 0.8 the round digits of the bottom row would enter the border by 0.113 units.
 At 0.5 they clear it by 0.037 units, which no eye can see (0.03 px at zoom 2.5): the bottom digits look as if they stand on the border. That comes from the 20%, not from the outline. The gain in thickness comes mostly from the size: a stem of 1 goes from 3.75 to 5.00 units (+33%), of which the outline is 0.5.
