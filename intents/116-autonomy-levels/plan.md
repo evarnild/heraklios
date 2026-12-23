@@ -77,6 +77,10 @@ I found six. In each one the spec leaves a design point open, or two of its part
 
 ---
 
+### Answers and amendments
+
+- 2026-12-23T08:43Z eric@new-lenovo: "116 by hand" (after review round 3, out of automatic rounds): F1 to F4 and F6 to F9 are fixed on the branch as `review.md` says, then a fresh review of that change (round 4, manual).
+
 ## Goal
 
 A maintainer can set `autonomy: deliver` on an intent, under the gate rule.
