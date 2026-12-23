@@ -120,3 +120,17 @@ S6 has no test (see Weak points); the reviewer reads those hunks.
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-23, subtask 0: re-read
+
+Base `ea2871cc` (holds §127, §128, §136). Every entry under "Verified against the
+codebase" was re-read; no changed meaning. Moved lines:
+
+- `auto/SKILL.md`: "(step 9)" is at 207-208 (was 182-183); "## 10. The safety rules" at 459 (was 400); "(spec B13, amended)" at 116 (was 92). Line 55 has not moved.
+- `heraklios-reviewer.md`: 24-26 not moved; `git diff main...feat/<slug>` at 98 (was 81); the three incident sentences at 86-87, 106-111 and 117 (were 68-69, 89-94, 99-100). §128 rewrote the "For each:" sentence after the second one, not the incident itself.
+- `CLAUDE.md`: "hands over as before" at 223 (was 221); the agent interfaces at 263-270 (was 261-267).
+- `agent.ts`, `BoardScene.ts` 2675-2688, the implementer agent, `/deliver`, `/drain`, the runbook section, `AGENTS.md` and `CALLERS`: not moved.
+
+Other repeats of the eight points, not named by the plan (the Goal says "in every
+project file that repeats them"): `intents/README.md` "the implementer never
+pushes" (point 6) and `agent.ts` line 6 "a future bot (Stage 2+)" (point 3).
