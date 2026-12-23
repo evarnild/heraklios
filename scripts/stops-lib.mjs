@@ -50,7 +50,7 @@ export const RED = [
 
 /**
  * The stop of a conflict at one of /auto's update points (§123 B11, B20): only a
- * maintainer's rebase clears it. The update never resolves a conflict.
+ * maintainer's merge of `main` into the branch clears it. The update never resolves a conflict.
  */
 export const CONFLICT = ['update from main conflict'];
 

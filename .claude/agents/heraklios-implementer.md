@@ -1,6 +1,6 @@
 ---
 name: heraklios-implementer
-description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Never pushes, merges, or touches main.
+description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Never pushes or touches main, and merges only as rule 6 allows.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 ---
@@ -32,7 +32,11 @@ Rules:
    `plan-history.md` — those files stay human-owned. The queue is generated
    (`npm run queue`); nobody edits it. Merging is the
    coordinator's, and only on the maintainer's explicit request
-   (`REVIEW-POLICY.md` → "Merging"); an implementer never merges. In your intent folder
+   (`REVIEW-POLICY.md` → "Merging"); an implementer never merges, with one
+   exception: only when launched for the owner's `merge main into <id>`,
+   quoted in the brief, it merges `main` into the intent's own branch, in its
+   worktree, pushes that branch with `npm run push-branch -- <id>`, and does
+   nothing else. In your intent folder
    you may only append to the `## Progress` section at the end of its
    `plan.md` (one entry per phase: date, commits, what shipped, test counts,
    divergences from the plan) and set `status: in-review` in `metadata.yml`

@@ -184,7 +184,8 @@ describe('resolveSharedCounts', () => {
 describe('conflictStop and idsIn', () => {
   it('names the paths, the ids and the worktree commands ending in /review', () => {
     const t = conflictStop({ into: 'main', from: 'feat/7-x', paths: ['docs/c.md'], ids: ['5'], branch: 'feat/7-x', id: '7', before: 'abcdef123' });
-    for (const needle of ['docs/c.md', '§5', 'git fetch origin && git rebase origin/main', 'npm run verify', '/review feat/7-x', 'abcdef1']) expect(t).toContain(needle);
+    for (const needle of ['docs/c.md', '§5', 'git merge --no-commit main', 'git add the resolved files', 'npm run verify', 'git commit --no-edit', 'npm run push-branch -- 7', '/review feat/7-x', 'abcdef1']) expect(t).toContain(needle);
+    expect(t).not.toContain('rebase');
   });
   it('an origin merge conflict points at the main checkout and the re-run', () => {
     const t = conflictStop({ into: 'main', from: 'origin/main', paths: ['a'], ids: [], branch: null, id: '7', before: 'abcdef123' });
@@ -241,7 +242,8 @@ describe('the docs say it (B17, B19)', () => {
     const t = doc('REVIEW-POLICY.md');
     for (const needle of ['git merge --ff-only origin/main', 'merged **as reviewed**', 'Resolved the shared counts', 'at most three times', 'covers these moves of `main`']) expect(t).toContain(needle);
   });
-  it('the spawned brief says to rebase only before a review is committed', () => {
-    expect(doc('scripts/session-lib.mjs')).toMatch(/no review is committed yet, rebase/);
+  it('the spawned brief says to merge main, never to rebase (§126)', () => {
+    expect(doc('scripts/session-lib.mjs')).toMatch(/run \\`git merge --no-commit main\\` in this worktree, never a rebase/);
+    expect(doc('scripts/session-lib.mjs')).toMatch(/\$\{RESOLVE_ANY\}, \\`npm run verify\\`, \\`git commit --no-edit\\`, then/);
   });
 });

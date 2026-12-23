@@ -34,7 +34,7 @@ describe('reviewPageLink', () => {
   });
 });
 
-// loadInbox against a throwaway repository (never this one): the rebase items
+// loadInbox against a throwaway repository (never this one): the behind items
 // and the live-check link come from git, the same for inbox.mjs and sessions.mjs (§115 F1, B9).
 describe('loadInbox', () => {
   const env = {

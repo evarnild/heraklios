@@ -2,11 +2,12 @@
 // the "Waiting on you" section of `npm run sessions` and the orchestrator
 // page's panel all print this, none keeps its own copy. Pure: the queue's
 // `--json` rows in, ranked items out. The git half is inbox-io.mjs.
+import { behindAdvice } from './behind-advice-lib.mjs';
 import { blockerIds, heldByOther, gateClearsStop, idKey, inScope } from './drain-lib.mjs';
 import { branchFor } from './session-lib.mjs';
 import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
-/** B8's order: a blocker of another open intent first, then answers that unblock a run, spec_accepted, live checks, out of rounds, deliveries, uncovered intents, rebases. */
+/** B8's order: a blocker of another open intent first, then answers that unblock a run, spec_accepted, live checks, out of rounds, deliveries, uncovered intents, behind branches. */
 export const RANKS = {
   whoami: 0,
   blocker: 1,
@@ -19,7 +20,8 @@ export const RANKS = {
   draft: 7,
   behind: 8,
   update: 8,
-  rebase: 8,
+  'merge-main': 8,
+  'merge-notice': 8,
   'update-by-hand': 8,
   held: 9,
 };
@@ -36,12 +38,18 @@ function needsAnswerWords(stop) {
   return 'answer in review.md → Findings, then `/drain`';
 }
 
-/** The words for the kinds that need nothing but the id: a branch behind `main` and the §123 update items. */
+/** `behindAdvice`'s words for a check decision (§126). */
+const sayFor = (check) => (id) => behindAdvice({ id, check }).say;
+const mergeWords = sayFor({ result: 'conflict' });
+const updateWords = sayFor({ result: 'would update' });
+
+/** The words for the kinds that need nothing but the id: a branch behind `main` and its conflict stop. */
 const ID_WORDS = {
-  behind: (id) => `rebase ${id}`,
-  rebase: (id) => `rebase ${id}`,
-  conflict: (id) => `rebase ${id}, then \`/drain\``,
-  update: (id) => `update ${id}`,
+  behind: updateWords,
+  update: updateWords,
+  'merge-main': mergeWords,
+  'merge-notice': sayFor({ result: 'skipped', key: 'session' }),
+  conflict: (id) => `${mergeWords(id)}, then \`/drain\``,
 };
 
 /** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
@@ -120,9 +128,6 @@ function stopItem(e, blockers, reviewLinks) {
   return item;
 }
 
-/** Skips a maintainer must clear (§123 B19): their words are `update §<id> by hand: <reason>`. */
-const BY_HAND_SKIPS = new Set(['origin-ahead', 'diverged', 'in-progress', 'prior-merge']);
-
 /** A run that reaches one of /auto's update points covers the intent: not stopped on an answer (a `ready` one is dry-run again once main moves). */
 const runCovers = (e, blockers, reviewLinks) =>
   parseAutoColumn(e.auto).authorized && (['none', 'blocker', 'ready'].includes(stopKind(parseAutoColumn(e.auto).stopped)) || stopItem(e, blockers, reviewLinks) === null);
@@ -133,12 +138,13 @@ const runCovers = (e, blockers, reviewLinks) =>
  */
 function updateItem(row, e, covered) {
   const u = row.update;
+  const advice = behindAdvice({ id: row.id, check: u });
+  if (!advice) return null;
   const stop = `behind main by ${row.behind}`;
-  const byHand = (reason) => ({ ...makeItem(row.id, e, `${stop}; ${reason}`, 'update-by-hand', RANKS['update-by-hand']), answer: `update \u00a7${row.id} by hand: ${reason}` });
-  if (u.result === 'up to date' || (u.result === 'skipped' && ['no-own-commits', 'holder'].includes(u.key))) return null;
+  if (advice.action === 'merge-main') return makeItem(row.id, e, `${stop}; conflict in ${u.paths.join(', ')}`, 'merge-main', RANKS['merge-main']);
+  if (advice.action === 'notice') return makeItem(row.id, e, `${stop}; ${u.reason}`, 'merge-notice', RANKS['merge-notice']);
   if (u.result === 'would update') return covered ? null : makeItem(row.id, e, stop, 'update', RANKS.update);
-  if (u.result === 'conflict') return makeItem(row.id, e, `${stop}; conflict in ${u.paths.join(', ')}`, 'rebase', RANKS.rebase);
-  if (u.result === 'skipped' && BY_HAND_SKIPS.has(u.key)) return byHand(u.reason);
+  if (advice.action === 'by-hand') return { ...makeItem(row.id, e, `${stop}; ${u.reason}`, 'update-by-hand', RANKS['update-by-hand']), answer: advice.say };
   return makeItem(row.id, e, `${stop}; ${u.reason ?? u.result}`, 'update', RANKS.update);
 }
 
@@ -155,8 +161,8 @@ function sessionItem(row, e) {
  * `<handle>@<computer>`: an intent another person holds is listed as `held by <who>`
  * instead of its stop, since the drain skips it, §110 F2); `sessions`, rows
  * `{ id, session: { state, detail } }` (one in `needs you` is an item); `behind`, the
- * rows `{ id, behind }` (a row with `behind > 0` is a `rebase <id>`
- * item); `reviewLinks`, `{ [id]: url }` of a live-check stop's evidence page.
+ * rows `{ id, behind }` (a row with `behind > 0` is a behind
+ * item, in `behindAdvice`'s words); `reviewLinks`, `{ [id]: url }` of a live-check stop's evidence page.
  * Within a rank, an intent with fewer open ancestors comes first (a blocker
  * before the intents it blocks, B8's delivery order), then by id.
  */

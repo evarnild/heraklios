@@ -119,7 +119,8 @@ and in `intents/README.md` / `REVIEW-POLICY.md` win if they disagree.
   coordinator after each commit it makes on an intent branch (`/auto`'s run
   start, round starts, `review.md`, stops and the ship stop; `/review`'s and
   `/live-check`'s commits; the end of `/konmari`); and the implementer after
-  each `## Progress` commit and its `in-review` commit. The reviewer, live
+  each `## Progress` commit and its `in-review` commit, and after the merge a
+  maintainer asked for with `merge main into <id>`. The reviewer, live
   checker and KonMari agents push nothing. A `rejected` or `refused` push stops
   the caller; `origin not reached` does not.
   A second exception (§111): `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent needs a request that names it.
@@ -209,7 +210,7 @@ npm run sessions -- --log 30    # the raw event tail
   button or POSTs to `/api/sessions`. Its interactive terminal is a later
   intent.
 - **Only the coordinator** runs `/spawn`, `/sessions`, `/review` and
-  `/auto`, brings clean branches up to date (`npm run update-branch`) and sends a rebase notice only for a conflict. A maintainer merges (or
+  `/auto`, brings clean branches up to date (`npm run update-branch`) and sends a merge notice only for a branch a session holds, on the owner's word (`send §<id> the merge notice`); on the owner's `merge main into <id>` it launches an implementer in the worktree, or, where a session holds that worktree, launches nothing and answers with the other phrase. `merge main into <id>` launches nothing while an agent the coordinator launched still works in that worktree: it waits until that agent ends. A maintainer merges (or
   asks the coordinator to, per "Merging"), one branch at a time, running
   `npm run verify` on `main` after each merge.
 - **A spawned session** works only on its branch and its intent. Its
