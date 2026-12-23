@@ -46,6 +46,13 @@ describe('an approval of an earlier round does not deliver a later one (F6)', { 
     expect(w.onMain('docs/t81-new.md')).toBe(false);
   });
 
+  it('the dry run names an owed live check apart from other check:intent failures (round 4 F10)', () => {
+    twoRounds();
+    const r = w.ship(['81', '--dry-run']);
+    expect(r.out).toMatch(/WOULD STOP\s+preconditions\s+check-intent: npm run check:intent reports FAIL for the branch, only because a live check is owed and not recorded/);
+    expect(r.out.match(/WOULD STOP/g)).toHaveLength(1);
+  });
+
   it('stays refused after the level is lowered, until new words replace it', () => {
     const made = twoRounds();
     ok(w.run('autonomy.mjs', ['lower', '81', '--reason', 'live check owed']));

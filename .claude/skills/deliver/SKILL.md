@@ -61,9 +61,9 @@ into local `main` without pushing (`autonomy: deliver`).
 - **Finishing a red automatic merge** stops at `live-check` while the review
   owes a check and `main`'s record holds no approval (lowering emptied the
   `by-auto` one). Ask the maintainer to approve the live-check result; with
-  their words, `--live-checked` writes them to `main`'s record first. While
-  `main` holds a merge of an intent that is not undone, write its record on
-  `main` only.
+  their words, `--live-checked` writes them to `main`'s record first. While the
+  intent's row in `npm run queue -- --json` has `main_speaks: true`, write its
+  record on `main` only.
 - A merge of another id that is not booked stops `/deliver <id>` and `--auto`
   too. An undone merge stops nothing.
 

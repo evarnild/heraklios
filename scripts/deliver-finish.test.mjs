@@ -137,6 +137,28 @@ describe('main\u2019s record speaks while main holds the automatic merge (F8)', 
   });
 });
 
+// Round 4 F4, F9: `/auto` and `/deliver` read one field, the queue row's `main_speaks`.
+describe('main_speaks says when only main\u2019s record is written (round 4 F4, F9)', { timeout: 180_000 }, () => {
+  const speaks = (id) => Object.values(JSON.parse(w.run('queue.mjs', ['--json', '--no-fetch']).stdout)).flat().find((i) => i.id === id)?.main_speaks;
+
+  it('is true for a booked automatic delivery until "push main" sends it', () => {
+    w.auto(61);
+    expect(speaks(61)).toBe(true);
+    w.git(w.repo, 'push', '-q', 'origin', 'main'); // by hand: the worktree stays
+    expect(speaks(61)).toBe(false);
+  });
+
+  it('is false for a supervised intent, after a red delivery and after a delivery long pushed', () => {
+    w.makeIntent(61, { drafted: true, autonomy: 'supervised' });
+    expect(w.ship(['61'], VERIFY_RED).status).toBe(1);
+    expect(speaks(61)).toBe(false);
+    w.makeIntent(62, { autonomy: 'supervised' });
+    w.git(w.repo, 'reset', '-q', '--hard', 'origin/main');
+    ok(w.ship(['62']));
+    expect(speaks(62)).not.toBe(true);
+  });
+});
+
 // F4: guards on an undo and a level that no other test held.
 describe('what an undo and a lowering may not do (F4)', { timeout: 180_000 }, () => {
   /** Two red merges of \u00a761, the second after a rework. */

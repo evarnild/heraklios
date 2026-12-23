@@ -148,8 +148,8 @@ describe('the old rule is never stated without the level (\u00a7116 F11)', () =>
 // §116 review round 2: the texts that steer a run around a delivery's records.
 describe('the skills say where the record is read and made (\u00a7116)', () => {
   const skill = (name) => flat(readFileSync(`.claude/skills/${name}/SKILL.md`, 'utf8'));
-  it('F2: main\'s copy once main holds the merge, and nothing written on the branch for three stops', () => {
-    expect(skill('auto')).toContain('read `main`\'s copy (`git show main:intents/<id>-<slug>/metadata.yml`)');
+  it('F2: main\'s copy while the row says so, and nothing written on the branch for three stops', () => {
+    expect(skill('auto')).toContain('**read and write `main`\'s copy only** (`git show main:intents/<id>-<slug>/metadata.yml`)');
     expect(skill('auto')).toMatch(/`red verify after the auto merge`, write nothing on the branch/);
   });
   it('F13: the run\'s words go without their slash', () => {
@@ -173,18 +173,27 @@ describe('the skills say where the record is read and made (\u00a7116)', () => {
 // §116 review round 3: the sentences that keep a run on the right record.
 describe('the skills after an automatic delivery (\u00a7116, round 3)', () => {
   const skill = (name) => flat(readFileSync(`.claude/skills/${name}/SKILL.md`, 'utf8'));
-  it('F3: main\'s copy after an undo only until the branch is rebuilt', () => {
-    expect(skill('auto')).toContain('once that merge is undone (it starts with `Revert`), read `main`\'s copy until the branch is rebuilt');
-    expect(skill('auto')).toContain('no longer says the branch holds the reverted commits, read and write the branch\'s copy again');
-    expect(skill('auto')).not.toContain('reverted or not');
-  });
-  it('F8: only main is written while it holds the merge, and the level\'s path comes before the ready stop', () => {
+  it('F3, F8 (round 4 F4, F9): one definition, the queue row\'s main_speaks, for reading and for writing', () => {
     const auto = skill('auto');
-    expect(auto).toContain('**write only on `main`**: no commit on the branch and no `push-branch`');
-    expect(auto).toContain('items 0 and 1 write on `main`, and nothing is pushed');
+    expect(auto).toContain('while the intent\'s row in `npm run queue -- --json` has `main_speaks: true`, **read and write `main`\'s copy only**');
+    expect(auto).toContain('no commit of it on the branch and no `push-branch` for it, whatever a step below says');
+    expect(auto).toContain('`main_speaks: false` changes nothing: a supervised delivery, or one pushed long ago, is handled as ever');
+    expect(auto).not.toContain('--grep="^(Merge|Revert)');
+    expect(auto).not.toContain('reverted or not');
+    expect(auto).toContain('While the row has `main_speaks: true` and that copy says none of those three');
+    expect(auto).toContain('while the row has `main_speaks: true`, step 0: items 0 and 1 write on `main`, and nothing is pushed');
+    expect(skill('deliver')).toContain('While the intent\'s row in `npm run queue -- --json` has `main_speaks: true`, write its record on `main` only');
+    expect(skill('deliver')).not.toContain('holds a merge of an intent that is not undone');
+    expect(flat(readFileSync('intents/README.md', 'utf8'))).toContain('An automatic merge that a red `verify` left unbooked is finished by `/deliver <id>`');
+  });
+  it('F8: the level\'s path comes before the ready stop', () => {
+    const auto = skill('auto');
     expect(auto).toContain('this comes before any `ready` report or stop. First clear an old stop');
     expect(auto.indexOf('this comes before any `ready` report or stop')).toBeLessThan(auto.indexOf('Set `auto_stopped: ready for /deliver`'));
     expect(auto).toContain('a session closed after `--auto`, before its stop');
+  });
+  it('F10: an owed live check in the dry run stops with its own reason', () => {
+    expect(skill('auto')).toContain('when the only `WOULD STOP` line is `preconditions check-intent: npm run check:intent reports FAIL for the branch, only because a live check is owed and not recorded.`, stop with `live check owed` instead');
   });
   it('F2, F6, F7: an approval that does not count, and asking for one to finish a red merge', () => {
     expect(skill('auto')).toContain('A recorded `live_checked:` does not always count.** One from before an undo does not');

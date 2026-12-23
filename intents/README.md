@@ -211,7 +211,7 @@ type needs were recorded.
   The merges wait on local `main` until a maintainer says "push main" (`npm run
   deliver -- --push`); before that, "undo §<id>" is `npm run deliver -- <id>
   --undo --words "<their words>"`, which empties `live_checked:` and leaves a
-  branch that is rebased with the command it prints. A merge that a red `verify`
+  branch that is rebased with the command it prints. An automatic merge that a red `verify`
   left unbooked is finished by `/deliver <id>`, without a push while a batch
   waits, and only with a live-check approval on `main`'s record when the review
   owes one (`--live-checked` writes it there). A branch cut before §116 does not know `by-auto`: the level is not

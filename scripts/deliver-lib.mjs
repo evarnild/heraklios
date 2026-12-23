@@ -137,6 +137,12 @@ const strayText = (c) => (c.merge ? `${c.hash.slice(0, 7)} merge (not a clean me
 export const acceptedUpdateLines = (commits) =>
   commits.filter((c) => c.merge && c.clean === true).map((c) => `accepted after reviewed-commit: ${c.hash.slice(0, 7)} update from main (clean merge of ${String(c.p2).slice(0, 7)})`);
 
+/** Is every `error:` line of check:intent's report the owed live check? `/auto` stops with its own reason then (§116). */
+function onlyLiveCheckOwed(output = '') {
+  const errors = output.split(/\r?\n/).filter((l) => /^\s*error:/.test(l));
+  return errors.length > 0 && errors.every((l) => /^\s*error: A live check is owed and not recorded\./.test(l));
+}
+
 /**
  * REVIEW-POLICY.md → "Merging", preconditions 1 to 3, from values the caller
  * read out of git. `checkIntent` is left out to evaluate precondition 1 alone.
@@ -172,6 +178,7 @@ export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariT
     );
   }
   if (!checkIntent) return { ok: true };
+  if (checkIntent.verdict === 'FAIL' && onlyLiveCheckOwed(checkIntent.output)) return fail('check-intent', 'npm run check:intent reports FAIL for the branch, only because a live check is owed and not recorded.');
   if (checkIntent.verdict === 'FAIL') return fail('check-intent', 'npm run check:intent reports FAIL for the branch.');
   if (checkIntent.verdict === 'ROUTE' && !checkIntent.reasonStated) {
     return fail('check-intent', 'npm run check:intent reports ROUTE and review.md does not state the reason.');

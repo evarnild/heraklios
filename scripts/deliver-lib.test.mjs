@@ -166,6 +166,15 @@ describe('checkPreconditions', () => {
     expect(checkPreconditions({ ...good, checkIntent: { verdict: 'FAIL', reasonStated: true } })).toMatchObject({ failed: 'check-intent' });
   });
 
+  it('names a FAIL that is only an owed live check apart from every other FAIL (§116, round 4 F10)', () => {
+    const failed = (...errors) => checkPreconditions({ ...good, checkIntent: { verdict: 'FAIL', output: ['type-check: FAIL', ...errors.map((e) => `  error: ${e}`), '  note:  n'].join('\n') } });
+    const owed = 'A live check is owed and not recorded. Do the steps in x/review.md';
+    expect(failed(owed)).toEqual({ ok: false, failed: 'check-intent', message: 'npm run check:intent reports FAIL for the branch, only because a live check is owed and not recorded.' });
+    expect(failed(owed, 'something else')).toMatchObject({ message: 'npm run check:intent reports FAIL for the branch.' });
+    expect(failed('something else')).toMatchObject({ message: 'npm run check:intent reports FAIL for the branch.' });
+    expect(failed()).toMatchObject({ message: 'npm run check:intent reports FAIL for the branch.' });
+  });
+
   it('accepts ROUTE only with the reason stated in review.md', () => {
     expect(checkPreconditions({ ...good, checkIntent: { verdict: 'ROUTE', reasonStated: false } })).toMatchObject({
       ok: false,

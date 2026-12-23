@@ -9,6 +9,7 @@ import { gitOk } from './deliver-cleanup.mjs';
 import { approvalProblem } from './live-approval.mjs';
 import { historyOf, mainSpeaks } from './main-story.mjs';
 import { nextId, pickSource, TERMINAL_STATUSES } from './queue-lib.mjs';
+import { storyOf } from './deliver-batch-lib.mjs';
 import { git, intentDirsAt, nextIdSources } from './session-io.mjs';
 import { isRecorded } from './session-lib.mjs';
 import { describeBranch, holderFor, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
@@ -32,10 +33,14 @@ function branchFacts(id, found) {
   return { remote: found.remote, staleDays: found.staleDays, problems: found.pick.note === 'diverged' ? [divergedProblem(id, found.branch)] : [] };
 }
 
-/** Is main's record the one to read: the branch is merged, or (§116) main's record speaks while the intent is open. */
+/** §116 (round 4 F4): does main hold a merge of `id`, not undone, that origin/main (as last fetched) lacks? */
+const waitsForPush = (root, id, history) => storyOf(history, id).live.some((m) => !gitOk(root, 'merge-base', '--is-ancestor', m.hash, 'origin/main'));
+
+/** Is main's record the one to read: the branch is merged, or (§116) main's record speaks while the intent is open or its automatic merge waits for "push main". */
 function mergedState(root, { id, found, mainMeta, history }) {
   if (!found) return { merged: false, speaksMain: false };
-  const speaksMain = !!mainMeta && !TERMINAL_STATUSES.includes(mainMeta.status) && mainSpeaks(root, id, found.ref, history);
+  const open = !!mainMeta && (!TERMINAL_STATUSES.includes(mainMeta.status) || (mainMeta.status === 'done' && waitsForPush(root, id, history)));
+  const speaksMain = open && mainSpeaks(root, id, found.ref, history);
   return { merged: speaksMain || gitOk(root, 'merge-base', '--is-ancestor', found.ref, MAIN), speaksMain };
 }
 

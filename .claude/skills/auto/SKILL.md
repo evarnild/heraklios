@@ -47,17 +47,16 @@ this skill allows (and, under "The autonomy level", step 7's `by-auto` live chec
   another person holds the intent, stop and say who and `npm run hold -- <id>`
   (a handover is only on the person's explicit request).
 - **Which copy of `metadata.yml` counts**, for every read and write below:
-  `main`'s before the branch exists, the worktree's once spawned, except:
-  - while `main` holds a merge of the intent that is not undone (`git log main
-    -1 --format=%s -E --grep="^(Merge|Revert) §<id>:"` starts with `Merge`),
-    read `main`'s copy (`git show main:intents/<id>-<slug>/metadata.yml`) and
-    **write only on `main`**: no commit on the branch and no `push-branch`,
-    whatever a step below says;
-  - once that merge is undone (it starts with `Revert`), read `main`'s copy
-    until the branch is rebuilt: when `npm run deliver -- <id> --dry-run`
-    reaches its step list and no longer says the branch holds the reverted
-    commits, read and write the branch's copy again (the rebuild carries
-    `auto_round:` over, so the rounds used still count).
+  `main`'s before the branch exists, the worktree's once spawned, with one
+  exception: while the intent's row in `npm run queue -- --json` has
+  `main_speaks: true`, **read and write `main`'s copy only** (`git show
+  main:intents/<id>-<slug>/metadata.yml`): no commit of it on the branch and no
+  `push-branch` for it, whatever a step below says. The script says so while
+  `main` holds an automatic merge of the intent that is not undone and that
+  `origin/main` lacks (or that is not booked yet), and after an undo until the
+  branch is rebuilt (§116). `main_speaks: false` changes nothing: a supervised
+  delivery, or one pushed long ago, is handled as ever. A rebuild carries
+  `auto_round:` over, so the rounds used still count.
 - `intents/<id>-*/metadata.yml` exists and its
   `intent_accepted` is recorded, in any of the four forms (`YYYY-MM-DDTHH:MMZ
   <handle>@<computer>`, the same with `by-agent`, or an old `YYYY-MM-DD` or
@@ -76,7 +75,7 @@ this skill allows (and, under "The autonomy level", step 7's `by-auto` live chec
    needed` and `red verify after the auto merge`, write nothing on the branch
    (no `auto_authorized`, no resume commit): report what the table says. An
    `undone` run writes again only once the branch is rebuilt after "rebase <id>".
-   While `main` holds a standing merge and its copy says none of those three
+   While the row has `main_speaks: true` and that copy says none of those three
    (a session closed after `--auto`, before its stop), write the stop on `main`
    first: `delivered, push pending` when `merged:` is filled in, else `red
    verify after the auto merge` (and lower the level).
@@ -464,7 +463,10 @@ pushed`, is not (it is the batch, which `--auto` joins).
 this comes before any `ready` report or stop. First clear an old stop: empty
 `auto_stopped`, commit, `npm run push-branch -- <id>`, then the dry run (a stop
 left there reads as "the run is stopped"). Something in the way of the dry run
-is `ship dry-run blocked`, as below. A clean dry run is not the end: run
+is `ship dry-run blocked`, as below, with one exception: when the only `WOULD
+STOP` line is `preconditions check-intent: npm run check:intent reports FAIL for
+the branch, only because a live check is owed and not recorded.`, stop with
+`live check owed` instead. A clean dry run is not the end: run
 `npm run autonomy -- check <id> deliver`. On
 exit 0, run `npm run deliver -- <id> --auto --trailer "<your attribution line>"`
 from the main checkout (a heavy step: it runs `verify`; in a drain, one at a
@@ -506,8 +508,8 @@ another branch, never a raw `git push`.
 
 ## 9. Every stop is visible (B12)
 
-On each stop, before you report (while `main` holds a merge of the intent that
-is not undone, step 0: items 0 and 1 write on `main`, and nothing is pushed):
+On each stop, before you report (while the row has `main_speaks: true`, step 0:
+items 0 and 1 write on `main`, and nothing is pushed):
 
 0. If the intent is at `autonomy: deliver` and the stop needs a person (every
    stop except `blocked by`, `blocked_by record broken`, `spec drafted` and
