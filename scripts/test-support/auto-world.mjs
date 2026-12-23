@@ -102,6 +102,20 @@ function intentTools({ sandbox, repo, dirOf, git, put, change, commit }) {
   return { makeIntent, rework };
 }
 
+/** A second computer's clone, holding `made`'s pushed branch: its checkout and its `deliver`. */
+const secondComputer = ({ sandbox, origin, git, run }) => (made) => {
+  git(made.path, 'push', '-q', 'origin', made.branch);
+  const path = join(sandbox, 'other');
+  git(sandbox, 'clone', '-q', '--config', 'core.autocrlf=false', origin, path);
+  for (const [k, v] of [['user.email', 't@example.com'], ['heraklios.computer', 'desk']]) git(path, 'config', k, v);
+  git(path, 'branch', made.branch, `origin/${made.branch}`);
+  const deliver = (args) => {
+    const r = run('deliver.mjs', args, { cwd: path });
+    if (r.status !== 0) throw new Error(r.out);
+  };
+  return { path, deliver };
+};
+
 /** A fresh sandbox: `repo` (main pushed to a bare `origin`) that carries the §116 marker file. */
 export function createWorld() {
   const sandbox = mkdtempSync(join(tmpdir(), 'h116-world-'));
@@ -156,7 +170,7 @@ export function createWorld() {
     /** Another computer: a commit that reaches origin/main while this clone is not looking. */
     elsewhere(rel = 'docs/elsewhere.md') {
       const other = join(sandbox, 'other');
-      if (!existsSync(other)) git(sandbox, 'clone', '-q', origin, other);
+      if (!existsSync(other)) git(sandbox, 'clone', '-q', '--config', 'core.autocrlf=false', origin, other);
       git(other, 'config', 'user.email', 't@example.com');
       git(other, 'config', 'core.autocrlf', 'false');
       git(other, 'pull', '-q', '--ff-only');
@@ -164,6 +178,7 @@ export function createWorld() {
       commit(other, `elsewhere: ${rel}`);
       git(other, 'push', '-q', 'origin', 'main');
     },
+    otherComputer: secondComputer({ sandbox, origin, git, run }),
     has: (...p) => existsSync(join(repo, ...p)),
     head: () => git(repo, 'rev-parse', 'main'),
     originMain: () => git(origin, 'rev-parse', 'main'),

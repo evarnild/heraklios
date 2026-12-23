@@ -16,7 +16,7 @@ import { worktreeRowOf } from './deliver-cleanup.mjs';
 import { storyOf } from './deliver-batch-lib.mjs';
 import { commitMessage, insertAfterKey, setKeys } from './deliver-lib.mjs';
 import { approvalProblem, owedRefusal } from './live-approval.mjs';
-import { historyOf, holdsReverted, refusalOnMain } from './main-story.mjs';
+import { historyOf, holdsReverted, originUndoProblem, refusalOnMain } from './main-story.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { whoami, readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, stampNow } from './maintainers-lib.mjs';
@@ -60,7 +60,8 @@ function metadataFile(dir) {
 function judge() {
   const ev = evidenceOf(root, found.branch, found.dir);
   const evidence = { reviewText: ev.reviewText, reviewedAt: ev.reviewedAt, changes: ev.changes };
-  const held = refusalOnMain(root, args.id, found.metadata); // F2: for both kinds, main's record counts
+  // F2: for both kinds, main's record counts, and (A6) an undo that origin/main, as last fetched, holds
+  const held = originUndoProblem(root, args.id) ?? refusalOnMain(root, args.id, found.metadata);
   if (held) return { ok: false, reason: held };
   if (args.what === 'deliver') {
     const owed = owedRefusal(root, found.branch, found.dir, ev.header); // F6: an earlier round's approval does not count

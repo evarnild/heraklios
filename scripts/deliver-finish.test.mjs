@@ -1,7 +1,6 @@
 // §116 review round 3: F1 (an undo made on the other computer), F7 (finishing a
 // red automatic merge) and F8 (the rebuild commands while a batch waits).
 // Throwaway repositories only.
-import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createWorld, VERIFY_RED } from './test-support/auto-world.mjs';
 
@@ -16,15 +15,10 @@ const COMMAND = /git rebase --reapply-cherry-picks --onto main \S+ \S+/;
 
 /** Clone B delivers §61 by auto from the pushed branch, undoes it and sends both with "push main". */
 function undoneElsewhere(made) {
-  w.git(made.path, 'push', '-q', 'origin', made.branch);
-  const other = join(w.sandbox, 'other');
-  w.git(w.sandbox, 'clone', '-q', '--config', 'core.autocrlf=false', w.origin, other);
-  for (const [k, v] of [['user.email', 't@example.com'], ['heraklios.computer', 'desk']]) w.git(other, 'config', k, v);
-  w.git(other, 'branch', made.branch, `origin/${made.branch}`);
-  const b = (args) => w.run("deliver.mjs", args, { cwd: other });
-  ok(b(['61', '--auto']));
-  ok(b(['61', '--undo', '--words', 'undo 61']));
-  ok(b(['--push']));
+  const other = w.otherComputer(made);
+  other.deliver(['61', '--auto']);
+  other.deliver(['61', '--undo', '--words', 'undo 61']);
+  other.deliver(['--push']);
 }
 
 /** What a delivery that was refused must leave: no work on main, the record in review, the branch and worktree. */

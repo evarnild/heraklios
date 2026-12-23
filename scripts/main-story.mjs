@@ -109,3 +109,30 @@ export function mainSpeaks(root, id, branch, history = historyOf(root)) {
   const story = storyOf(history, id);
   return story.live.length ? isAutoMerge(root, id, story) : holdsReverted(root, story, branch);
 }
+
+/**
+ * §116 F1, F2 (A6): does origin/main, as last fetched, hold an undo of `id` that
+ * main lacks? The one answer for "push main" and every merge of origin/main, for
+ * `--auto` and for both `autonomy check` kinds. Nothing is fetched here, and an
+ * origin/main that is only ahead answers no. Returns why it stops, with the way
+ * out, or null.
+ */
+export function originUndoProblem(root, id) {
+  if (!originKnown(root) || !commitsIn(root, 'main..origin/main').some((c) => c.subject.startsWith(`Revert §${id}:`))) return null;
+  const held = `origin/main (as last fetched) holds an undo of §${id} that main lacks.`;
+  const story = storyOf(unpushed(root).commits, id);
+  if (story.live.length && !isAutoMerge(root, id, storyOf(historyOf(root), id))) {
+    return `${held} main holds a delivery of it by hand that is not pushed, and merging origin/main would drop its work, so do not merge it. \`--undo\` reverts only an automatic delivery: what becomes of this one is the maintainer's to decide.`;
+  }
+  if (story.live.length) {
+    return `${held} main holds a delivery of it that is not pushed, and merging origin/main would drop its work, so do not merge it by hand. Say "undo §${id}" (\`npm run deliver -- ${id} --undo --words "<your words>"\`), then "push main".`;
+  }
+  return `${held} Bring main up to date first (\`git merge --ff-only origin/main\` in the main checkout); \`npm run deliver -- ${id}\` then says what is left to do.`;
+}
+
+/** The same for every delivery main holds and origin does not: what a merge of origin/main would drop, or null. */
+export function originUndoOfUnpushed(root) {
+  const state = unpushed(root);
+  const held = mergedIds(state.subjects).filter((id) => storyOf(state.commits, id).live.length);
+  return held.map((id) => originUndoProblem(root, id)).find(Boolean) ?? null;
+}

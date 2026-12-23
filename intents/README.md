@@ -193,6 +193,11 @@ type needs were recorded.
   Under the level, and after a lowering or an undo, a recorded `live_checked:`
   of any form counts only when it was given on the current review, so after its
   `reviewed-commit`: an earlier round's approval reads as not recorded.
+  `--auto` and both `autonomy -- check` kinds also read `origin/main` as last
+  fetched, without fetching, and refuse an intent when it holds an undo of it
+  that local `main` lacks (one made on the other computer); "push main", and
+  every other merge of `origin/main` into `main`, stops on the same answer. An
+  `origin/main` that is only ahead stops nothing.
   The merges wait on local `main` until a maintainer says "push main" (`npm run
   deliver -- --push`); before that, "undo §<id>" is `npm run deliver -- <id>
   --undo --words "<their words>"`, which empties `live_checked:` and leaves a

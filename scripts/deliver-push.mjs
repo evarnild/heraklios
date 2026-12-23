@@ -9,7 +9,7 @@ import { commitMessage } from './deliver-lib.mjs';
 import { fetchOrigin } from './branch-copy-io.mjs';
 import { parseReviewHeader } from './autonomy-lib.mjs';
 import { readOwed } from './inbox-lib.mjs';
-import { commitsIn, historyOf, holdsReverted, isAutoMerge, metaOnMain, originKnown, unpushed } from './main-story.mjs';
+import { commitsIn, historyOf, holdsReverted, isAutoMerge, metaOnMain, originKnown, originUndoOfUnpushed, originUndoProblem, unpushed } from './main-story.mjs';
 import { commitEdits, mergeOriginAndRecheck, pushWithRetry, recheckMain, runVerify } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
@@ -58,9 +58,9 @@ export function startCheck(root, loc) {
   return { problem, holdPush: false, unbooked };
 }
 
-/** A5: what stops `--auto` before anything is looked at: an undone branch, or another id's unbooked merge. */
+/** A5, A6: what stops `--auto` before anything is looked at: an undo only origin holds, an undone branch, or another id's unbooked merge. */
 export function autoStartProblem(root, loc) {
-  return undoneProblem(root, loc) ?? unbookedProblem(root, unfinishedOf(unpushed(root)).filter((i) => i !== String(loc.metadata.id)));
+  return originUndoProblem(root, loc.metadata.id) ?? undoneProblem(root, loc) ?? unbookedProblem(root, unfinishedOf(unpushed(root)).filter((i) => i !== String(loc.metadata.id)));
 }
 
 /**
@@ -161,6 +161,8 @@ function sendMain(root, ids, locs, ctx, trailers, say) {
 /** `deliver --push`: the maintainer's "push main". Returns what is left for them, or null. */
 export function runPush(root, { trailers }, say) {
   startChecks(root);
+  const elsewhere = originUndoOfUnpushed(root); // F1: said before anything else; mergeOriginAndRecheck asks again
+  if (elsewhere) throw new Stop('start', elsewhere);
   const state = unpushed(root);
   const [batch, undone, stale] = [batchOf(state), undoneOnly(state.commits), stalePending(root, state)];
   if (!batch.length && !undone.length && !stale.length) {

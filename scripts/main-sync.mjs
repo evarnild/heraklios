@@ -24,7 +24,7 @@ import {
   stalenessLine,
 } from './main-sync-lib.mjs';
 import { undoneOnly } from './deliver-batch-lib.mjs';
-import { commitsIn } from './main-story.mjs';
+import { commitsIn, originUndoOfUnpushed } from './main-story.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { parseNamedStamp } from './maintainers-lib.mjs';
 import { commitPaths, withMessageFile } from './session-io.mjs';
@@ -331,6 +331,9 @@ export function recheckBeforeResume(root, ctx) {
 /** After origin/main moved: merge it into main, re-verify, and book the shared counts again if they changed. */
 export function mergeOriginAndRecheck(root, ctx) {
   const { id, stamp, trailers } = ctx;
+  // §116 F1: every merge of origin/main into main passes here (a resumed push, a lost push race), so none drops undone work
+  const undone = originUndoOfUnpushed(root);
+  if (undone) throw new Stop('push', undone);
   const before = run(root, ['rev-parse', 'HEAD']).out;
   const message = (note = '') => commitMessage(`Merge origin/main into main (§${id} delivery, ${stamp})`, trailers, note);
   const r = withMessageFile(message(), (file) => run(root, ['merge', '--no-ff', 'origin/main', '-F', file]));

@@ -198,3 +198,15 @@ describe('the skills after an automatic delivery (\u00a7116, round 3)', () => {
   });
 });
 
+
+// §116 review round 4: the amendments A6 to A9 and the sentences that keep a run from
+// stopping a delivery the level has nothing to do with.
+describe('the texts after review round 4 (\u00a7116)', () => {
+  const doc = (f) => flat(readFileSync(f, 'utf8'));
+  const readme = () => doc('intents/README.md');
+  it('A6: an undo on origin/main, without a fetch, and no merge by hand', () => {
+    expect(readme()).toContain('`--auto` and both `autonomy -- check` kinds also read `origin/main` as last fetched, without fetching, and refuse an intent when it holds an undo of it that local `main` lacks');
+    expect(readme()).toContain('An `origin/main` that is only ahead stops nothing');
+    expect(doc('.claude/skills/deliver/SKILL.md')).toContain('never merge `origin/main` by hand');
+  });
+});

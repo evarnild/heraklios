@@ -50,6 +50,10 @@ into local `main` without pushing (`autonomy: deliver`).
   <branch> main` and a `git cherry-pick` of the branch's own commits instead:
   run what is printed, never a rebase from memory. Then a new review
   round. Once on `origin/main` it refuses: the forward fix is a new intent.
+- **A stop naming an undo on `origin/main`** (made on the other computer): never
+  merge `origin/main` by hand, which drops work. Report the stop with the way out
+  it names ("undo §<id>" then "push main" for a merge not yet pushed, else bring
+  `main` up to date first).
 - **While such merges wait**, `/deliver <id>` stops with "say `push main` first".
   Relay it; never push them on your own. The one exception: `/deliver <id>` of an
   auto merge that a red `verify` left unbooked verifies and books it without
