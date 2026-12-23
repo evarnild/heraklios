@@ -157,6 +157,7 @@ describe('npm run deliver', { timeout: 90_000 }, () => {
     expect(r.status, out(r)).toBe(1);
     expect(r.stdout).toMatch(/STOPPED\s+preconditions\s+open-findings/);
     expect(git(w.path, 'show', 'HEAD:intents/172-t172/metadata.yml')).toContain('live_checked:\n');
+    expect(refs(w)).toEqual(before);
   });
 
   it('goes on once a follow-up on main names the finding, read from main (§129 T10)', () => {
