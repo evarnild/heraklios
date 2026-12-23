@@ -13,6 +13,7 @@ const read = (p) => readFileSync(join(root, p), 'utf8');
 /** Files that say a caller may push the intent's branch: each must name the command and its limits. */
 const CALLERS = [
   'CLAUDE.md',
+  'AGENTS.md',
   'REVIEW-POLICY.md',
   '.claude/skills/auto/SKILL.md',
   '.claude/skills/spawn/SKILL.md',

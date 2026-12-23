@@ -81,3 +81,41 @@ describe('the /deliver bookkeeping commit (point 5)', () => {
     for (const part of ['`metadata.yml`', 'lint cap', 'size baseline', '`sampled:`']) expect(sentence).toContain(part);
   });
 });
+
+describe('what the agents say about pushing (point 6)', () => {
+  it("an agent told to run push-branch has a description that says so, not \"never push\"", () => {
+    const told = readdirSync(join(root, '.claude/agents'))
+      .map((name) => read(`.claude/agents/${name}`))
+      .filter((t) => flat(t).includes("push only the intent's own branch through `npm run push-branch"));
+    expect(told.length).toBeGreaterThanOrEqual(1);
+    for (const t of told) {
+      const description = /^description: (.*)$/m.exec(t)?.[1];
+      expect(description).toContain('push-branch');
+      expect(description).not.toMatch(/never push/i);
+    }
+  });
+  it('intents/README.md gives the implementer the same one push', () => {
+    const t = flat(read('intents/README.md'));
+    expect(t).not.toContain('the implementer never pushes');
+    expect(t).toContain("the implementer pushes only its intent's own branch, through `npm run push-branch`");
+  });
+});
+
+describe('AGENTS.md follows CLAUDE.md (point 7)', () => {
+  const t = () => flat(read('AGENTS.md'));
+  it('names no short list of skills', () => {
+    expect(t()).not.toContain('(`intent`, `review`, `grid`)');
+    expect(t()).toContain('`.claude/skills/*/SKILL.md`');
+  });
+  it('lets a gate be recorded on request only, and merges on request only', () => {
+    expect(t()).not.toContain('Never record `live_checked:`');
+    expect(t()).toContain("only on a maintainer's request in the current conversation");
+    expect(t()).toContain('never by a subagent');
+    expect(t()).toContain('only when a maintainer explicitly asks for that action in the current conversation');
+    expect(t()).toContain('only after the preconditions in `REVIEW-POLICY.md` → "Merging"');
+  });
+  it('names the one push with its four limits', () => {
+    expect(t()).toContain('`npm run push-branch -- <id>`');
+    expect(t()).toContain('never forced, never `main`, never another branch, never a raw `git push`');
+  });
+});

@@ -152,8 +152,8 @@ type needs were recorded.
   and the last-push age, and asks for a confirming "yes" before it runs `hold`
   (§112 B11).
 - **The claim push** (§111 B7). `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). Any later `npm run claim` by an agent needs a request that names it, and so does a hold or abandon
-  record push (B13, B14). A subagent never runs `claim`; the implementer never
-  pushes.
+  record push (B13, B14). A subagent never runs `claim`; the implementer pushes
+  only its intent's own branch, through `npm run push-branch`.
 - **What does not count.** The exclusions of `REVIEW-POLICY.md` →
   "Merging": a standing instruction from an earlier session, a memory, a
   `CLAUDE.local.md` brief, an unprompted "yes" that answers no proposal, a

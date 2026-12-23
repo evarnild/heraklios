@@ -1,6 +1,6 @@
 ---
 name: heraklios-implementer
-description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Never pushes, merges, or touches main.
+description: Implements one feature from an approved heraklios intent in an isolated git worktree — branches from main, writes engine tests, keeps tsc/vitest clean, updates the README, and commits early and often. Pushes only the intent's own branch, through `npm run push-branch`; never merges or touches main.
 tools: Read, Write, Edit, Bash, Grep, Glob
 model: sonnet
 ---
