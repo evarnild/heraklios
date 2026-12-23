@@ -10,7 +10,7 @@ import { COUNTER_ASPECT, COUNTER_COLORS, PRINT_METRICS, SILHOUETTE_PATHS, STROKE
  *
  * The values are text from `units.ts`, never read from the scan (I1, I3): the
  * silhouette, border and colours are traced; the digits are typeset, so they
- * match the rules exactly and differ from the print only in lettering.
+ * match the rules exactly and differ from the print in lettering, size and stroke.
  */
 export const COUNTER_WIDTH = 100;
 export const COUNTER_HEIGHT = COUNTER_WIDTH * COUNTER_ASPECT;

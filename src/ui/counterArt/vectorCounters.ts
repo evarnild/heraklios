@@ -51,6 +51,7 @@ export function drawVectorCounter(ctx: CanvasRenderingContext2D, spec: VectorCou
     ctx.fillText(t.text, t.x, t.y);
     ctx.strokeText(t.text, t.x, t.y);
   }
+  ctx.lineJoin = 'miter';
   ctx.strokeStyle = spec.colors.border;
   ctx.lineWidth = spec.borderWidth;
   ctx.strokeRect(spec.border.x, spec.border.y, spec.border.width, spec.border.height);
