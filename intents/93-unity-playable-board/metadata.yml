@@ -1,6 +1,7 @@
 # generated-by: heraklios/intent@0.1.5
 id: 93
 slug: unity-playable-board
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: A whole hotseat game is playable on the Unity shell's flat board, with a setup panel and save/load
