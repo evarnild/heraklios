@@ -31,8 +31,8 @@ const RULE_FILES = [
 /** Sentences every file that gives the mutant command carries word for word (backticks aside). */
 const SHARED = [
   'In Git Bash keep MSYS_NO_PATHCONV=1 in front: without it a --find or --replace that starts with / can be changed on the way in. In PowerShell leave it out.',
-  'no result (exit 1) means a red run that named no failing test, for example a crashed worker: run it again.',
-  'For killed by a load error, compare the applied line with the mutant you meant. A mutant that does not parse proves nothing: fix the text and run it again.',
+  'no result (exit 1) means a red run that named no failing test, for example a crashed worker: run it again once; a second no result goes under Not checked.',
+  'For every result, compare the applied line with the mutant you meant: a shell can change the text, so quote --find and --replace with single quotes. A mutant that does not parse proves nothing: fix the text and run it again.',
   'On a branch cut before §128 there is no mutant script: run MSYS_NO_PATHCONV=1 node <main checkout>/scripts/mutant.mjs with the same options from the worktree, the main checkout written as C:/…',
 ];
 const E2E = 'A mutant that only an e2e scenario can catch stays by hand: copy the file to your scratch folder first, apply the change, run the scenario, copy it back, and check that git status --short is clean.';
@@ -62,6 +62,12 @@ describe('the mutant command as typed (§128 F2, F12, A3)', () => {
       expect(plainOf(read(file)), file).toContain(E2E);
     }
   });
+
+  for (const file of ['.claude/agents/heraklios-reviewer.md', '.claude/skills/review/SKILL.md', 'REVIEW-POLICY.md']) {
+    it(`${file} keeps the by-hand route for an e2e-only mutant`, () => {
+      expect(plainOf(read(file))).toContain(E2E);
+    });
+  }
 });
 
 describe('the other rework rules', () => {
@@ -85,11 +91,34 @@ describe('the other rework rules', () => {
 
   it('a missing script is no stop, and a run in progress is left alone (A3, A4)', () => {
     const one = section(auto(), '## 1. ').replace(/`/g, '');
-    expect(one).toContain('Missing script: "mutant" means the branch predates §128: no stop, go on');
+    expect(one).toContain('Missing script: "mutant" means the branch predates §128: that is no stop. Run node <main checkout>/scripts/mutant.mjs --status from the worktree instead and handle its answer as these bullets say, with that script for --restore too.');
     expect(one).toMatch(/run in progress, not a leftover[^.]*write nothing[^.]*next pass/);
     expect(one).toMatch(/refuses for another reason, or fails \(exit 4\)/);
     expect(section(read('.claude/skills/drain/SKILL.md'), '## 1. ')).toMatch(/is using is skipped[\s\S]*next pass[^.]*never a stop/);
-    expect(section(read('.claude/skills/konmari/SKILL.md'), '## 1. ').replace(/`/g, '')).toContain('Missing script');
+    expect(section(read('.claude/skills/konmari/SKILL.md'), '## 1. ').replace(/`/g, '')).toContain('Missing script: "mutant" means the branch predates §128: look with the main checkout\'s script, as /auto step 1 says.');
+    expect(plainOf(read('.claude/skills/review/SKILL.md'))).toContain('on Missing script, ask the main checkout\'s script, below');
+  });
+
+  it('/auto step 6 and the KonMari check look for a left mutant before they verify', () => {
+    const six = section(auto(), '## 6. ').replace(/[`*]/g, '');
+    const first = 'npm run mutant -- --status first (§128 B12), in the worktree, and handle the answer as step 1 does. A left mutant turns npm run verify red;';
+    expect(six).toContain(first);
+    expect(six.indexOf(first)).toBeLessThan(six.indexOf('verify:covered'));
+    const three = section(read('.claude/skills/konmari/SKILL.md'), '## 3. ').replace(/`/g, '');
+    const again = 'First run npm run mutant -- --status again and handle the answer as section 1 does: a left mutant makes verify refuse, and that is not a failed check.';
+    expect(three).toContain(again);
+    expect(three.indexOf(again)).toBeLessThan(three.indexOf('npm run verify and'));
+  });
+
+  it('a mutant answer is not "I have read the diff"', () => {
+    const row = auto().split('\n').find((l) => l.startsWith('| mutant left in worktree |'));
+    expect(row).toContain('For `was: escalate`, write it back and stop unless the message says the maintainer read the diff.');
+  });
+
+  it('/drain does not spin on a run in progress, and names it at the end', () => {
+    const drain = read('.claude/skills/drain/SKILL.md');
+    expect(section(drain, '## 2. ')).toContain('An intent left for a mutant run in progress (§128) does not count as able to move until something else has finished.');
+    expect(section(drain, '## 4. ')).toContain('Name each intent left for a mutant run in progress, with its process id, and point to `docs/runbook.md` §4.');
   });
 
   it('the mutant stop keeps an earlier reason (F15)', () => {
@@ -159,6 +188,12 @@ describe('the mutant rule in the skills, agents and policy', () => {
 
   it('the Codex reviewer stays read-only', () => {
     expect(read('.codex/agents/heraklios-reviewer.toml')).toContain('Do not modify files');
+  });
+
+  it('the runbook covers a restore that failed, and tasklist from Git Bash', () => {
+    const runbook = plainOf(read('docs/runbook.md'));
+    expect(runbook).toContain('A restore that fails (exit 4) is not a refusal: the record stays, in phase restoring, and the next --restore copies the backup over whatever the file holds, edits included. Save any edit elsewhere first.');
+    expect(runbook).toContain('in Git Bash tasklist //FI "PID eq <pid>"');
   });
 
   it('the runbook says what to do with a left mutant', () => {

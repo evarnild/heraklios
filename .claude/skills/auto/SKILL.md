@@ -90,10 +90,10 @@ other step. A worktree that a session or one of your own agents is using is
 skipped: run nothing and write nothing there.
 
 - `no mutant`: go on.
-- `Missing script: "mutant"` means the branch predates §128: no stop, go on. A
-  mutant left there by a run of the main checkout's script shows under `node
-  <main checkout>/scripts/mutant.mjs --status`; a record there is handled as
-  below, with that script.
+- `Missing script: "mutant"` means the branch predates §128: that is no stop.
+  Run `node <main checkout>/scripts/mutant.mjs --status` from the worktree
+  instead and handle its answer as these bullets say, with that script for
+  `--restore` too.
 - A record whose pid is `running` is a run in progress, not a leftover: do not
   restore, write nothing, and leave this intent for the next pass (outside a
   `/drain`, end the run and say so). The same when `--restore` refuses because
@@ -134,7 +134,7 @@ the build step, then round 1.
 | spec questions, spec drafted | step 2: the maintainer's answers or yes, then step 3 |
 | plan found the spec incomplete, plan.md exists unapproved | step 3 again, only after the maintainer has settled it; never approve a plan this run did not draft |
 | decision needed, spec or plan amendment needed | give the implementer the maintainer's answer (a new `heraklios-implementer` if it cannot be resumed), wait, then **a new round** `auto_round` + 1 (step 5, item 1) |
-| mutant left in worktree | the maintainer says the file is settled (`docs/runbook.md` §4): run `npm run mutant -- --status` again. Once it says `no mutant`: with `was: <earlier reason>` in the text, go on by that reason's own row, which still needs its answer (none given: write the earlier reason back and stop); with none, resume by the rule for an empty `auto_stopped`, above. The stop itself starts **no new round** |
+| mutant left in worktree | the maintainer says the file is settled (`docs/runbook.md` §4): run `npm run mutant -- --status` again. Once it says `no mutant`: with `was: <earlier reason>` in the text, go on by that reason's own row, which still needs its answer (none given: write the earlier reason back and stop); with none, resume by the rule for an empty `auto_stopped`, above. For `was: escalate`, write it back and stop unless the message says the maintainer read the diff. The stop itself starts **no new round** |
 | re-check mismatch | redo the re-check (step 6) for round `auto_round` and write that round's `review.md`; **no new round**. If the reviewer's report is not in this conversation (a new session), redo the review as the same round, then the re-check |
 | live check mismatch | re-run `/live-check` (step 7) for the same round; **no new round** |
 | escalate (only with `diff-read: needed`) | the maintainer's `/auto <id>` means "I have read the diff": go on to the live check (step 7) or the ship stop (step 8) from that review's `live-check:`; **no new round** |
@@ -314,7 +314,9 @@ reading of the report both cover the tidied code.
 
 Before writing each round's `review.md`, do these in the worktree, yourself:
 
-- **`npm run verify:covered -- --commit <the reviewed commit>` first (§128
+- **`npm run mutant -- --status` first (§128 B12)**, in the worktree, and
+  handle the answer as step 1 does. A left mutant turns `npm run verify` red;
+- **then `npm run verify:covered -- --commit <the reviewed commit>` (§128
   B4).** It reads the record `npm run verify` itself wrote and prints one line.
   `covered: …` (exit 0): do **not** run `npm run verify`; that line's files,
   tests and warnings are the counts you compare. `not covered: …` (exit 3),
@@ -338,10 +340,12 @@ message.
 In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 `--replace` that starts with `/` can be changed on the way in. In PowerShell
 leave it out. `no result` (exit 1) means a red run that named no failing test,
-for example a crashed worker: run it again. For `killed by a load error`,
-compare the `applied` line with the mutant you meant. A mutant that does not
-parse proves nothing: fix the text and run it again. On a branch cut before
-§128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
+for example a crashed worker: run it again once; a second `no result` goes
+under Not checked. For every result, compare the `applied` line with the
+mutant you meant: a shell can change the text, so quote `--find` and
+`--replace` with single quotes. A mutant that does not parse proves nothing:
+fix the text and run it again. On a branch cut before §128 there is no
+`mutant` script: run `MSYS_NO_PATHCONV=1 node <main
 checkout>/scripts/mutant.mjs` with the same options from the worktree, the
 main checkout written as `C:/…`.
 

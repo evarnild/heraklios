@@ -83,7 +83,9 @@ before.
    intent moves once per drain and again after `main` moves. `nextLaunches(movable, { openRuns, heavyRunning, blockers })`
    says which start now: at most five open runs (counting sessions you did not
    start), blockers before the intents they block, then by id. The sixth waits
-   for the next pass; that is not a stop.
+   for the next pass; that is not a stop. An intent left for a mutant run in
+   progress (§128) does not count as able to move until something else has
+   finished.
 3. For each launch, run `/auto`'s next step for that intent (its resume table
    decides which). Launch implementers, reviewers, KonMari and live checkers
    as background agents.
@@ -134,7 +136,8 @@ check:intent` that `/auto` would stop on): that run stops with its reason (step
 9 of `/auto`), nothing new starts, and the drain ends once the running agents
 have finished. Its last output is `npm run inbox`: every intent waiting on a
 maintainer, the stop, and the words that move it. `npm run sessions` shows the same
-list under "Waiting on you".
+list under "Waiting on you". Name each intent left for a mutant run in
+progress, with its process id, and point to `docs/runbook.md` §4.
 
 **No ledger file.** The drain writes nothing of its own: a new coordinator
 session resumes with `/drain`, from each `metadata.yml`.

@@ -299,14 +299,18 @@ A refusal changes nothing:
 
 - **the process that applied the mutant is still running**: a run is in
   progress. Wait for it. Windows reuses process ids, so check what the pid is
-  (`tasklist /FI "PID eq <pid>"`); if it is another program, restore by hand as
-  below.
+  (`tasklist /FI "PID eq <pid>"`; in Git Bash `tasklist //FI "PID eq <pid>"`);
+  if it is another program, restore by hand as below.
 - **the file was edited since the mutant was applied**: the command prints the
   hashes and the diff against the backup. Keep what you want of the edit, then
   restore by hand.
 - **the backup is missing or does not hash to the recorded original**: compare
   the file with `git diff`, and undo the `find`/`replace` pair the record holds
   by editing.
+
+A restore that fails (exit 4) is not a refusal: the record stays, in phase
+`restoring`, and the next `--restore` copies the backup over whatever the file
+holds, edits included. Save any edit elsewhere first.
 
 By hand: copy `heraklios/mutant.bak` over the file (or keep your edit, without
 the mutant), check `git diff` and `git status --short`, then delete

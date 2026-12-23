@@ -34,7 +34,8 @@ Read `intents/<id>-<slug>/metadata.yml` in the worktree. Stop and say why if:
 Then run `npm run mutant -- --status` in the worktree. A record is a mutant an
 interrupted run left (§128): handle it as `/auto` step 1 does before going on (a
 run in progress is waited for, never a stop). `Missing script: "mutant"` means
-the branch predates §128: go on, as `/auto` step 1 says.
+the branch predates §128: look with the main checkout's script, as `/auto` step
+1 says.
 
 Record the head as `base`.
 
@@ -51,7 +52,9 @@ with `run_in_background: true` and wait. The brief carries:
 
 ## 3. The KonMari check (B16), yourself
 
-In the worktree, one heavy command at a time:
+In the worktree, one heavy command at a time. First run `npm run mutant --
+--status` again and handle the answer as section 1 does: a left mutant makes
+`verify` refuse, and that is not a failed check.
 
 1. `npm run verify` and `npm run check:intent`;
 2. `npm run e2e` when the changed paths call for it (`src/scenes/**`,
@@ -66,12 +69,14 @@ In the worktree, one heavy command at a time:
    In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
    `--replace` that starts with `/` can be changed on the way in. In
    PowerShell leave it out. `no result` (exit 1) means a red run that named no
-   failing test, for example a crashed worker: run it again. For `killed by a
-   load error`, compare the `applied` line with the mutant you meant. A mutant
-   that does not parse proves nothing: fix the text and run it again. On a
-   branch cut before §128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1
-   node <main checkout>/scripts/mutant.mjs` with the same options from the
-   worktree, the main checkout written as `C:/…`.
+   failing test, for example a crashed worker: run it again once; a second `no
+   result` goes under Not checked. For every result, compare the `applied`
+   line with the mutant you meant: a shell can change the text, so quote
+   `--find` and `--replace` with single quotes. A mutant that does not parse
+   proves nothing: fix the text and run it again. On a branch cut before §128
+   there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
+   checkout>/scripts/mutant.mjs` with the same options from the worktree, the
+   main checkout written as `C:/…`.
 4. a tidy-up that shrank a baselined file lowered that file's ceiling in
    `scripts/size-baseline.json` in the same commit (the agent's reach covers
    it; `check:intent` rule 5 would fail otherwise). A ceiling that went up is
