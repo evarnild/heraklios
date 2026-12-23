@@ -21,9 +21,9 @@ what you check the diff against (pass 1).
 - **If the branch is already the working tree's HEAD, check out NOTHING.**
   This is the normal case when the operator drove the branch in the main
   tree, and detaching would leave *their* tree detached for no benefit.
-- **Only if the branch is checked out in a different worktree** do you need
-  `git checkout --detach feat/<slug>` — a plain `git checkout feat/<slug>`
-  fails while another worktree holds it.
+- **If the branch is checked out in a different worktree**, review it there: run
+  your commands in that worktree and check out nothing. Never detach the main
+  checkout; another session may be working in it.
 
 Either way you are **read-only**: no `checkout` of files, `reset`, `stash`,
 `merge`, `commit`, or worktree creation/removal. A mutant is the one change
@@ -95,7 +95,7 @@ Do not accept a reported "green" without seeing it happen yourself.
 
 ## What to check
 
-1. **The diff against the rulebook.** `git diff main...feat/<slug>`, checked
+1. **The diff against the rulebook.** `git diff main...<branch>`, checked
    against `docs/research/` — quote the passage that supports or contradicts
    the implementation. Don't take the implementer's citation at face value:
    re-read the source, verify the line ranges, and check the French original

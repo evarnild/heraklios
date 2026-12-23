@@ -253,14 +253,14 @@ IPv4/IPv6 ambiguity. To see what is actually running:
 powershell -Command "Get-NetTCPConnection -State Listen -LocalPort 4173,5173,5174 | Select-Object LocalPort,OwningProcess"
 ```
 
-### Reviewer must check out DETACHED
+### Reviewing a branch that another worktree holds
 
 Git refuses to check out a branch that's already checked out in another
-worktree, which a plain `git checkout feat/<slug>` would hit while the
-implementer's worktree still exists:
+worktree, so run the review in that worktree. If that is not possible, check it
+out detached in a scratch worktree, never in the main checkout:
 
 ```bash
-git checkout --detach feat/<slug>
+git checkout --detach <branch>
 ```
 
 ### The workflow script

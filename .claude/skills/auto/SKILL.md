@@ -205,7 +205,7 @@ broken`.
 Run `/spawn <id>` (its steps 1 to 5): check the load, `npm run spawn --
 <id>`, then launch `heraklios-implementer` with `run_in_background: true` in
 the worktree. The brief carries what `/spawn` step 5 lists and the safety
-rules (step 9). Wait for it; you are notified when it ends. Do not poll.
+rules (step 10). Wait for it; you are notified when it ends. Do not poll.
 
 ## 5. The review loop, at most three rounds (B5, B9)
 
