@@ -68,7 +68,7 @@ Worth a look, no change needed. A small later fix would add "never switch or det
 
 ## Read before approving
 
-The 12 changed places on Reviewed paths, and the two in `AGENTS.md`, which carry push and gate rules.
+The 13 changed places on Reviewed paths, and the two in `AGENTS.md`, which carry push and gate rules.
 
 ### `.claude/agents/heraklios-implementer.md`
 
