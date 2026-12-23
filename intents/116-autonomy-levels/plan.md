@@ -849,3 +849,26 @@ Commits: 10 `c3501660`, 11 `6548e751`, 12 `b600bc98`, 13 `fbace100`.
 - F15: c1, c44, b6 and b8 are killed. The other survivors were not tried again.
 
 **Tests.** The two new files: 16 of their first 20 cases failed on 79bc16d5's scripts; all 21 pass now. Single files only; `eslint scripts tools/orchestrator` is clean; `check:intent` fails only on the owed live check.
+
+### 2026-12-23 — review round 3 fixed by hand ("116 by hand")
+
+**Commits.** 1ac9f3b6 (code and tests: F1, F2, F4, F6, F7, F8), aff078b5 (skills and policy texts: F3, F6 to F9).
+
+**Failing first, on 3fa8783d's scripts** (`deliver-finish.test.mjs`, `live-approval.test.mjs`, both new):
+- F1, `main` behind: `§61 ship report … fast-forwarded main … skipped merge already merged into main … done push … done remove removed worktree …; deleted branch feat/61-t61; deleted origin/feat/61-t61`, exit 0 where 1 was expected. One more commit on the branch: `STOPPED merge … conflicts in intents/61-t61/review.md … git fetch origin && git rebase origin/main`.
+- F2: the queue, inbox and page test stopped at its first new expectation (the advice did not name `auto_round:`).
+- F6: `check 81 deliver` printed `eligible`, exit 0 where 2 was expected; after a lowering a plain delivery exited 0.
+- F7: the dry run had no `WOULD STOP live-check`; `--live-checked` left main's record without the words.
+- F8: `71 --dry-run` printed only the batch note, no `git rebase --reapply-cherry-picks` line.
+
+**Per finding.**
+- F1: `checkStart` asks `undoneProblem` again after the sync (not under `--auto`). Test: two clones, both forms; files, record, branch, worktree, remote branch.
+- F2: new `scripts/live-approval.mjs` (`approvalProblem`), asked by `deliver`, `--auto`, both `check` kinds, `check:intent` and the queue (`live_checked`, `approval_void`), so by the inbox and drain; the page blanks the field (`countedRecord`). `/auto` step 7 says it. Tests: `live-approval.test.mjs`, `server.test.mjs`.
+- F3: `/auto` steps 0 and 1 read the branch's copy again once it is rebuilt; the rebuild advice keeps `auto_round:`. Pinned in `gate-forms-docs.test.mjs`.
+- F4: g23, m7, g8 (`deliver-finish.test.mjs`), p2, p3 (`deliver-batch-lib.test.mjs`): each tried, each red. g8's line is now `holdsReverted` in `main-story.mjs`.
+- F6: under the level, also after a lowering or an undo, an approval counts only when the `review.md` beside it, in the commit that gave it, names the current `reviewed-commit`. That is "made after the reviewed commit" and also not on an earlier review's steps (given after the rework but before its review). `approvalProblem(root, ref, dir)` has the signature §137's plan names.
+- F7: finishing an unbooked automatic merge stops at `live-check` while main's review owes a check and main's record has no counting approval; `--live-checked` writes to main first.
+- F8: the rebuild commands are printed beside the batch refusal; `/auto` writes only on `main` while it holds the merge, and takes the level's path before the `ready` stop. The same root in the readers: the queue (so inbox and drain), `npm run sessions` and the page now read main's record while it holds the automatic merge, or an undone one not yet rebuilt (`mainSpeaks`).
+- F9: the two sentences.
+
+**Tests.** Single files, `--maxWorkers=2`: every delivery, autonomy, queue, sessions, inbox, drain, check-intent, update, spawn, hold, claim and orchestrator file, and the docs tests, pass. `tsc --noEmit` and `eslint scripts tools/orchestrator` are clean. Mutants also red: the F1, F6, F7 guards and both halves of F8 removed. The full `verify`, `build` and `e2e` were not run. The skills' new text was not tried in a real `/auto` or `/drain`.
