@@ -24,6 +24,7 @@ import {
 } from './deliver-lib.mjs';
 import { parseGate } from './intent-check-lib.mjs';
 import { hashEmail, parseMaintainers } from './maintainers-lib.mjs';
+import { CLOSINGS_SINCE, leftoverWords, openFindings, ruleApplies } from './open-findings-lib.mjs';
 
 const people = parseMaintainers(`maintainers:\n  - eric  ${hashEmail('a@x.org')}  desk\n`).people;
 
@@ -177,6 +178,173 @@ describe('checkPreconditions', () => {
     const rest = { ...good, checkIntent: undefined };
     expect(checkPreconditions(rest).ok).toBe(true);
     expect(checkPreconditions({ ...rest, isAncestor: false }).ok).toBe(false);
+  });
+});
+
+// ---- §129 B13, B14: findings and survivors that are still open ----------------
+
+const STAMP = (v) => `<!-- generated-by: heraklios/review@${v} -->`;
+const report = (findings, { stamp = STAMP('0.5.0'), mutants = '', after = '' } = {}) =>
+  `${stamp}\n# §9 review, round 2 — T\n\nverdict: attest\n\n## Findings\n\n${findings}\n\n## The change\n\n- x\n\n## Mutants\n\n${mutants}\n${after}`;
+const finding = (n, ...rest) => [`**F${n} · LOW** \`a.mjs:1\` — a thing is wrong.`, ...rest].join('\n');
+const followUps = {
+  40: { status: 'accepted', merged: false, intent: 'Leftovers: §9 F2 and F5, then §9 F7.\nAlso §9 F21.' },
+  41: { status: 'done', merged: false, intent: '§9 F1' },
+  42: { status: 'in-review', merged: true, intent: '§9 F1' },
+  43: { status: 'abandoned', merged: false, intent: '§9 F1' },
+  44: { status: 'draft', merged: false, intent: 'nothing about it, §8 F1' },
+  45: { status: 'draft', merged: false, intent: '§9 F21 only' },
+  46: { status: 'deferred', merged: false, intent: '§9 F1,\nF3' },
+  9: { status: 'accepted', merged: false, intent: '§9 F1' },
+};
+const facts = { isFixed: (h) => h.startsWith('abc'), followUp: (id) => followUps[id] ?? null };
+const open = (text) => openFindings({ text, id: '9', facts });
+const names = (text) => open(text).map((o) => o.name);
+const decision = (end) => ['Needs decision:', 'a) keep it · b) change it', `Recommend a: it is fine. ${end}`];
+
+describe('§129 T1: each closing form closes a finding', () => {
+  it('fixed, follow-up and decided', () => {
+    expect(open(report(finding(1, 'Worth a look.', 'Closed: fixed abc1234')))).toEqual([]);
+    expect(open(report(finding(1, 'Worth a look.', 'Closed: fixed `abc1234`', '')))).toEqual([]);
+    expect(open(report(finding(5, 'Worth a look.', 'Closed: follow-up §40')))).toEqual([]);
+    expect(open(report(finding(7, 'Worth a look.', 'Closed: follow-up §40')))).toEqual([]);
+    expect(open(report(finding(3, 'Worth a look.', 'Closed: follow-up §46')))).toEqual([]);
+    expect(open(report(finding(1, ...decision('→ taken: a'), 'Closed: decided a (tester@desk)')))).toEqual([]);
+    expect(open(report(finding(1, 'Needs decision: a) x · b) y', 'Recommend b: because', 'it is shorter → taken: b.', '', 'Closed: decided b (the maintainer)')))).toEqual([]);
+    for (const none of ['None', '- none', 'None.', '<!-- "None" when there are none.\n**F9 · LOW** example -->\nNone']) {
+      expect(open(report(none)), none).toEqual([]);
+    }
+  });
+
+  it("a Closed: line must end its own finding's block", () => {
+    const notLast = report(finding(1, 'Closed: fixed abc1234', 'Worth a look.'));
+    expect(open(notLast)).toMatchObject([{ name: 'F1', why: expect.stringContaining('not the last line') }]);
+    const another = report(`${finding(1, 'Worth a look.')}\n\n${finding(2, 'Worth a look.', 'Closed: fixed abc1234')}`);
+    expect(names(another)).toEqual(['F1']);
+    expect(names(report(finding(1, 'Closed: fixed def9999', 'Closed: fixed abc1234')))).toEqual(['F1']);
+  });
+});
+
+describe('§129 T2: what does not close a finding', () => {
+  const why = (...rest) => open(report(finding(1, ...rest))).map((o) => o.why).join();
+  it.each([
+    ['no Closed: line', ['Worth a look.'], 'no "Closed:" line'],
+    ['a hash outside the reviewed code', ['Closed: fixed def5678'], 'not in the reviewed code'],
+    ['an unknown form', ['Closed: fine'], 'unreadable'],
+    ['a missing follow-up', ['Closed: follow-up §99'], 'not on main'],
+    ['a done follow-up', ['Closed: follow-up §41'], 'already delivered'],
+    ['a merged follow-up', ['Closed: follow-up §42'], 'already delivered'],
+    ['an abandoned follow-up', ['Closed: follow-up §43'], 'abandoned'],
+    ['the intent itself', ['Closed: follow-up §9'], 'this intent itself'],
+    ['a silent follow-up', ['Closed: follow-up §44'], 'does not name §9 F1'],
+    ['a follow-up naming only F21', ['Closed: follow-up §45'], 'does not name §9 F1'],
+    ['decided on a "Worth a look"', ['Worth a look.', 'Recommend a: x → taken: a', 'Closed: decided a (x)'], 'only a "Needs decision:"'],
+    ['decided with another letter', [...decision('→ taken: b'), 'Closed: decided a (x)'], 'does not end in "→ taken: a"'],
+    ['decided with nothing taken', [...decision(''), 'Closed: decided a (x)'], 'does not end in "→ taken: a"'],
+  ])('%s', (_name, rest, text) => {
+    expect(why(...rest)).toContain(text);
+  });
+
+  it('the stop names each finding and ends with the words for the follow-up', () => {
+    const list = open(report(`${finding(2, 'Worth a look.')}\n\n${finding(3, 'Worth a look.')}`));
+    const r = checkPreconditions({ ...good, open: list });
+    expect(r).toMatchObject({ ok: false, failed: 'open-findings' });
+    expect(r.message).toContain('F2 (no "Closed:" line)');
+    expect(r.message.endsWith('/intent --fix the leftovers of §9: F2, F3')).toBe(true);
+    expect(leftoverWords('9', [2, 3])).toBe('/intent --fix the leftovers of §9: F2, F3');
+  });
+
+  it('comes after unreviewed changes and before check:intent', () => {
+    const list = [{ number: 1, name: 'F1', why: 'x' }];
+    const stray = [{ hash: 'bbbbbbb9', files: ['src/x.ts'] }];
+    expect(checkPreconditions({ ...good, open: list, commits: stray }).failed).toBe('unreviewed-changes');
+    expect(checkPreconditions({ ...good, open: list, checkIntent: { verdict: 'FAIL' } }).failed).toBe('open-findings');
+    expect(checkPreconditions({ ...good, open: list, checkIntent: undefined }).failed).toBe('open-findings');
+    expect(checkPreconditions({ ...good, open: [] })).toEqual({ ok: true });
+  });
+});
+
+describe('§129 T3, T4: which reports the rule applies to', () => {
+  it.each([
+    ['0.4.9', 'no'],
+    ['0.5.0', 'yes'],
+    ['0.5.1', 'yes'],
+    ['0.10.0', 'yes'],
+    ['1.0.0', 'yes'],
+  ])('review@%s: %s', (v, expected) => {
+    expect(ruleApplies(report('None', { stamp: STAMP(v) }))).toBe(expected);
+  });
+
+  it('reads a CRLF report with a byte-order mark, and only the first line', () => {
+    expect(ruleApplies(`\uFEFF${report('None').replace(/\n/g, '\r\n')}`)).toBe('yes');
+    expect(ruleApplies(`\n${report('None')}`)).toBe('unstamped');
+    expect(ruleApplies(`# §9 review\n${STAMP('0.5.0')}\n`)).toBe('unstamped');
+    expect(ruleApplies(`${STAMP('0.5.0')} and more\n`)).toBe('unstamped');
+  });
+
+  it('the reports of the runs open before this change deliver as today (T4)', () => {
+    for (const v of ['0.3.0', '0.4.0', '0.4.1']) {
+      expect(ruleApplies(report(finding(1, 'Worth a look.'), { stamp: STAMP(v) })), v).toBe('no');
+    }
+    expect(CLOSINGS_SINCE).toEqual([0, 5, 0]);
+  });
+});
+
+describe('§129 T5: a findings section it cannot read counts as open', () => {
+  const whys = (findings) => open(report(findings)).map((o) => `${o.name}: ${o.why}`);
+  const closed = finding(1, 'Closed: fixed abc1234');
+
+  it('another form of a finding inside a block', () => {
+    expect(whys(closed.replace('Closed', '- **LOW F2** x\nClosed'))).toEqual([expect.stringContaining("not a finding's form")]);
+    expect(whys('- **LOW F2** x')).toEqual([expect.stringContaining('text before the first finding')]);
+  });
+
+  it('loose text first, two F2, and "None" followed by a bullet', () => {
+    expect(whys(`The fix lacks a test.\n\n${closed}`)).toEqual([expect.stringContaining('text before the first finding')]);
+    const two = finding(2, 'Closed: fixed abc1234');
+    expect(whys(`${two}\n\n${two}`)).toEqual(['unreadable: F2 is used twice']);
+    expect(whys('None\n\n- the fix lacks a test')).toEqual([expect.stringContaining('text before the first finding')]);
+    expect(whys('')).toEqual([expect.stringContaining('empty')]);
+    expect(open(`${STAMP('0.5.0')}\n\n## The change\n`)[0].why).toContain('no "## Findings"');
+  });
+
+  it('quotes a long line at 80 characters, and keeps reading past a "## " line in a fence', () => {
+    expect(open(report('x'.repeat(120)))[0].why).toContain(`"${'x'.repeat(80)}…"`);
+    const fenced = `${finding(1, '```', '## Not a heading', '```', 'Closed: fixed abc1234')}\n\n${finding(2, 'Worth a look.')}`;
+    expect(names(report(fenced))).toEqual(['F2']);
+  });
+});
+
+describe('§129 T6: surviving mutants', () => {
+  const closed = finding(2, 'Closed: fixed abc1234');
+  const table = (...rows) => ['| Mutant | Result |', '| --- | --- |', ...rows].join('\n');
+  const run = (mutants) => open(report(closed, { mutants }));
+
+  it('passes a survivor that names a finding, or says why it is equivalent', () => {
+    expect(run(table('| M1 x | survived (F2) |', '| M2 y | survived — equivalent — same value |', '- M4 survived: equivalent - it is a no-op'))).toEqual([]);
+    expect(run(table('| M3 z | killed by `a test that survived` |', '| M5 | survived |'))).toEqual([{ number: null, name: expect.stringContaining('M5'), why: expect.any(String) }]);
+  });
+
+  it('counts a survivor with neither, or with a finding that does not exist', () => {
+    expect(run(table('| M1 x | survived |'))).toHaveLength(1);
+    expect(run(table('| M1 x | survived — equivalent |'))).toHaveLength(1);
+    expect(run(table('| M1 x | survived (F9) |'))).toHaveLength(1);
+    expect(run('- M1 `a > b`: survived')).toHaveLength(1);
+    expect(run('- M1 `a > b`:\n  survived, F2')).toEqual([]);
+  });
+
+  it('reads the Result cell, not a code span or the Mutant column', () => {
+    expect(run(table('| the word survived in the name | killed |', '| `survived` | killed |', '| x | killed `survived | F2` |'))).toEqual([]);
+    expect(run(table('| F2 slug filter dropped | survived |'))).toHaveLength(1);
+    const three = ['| Mutant | Change | Result |', '| --- | --- | --- |', '| M1 | survived the drop | killed |', '| M2 | x | survived |'].join('\n');
+    expect(run(three)).toEqual([{ number: null, name: expect.stringContaining('M2'), why: expect.any(String) }]);
+  });
+});
+
+describe('§129 T7: only the current round', () => {
+  it('ignores what is under # Round <n> (history)', () => {
+    const after = `\n# Round 1 (history)\n\n## Findings\n\n${finding(1, 'Worth a look.')}\n\n## Mutants\n\n- M1 survived\n`;
+    expect(open(report('None', { after }))).toEqual([]);
   });
 });
 

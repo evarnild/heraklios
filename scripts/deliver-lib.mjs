@@ -3,6 +3,7 @@
 // the resumable step plan and the merge message. No git, no fs: tested in
 // deliver-lib.test.mjs. The git half is scripts/deliver.mjs.
 import { lintCapOf, withLintCap } from './main-sync-lib.mjs';
+import { openMessage } from './open-findings-lib.mjs';
 import { LIMIT } from './size-budget-lib.mjs';
 
 /** The seven steps of a ship run, in order (spec B5). */
@@ -139,14 +140,16 @@ export const acceptedUpdateLines = (commits) =>
  * REVIEW-POLICY.md → "Merging", preconditions 1 to 3, from values the caller
  * read out of git. `checkIntent` is left out to evaluate precondition 1 alone.
  * `commits` are those after reviewed-commit, `{hash, files}` each (deliver.mjs);
- * `konmariText` is the intent's konmari.md on the branch, if any.
+ * `konmariText` is the intent's konmari.md on the branch, if any. `open` lists what
+ * the report leaves unsettled (§129 B14, open-findings-io.mjs).
  *
  * @param {{reviewHeader:Record<string,string>|null, isAncestor:boolean,
  *          commits:{hash:string, files:string[], merge?:boolean}[], konmariText?:string|null,
- *          intentDir:string, checkIntent?:{verdict:'PASS'|'ROUTE'|'FAIL', reasonStated:boolean}}} input
+ *          intentDir:string, open?:{number:number|null, name:string, why:string}[],
+ *          checkIntent?:{verdict:'PASS'|'ROUTE'|'FAIL', reasonStated:boolean}}} input
  * @returns {{ok:true}|{ok:false, failed:string, message:string}}
  */
-export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariText, intentDir, checkIntent }) {
+export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariText, intentDir, open = [], checkIntent }) {
   const fail = (failed, message) => ({ ok: false, failed, message });
   if (!reviewHeader) return fail('verdict', `${intentDir}/review.md is not committed on the branch.`);
   const verdict = reviewHeader.verdict;
@@ -169,6 +172,7 @@ export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariT
       `changed since the reviewed commit besides review.md, review-history.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
     );
   }
+  if (open.length) return fail('open-findings', openMessage(/^intents\/(\d+)-/.exec(intentDir)?.[1], open));
   if (!checkIntent) return { ok: true };
   if (checkIntent.verdict === 'FAIL') return fail('check-intent', 'npm run check:intent reports FAIL for the branch.');
   if (checkIntent.verdict === 'ROUTE' && !checkIntent.reasonStated) {
