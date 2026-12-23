@@ -240,3 +240,26 @@ this line is the implementer's to edit. -->
   `scripts/push-branch.mjs` 21 of 22 lines, no test, `*.d.ts` or
   `test-support` file listed, temporary folder removed, git clean. The whole
   suite was not run with coverage (subtask 5).
+
+### 2026-12-23 — subtask 4
+
+- The grid skill (0.1.3 -> 0.1.4), an empty Coverage table in
+  `docs/sdlc-grid.md`, `CLAUDE.md`'s command list, `docs/runbook.md` section 8,
+  and `coverage-docs.test.mjs` (13 tests; 6 seen failing before the texts).
+- Divergence: one line in `README.md`'s developer command block, which the
+  plan's module list does not name.
+- `check:intent`: **ROUTE**, not FAIL: `docs/sdlc-grid.md` is edited on an
+  up-to-date `main` only, never on an intent branch (§113 B17). The plan has
+  this branch add the table there, so it was kept; the reviewer or the owner
+  decides. Dropping it also drops one docs test.
+- Tests: `coverage-lib` 27, `coverage` 20, `coverage-docs` 13. Also run, one
+  file each: `main-sync-lib` 36, `mutant-rules-docs` 35, `architecture-rules`
+  57. `npm run lint` 17 warnings, 0 errors; `tsc --noEmit` clean.
+- Mutants by hand, restored by copy, all killed (15): mean of percentages,
+  float difference, exclusive threshold, every area marked, no tie order,
+  always append, drive-letter case, history file not excluded, a red run's
+  report read, temporary folder kept, no `autoAttachSubprocess`, write without
+  `--write`, unknown argument accepted, no uncommitted check, unreadable
+  history replaced.
+- **Not run:** `npm run coverage` over the whole suite (subtask 5, so AC6 and
+  AC7 are open), `npm run verify`, the full suite, e2e, Ctrl+C during a run.

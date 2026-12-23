@@ -5,7 +5,7 @@ id: 132
 slug: test-coverage-by-area
 holder: eric@new-lenovo
 type: feature            # feature | fix | refactor | adjustment | experiment
-status: accepted         # draft | accepted | in-progress | in-review | done | abandoned | deferred
+status: in-review        # draft | accepted | in-progress | in-review | done | abandoned | deferred
 title: npm run coverage shows how much of the code the unit tests run, by area, and how the engine and server figures move
 review_tier:             # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
 # Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
