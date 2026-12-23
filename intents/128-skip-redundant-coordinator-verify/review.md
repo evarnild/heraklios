@@ -11,7 +11,7 @@ verdict: escalate
 tier: reviewed
 reviewed-commit: 6741934d
 round: 3
-sampled: yes
+sampled: no
 run: auto
 live-check: owed
 diff-read: not-needed
