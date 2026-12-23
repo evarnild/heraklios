@@ -15,6 +15,7 @@
     "update-branch": "node scripts/update-branch.mjs",
     "lint": "eslint . --max-warnings 17",
     "check:intent": "node scripts/check-intent.mjs",
+    "review:checks": "node scripts/review-checks.mjs",
     "size:baseline": "node scripts/size-budget.mjs",
     "mutant": "node scripts/mutant.mjs",
     "sdlc:scan": "node scripts/sdlc-scan.mjs",

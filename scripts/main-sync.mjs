@@ -91,8 +91,8 @@ function fetchAge(root) {
   }
 }
 
-/** The texts of `paths` on `ref`, in one `git cat-file --batch` (an absent one is undefined). */
-function textsOnRef(cwd, ref, paths) {
+/** The texts of `paths` on `ref`, in one `git cat-file --batch` (an absent one is null). */
+export function textsOnRef(cwd, ref, paths) {
   const raw = execFileSync('git', ['cat-file', '--batch'], { cwd, input: paths.map((p) => `${ref}:${p}\n`).join(''), maxBuffer: 256 * 1024 * 1024 });
   return parseCatFileBatch(raw, paths.length);
 }

@@ -51,7 +51,7 @@ function findWorktree(root, id, found) {
 }
 
 /** `git merge-tree --write-tree --name-only --no-messages <a> <b>`, parsed: B2.7's input and B14's. */
-function mergeTreeOf(root, a, b) {
+export function mergeTreeOf(root, a, b) {
   const r = run(root, 'merge-tree', '--write-tree', '--name-only', '--no-messages', a, b);
   return parseMergeTree(r.stdout, r.code);
 }

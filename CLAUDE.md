@@ -26,6 +26,7 @@ npm run verify     # build + lint + test — THE check before a change is done
 npm run verify:covered -- --commit <hash>  # does verify's own record cover this commit? (§128; /auto's re-check)
 npm run mutant -- --file <path> --find <text> --replace <text>  # apply one mutant, run the suite, restore by copy (--status, --restore); in Git Bash put MSYS_NO_PATHCONV=1 in front (§128)
 npm run check:intent  # does this branch's change match its intent? (intents/README.md)
+npm run review:checks -- <branch>  # facts for review passes 3, 6, 7, 9 and 11; --phrase "<text>" lists where it stands (§129; runs no test)
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
 npm run whoami     # who this clone is: <handle>@<computer> (maintainers.yml + git config heraklios.computer); -- --hash prints this clone's line to add
