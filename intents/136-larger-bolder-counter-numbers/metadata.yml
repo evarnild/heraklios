@@ -21,7 +21,7 @@ delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <hand
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-23T09:52Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 136 F2 a, keep the larger brackets"
 auto_round: 2
-auto_stopped:
+auto_stopped: live check owed
 follows_up:              # fix only: id of the intent whose change caused this defect, if known
 found:                   # fix only: when the defect was found, YYYY-MM-DDTHH:MMZ (UTC) or YYYY-MM-DD; written by /intent --fix; a fact, not a gate
 links:
