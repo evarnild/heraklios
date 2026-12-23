@@ -127,6 +127,9 @@ skipped: run nothing and write nothing there.
   the diff). When `auto_stopped` already holds another reason, keep it in the
   text: write `mutant left in worktree, was: <earlier reason>` (an existing
   `was:` is kept, never nested). Never restore it by hand yourself.
+- For an intent whose record on `main` is booked (`merged:` filled in) this
+  rule only reports: no stop, no lowering, nothing written. Restore as above,
+  or relay the refusal; the delivery stays as it is recorded (§116).
 
 Where the metadata lives: write only while no implementer is running in the
 worktree. All of this skill's writes happen at a stop, a start or a round

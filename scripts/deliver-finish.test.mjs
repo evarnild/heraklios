@@ -61,6 +61,8 @@ describe('an undo made on the other computer is seen (F1)', { timeout: 180_000 }
 
 const LIVE = { live: 'owed', tail: '\n## Live check\n\n1. **[agent]** a\n2. **[agent]** b\n\nresult: pass\n- step 1 [agent]: pass\n- step 2 [agent]: pass\n' };
 
+const LIVE_BY_AUTO = { ...LIVE, approved: '2026-12-02T10:00Z by-auto tester@desk' };
+
 /** §61 recorded by-auto, merged by auto with a red verify, then lowered and stopped on main. */
 function redAndLowered() {
   const made = w.makeIntent(61, LIVE);
@@ -180,5 +182,18 @@ describe('what an undo and a lowering may not do (F4)', { timeout: 180_000 }, ()
     expect(r.status, r.out).toBe(1);
     expect(r.out).toMatch(/main records \u00a761 as lowered or undone/);
     expect(w.head()).toBe(head);
+  });
+});
+
+describe('nothing is lowered once main has booked the delivery (round 4 F6)', { timeout: 180_000 }, () => {
+  it('lower leaves the record of a delivered intent alone, its by-auto approval with it', () => {
+    w.auto(61, LIVE_BY_AUTO);
+    const before = w.meta(61);
+    expect(before).toMatch(/^live_checked: .* by-auto /m);
+    const r = w.run('autonomy.mjs', ['lower', '61', '--reason', 'mutant left in worktree']);
+    expect(r.status, r.out).toBe(0);
+    expect(r.out).toMatch(/nothing is lowered/);
+    expect(w.meta(61)).toBe(before);
+    expect(w.git(w.repo, 'status', '--porcelain')).toBe('');
   });
 });

@@ -546,6 +546,10 @@ describe('gateWrite with a level, and lowerWrite (§116 AC11)', () => {
     const person = raised.replace('live_checked:', `live_checked: ${STAMP}    # said by-auto once`);
     expect(lowerWrite(person, STAMP)).toContain(`live_checked: ${STAMP}    # said by-auto once`);
   });
+  it('lowerWrite refuses a record main has booked: the delivery needs its level and its approval (round 4 F6)', () => {
+    const booked = ['status: done', `autonomy: deliver ${STAMP}`, 'live_checked: 2026-10-24T09:00Z by-auto tester@desk', 'merged: abc1234', ''].join('\n');
+    expect(() => lowerWrite(booked, STAMP)).toThrow(/already delivered/);
+  });
   it('lowerWrite writes supervised with the comment, and refuses unless the level is deliver', () => {
     const raised = gateWrite(text, 'intent_accepted', STAMP, { autonomy: 'deliver' });
     const out = lowerWrite(raised, '2026-10-25T10:00Z eric@laptop');

@@ -209,4 +209,8 @@ describe('the texts after review round 4 (\u00a7116)', () => {
     expect(readme()).toContain('An `origin/main` that is only ahead stops nothing');
     expect(doc('.claude/skills/deliver/SKILL.md')).toContain('never merge `origin/main` by hand');
   });
+  it('F6: a delivered intent is only reported on, and lower leaves it alone', () => {
+    expect(doc('.claude/skills/auto/SKILL.md')).toContain('For an intent whose record on `main` is booked (`merged:` filled in) this rule only reports: no stop, no lowering, nothing written');
+    expect(readme()).toContain('Once `main` has booked the delivery nothing lowers it');
+  });
 });

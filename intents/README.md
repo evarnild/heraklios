@@ -190,6 +190,8 @@ type needs were recorded.
   re-checks the evidence. Every stop that needs a person lowers the level to
   `supervised` (`npm run autonomy -- lower`), and a maintainer may write
   `supervised` at any time; lowering also empties a `by-auto` `live_checked:`.
+  Once `main` has booked the delivery nothing lowers it: its `delivered:` rests
+  on that level and that live check.
   Under the level, and after a lowering or an undo, a recorded `live_checked:`
   of any form counts only when it was given on the current review, so after its
   `reviewed-commit`: an earlier round's approval reads as not recorded.

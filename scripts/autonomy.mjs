@@ -14,9 +14,9 @@ import { byAutoLiveCheckedValue, deliverEligible, emptyAutoLiveCheck, liveCheckR
 import { runCheckIntent } from './deliver-auto.mjs';
 import { worktreeRowOf } from './deliver-cleanup.mjs';
 import { storyOf } from './deliver-batch-lib.mjs';
-import { commitMessage, insertAfterKey, setKeys } from './deliver-lib.mjs';
+import { commitMessage, insertAfterKey, setKeys, isBookkept } from './deliver-lib.mjs';
 import { approvalProblem, owedRefusal } from './live-approval.mjs';
-import { historyOf, holdsReverted, originUndoProblem, refusalOnMain } from './main-story.mjs';
+import { historyOf, holdsReverted, metaOnMain, originUndoProblem, refusalOnMain } from './main-story.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { whoami, readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, stampNow } from './maintainers-lib.mjs';
@@ -110,6 +110,8 @@ function recordLiveCheck() {
 function lower() {
   const dir = found?.dir ?? tryGit(root, 'ls-files', `intents/${args.id}-*/metadata.yml`)?.split(/\r?\n/)[0]?.replace(/\/metadata\.yml$/, '');
   if (!dir) done(1, `autonomy: no intent \u00a7${args.id} found`);
+  // F6: a booked delivery's `delivered: by-auto` rests on its level and its live check, so nothing after it lowers either
+  if (isBookkept(metaOnMain(root, args.id))) done(0, `autonomy: \u00a7${args.id} is delivered and booked on main: nothing is lowered`);
   const { file } = metadataFile(dir);
   if (!existsSync(file)) done(1, `autonomy: ${file} does not exist`);
   const text = readFileSync(file, 'utf8');

@@ -4,9 +4,9 @@
 // processes: server.mjs does those through injected seams, and this file is
 // unit-tested (orchestrator-lib.test.mjs). The rules themselves stay in
 // intents/README.md, REVIEW-POLICY.md and the skills; this only reads them.
-import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
+import { diffReadNeeded, GATE_FIELDS, parseGate, parseMetadata, TYPE_RULES } from '../../scripts/intent-check-lib.mjs';
 import { blockedText } from '../../scripts/queue-lib.mjs';
-import { insertAfterKey, setKeys } from '../../scripts/deliver-lib.mjs';
+import { insertAfterKey, isBookkept, setKeys } from '../../scripts/deliver-lib.mjs';
 import { emptyAutoLiveCheck, parseAutonomy } from '../../scripts/autonomy-lib.mjs';
 import { BLOCKER_STOPS, BY_HAND, DELIVERED, DIFF_READ, LIVE_CHECK, NEEDS_ANSWER, READY, SPEC_GATE, startsWithAny } from '../../scripts/stops-lib.mjs';
 import { parseNamedStamp } from '../../scripts/maintainers-lib.mjs';
@@ -143,6 +143,7 @@ export function lowerWrite(text, value) {
   const m = /^autonomy:[ \t]*(.*?)[ \t]*(?:#.*)?\r?$/m.exec(text);
   const level = parseAutonomy(m?.[1] ?? '');
   if (level.state !== 'deliver') throw new Error('the autonomy level is not deliver: nothing to lower');
+  if (isBookkept(parseMetadata(text))) throw new Error('the intent is already delivered and booked: nothing is lowered');
   return setAutonomy(emptyAutoLiveCheck(text), `supervised    # lowered by ${named.who} (orchestrator), was ${m[1]}`); // A3
 }
 
