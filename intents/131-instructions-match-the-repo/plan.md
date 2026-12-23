@@ -134,3 +134,35 @@ codebase" was re-read; no changed meaning. Moved lines:
 Other repeats of the eight points, not named by the plan (the Goal says "in every
 project file that repeats them"): `intents/README.md` "the implementer never
 pushes" (point 6) and `agent.ts` line 6 "a future bot (Stage 2+)" (point 3).
+
+### 2026-12-23, subtasks 1 to 8
+
+Commits: b995ea3e 7dbf262d f9f65da6 2de8a49d 
+
+Shipped: the eight points as the plan words them, and
+`scripts/instruction-refs-docs.test.mjs` (T1 to T7, 11 tests); `AGENTS.md` added to
+`CALLERS` in `push-rules-docs`. `agent.ts` changes in comments only.
+
+Seen failing on the old text first:
+
+- T1: `expected [] / received [ "auto: step 9" ]`.
+- T2: the reviewer agent `not to contain 'checkout --detach'`; the runbook section `to contain 'scratch worktree'`.
+- T3: `expected [ 'ActionChooser' ] to deeply equal []`; `not to match /eventually, a bot|a future bot|deferred to Stage 4/`.
+- T4: `to contain 'If the work implements an item listed under "Known simplifications"'`, received "5. Update `README.md`: move the implemented item out of ...".
+- T5: `not to contain 'holds `metadata.yml` only'`.
+- T6: description `to contain 'push-branch'`; `intents/README.md` `not to contain 'the implementer never pushes'`.
+- T7: `not to contain '(`intent`, `review`, `grid`)'`; `not to contain 'Never record `live_checked:`'`; `to contain '`npm run push-branch -- <id>`'`; `push-rules-docs`: `AGENTS.md` `to contain 'push-branch'`.
+
+Hand mutants, each restored by copy and all killed: T1 step 9 back; T2 old bullet
+back, runbook loses "never"; T3 drop `ActionChooser`, "eventually, a bot" back,
+"deferred to Stage 4" wrapped in a comment; T4 old rule; T5 old text, drop each of
+the three parts; T6 old description, README sentence back; T7 old gate sentence,
+drop "never another branch". S6 has no test, as planned.
+
+Divergences: the two extra repeats named under subtask 0 are corrected too
+(`intents/README.md`, pinned by one more assertion; `agent.ts` line 6). `AGENTS.md`
+gives the two pushes as a short list.
+
+Checks: the seven `scripts/*-docs.test.mjs` files, 124 tests passed;
+`tsc --noEmit` and eslint on the changed code clean; `check:intent` PASS. `npm run
+verify`, `mutant` and e2e not run (memory); the coordinator runs `verify`.
