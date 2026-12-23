@@ -153,7 +153,9 @@ export function queueData(entries, { knownIds = [] } = {}) {
       type: e.metadata.type ?? null,
       status: e.metadata.status ?? null,
       gates: gateSummary(e.metadata),
-      live_checked: isRecorded(e.metadata.live_checked),
+      live_checked: isRecorded(e.metadata.live_checked) && !e.approvalVoid,
+      approval_void: e.approvalVoid === true, // §116: recorded, and does not count (live-approval.mjs)
+      main_speaks: e.mainSpeaks === true, // §116: main's record, not the worktree's, is the intent's
       auto: autoSummary(e.metadata),
       autonomy: parseAutonomy(e.metadata.autonomy).state, // §116: supervised | deliver | malformed
       source: e.source,

@@ -69,6 +69,13 @@ function liveCheckGate(reviewHeader, liveResult) {
 }
 
 /**
+ * §116: `metadata` as the gates read it: `live_checked` blank when the queue's
+ * row says the recorded approval does not count (from before an undo, or not on
+ * the current review), so the page asks for it again.
+ */
+export const countedRecord = (metadata, row) => (metadata && row?.approval_void ? { ...metadata, live_checked: [] } : metadata); // [] is an empty field
+
+/**
  * Whether a gate button may be pressed. Returns `{ ok, reason }`. A gate
  * already recorded, or malformed, is never overwritten here.
  */

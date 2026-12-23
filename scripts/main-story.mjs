@@ -85,5 +85,27 @@ export function liveCheckUndone(root, id, dir, text) {
   return undoneLiveCheck(liveLine(text), reverts);
 }
 
-/** `metadata`, with `live_checked` blank when the approval in `text` predates an undo. */
-export const withoutUndoneLiveCheck = (root, id, dir, metadata, text) => (metadata && liveCheckUndone(root, id, dir, text) ? { ...metadata, live_checked: [] } : metadata);
+/**
+ * F4, F5: does `branch` still hold commits that the newest undo in `story`
+ * reverted? While the second parent of an undone merge is on the branch's own
+ * first-parent line, a merge would bring back only what was committed after it,
+ * whatever was added since. (Every branch rebased onto `main` also holds that
+ * commit, through the merge, so plain ancestry cannot tell them apart.)
+ */
+export function holdsReverted(root, story, branch) {
+  if (!story.undone || !story.group.length) return false;
+  const own = lines(git(root, 'rev-list', '--first-parent', branch, `^${story.group[0].hash}^1`));
+  return story.group.some((m) => own.includes(git(root, 'rev-parse', `${m.hash}^2`)));
+}
+
+/**
+ * Does main's record of `id` speak for it, not `branch`'s? It does while main
+ * holds an automatic merge of it that is not undone (the stops of such a
+ * delivery are written there only), and after an undo until the branch is
+ * rebuilt. The queue (and so the inbox and the drain), `npm run sessions` and
+ * the orchestrator read the record this says.
+ */
+export function mainSpeaks(root, id, branch, history = historyOf(root)) {
+  const story = storyOf(history, id);
+  return story.live.length ? isAutoMerge(root, id, story) : holdsReverted(root, story, branch);
+}

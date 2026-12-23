@@ -18,7 +18,7 @@ import { withPaths, parseZeroContextDiff } from './autonomy-lib.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
-import { liveCheckUndone } from './main-story.mjs';
+import { approvalProblem } from './live-approval.mjs';
 import { lintCapOf, sharedFilesCheck } from './main-sync-lib.mjs';
 import { measureRef } from './main-sync.mjs';
 import { budgetVerdict, checkBudget, countLines, isBudgeted } from './size-budget-lib.mjs';
@@ -180,12 +180,12 @@ if (typeof metadata?.live_checked === 'string' && metadata.live_checked.includes
     changes: withPaths(diff.map((d) => d.path), parseZeroContextDiff(zero ?? '')),
   };
 }
-// §116 F3: a live check approved before main undid the work does not count, on any copy a rebase replays.
+// §116 F3, F6: an approval from before an undo, or (under the level) not given on the current review, does not count.
 const recordText = intentDir ? (fromBranch ? tryGit('show', `${branch}:${intentDir}/metadata.yml`) : existsSync(`${intentDir}/metadata.yml`) ? readFileSync(`${intentDir}/metadata.yml`, 'utf8') : null) ?? '' : '';
-const undoneApproval = !!parsed && !!intentDir && liveCheckUndone(process.cwd(), parsed.id, intentDir, recordText);
-const judged = undoneApproval ? { ...metadata, live_checked: [] } : metadata; // [] is an empty field
+const voidApproval = intentDir ? approvalProblem(process.cwd(), fromBranch ? branch : 'HEAD', intentDir, { text: recordText }) : null;
+const judged = voidApproval ? { ...metadata, live_checked: [] } : metadata; // [] is an empty field
 const result = checkChange({ branch, metadata: judged, intentDir, intentFiles, diff, review, blockers, maintainers, evidence });
-if (undoneApproval) result.notes.push('live_checked is from before an undo of this intent: it counts as not recorded');
+if (voidApproval) result.notes.push(`live_checked ${voidApproval}: it counts as not recorded`);
 if (parsed) {
   // §123 B18: update merges from main, information only: never an error, a route or part of the verdict.
   const tip = fromBranch ? branch : 'HEAD';

@@ -25,6 +25,7 @@ import {
   sessionsData,
 } from './session-lib.mjs';
 import { parseBranch, parseReviewHeader } from './intent-check-lib.mjs';
+import { mainSpeaks, metaOnMain } from './main-story.mjs';
 import { describeBranch, elsewhereRows, fetchOrigin, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
 import { pushedColumn } from './branch-copy-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
@@ -83,7 +84,8 @@ function rowFor(wt, latest) {
     id: parsed?.id ?? null,
     branch: wt.branch,
     path: wt.path,
-    ...metadataColumns(intent?.metadata),
+    // §116: after an automatic delivery the stops are on main's record, not the worktree's.
+    ...metadataColumns(intent && mainSpeaks(root, parsed.id, wt.branch) ? metaOnMain(root, parsed.id) : intent?.metadata),
     ...aheadBehind(wt.branch),
     reviewed: isReviewed(wt.branch, intent?.dir),
     originMain: wt.branch === 'main' ? originMoved(root) : null,

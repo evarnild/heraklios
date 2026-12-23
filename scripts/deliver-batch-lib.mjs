@@ -108,13 +108,13 @@ export function rebaseAdvice({ base, branch, where, commits = null }) {
       `Rebuild the branch first (a maintainer's "rebase <id>"), ${at}. It took main in, so a rebase would replay what that brought, the undo among it, and drop work:`,
       `  git switch -C ${branch} main`,
       ...(commits.length ? [`  git cherry-pick --allow-empty --keep-redundant-commits ${commits.join(' ')}`] : []),
-      "These are the branch's own commits, oldest first. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:` and `live_checked:` lines; redo any conflict you settled in an update merge. Then a new review round.",
+      "These are the branch's own commits, oldest first. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:`, `live_checked:` and `auto_round:` lines; redo any conflict you settled in an update merge. Then a new review round.",
     ].join('\n');
   }
   return [
     `Rebase it first (a maintainer's "rebase <id>"), ${at}:`,
     `  git rebase --reapply-cherry-picks --onto main ${base} ${branch}`,
-    "A plain rebase drops the work: these commits are already in main, under the revert. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:` and `live_checked:` lines. Then a new review round.",
+    "A plain rebase drops the work: these commits are already in main, under the revert. A conflict in metadata.yml or review.md is expected: keep main's `autonomy:`, `live_checked:` and `auto_round:` lines. Then a new review round.",
   ].join('\n');
 }
 

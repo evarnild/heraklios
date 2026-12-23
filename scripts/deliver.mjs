@@ -23,8 +23,9 @@ import { join } from 'node:path';
 import { autoGate, runCheckIntent } from './deliver-auto.mjs';
 import { staleAutoLiveCheck } from './autonomy-lib.mjs';
 import { PUSH_PENDING } from './deliver-batch-lib.mjs';
-import { autoStartProblem, requireOriginMain, runPush, runUndo, startCheck } from './deliver-push.mjs';
-import { liveCheckUndone } from './main-story.mjs';
+import { autoStartProblem, requireOriginMain, runPush, runUndo, startCheck, undoneProblem } from './deliver-push.mjs';
+import { approvalProblem } from './live-approval.mjs';
+import { isAutoMerge } from './main-story.mjs';
 import { evidenceFolders } from './deliver-evidence.mjs';
 import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
@@ -101,18 +102,35 @@ function checkStart(root, loc, { dryRun, auto }) {
   const branch = loc.branchExists ? loc.branch : null;
   if (!auto && !holdPush) for (const [status, id, text] of syncMain(root, { id: loc.metadata.id, dryRun, branch })) say(status, id, text);
   refuse(unbooked); // §116 F1: with an unbooked merge in main, syncMain only reads or stops
+  // §116 F1: the fast-forward may have brought an undo made on the other computer, so it is asked again.
+  if (!auto && !holdPush && !dryRun) refuse(undoneProblem(root, loc));
   const behind = remoteStartProblem(root, loc); // §112 B17: the other computer pushed to the intent's branch
   if (behind) throw new Stop('start', behind);
   return { holdPush };
 }
 
-/** The intent's metadata.yml where it lives now: its branch, or main once the branch is gone. */
-function recordText(root, loc) {
+/** The intent's metadata.yml at `ref`, or ''. */
+function recordText(root, loc, ref) {
   try {
-    return git(root, 'show', `${loc.branchExists ? loc.branch : 'main'}:${loc.dir}/metadata.yml`);
+    return git(root, 'show', `${ref}:${loc.dir}/metadata.yml`);
   } catch {
     return '';
   }
+}
+
+/**
+ * Where the live check of this delivery is recorded, and whether one that counts
+ * is. It is the branch, or main once the branch is gone, and also while main
+ * holds an unbooked automatic merge (F7): the lowering emptied main's record.
+ * `owed`: that merge's review owes a check and main records none.
+ */
+function liveCheckState(root, loc, { merged, bookkept }) {
+  const redAuto = merged && !bookkept && isAutoMerge(root, String(loc.metadata.id));
+  const ref = loc.branchExists && !redAuto ? loc.branch : 'main';
+  const meta = redAuto ? parseMetadata(recordText(root, loc, 'main')) : loc.metadata;
+  // §116 A3: a by-auto record without its level counts as not recorded, so a person's words replace it. F3, F6: `approvalProblem`.
+  const recorded = parseGate(meta.live_checked).state === 'recorded' && !staleAutoLiveCheck(meta) && !approvalProblem(root, ref, loc.dir);
+  return { recorded, owed: redAuto && !recorded && readReview(root, 'main', loc.dir).header?.['live-check'] === 'owed' };
 }
 
 function readState(root, id, loc, opts) {
@@ -130,13 +148,13 @@ function readState(root, id, loc, opts) {
       return null;
     }
   })();
+  const live = liveCheckState(root, loc, { merged, bookkept });
   return {
     wt,
     state: {
       liveCheckRequested: opts.liveChecked !== null,
-      // §116 A3: a by-auto record without its level counts as not recorded, so a person's words replace it.
-      // §116 F3: so does an approval of work that was since undone.
-      liveCheckRecorded: parseGate(loc.metadata.live_checked).state === 'recorded' && !staleAutoLiveCheck(loc.metadata) && !liveCheckUndone(root, id, loc.dir, recordText(root, loc)),
+      liveCheckRecorded: live.recorded,
+      liveCheckOwed: live.owed,
       merged,
       bookkept,
       // Not "pushed" before the bookkeeping commit: main will still move.
@@ -188,6 +206,20 @@ function evaluatePreconditions(root, loc, withCheck) {
 }
 
 // ---- steps --------------------------------------------------------------------
+
+const owedOnMain = (id) =>
+  `the review of §${id} owes a live check and main's record holds no approval that counts (lowering empties a by-auto record). Do the steps in review.md, then re-run with --live-checked "<your words>", or undo it (undo §${id}).`;
+
+/** F7: finishing a red automatic merge needs the approval, written to main's record before anything else. */
+function approveOnMain(root, loc, opts) {
+  if (!loc.state.liveCheckOwed) return;
+  const id = loc.metadata.id;
+  if (opts.liveChecked === null) throw new Stop('live-check', owedOnMain(id));
+  const file = join(root, loc.dir, 'metadata.yml');
+  writeFileSync(file, markLiveChecked(readFileSync(file, 'utf8'), stampNow(), me, opts.liveChecked));
+  const hash = commitPaths(root, [`${loc.dir}/metadata.yml`], commitMessage(`§${id}: live check recorded (on ${me}'s word)`, opts.trailers));
+  say('done', 'live-check', `recorded live_checked: by-agent ${me} on main (${hash})`);
+}
 
 function recordLiveCheck(root, loc, wt, opts, trailers) {
   if (!wt) throw new Stop('live-check', `${loc.branch} has no worktree to commit the live check in. Spawn one (npm run spawn -- ${loc.metadata.id}) or record live_checked: by hand.`);
@@ -277,6 +309,7 @@ function dryRun(root, loc, steps) {
   // The KonMari step informs and never blocks (§61 B19).
   const konmari = konmariLine({ type: loc.metadata.type, metadata: loc.metadata, konmariText: readKonmari(root, loc) });
   if (konmari) say('note', 'konmari', konmari.replace(/^konmari: /, ''));
+  if (loc.state.liveCheckOwed && !loc.state.liveCheckRequested) say('WOULD STOP', 'live-check', owedOnMain(loc.metadata.id));
   if (loc.state.merged) return;
   // check:intent would fail only because the live check is not recorded yet; the run records it first.
   const pending = loc.state.liveCheckRequested && !loc.state.liveCheckRecorded;
@@ -299,7 +332,10 @@ function priorMergeHint(root, id) {
 
 /** Steps 1 to 3: live check, preconditions, merge. Throws Stop. */
 function beforeMerge(root, loc, opts, wt) {
-  if (loc.state.merged) return say('skipped', 'merge', 'already merged into main');
+  if (loc.state.merged) {
+    approveOnMain(root, loc, opts);
+    return say('skipped', 'merge', 'already merged into main');
+  }
   const id = loc.metadata.id;
   // Review-only preconditions first, so a refusal happens before anything is written.
   const first = evaluatePreconditions(root, loc, false).result;

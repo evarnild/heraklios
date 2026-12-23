@@ -4,7 +4,7 @@
 import { join } from 'node:path';
 import { GATE_FIELDS, liveCheckResult, parseMetadata, parseReviewHeader } from '../../scripts/intent-check-lib.mjs';
 import { stampNow, selfValue } from '../../scripts/maintainers-lib.mjs';
-import { gateAllowed, gateWrite, lowerWrite } from './orchestrator-lib.mjs';
+import { countedRecord, gateAllowed, gateWrite, lowerWrite } from './orchestrator-lib.mjs';
 import { findIntent, heldReasonFor, loadState, scriptCall } from './state.mjs';
 
 const MAX_WORDS = 500;
@@ -27,7 +27,7 @@ async function commitWrite({ deps, json, output }, { base, rel, original, next, 
 }
 
 /** The gate write: refuses without a person or when the gate's precondition fails, else writes one line and commits that file alone. */
-async function writeGate({ deps, json, refuse, output }, { id, gate, base, rel, autonomy }) {
+async function writeGate({ deps, json, refuse, output }, { id, gate, base, rel, autonomy, row }) {
   const { fs } = deps;
   const me = await deps.whoami(); // §110 B7: no person, no write (never a bare date)
   if (!me.ok) return refuse(409, me.error);
@@ -36,7 +36,7 @@ async function writeGate({ deps, json, refuse, output }, { id, gate, base, rel, 
   if (original === null) return refuse(404, 'metadata.yml not found');
   const review = await fs.readFile(join(base, dir, 'review.md'));
   const verdict = gateAllowed(gate, {
-    metadata: parseMetadata(original),
+    metadata: countedRecord(parseMetadata(original), row), // §116: a void approval may be replaced
     specExists: await fs.exists(join(base, dir, 'spec.md')),
     planExists: await fs.exists(join(base, dir, 'plan.md')),
     reviewHeader: review === null ? null : parseReviewHeader(review),
@@ -131,7 +131,7 @@ export function createActions({ deps, sessions, json, refuse, output, parseBody 
     if (!intent) return { refusal: refuse(404, `No intent ${id}`) };
     if (intent.location.kind === 'elsewhere') return { refusal: refuse(409, intent.buttons.gate.reason) };
     if (intent.location.kind === 'branch') return { refusal: refuse(409, `\u00a7${id} has a branch but no worktree: spawn it first`) };
-    return { base: intent.location.base, rel: `intents/${intent.id}-${intent.slug}/metadata.yml`, keys: intent.location.kind === 'main' ? [id, 'main'] : [id] };
+    return { row: intent, base: intent.location.base, rel: `intents/${intent.id}-${intent.slug}/metadata.yml`, keys: intent.location.kind === 'main' ? [id, 'main'] : [id] };
   }
 
   async function gateRoute(id, gate, request) {
@@ -144,7 +144,7 @@ export function createActions({ deps, sessions, json, refuse, output, parseBody 
     if (autonomy === 'deliver' && gate !== 'intent_accepted') return refuse(400, 'The autonomy level is chosen only with intent_accepted');
     const w = await writable(id);
     if (w.refusal) return w.refusal;
-    return exclusive(w.keys, () => (running(id) ? stopFirst(id) : writeGate({ deps, json, refuse, output }, { id, gate, base: w.base, rel: w.rel, autonomy })));
+    return exclusive(w.keys, () => (running(id) ? stopFirst(id) : writeGate({ deps, json, refuse, output }, { id, gate, base: w.base, rel: w.rel, autonomy, row: w.row })));
   }
 
   async function lowerRoute(id) {

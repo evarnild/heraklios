@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { batchOf, clearPushedStops, pushPlan, undoPlan, unfinishedOf, wasUndone, byHandUndo, isOpen, mainRefusal, storyOf, undoneLiveCheck, undoneOnly } from './deliver-batch-lib.mjs';
 
+// §116 review round 3, F4: the subjects are told apart by the whole of `§<id>:` and only at their start.
+describe('one intent\u2019s story is not another\u2019s (\u00a7116 F4)', () => {
+  const open = (subject) => storyOf([{ hash: 'b', subject }, { hash: 'a', subject: 'Merge \u00a77: x' }], '7');
+  it('a revert of \u00a770 does not undo \u00a77', () => {
+    expect(open('Revert \u00a770: y (auto-delivered, undone before push)')).toMatchObject({ undone: false, live: [{ hash: 'a' }] });
+  });
+  it('a booking subject counts only where it starts the subject', () => {
+    expect(open('\u00a78: note on \u00a77: merged (abc1234)').merges[0].state).toBe('open');
+    expect(open('\u00a77: merged (abc1234); status done; delivered by a@b').merges[0].state).toBe('booked');
+  });
+});
+
 const booked = (delivered) => ({ status: 'done', merged: 'abc1234', delivered });
 const metaById = { 5: booked('2026-12-22T09:00Z by-auto a@b'), 6: booked('2026-12-22T09:00Z a@b'), 7: { status: 'in-review' } };
 const subjects = ['§5: merged (x); status done; delivered by a@b', 'Merge §7: c', 'Merge §6: b', 'Merge §5: a', 'Merge origin/main into main (§9 delivery, x)'];

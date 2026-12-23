@@ -15,7 +15,8 @@ import { runCheckIntent } from './deliver-auto.mjs';
 import { worktreeRowOf } from './deliver-cleanup.mjs';
 import { storyOf } from './deliver-batch-lib.mjs';
 import { commitMessage, insertAfterKey, setKeys } from './deliver-lib.mjs';
-import { historyOf, liveCheckUndone, refusalOnMain, withoutUndoneLiveCheck } from './main-story.mjs';
+import { approvalProblem, owedRefusal } from './live-approval.mjs';
+import { historyOf, holdsReverted, refusalOnMain } from './main-story.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
 import { whoami, readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers, stampNow } from './maintainers-lib.mjs';
@@ -41,8 +42,14 @@ try {
 /** The path of the worktree (not the main checkout) holding the branch, or null. */
 const worktreeOf = (branch) => worktreeRowOf(root, branch)?.path ?? null;
 
-/** Does main hold a merge of this intent that is not undone? Then main's record is the one that counts (F2), whatever the branch tip. */
-const mergedOnMain = () => storyOf(historyOf(root), args.id).live.length > 0;
+/**
+ * Does main hold a merge of this intent that is not undone, or an undone one the
+ * branch is not yet rebuilt from? Then main's record is the one written (F2, F8).
+ */
+function mergedOnMain() {
+  const story = storyOf(historyOf(root), args.id);
+  return story.live.length > 0 || (!!found && holdsReverted(root, story, found.branch));
+}
 
 /** Where intent `id`'s metadata.yml lives now: its worktree once spawned and until it is merged, else the main checkout. */
 function metadataFile(dir) {
@@ -56,8 +63,9 @@ function judge() {
   const held = refusalOnMain(root, args.id, found.metadata); // F2: for both kinds, main's record counts
   if (held) return { ok: false, reason: held };
   if (args.what === 'deliver') {
-    const metadata = withoutUndoneLiveCheck(root, args.id, found.dir, found.metadata, ev.metadataText);
-    return deliverEligible({ metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(root, found.branch, ev.reviewText ?? ''), tier: tierOfPaths(ev.changes), people });
+    const owed = owedRefusal(root, found.branch, found.dir, ev.header); // F6: an earlier round's approval does not count
+    if (owed) return { ok: false, reason: owed };
+    return deliverEligible({ metadata: found.metadata, reviewHeader: ev.header, reviewText: ev.reviewText ?? '', checkIntent: runCheckIntent(root, found.branch, ev.reviewText ?? ''), tier: tierOfPaths(ev.changes), people });
   }
   return liveCheckRecordable({ metadata: found.metadata, people, evidence, recheck: args.recheck });
 }
@@ -69,10 +77,10 @@ function requireBranch() {
 
 const ALREADY = 'autonomy: live_checked is already recorded; nothing to check or record';
 
-/** Is a live check that still counts recorded in `text`? One from before an undo does not (F3). */
+/** Is a live check that still counts recorded in `text`? (`approvalProblem`: F3, F6.) */
 function recorded(dir, text) {
   const value = parseMetadata(text).live_checked;
-  return typeof value === 'string' && value !== '' && !liveCheckUndone(root, args.id, dir, text);
+  return typeof value === 'string' && value !== '' && !approvalProblem(root, found.branch, dir, { text });
 }
 
 function recordLiveCheck() {

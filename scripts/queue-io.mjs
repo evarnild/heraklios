@@ -5,17 +5,38 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isMerged } from './blockers-lib.mjs';
 import { parseMetadata } from './intent-check-lib.mjs';
-import { nextId, pickSource } from './queue-lib.mjs';
+import { gitOk } from './deliver-cleanup.mjs';
+import { approvalProblem } from './live-approval.mjs';
+import { historyOf, mainSpeaks } from './main-story.mjs';
+import { nextId, pickSource, TERMINAL_STATUSES } from './queue-lib.mjs';
 import { git, intentDirsAt, nextIdSources } from './session-io.mjs';
+import { isRecorded } from './session-lib.mjs';
 import { describeBranch, holderFor, intentRefs, mainIsBehindOrigin } from './branch-copy-io.mjs';
 import { divergedProblem, whereOf } from './branch-copy-lib.mjs';
 import { whoami } from './maintainers-io.mjs';
 
 const MAIN = 'main';
 
+/** §116: is the recorded `live_checked:` of an open intent an approval that no longer counts? A git failure reads as yes. */
+function approvalVoid(root, ref, dir, metadata) {
+  if (TERMINAL_STATUSES.includes(metadata.status) || !isRecorded(metadata.live_checked)) return false;
+  try {
+    return approvalProblem(root, ref, dir) !== null;
+  } catch {
+    return true;
+  }
+}
+
 /** What the speaking branch copy adds to an entry: its origin counts, staleness and any Problems line. */
 function branchFacts(id, found) {
   return { remote: found.remote, staleDays: found.staleDays, problems: found.pick.note === 'diverged' ? [divergedProblem(id, found.branch)] : [] };
+}
+
+/** Is main's record the one to read: the branch is merged, or (§116) main's record speaks while the intent is open. */
+function mergedState(root, { id, found, mainMeta, history }) {
+  if (!found) return { merged: false, speaksMain: false };
+  const speaksMain = !!mainMeta && !TERMINAL_STATUSES.includes(mainMeta.status) && mainSpeaks(root, id, found.ref, history);
+  return { merged: speaksMain || gitOk(root, 'merge-base', '--is-ancestor', found.ref, MAIN), speaksMain };
 }
 
 export function queueIo(root) {
@@ -51,17 +72,18 @@ export function queueIo(root) {
     const me = who.ok ? who.who : null;
     const dirs = intentDirsAt(root, MAIN);
     const mainBehindOrigin = mainIsBehindOrigin(root);
+    const history = historyOf(root);
     const ids = new Set(dirs.map((d) => d.slice(0, d.indexOf('-'))));
     for (const [id, e] of refs) if (e.remote) ids.add(id);
     const entries = [];
     for (const id of [...ids].sort((x, y) => Number(x) - Number(y))) {
-      const entry = readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin });
+      const entry = readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin, history });
       if (entry) entries.push(entry);
     }
     return entries;
   }
 
-  function readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin }) {
+  function readEntry(id, { refs, me, rankOf, dirs, mainBehindOrigin, history }) {
     const dir = dirs.find((d) => d.startsWith(`${id}-`));
     const text = dir ? tryGit('show', `${MAIN}:intents/${dir}/metadata.yml`) : null;
     const mainMeta = text === null ? null : parseMetadata(text);
@@ -69,16 +91,19 @@ export function queueIo(root) {
     const seen = describeBranch(root, id, refs.get(id), { me, ...ctx });
     const conflict = seen?.conflict === true; // two branch names carry this id: say so, and show what main holds
     const found = seen && !conflict && seen.metadata ? seen : null;
-    const merged = found ? tryGit('merge-base', '--is-ancestor', found.ref, MAIN) !== null : false;
+    const { merged, speaksMain } = mergedState(root, { id, found, mainMeta, history });
     const picked = pickSource(mainMeta, found?.metadata ?? null, merged);
     if (!picked) return null;
     if (conflict) picked.source = 'branch conflict';
     else if (picked.source === 'branch' && found.pick.ref === 'remote') picked.source = 'origin';
     const speaks = picked.source === 'branch' || picked.source === 'origin';
     const holder = speaks ? found.holder : holderFor(root, id, null, ctx);
+    const record = speaks ? [found.ref, found.dir] : [MAIN, `intents/${dir}`];
     return {
       id,
       ...picked,
+      mainSpeaks: speaksMain,
+      approvalVoid: approvalVoid(root, ...record, picked.metadata),
       ...(speaks ? branchFacts(id, found) : { remote: null, staleDays: null, problems: [] }),
       holder,
       where: whereOf(holder, me),

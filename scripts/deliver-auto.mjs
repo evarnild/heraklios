@@ -8,7 +8,8 @@ import { branchHasAutonomy, evidenceOf } from './autonomy-io.mjs';
 import { deliverEligible, parseAutonomy, tierOfPaths } from './autonomy-lib.mjs';
 import { Stop } from './deliver-cleanup.mjs';
 import { routeReasonStated } from './deliver-lib.mjs';
-import { refusalOnMain, withoutUndoneLiveCheck } from './main-story.mjs';
+import { owedRefusal } from './live-approval.mjs';
+import { refusalOnMain } from './main-story.mjs';
 import { readMaintainersText } from './maintainers-io.mjs';
 import { parseMaintainers } from './maintainers-lib.mjs';
 
@@ -35,9 +36,11 @@ export function autoGate(root, loc, { merged, bookkept }) {
   if (held) throw new Stop('preconditions', `not eligible for --auto: ${held}`);
   if (!branchHasAutonomy(root, loc.branch)) throw new Stop('preconditions', 'branch predates §116: autonomy not applied');
   const ev = evidenceOf(root, loc.branch, loc.dir);
+  const owed = owedRefusal(root, loc.branch, loc.dir, ev.header); // F6: an earlier round's approval does not count
+  if (owed) throw new Stop('preconditions', `not eligible for --auto: ${owed}`);
   const people = parseMaintainers(readMaintainersText(root)).people;
   const verdict = deliverEligible({
-    metadata: withoutUndoneLiveCheck(root, id, loc.dir, loc.metadata, ev.metadataText),
+    metadata: loc.metadata,
     reviewHeader: ev.header,
     reviewText: ev.reviewText ?? '',
     checkIntent: runCheckIntent(root, loc.branch, ev.reviewText ?? ''),

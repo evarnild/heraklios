@@ -8,7 +8,7 @@ import { liveCheckResult, parseAuto, parseMetadata, parseReviewHeader } from '..
 import { parseAutonomy } from '../../scripts/autonomy-lib.mjs';
 import { branchFor, originMovedLine } from '../../scripts/session-lib.mjs';
 import { holderVerdict } from '../../scripts/holder-lib.mjs';
-import { autoLaunch, blockedRow, buttonsVerdict, heldElsewhere, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
+import { autoLaunch, blockedRow, buttonsVerdict, countedRecord, heldElsewhere, nextStep, waitingOnOwner } from './orchestrator-lib.mjs';
 
 const TERMINAL = new Set(['done', 'abandoned', 'deferred']);
 
@@ -47,6 +47,7 @@ function sourceOf(intent, worktree, root) {
   if (intent.where === 'elsewhere' && !TERMINAL.has(intent.status)) {
     return { kind: 'elsewhere', holder: intent.holder, branch: intent.remote ? `origin/${branchFor(intent)}` : null, base: null };
   }
+  if (intent.main_speaks) return { kind: 'main', base: root }; // §116: after an automatic delivery, main's record
   if (worktree) return { kind: 'worktree', base: worktree.path };
   if (intent.source === 'main') return { kind: 'main', base: root };
   if (intent.source === 'origin') return { kind: 'branch', base: null, ref: `origin/${branchFor(intent)}` };
@@ -114,7 +115,7 @@ export async function loadState(deps) {
       const read = TERMINAL.has(intent.status)
         ? { metadata: { status: intent.status }, reviewHeader: null, files: {} }
         : await readOpenIntent(deps, intent, location, wt?.branch ?? branchFor(intent));
-      const next = nextStep({ ...read, worktree, held: heldElsewhere(intent) });
+      const next = nextStep({ ...read, metadata: countedRecord(read.metadata, intent), worktree, held: heldElsewhere(intent) });
       const autoStopped = parseAuto(read.metadata).stopped;
       const autonomy = parseAutonomy(read.metadata?.autonomy).state; // §116: shown on the row, and in the Auto confirm
       // §110 B10: another holder (or an unknown clone) disables Auto; the launch route checks the same text.

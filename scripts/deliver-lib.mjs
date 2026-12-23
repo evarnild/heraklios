@@ -27,7 +27,7 @@ export const STEPS = [
  */
 export function planSteps(s) {
   const doneBy = {
-    'live-check': s.liveCheckRecorded || s.merged,
+    'live-check': s.liveCheckRecorded || (s.merged && !s.liveCheckOwed),
     preconditions: s.merged,
     merge: s.merged,
     verify: s.bookkept,

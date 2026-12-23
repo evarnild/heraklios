@@ -345,6 +345,29 @@ describe('gate buttons (spec B8)', () => {
     const plain = setup();
     expect((await plain.handle(post('/api/gate/52/live_checked'))).status).toBe(409);
   });
+  it('records live_checked over an approval the queue says does not count (§116 F2)', async () => {
+    const stale = metaText({ intent_accepted: '2026-10-23', spec_accepted: '2026-10-23', plan_approved: '2026-10-23', live_checked: '2026-10-01 eric@desk', status: 'in-review' });
+    const files = { [`${WT}/intents/52-orch/plan.md`]: 'plan', [`${WT}/intents/52-orch/metadata.yml`]: stale, [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n\nresult: pass\n' };
+    expect((await setup({ files }).handle(post('/api/gate/52/live_checked'))).status).toBe(409);
+    const queue = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], status: 'in-review', approval_void: true }] };
+    const { fs, handle } = setup({ files, answer: scriptsAnswer(queue) });
+    const state = payload(await handle(get('/api/state')));
+    expect(state.intents.find((i) => i.id === 52).next.gate).toBe('live_checked');
+    expect((await handle(post('/api/gate/52/live_checked'))).status).toBe(200);
+    expect(fs.writes[0][1]).toContain(`live_checked: ${STAMP}\n`);
+  });
+
+  it('reads and writes main\u2019s record while it speaks for the intent (§116 F8)', async () => {
+    const queue = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], status: 'in-review', main_speaks: true }] };
+    const main = metaText({ intent_accepted: '2026-10-23', spec_accepted: '2026-10-23', plan_approved: '2026-10-23', status: 'in-review', auto_authorized: '2026-10-24 eric@desk', auto_stopped: 'red verify after the auto merge' });
+    const files = { [`${ROOT}/intents/52-orch/metadata.yml`]: main, [`${ROOT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n\nresult: pass\n' };
+    const { fs, handle } = setup({ files, answer: scriptsAnswer(queue) });
+    const state = payload(await handle(get('/api/state')));
+    expect(state.intents.find((i) => i.id === 52).autoStopped).toBe('red verify after the auto merge');
+    expect((await handle(post('/api/gate/52/live_checked'))).status).toBe(200);
+    expect(fs.writes[0][0]).toBe(`${ROOT}/intents/52-orch/metadata.yml`);
+  });
+
   it('refuses live_checked when the review owes a live check but holds no result (§107)', async () => {
     const files = { [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n- owed: rule 1\n' };
     const { fs, handle } = setup({ files });

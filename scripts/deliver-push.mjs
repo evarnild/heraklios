@@ -9,7 +9,7 @@ import { commitMessage } from './deliver-lib.mjs';
 import { fetchOrigin } from './branch-copy-io.mjs';
 import { parseReviewHeader } from './autonomy-lib.mjs';
 import { readOwed } from './inbox-lib.mjs';
-import { commitsIn, historyOf, isAutoMerge, metaOnMain, originKnown, unpushed } from './main-story.mjs';
+import { commitsIn, historyOf, holdsReverted, isAutoMerge, metaOnMain, originKnown, unpushed } from './main-story.mjs';
 import { commitEdits, mergeOriginAndRecheck, pushWithRetry, recheckMain, runVerify } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
@@ -53,7 +53,8 @@ export function startCheck(root, loc) {
   const [batch, open] = [batchOf(waiting), unfinishedOf(waiting)];
   if (batch.length && open.includes(id) && isAutoMerge(root, id)) return { problem: null, holdPush: true };
   const unbooked = batch.length ? null : unbookedProblem(root, open.filter((i) => i !== id));
-  const problem = batch.length ? `${BATCH_WAITS} (${named(batch)}).` : undoneProblem(root, loc);
+  // F8: an undone branch is told how to rebuild it while a batch waits too.
+  const problem = [batch.length ? `${BATCH_WAITS} (${named(batch)}).` : null, undoneProblem(root, loc)].filter(Boolean).join('\n') || null;
   return { problem, holdPush: false, unbooked };
 }
 
@@ -80,21 +81,12 @@ function adviceFor(root, merges, branch) {
   return rebaseAdvice({ base, branch, where, commits });
 }
 
-/**
- * G1, F4, F5: why `loc`'s branch may not be delivered after an undo (plain or
- * `--auto`), or null. While the second parent of an undone merge is on the
- * branch's own first-parent line, a merge would bring back only what was
- * committed after it, whatever was added since. (Every branch rebased onto
- * `main` also holds that commit, through the merge, so plain ancestry cannot
- * tell them apart.)
- */
+/** G1, F4, F5: why `loc`'s branch may not be delivered after an undo (plain or `--auto`), or null (`holdsReverted`). */
 export function undoneProblem(root, loc) {
   const id = loc.metadata.id;
   if (!loc.branchExists) return null;
   const story = storyOf(historyOf(root), id);
-  if (!story.undone || !story.group.length) return null;
-  const own = lines(git(root, 'rev-list', '--first-parent', loc.branch, `^${story.group[0].hash}^1`));
-  if (!story.group.some((m) => own.includes(git(root, 'rev-parse', `${m.hash}^2`)))) return null;
+  if (!holdsReverted(root, story, loc.branch)) return null;
   return `§${id} was undone on main and its branch still holds the reverted commits. ${adviceFor(root, story.group, loc.branch)}`;
 }
 
