@@ -243,7 +243,7 @@ export function elsewhereRow({ id, branch, metadata, ahead, behind, holder, stal
 
 /**
  * Renders the coordinator's table. Each row:
- * `{id, branch, path, status, gates, auto, ahead, behind, pushed, holder, dirty, session:{state,since,detail}, port}`.
+ * `{id, branch, path, status, gates, auto, ahead, behind, pushed, holder, dirty, mutant, session:{state,since,detail}, port}`.
  */
 export function formatStatusTable(rows, now) {
   const header = ['§', 'branch', 'status', 'gates', 'auto', '±main', 'pushed', 'dirty', 'session', 'holder', 'port'];
@@ -255,7 +255,7 @@ export function formatStatusTable(rows, now) {
     r.auto ?? '',
     r.ahead == null ? '' : `+${r.ahead}/-${r.behind}`,
     r.pushed ?? '',
-    r.dirty ? String(r.dirty) : '',
+    r.mutant ? 'mutant' : r.dirty ? String(r.dirty) : '',
     describeSession(r.session, now) + (r.staleDays ? ` stale ${r.staleDays}d` : ''),
     r.holder ?? '',
     r.port ? String(r.port) : '',
@@ -293,18 +293,31 @@ export function sessionsData(rows, now) {
     port: r.port ?? null,
     reviewed: r.reviewed ?? false,
     originMain: r.originMain ?? null, // §113 B16: on the main checkout's own row only
-    session: {
-      state: r.session.state,
-      since: r.session.since ?? null,
-      ageSeconds: r.session.since ? Math.max(0, Math.round((now - Date.parse(r.session.since)) / 1000)) : null,
-      detail: r.session.detail ?? '',
-    },
+    mutant: r.mutant ?? null, // §128 B10
+    session: sessionFields(r.session, now),
   }));
+}
+
+/** The `session` object of a `sessions --json` row. */
+function sessionFields({ state, since, detail }, now) {
+  return {
+    state,
+    since: since ?? null,
+    ageSeconds: since ? Math.max(0, Math.round((now - Date.parse(since)) / 1000)) : null,
+    detail: detail ?? '',
+  };
 }
 
 function describeSession(session, now) {
   const a = age(session.since, now);
   return a ? `${session.state} (${a})` : session.state;
+}
+
+/** §128 B10: the line under the table for each worktree with a mutant left in it. */
+export function mutantLines(rows) {
+  return rows
+    .filter((r) => r.mutant)
+    .map((r) => `${r.id ? `§${r.id}` : r.branch}: mutant ${r.mutant.name} in ${r.mutant.file} since ${r.mutant.since}; npm run mutant -- --restore in ${r.path}`);
 }
 
 /** §113 B13: the line above the table when origin/main (as last fetched) has commits main lacks. */

@@ -3,7 +3,7 @@ name: drain
 description: Carry every accepted, unmerged heraklios intent as far as it can go, several at once, and end with one inbox of what waits on a maintainer. Use only when a maintainer types /drain (or /drain <id> <id> ...) in the coordinator session. Invoke as /drain.
 metadata:
   owner: evarnild
-  version: 0.1.1
+  version: 0.1.2
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -66,6 +66,11 @@ before.
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
    While a merge is open in the intent's worktree (`git -C <worktree> rev-parse -q --verify MERGE_HEAD` prints a commit), `/auto` and `/drain` write and commit nothing there, not even a resume commit or a stop reason: they stop and say so, until the merge is finished on a green `npm run verify` or aborted on the owner's word. For the drain, such an intent has stopped for this drain and is named in its last output, so the loop can end.
 3. Report every id the drain covers. An intent not in the list is not covered.
+4. In the worktree of each covered intent that has one, run `npm run mutant --
+   --status`. One that a session or one of your own agents is using is skipped.
+   Handle the answer as `/auto` step 1 does (§128): a run in progress is left
+   for the next pass with nothing written, never a stop; a leftover is restored;
+   only a restore refused for another reason, or failed, stops that intent.
 
 ## 2. A pass
 
@@ -79,12 +84,15 @@ before.
    intent moves once per drain and again after `main` moves. `nextLaunches(movable, { openRuns, heavyRunning, blockers })`
    says which start now: at most five open runs (counting sessions you did not
    start), blockers before the intents they block, then by id. The sixth waits
-   for the next pass; that is not a stop.
+   for the next pass; that is not a stop. An intent left for a mutant run in
+   progress (§128) does not count as able to move until something else has
+   finished.
 3. For each launch, run `/auto`'s next step for that intent (its resume table
    decides which). Launch implementers, reviewers, KonMari and live checkers
    as background agents.
-4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`
-   and mutant re-checks, `npm run e2e`, a live check, a trace or build a plan
+4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`,
+   `npm run mutant` (each one runs the full suite; `npm run verify:covered` is
+   not heavy, it runs nothing), `npm run e2e`, a live check, a trace or build a plan
    names, and an `npm run update-branch` (§123), which runs `npm run verify`. Each agent's brief names the heavy step it may run, and the next
    heavy step starts only after that agent reports. Keep the `/auto` step 10
    safety rules in every brief, unchanged.
@@ -139,7 +147,8 @@ check:intent` that `/auto` would stop on): that run stops with its reason (step
 9 of `/auto`), nothing new starts, and the drain ends once the running agents
 have finished. Its last output is `npm run inbox`: every intent waiting on a
 maintainer, the stop, and the words that move it. `npm run sessions` shows the same
-list under "Waiting on you".
+list under "Waiting on you". Name each intent left for a mutant run in
+progress, with its process id, and point to `docs/runbook.md` §4.
 
 **No ledger file.** The drain writes nothing of its own: a new coordinator
 session resumes with `/drain`, from each `metadata.yml`.

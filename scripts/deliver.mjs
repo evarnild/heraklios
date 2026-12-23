@@ -11,7 +11,9 @@
 // decisions live in deliver-lib.mjs; this file is the git half. Spec: intents/46-ship-skill/spec.md.
 //
 // Run it from the main checkout, on main. It never forces, resets, deletes with
-// -D, stages anything but the files a step wrote, or stops a process.
+// -D, stages anything but the files a step wrote, or stops a process. It pushes
+// the intent's branch only through push-branch, before the merge and before
+// `git branch -d`, when origin's copy is behind it (§127).
 //
 // Test seam, not an option: HERAKLIOS_SHIP_VERIFY, a command line that runs in
 // place of `npm run verify` (deliver.test.mjs sets it in a throwaway repository).
@@ -20,16 +22,18 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { evidenceFolders } from './deliver-evidence.mjs';
-import { cleanup, errText, gitOk, leftoverFolder, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
+import { branchPushDryNote, cleanup, errText, gitOk, leftoverFolder, pushBranchIfBehind, remoteDryNote, remoteStartProblem, Stop, worktreeRowOf } from './deliver-cleanup.mjs';
 import { parseGate, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
 import { branchBehindNote, commitEdits, onMergeConflict, pushWithRetry, recheckBeforeResume, runVerify, sharedCountEdits, syncMain } from './main-sync.mjs';
 import { whoami } from './maintainers-io.mjs';
+import { mutantProblem } from './mutant-io.mjs';
 import { cleanUpdateMerge } from './update-branch-io.mjs';
 import { stampNow } from './maintainers-lib.mjs';
 import { appendEvent, commitPaths, findIntentDir, git, mainCheckout, readIntentMetadataFromBranch, withMessageFile } from './session-io.mjs';
 import { branchFor, pathKey } from './session-lib.mjs';
 import {
   acceptedUpdateLines,
+  branchPushVerdict,
   checkPreconditions,
   commitMessage,
   isBookkept,
@@ -84,6 +88,10 @@ function checkStart(root, loc, dryRun) {
   if (!who.ok) throw new Stop('start', who.error);
   me = who.who;
   checkMetadataClean(root, loc);
+  // §128 B11: before the first write (syncMain). A dry run says so and goes on.
+  const mutant = mutantProblem([root, loc.branchExists ? worktreeRowOf(root, loc.branch)?.path : null]);
+  if (mutant && !dryRun) throw new Stop('start', mutant);
+  if (mutant) say('WOULD STOP', 'start', mutant);
   if (!gitOk(root, 'remote', 'get-url', 'origin')) throw new Stop('start', 'main has no remote named origin to push to.');
   // §113: fetch, then fast-forward, carry or stop (a --dry-run fetches nothing: origin/main is as last fetched).
   const branch = loc.branchExists ? loc.branch : null;
@@ -249,16 +257,19 @@ function readKonmari(root, loc) {
 
 function dryRun(root, loc, steps) {
   const ev = evidenceFolders(root, loc.metadata.id)[1].join(', ');
+  // check:intent would fail only because the live check is not recorded yet; the run records it first.
+  const pending = loc.state.liveCheckRequested && !loc.state.liveCheckRecorded;
+  const push = branchPushDryNote(root, loc, pending && !loc.state.merged);
   for (const s of steps) {
-    const extra = s.id === 'remove' ? `${ev ? `; would delete live-check evidence ${ev}` : ''}; ${remoteDryNote(root, loc)}` : '';
+    const first = push ? `; would push ${loc.branch} first` : '';
+    const extra = s.id === 'remove' ? `${ev ? `; would delete live-check evidence ${ev}` : ''}; ${remoteDryNote(root, loc)}${first}` : '';
     say(s.status === 'done' || s.status === 'n/a' ? s.status : 'would', s.id, s.label + extra);
   }
   // The KonMari step informs and never blocks (§61 B19).
   const konmari = konmariLine({ type: loc.metadata.type, metadata: loc.metadata, konmariText: readKonmari(root, loc) });
   if (konmari) say('note', 'konmari', konmari.replace(/^konmari: /, ''));
+  if (push) say('note', 'push-branch', push);
   if (loc.state.merged) return;
-  // check:intent would fail only because the live check is not recorded yet; the run records it first.
-  const pending = loc.state.liveCheckRequested && !loc.state.liveCheckRecorded;
   const { result, checkIntent, commits } = evaluatePreconditions(root, loc, !pending);
   for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
   const note = pending ? ' (review only; check:intent runs after the live check is recorded)' : ` (check:intent ${checkIntent.verdict})`;
@@ -276,6 +287,15 @@ function priorMergeHint(root, id) {
   }
 }
 
+/** §127 G1, G2: pushes the intent's branch before the merge; rejected or refused stops while main is untouched. */
+function pushBeforeMerge(root, loc) {
+  const pushed = pushBranchIfBehind(root, loc);
+  if (!pushed) return;
+  const v = branchPushVerdict({ ...pushed, branch: loc.branch, id: loc.metadata.id, at: 'merge' });
+  if (v.kind === 'stop') throw new Stop('push-branch', v.text);
+  say(v.kind, 'push-branch', v.text);
+}
+
 /** Steps 1 to 3: live check, preconditions, merge. Throws Stop. */
 function beforeMerge(root, loc, opts, wt) {
   if (loc.state.merged) return say('skipped', 'merge', 'already merged into main');
@@ -286,6 +306,7 @@ function beforeMerge(root, loc, opts, wt) {
   if (opts.liveChecked !== null && !loc.state.liveCheckRecorded) {
     say('done', 'live-check', recordLiveCheck(root, loc, wt, opts, opts.trailers));
   }
+  pushBeforeMerge(root, loc);
   const { result, checkIntent, commits } = evaluatePreconditions(root, loc, true);
   if (!result.ok) throw new Stop('preconditions', `${result.failed}: ${result.message}\n${checkIntent?.output ?? ''}${priorMergeHint(root, id)}`);
   for (const l of acceptedUpdateLines(commits)) say('note', 'update', l);
@@ -351,7 +372,7 @@ function main() {
       step = 'run';
       left = execute(root, opts.id, loc, opts, wt);
     }
-    finish(root, opts, 'shipped', opts.dryRun ? 'dry run' : left ?? 'complete', left);
+    finish(root, opts, 'shipped', opts.dryRun ? 'dry run' : left?.split('\n')[0] ?? 'complete', left);
   } catch (e) {
     const stop = e instanceof Stop ? e : new Stop(step, errText(e));
     say('STOPPED', stop.step, stop.message);

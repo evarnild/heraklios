@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   acceptedUpdateLines,
+  branchDeleteRefusal,
+  branchPushVerdict,
   checkPreconditions,
   commitMessage,
   insertAfterKey,
@@ -481,5 +483,58 @@ describe('the remote branch verdicts (§112 B17)', () => {
     expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: false, pushOk: false }).left).toContain(cmd);
     expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: false }).left).toBe(`run: ${cmd}`);
     expect(remoteRemoveVerdict({ branch: b, fetched: false, remoteExists: false }).left).toContain(cmd);
+  });
+});
+
+describe('branchPushVerdict (§127)', () => {
+  const push = (status, at, output = 'push-branch: said this\n') => branchPushVerdict({ status, output, at, branch: 'fix/8-x', id: '8' });
+
+  it('is done on status 0, at either point, without the prefix', () => {
+    for (const at of ['merge', 'remove']) expect(push(0, at)).toEqual({ kind: 'done', text: 'said this' });
+  });
+
+  it('notes an unreachable origin before the merge and leaves both branches at remove', () => {
+    expect(push(3, 'merge')).toEqual({ kind: 'note', text: 'origin not reached; the remove step pushes it' });
+    expect(push(3, 'remove')).toEqual({
+      kind: 'left',
+      text: 'kept fix/8-x and origin/fix/8-x: origin not reached',
+      left: 'when origin is reachable, run: npm run deliver -- 8 --cleanup',
+    });
+  });
+
+  it('stops before the merge and leaves at remove on rejected, refused or a killed push', () => {
+    for (const status of [1, 2, null]) {
+      const before = push(status, 'merge');
+      expect(before.kind).toBe('stop');
+      expect(before.text).toBe('said this\nNothing was merged. Clear the cause, then re-run: npm run deliver -- 8');
+      const after = push(status, 'remove');
+      expect(after.kind).toBe('left');
+      expect(after.text).toBe('kept fix/8-x and origin/fix/8-x: the push failed');
+      expect(after.left).toBe('said this\nthen run: npm run deliver -- 8 --cleanup');
+    }
+    expect(push(null, 'merge', '').text).toContain('push-branch ended with status null');
+  });
+});
+
+describe('branchDeleteRefusal (§127)', () => {
+  const gitText = [
+    "warning: not deleting branch 'feat/8-x' that is not yet merged to",
+    "         'refs/remotes/origin/feat/8-x', even though it is merged to HEAD",
+    "error: the branch 'feat/8-x' is not fully merged",
+    "hint: If you are sure you want to delete it, run 'git branch -D feat/8-x'",
+    'hint: Disable this message with "git config advice.forceDeleteBranch false"',
+  ].join('\n');
+
+  it('drops a line that names a forced delete without the hint: prefix', () => {
+    const t = branchDeleteRefusal({ branch: 'feat/8-x', id: '8', gitText: "error: not fully merged\nIf you are sure you want to delete it, run 'git branch -D feat/8-x'." });
+    expect(t).toContain('not fully merged');
+    expect(t).not.toMatch(/branch -D/);
+  });
+
+  it('keeps what git said, drops its hints and names safe commands only', () => {
+    const t = branchDeleteRefusal({ branch: 'feat/8-x', id: '8', gitText });
+    expect(t.split('\n')[0]).toBe("git branch -d feat/8-x refused: warning: not deleting branch 'feat/8-x' that is not yet merged to");
+    expect(t).not.toMatch(/hint:|branch -D/);
+    for (const c of ['git log --oneline main..feat/8-x', 'git branch -vv --list feat/8-x', 'npm run deliver -- 8 --cleanup']) expect(t).toContain(c);
   });
 });

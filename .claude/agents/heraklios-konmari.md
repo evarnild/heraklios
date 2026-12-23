@@ -52,7 +52,7 @@ commits `konmari.md` lists (`## Tidied`, `## Reverted`) and the record's own
 commit, and blocks any other commit after the review.
 
 **The record.** Write `intents/<id>-<slug>/konmari.md`, first line
-`<!-- generated-by: heraklios/konmari@0.1.2 -->`, then:
+`<!-- generated-by: heraklios/konmari@0.1.3 -->`, then:
 
 ```
 # §<id> KonMari record
@@ -85,8 +85,24 @@ same bullet form as `## Tidied`.
   `auto_stopped` or `konmari` in `metadata.yml`.
 - Do not edit `spec.md` or `plan.md`.
 - Never touch a real `saves/` folder.
-- Restore any mutant you try by copy, never `git checkout --`, and finish with
+- Try a mutant only with `MSYS_NO_PATHCONV=1 npm run mutant -- --file <path>
+  --find <text> --replace <text>` (it restores by copy; never `git checkout
+  --`), never write under `.git/heraklios/`, and finish with
   `git status --short` clean.
+  In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
+  `--replace` that starts with `/` can be changed on the way in. In PowerShell
+  leave it out. `no result` (exit 1) means a red run that named no failing
+  test, for example a crashed worker: run it again once; a second `no result`
+  goes under Not checked. For every result, compare the `applied` line with
+  the mutant you meant: a shell can change the text, so quote `--find` and
+  `--replace` with single quotes. A mutant that does not parse proves nothing:
+  fix the text and run it again. On a branch cut before §128 there is no
+  `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
+  checkout>/scripts/mutant.mjs` with the same options from the worktree, the
+  main checkout written as `C:/…`.
+  A mutant that only an e2e scenario can catch stays by hand: copy the file to
+  your scratch folder first, apply the change, run the scenario, copy it back,
+  and check that `git status --short` is clean.
 - Never kill a process you didn't start.
 
 Report: the commits (hashes), the `konmari.md` outcome, the final `npm run

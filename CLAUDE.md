@@ -23,6 +23,8 @@ npm test           # vitest run — the full engine/data/map-editor test suite
 npm run test:watch # vitest in watch mode
 npm run lint       # eslint, capped at the current guardrail-warning count
 npm run verify     # build + lint + test — THE check before a change is done
+npm run verify:covered -- --commit <hash>  # does verify's own record cover this commit? (§128; /auto's re-check)
+npm run mutant -- --file <path> --find <text> --replace <text>  # apply one mutant, run the suite, restore by copy (--status, --restore); in Git Bash put MSYS_NO_PATHCONV=1 in front (§128)
 npm run check:intent  # does this branch's change match its intent? (intents/README.md)
 npm run sdlc:scan  # the evidence behind docs/sdlc-grid.md
 npm run size:baseline  # measure the size budget; --write rewrites scripts/size-baseline.json (a shrinking change runs it, §61)
