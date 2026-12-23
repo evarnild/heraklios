@@ -10,7 +10,7 @@ import { COUNTER_ASPECT, COUNTER_COLORS, PRINT_METRICS, SILHOUETTE_PATHS, STROKE
  *
  * The values are text from `units.ts`, never read from the scan (I1, I3): the
  * silhouette, border and colours are traced; the digits are typeset, so they
- * match the rules exactly and differ from the print only in lettering.
+ * match the rules exactly and differ from the print in lettering, size and stroke.
  */
 export const COUNTER_WIDTH = 100;
 export const COUNTER_HEIGHT = COUNTER_WIDTH * COUNTER_ASPECT;
@@ -66,8 +66,12 @@ export function topRowText(type: UnitType): string {
   return [v.attack, v.ranged, v.range].filter((s): s is string => s !== null).join(' ');
 }
 
-/** Font size in counter units: the digit height measured on the print divided by the font's digit height per em. */
-export const COUNTER_FONT_SIZE = PRINT_METRICS.digitHeight / DIGIT_HEIGHT_PER_EM;
+/** The digits differ from the print on purpose (§136): 20% higher, so they can be read on the Board. */
+const DIGIT_HEIGHT = PRINT_METRICS.digitHeight * 1.2;
+/** Thickens the strokes (counter units, half each side). At 0.8 the bottom row's round digits would reach into the border. */
+export const DIGIT_OUTLINE_WIDTH = 0.5;
+/** Font size in counter units: the digit height divided by the font's digit height per em. */
+export const COUNTER_FONT_SIZE = DIGIT_HEIGHT / DIGIT_HEIGHT_PER_EM;
 
 /** Left edge (counter units) of a right-aligned movement value of `digits` digits, and right edge of a left-aligned defence value (advance boxes). */
 export const movementLeftEdge = (digits: number): number => COUNTER_WIDTH - PRINT_METRICS.marginRight - digits * DIGIT_ADVANCE_PER_EM * COUNTER_FONT_SIZE;
@@ -78,7 +82,7 @@ export function counterTexts(type: UnitType): CounterText[] {
   const v = counterValues(type);
   const left = PRINT_METRICS.marginLeft;
   const right = COUNTER_WIDTH - PRINT_METRICS.marginRight;
-  const half = PRINT_METRICS.digitHeight / 2;
+  const half = DIGIT_HEIGHT / 2;
   const top = PRINT_METRICS.topCentreY + half;
   const bottom = PRINT_METRICS.bottomCentreY + half;
   const texts: CounterText[] = [
