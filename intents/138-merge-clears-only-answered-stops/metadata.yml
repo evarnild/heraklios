@@ -14,14 +14,14 @@ review_tier:             # empty = REVIEW-POLICY.md's path table decides; set on
 # `YYYY-MM-DD by-agent` stay valid. Leave empty until passed.
 intent_accepted: 2026-12-23T08:50Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 138 139"
 spec_accepted:           # feature only
-plan_approved:           # feature, fix, refactor
+plan_approved: 2026-12-23T08:54Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 138" (auto_authorized 2026-12-23T08:50Z)
 live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
 merged:                  # merge commit hash
 delivered:               # written by `npm run deliver`: YYYY-MM-DDTHH:MMZ <handle>@<computer> of the person who asked
 konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
 auto_authorized: 2026-12-23T08:50Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 138"
 auto_round:              # /auto only: the review round a stopped run is in, 1 to 3
-auto_stopped:            # /auto only: why it stopped, written without ` #`; cleared on resume
+auto_stopped: blocked by 126
 follows_up: 126  # fix only: id of the intent whose change caused this defect, if known
 found: 2026-12-22  # fix only: when the defect was found, YYYY-MM-DDTHH:MMZ (UTC) or YYYY-MM-DD; written by /intent --fix; a fact, not a gate
 links:
