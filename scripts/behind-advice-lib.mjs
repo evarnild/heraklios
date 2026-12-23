@@ -14,7 +14,8 @@ export const NOTICE =
   RESOLVE_ANY +
   ', `npm run verify`, `git commit --no-edit`, then `npm run push-branch -- <id>`.';
 
-const notHere = (c) => c?.result === 'up to date' || (c?.result === 'skipped' && ['no-own-commits', 'holder'].includes(c.key));
+/** A test for `CASES`: the check skipped the branch for one of these `UPDATE_REASONS` keys. */
+const skippedFor = (keys) => (c) => c?.result === 'skipped' && keys.includes(c.key);
 
 /** Skips only a maintainer can clear (§123 B19); `npm run sessions` and the inbox both say them by hand. */
 const BY_HAND_SKIPS = ['origin-ahead', 'diverged', 'in-progress', 'prior-merge'];
@@ -22,9 +23,10 @@ const BY_HAND_SKIPS = ['origin-ahead', 'diverged', 'in-progress', 'prior-merge']
 /** First match wins. `check` is `update-branch --check`'s decision; anything unknown is an update, never a conflict route. */
 const CASES = [
   [(c) => c?.result === 'conflict', 'merge-main'],
-  [(c) => c?.result === 'skipped' && c.key === 'session', 'notice'],
-  [notHere, null],
-  [(c) => c?.result === 'skipped' && BY_HAND_SKIPS.includes(c.key), 'by-hand'],
+  [skippedFor(['session']), 'notice'],
+  [(c) => c?.result === 'up to date', null],
+  [skippedFor(['no-own-commits', 'holder']), null],
+  [skippedFor(BY_HAND_SKIPS), 'by-hand'],
   [() => true, 'update'],
 ];
 
