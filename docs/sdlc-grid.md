@@ -87,13 +87,6 @@ automated 0 of 2. The Reviewed tier takes the riskier changes, so this does not
 say the review is worse. 38 deliveries are under 28 days old and have had less
 time to show a failure.
 
-### Coverage (from npm run coverage)
-
-Lines / branches that the unit tests ran, in the watched areas.
-
-| Date | Commit | `src/engine` | `src/data` | `server` |
-| --- | --- | --- | --- | --- |
-
 ## What each level means here
 
 | Stage | L1 · by hand | L2 · codified | L3 · triggered | L4 · closed loop |

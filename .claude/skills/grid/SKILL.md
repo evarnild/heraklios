@@ -68,7 +68,9 @@ evidence, never a rate without its counts.
 Copy the line and branch coverage of the watched areas (`src/engine`,
 `src/data`, `server`) that `npm run coverage` printed, with the entry's date and
 commit, into the Coverage table under Measures and into the Test stage's
-evidence.
+evidence. When the table is not there yet, add it under Measures:
+`### Coverage (from npm run coverage)`, columns date, commit, `src/engine`,
+`src/data`, `server` (lines / branches).
 Rules from the strategy: never report throughput without the revert rate
 beside it, and if levels climbed for two quarters with no outcome movement,
 say so — the model is wrong for this area.

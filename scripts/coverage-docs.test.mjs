@@ -20,6 +20,7 @@ function gridProblems(skill) {
     'the history file committed with the grid': /commit `scripts\/coverage-history\.json` with the grid/,
     'the watched figures with date and commit': /watched areas[^.]*`src\/engine`, `src\/data`, `server`[^.]*date and commit/,
     'the Test stage evidence': /Test stage's evidence/,
+    'that it adds the table when it is not there': /When the table is not there yet, add it under Measures: `### Coverage \(from npm run coverage\)`, columns date, commit, `src\/engine`, `src\/data`, `server` \(lines \/ branches\)\./,
     'the version in the header': /version: 0\.1\.4 /,
     'the version in the stamp': /heraklios\/grid@0\.1\.4 -->/,
   };
@@ -58,7 +59,7 @@ describe('the texts name the command (B10, B11)', () => {
       'the version in the header',
       'the version in the stamp',
     ]);
-    expect(gridProblems('')).toHaveLength(7);
+    expect(gridProblems('')).toHaveLength(8);
   });
 
   it('CLAUDE.md and the runbook call it heavy and separate from verify', () => {
@@ -67,10 +68,6 @@ describe('the texts name the command (B10, B11)', () => {
     const section = flat(read('docs/runbook.md').split(/\n## /).find((s) => /^\d+\. Test coverage/.test(s)));
     for (const word of ['heavy command', 'separate from `npm run verify`', 'npm run e2e', 'live checks', 'Python', 'scripts/coverage-history.json']) expect(section).toContain(word);
     expect(says('npm run coverage   # coverage by area')).toBe(false);
-  });
-
-  it('the grid document has a place for the figures', () => {
-    expect(read('docs/sdlc-grid.md')).toContain('### Coverage (from npm run coverage)');
   });
 });
 
