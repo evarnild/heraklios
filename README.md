@@ -754,7 +754,7 @@ is Vector. The Drawn view's figures are the same in both.
   over `defence movement` for a ship, with no parenthesised ranged attack (as
   on the print, a trireme and a quinquereme show `20 2` and `25 2`, though
   their ranged attack is 2). Only the lettering of the digits differs from the
-  print (a bold system sans-serif). Every counter has the printed counter's
+  print (a bold system sans-serif, 20% higher and slightly thickened). Every counter has the printed counter's
   proportions, so none is off-centre or cut, and takes the space the PNG took.
 - **Scanned** is the original PNG crops of the print in `public/markers/`,
   unchanged.

@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { UNIT_TYPES } from '../../data/units';
 import { MAX_ZOOM } from '../cameraFraming';
 import { BOARD_COUNTER_WIDTH, PLAYER_COLOR_NAMES } from '../hexRender';
-import { COUNTER_FONT_FAMILY, COUNTER_FONT_SIZE, COUNTER_FONT_WEIGHT, counterTexturePixels, vectorCounterSpec, type VectorCounterSpec } from './counterLayout';
+import { COUNTER_FONT_FAMILY, COUNTER_FONT_SIZE, COUNTER_FONT_WEIGHT, DIGIT_OUTLINE_WIDTH, counterTexturePixels, vectorCounterSpec, type VectorCounterSpec } from './counterLayout';
 
 /** The device pixel ratio the art must stay sharp at (B7). */
 const SHARP_PIXEL_RATIO = 2;
@@ -45,9 +45,11 @@ export function drawVectorCounter(ctx: CanvasRenderingContext2D, spec: VectorCou
   ctx.fillStyle = spec.colors.text;
   ctx.font = `${COUNTER_FONT_WEIGHT} ${COUNTER_FONT_SIZE}px ${COUNTER_FONT_FAMILY}`;
   ctx.textBaseline = 'alphabetic';
+  [ctx.strokeStyle, ctx.lineWidth, ctx.lineJoin] = [spec.colors.text, DIGIT_OUTLINE_WIDTH, 'round'];
   for (const t of spec.texts) {
     ctx.textAlign = t.align;
     ctx.fillText(t.text, t.x, t.y);
+    ctx.strokeText(t.text, t.x, t.y);
   }
   ctx.strokeStyle = spec.colors.border;
   ctx.lineWidth = spec.borderWidth;

@@ -81,6 +81,17 @@ describe('drawVectorCounter', () => {
     expect(spec.colors.ink).not.toBe(spec.colors.border);
   });
 
+  it('outlines each value in its own colour, with round joins (§136)', () => {
+    vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} });
+    const spec = vectorCounterSpec(1, 'archers')!;
+    const outlined: unknown[] = [];
+    const ctx = new Proxy({} as Record<string, unknown>, {
+      get: (s, name) => (...args: unknown[]) => void (name === 'strokeText' && outlined.push([...args, s['strokeStyle'], s['lineWidth'], s['lineJoin']])),
+    }) as unknown as CanvasRenderingContext2D;
+    drawVectorCounter(ctx, spec, 2);
+    expect(outlined).toEqual(spec.texts.map((t) => [t.text, t.x, t.y, spec.colors.text, 0.5, 'round']));
+  });
+
   it('fills a width-0 entry (a solid hull) instead of stroking it', () => {
     vi.stubGlobal('Path2D', class { constructor(readonly d: string) {} });
     const base = vectorCounterSpec(0, 'fantassins');
