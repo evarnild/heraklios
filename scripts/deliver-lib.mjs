@@ -61,7 +61,8 @@ const NO_REASON = [
  * and the word "reason" (the forms of §38 and §40: "ROUTE, reason stated",
  * "ROUTE, reason above", "... Reason:"), without saying there is none ("no
  * reason found", "not stated"). A pasted "check:intent -> ROUTE (exit 2)", a
- * Passes row "| 2 | Type check | ROUTE |" or a lowercase "route" in prose say
+ * Passes row that only says ROUTE (the row of pass 1 today; older reports have
+ * "| 2 | Type check | ROUTE |") or a lowercase "route" in prose say
  * nothing about why, so the run stops and the owner decides.
  */
 export function routeReasonStated(reviewText) {

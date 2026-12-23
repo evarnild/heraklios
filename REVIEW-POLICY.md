@@ -34,8 +34,8 @@ means" at the end of "The report".
 | Tier | What happens | What you do | Paths / changes |
 | --- | --- | --- | --- |
 | **Automated** | `npm run verify` + `npm run check:intent` green → merge | nothing beyond merging | `intents/**` artefacts only; `docs/**` except `docs/research/**`; `README.md` wording that changes no documented rule |
-| **Attested** | `/review` runs every pass and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/ui/**`, `src/scenes/**`, `src/map-editor/**`, `src/engine/**` not listed below, tests-only changes, `scripts/**`, build config |
-| **Reviewed** | same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | save format (`src/engine/saveGame.ts`, `src/ui/saveStorage.ts`); undo (`src/engine/history.ts`); rule tables (`src/data/combatTable.ts`, `navalRamming.ts`, `navalBoarding.ts`, `units.ts`, `terrain.ts`); `src/data/map.ts`; `docs/research/**`; this file; lint guardrails — an `eslint.config.js` change that loosens a rule, a `package.json` `lint` script change that raises or removes `--max-warnings`, a new `eslint-disable` comment in `src/`; `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` (its hooks run on every session) |
+| **Attested** | `/review` runs every pass and writes `review.md` | read the report, not the diff; if you agree with its scope, merge | `src/ui/**`, `src/scenes/**`, `src/map-editor/**`, `src/engine/**` not listed below, tests-only changes, `scripts/**` not listed below, build config |
+| **Reviewed** | same report, plus `## Read before approving`: every risky hunk quoted, each with a second reading by a fresh reviewer | read the report, including `## Read before approving`, then merge; no diff read unless the header says `diff-read: needed` | save format (`src/engine/saveGame.ts`, `src/ui/saveStorage.ts`); undo (`src/engine/history.ts`); rule tables (`src/data/combatTable.ts`, `navalRamming.ts`, `navalBoarding.ts`, `units.ts`, `terrain.ts`); `src/data/map.ts`; `docs/research/**`; this file; lint guardrails — an `eslint.config.js` change that loosens a rule, a `package.json` `lint` script change that raises or removes `--max-warnings`, a new `eslint-disable` comment in `src/`; `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`; `.claude/settings.json` (its hooks run on every session); the scripts that push, delete, merge or rebase (§129; their tests stay Attested): `scripts/deliver.mjs`, `scripts/deliver-lib.mjs`, `scripts/deliver-cleanup.mjs`, `scripts/deliver-evidence.mjs`, `scripts/main-sync.mjs`, `scripts/main-sync-lib.mjs`, `scripts/push-branch.mjs`, `scripts/push-branch-lib.mjs`, `scripts/update-branch.mjs`, `scripts/update-branch-io.mjs`, `scripts/update-branch-lib.mjs`, `scripts/claim.mjs`, `scripts/claim-lib.mjs`, `scripts/branch-copy-io.mjs`, `scripts/branch-commit-io.mjs`, `scripts/spawn-intent.mjs` |
 
 **Approving means:** "I read the report and the hunks it quotes, I accept its
 scope — including the Not-checked list — and I take responsibility for this
@@ -255,7 +255,9 @@ Asked to merge, it first checks, and refuses naming the one that failed:
 2. `npm run check:intent <branch>` reports PASS, or ROUTE with the reason
    already stated in `review.md`;
 3. no live check is owed without `live_checked:` recorded (`check:intent`
-   covers this).
+   covers this);
+4. no finding or surviving mutant of the current round is open
+   (`open-findings`; "The report" → "Closing a finding", §129).
 
 Then it merges with `--no-ff`, runs `npm run verify` on `main`, and does the
 bookkeeping: `merged:`, `delivered: <stamp>` (the person who asked, on the next
@@ -316,77 +318,155 @@ that raises the lint cap.
 
 ## Passes
 
-Each pass reports `pass`, `findings`, or `not run` (with why).
+A pass that does not apply has no row. The report names it on one line above
+the table, for example `Do not apply: 3 (no game path), 11 (no merge of
+main).` (the first line `npm run review:checks -- <branch>` prints). Each row
+says `pass`, `findings`, or `not run` (with why); `not run` is for a pass that
+applies and was not run.
 
-1. **Intent and plan match.** The diff does what `intent.md`'s outcome and
-   `plan.md`'s subtasks say, nothing more. Unplanned scope is a finding.
-   Refactoring mixed into a feature is a finding (guidelines §1.5), except the
-   commits listed in the intent's `konmari.md` (pass 10).
-2. **Type check.** `npm run check:intent` — paste its output. `ROUTE` needs a
-   stated reason or a re-declared type.
-3. **Rulebook fidelity.** Every rule behaviour checked against
-   `docs/research/`, quoting the passage. Re-read the source yourself; don't
-   trust a citation. Compare the French original where the transcription may
-   be OCR-damaged. A quote silently tidied while cited is a finding. A rule
-   fitted to the one worked example rather than the general sentence is the
-   failure §18 made twice — look for it.
-4. **Tests prove the rule, not only pass.** Enumerate mutations from the
-   diff, one per changed behavioural line; run each with `MSYS_NO_PATHCONV=1
-   npm run mutant -- --file <path> --find <text> --replace <text>` (§128: it
-   runs the full suite, guards the harness by checking that the file changed,
-   and restores by copy; never `git checkout --`), confirm something fails, and
-   end with `git status --short` clean. Report killed/survived per line. Fixes
-   must carry a test that failed before the fix.
-   In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
-   `--replace` that starts with `/` can be changed on the way in. In
-   PowerShell leave it out. `no result` (exit 1) means a red run that named no
-   failing test, for example a crashed worker: run it again once; a second `no
-   result` goes under Not checked. For every result, compare the `applied`
-   line with the mutant you meant: a shell can change the text, so quote
-   `--find` and `--replace` with single quotes. A mutant that does not parse
-   proves nothing: fix the text and run it again. On a branch cut before §128
-   there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
-   checkout>/scripts/mutant.mjs` with the same options from the worktree, the
-   main checkout written as `C:/…`.
-   A mutant that only an e2e scenario can catch stays by hand: copy the file
-   to your scratch folder first, apply the change, run the scenario, copy it
-   back, and check that `git status --short` is clean.
-5. **Engine/presentation boundary and conventions** (`CLAUDE.md`): rule logic
-   in `src/engine`/`src/data` with tests; `GameState` mutations push history
-   first; die rolls and phase changes stay undo boundaries; `GameState` shape
-   changes update `saveGame.ts` + `saveStorage.ts` + `SAVE_VERSION`; every
-   ambiguous-rule interpretation has a code comment. The layer and import
-   boundaries beyond these conventions are pass 10's.
-6. **Numbers in prose.** Every measurement in the intent's `plan.md`, `plan-history.md`,
-   `README.md`, intent artefacts and test comments is reproducible.
-7. **Documentation.** `README.md` documents new behaviour in its existing
-   style; an implemented "Known simplification" has moved out of that list;
-   `CLAUDE.md` still describes the architecture accurately.
-8. **Guardrails and hygiene.** `npm run lint` passes and the warning cap did
-   not rise; no new dependency without a line in the intent's `plan.md` saying why; no
-   save-file or user-supplied text reaches `innerHTML` or `eval`.
-9. **Repository-specific footguns.** Drift state machine: every frame
-   transition *returns* rather than falling through (§21's recurring bug).
-   AI tiers: headless and AI-vs-AI play stay byte-identical where the change
-   is meant to be presentation-only. Map editor: generated `map.ts` was
-   regenerated, not hand-edited.
-10. **Architecture** (`docs/architecture.md`). Judge the principles marked
-    *Judged* there (5 to 12 and 15 to 17, and the judged half of 1: no
-    browser APIs in `src/engine` or `src/data`) against the plan's "Where this
-    goes" section and the diff. Don't restate the principles; cite them by
-    number. Principle 14 (dependencies) stays in pass 8, and the *Enforced*
-    ones (1 to 4, 13) are failures of `npm run lint` and `check:intent`, not
-    of this pass. A plan without "Where this goes" (written before §61) is
-    judged on the diff alone. Finding kinds: a wrong layer, a misplaced
-    module, or duplication of existing code is **"Needs rework:"**; a real
-    trade-off, a new exception or a new layer is **"Needs decision:"**, and
-    belongs in `docs/architecture.md` (principle 17). When the intent has a
-    `konmari.md`, check it too: its commits stay within the KonMari reach
-    (the diff's lines and what they duplicate, and lowering the ceiling of a
-    budgeted file it shrank), change no test assertion and
-    add no dependency; its `outcome:` matches the commits; what it left is
-    recorded. Report the pass as `not run` if `docs/architecture.md` is
-    missing.
+| # | Pass | Runs |
+| --- | --- | --- |
+| 1 | Intent and plan match; also gives the reason for a ROUTE | always |
+| 3 | Game: rulebook fidelity, engine/presentation boundary, game footguns | a game path changed |
+| 4 | Tests prove the rule, and their setup is real | always |
+| 6 | Numbers and citations | always |
+| 7 | Documentation, and the same rule in several files | always |
+| 8 | Guardrails and hygiene | always |
+| 9 | Kit footguns | `scripts/`, `tools/orchestrator/`, `.claude/` or `.codex/` changed |
+| 10 | Architecture | always |
+| 11 | Merges from `main` | the branch holds a merge of `main` |
+
+**2 and 5 are retired** (§129), and their numbers are never used again, so old
+reports and citations keep their meaning. The `check:intent` output stays
+pasted under `## Type check` and the reason for a ROUTE goes in the row of pass
+1; the boundary and conventions check is part of pass 3.
+
+**A game path** is any changed path that is not on the kit list: `intents/`,
+`scripts/` except `scripts/unity-*`, `tools/orchestrator/`, `.claude/`,
+`.codex/`, `docs/` except `docs/research/`, Markdown files at the root,
+`maintainers.yml`, and the package, lint and test configuration
+(`package.json`, `package-lock.json`, `eslint.config.js`, `vitest.config.ts`,
+`playwright.config.ts`). A path nobody listed therefore runs pass 3.
+
+- **1. Intent and plan match; also gives the reason for a ROUTE.** The diff
+  does what `intent.md`'s outcome and `plan.md`'s subtasks say, nothing more.
+  Unplanned scope is a finding. Refactoring mixed into a feature is a finding
+  (guidelines §1.5), except the commits listed in the intent's `konmari.md`
+  (pass 10). When `npm run check:intent` reports `ROUTE`, its row says
+  "ROUTE, reason: …" (`npm run deliver` reads it there), or the type is
+  re-declared.
+- **3. Game: rulebook fidelity, engine/presentation boundary, game footguns.**
+  *Rulebook:* Every rule behaviour checked against
+  `docs/research/`, quoting the passage. Re-read the source yourself; don't
+  trust a citation. Compare the French original where the transcription may
+  be OCR-damaged. A quote silently tidied while cited is a finding. A rule
+  fitted to the one worked example rather than the general sentence is the
+  failure §18 made twice — look for it.
+  *Boundary and conventions* (`CLAUDE.md`): rule logic
+  in `src/engine`/`src/data` with tests; `GameState` mutations push history
+  first; die rolls and phase changes stay undo boundaries; `GameState` shape
+  changes update `saveGame.ts` + `saveStorage.ts` + `SAVE_VERSION`; every
+  ambiguous-rule interpretation has a code comment. The layer and import
+  boundaries beyond these conventions are pass 10's.
+  *Footguns:* Drift state machine: every frame
+  transition *returns* rather than falling through (§21's recurring bug).
+  AI tiers: headless and AI-vs-AI play stay byte-identical where the change
+  is meant to be presentation-only. Map editor: generated `map.ts` was
+  regenerated, not hand-edited.
+- **4. Tests prove the rule, and their setup is real.** Enumerate mutations from the
+  diff, one per changed behavioural line; run each with `MSYS_NO_PATHCONV=1
+  npm run mutant -- --file <path> --find <text> --replace <text>` (§128: it
+  runs the full suite, guards the harness by checking that the file changed,
+  and restores by copy; never `git checkout --`), confirm something fails, and
+  end with `git status --short` clean. Report killed/survived per line. Fixes
+  must carry a test that failed before the fix.
+  In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
+  `--replace` that starts with `/` can be changed on the way in. In
+  PowerShell leave it out. `no result` (exit 1) means a red run that named no
+  failing test, for example a crashed worker: run it again once; a second `no
+  result` goes under Not checked. For every result, compare the `applied`
+  line with the mutant you meant: a shell can change the text, so quote
+  `--find` and `--replace` with single quotes. A mutant that does not parse
+  proves nothing: fix the text and run it again. On a branch cut before §128
+  there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
+  checkout>/scripts/mutant.mjs` with the same options from the worktree, the
+  main checkout written as `C:/…`.
+  A mutant that only an e2e scenario can catch stays by hand: copy the file
+  to your scratch folder first, apply the change, run the scenario, copy it
+  back, and check that `git status --short` is clean.
+
+  *Setup.* For each test that is the only proof of a changed behaviour, ask
+  whether its setup reaches the code as real use does:
+  - a game phase or state is reached through the engine's own step
+    (`advancePhase`), not built by hand;
+  - a branch has the upstream, worktree and origin that the real command
+    gives it;
+  - a refusal comes from the guard under test, not from something after it (a
+    server hook, a later check);
+  - the test does not itself do a step the code should do (a fetch, a save);
+  - fixtures use different values where the code could mix them up.
+
+  A gap is a finding of this pass, not a new kind. It is HIGH when that test is
+  the only proof of a behaviour in the spec, or of a guard on a push or delete.
+- **6. Numbers and citations.** Every measurement in the intent's `plan.md`, `plan-history.md`,
+  `README.md`, intent artefacts and test comments is reproducible.
+  `npm run review:checks` lists three kinds of citation: a commit hash in the
+  intent's files that is on neither the branch nor `main`; a `path:line` in
+  them whose file is missing or shorter; and, there and in the kit's text, an
+  "until §N" or "once §N" whose §N is merged. Check each one; a wrong one is a
+  finding. It cannot tell whether a line that still exists still says what was
+  cited.
+- **7. Documentation, and the same rule in several files.** `README.md` documents new behaviour in its existing
+  style; an implemented "Known simplification" has moved out of that list;
+  `CLAUDE.md` still describes the architecture accurately.
+  *The same rule:* `npm run review:checks` lists the leftovers, two-word
+  phrases the branch removed from the kit's text that still stand elsewhere.
+  For each rule the branch changes, look up at least its command, heading,
+  stop reason or field name with `--phrase "<text>"`. The report names the
+  phrases used and says `agrees` or `differs` for each listed place outside the
+  diff (identical answers may be grouped); a difference is a finding.
+  *By reading:* for each name, path or text form that one side writes and
+  another reads (a folder name, a commit subject, a header field), do both
+  sides state the same form? The command does not check this.
+- **8. Guardrails and hygiene.** `npm run lint` passes and the warning cap did
+  not rise; no new dependency without a line in the intent's `plan.md` saying why; no
+  save-file or user-supplied text reaches `innerHTML` or `eval`.
+- **9. Kit footguns.** Look for each of these, with the case it comes from:
+  - a push that is forced, or to another ref; unreviewed content reaching
+    `main` (§123 F1);
+  - git run outside a sandbox in a test, or with an undefined `cwd` (§111 F3);
+  - a run stopped halfway and started again (§113 F1, §111 F10);
+  - a failed command read as an empty answer (§123 F3);
+  - a branch with no upstream, or whose upstream is behind (§127);
+  - something changing between a fetch and the push or delete (§112 F12);
+  - the user's own git settings (§113 F2, F8);
+  - Windows: CRLF, encoding, locked files, signals, `shell` spawning;
+  - a hook's time limit under load (§112 F3).
+- **10. Architecture.** (`docs/architecture.md`). Judge the principles marked
+  *Judged* there (5 to 12 and 15 to 17, and the judged half of 1: no
+  browser APIs in `src/engine` or `src/data`) against the plan's "Where this
+  goes" section and the diff. Don't restate the principles; cite them by
+  number. Principle 14 (dependencies) stays in pass 8, and the *Enforced*
+  ones (1 to 4, 13) are failures of `npm run lint` and `check:intent`, not
+  of this pass. A plan without "Where this goes" (written before §61) is
+  judged on the diff alone. Finding kinds: a wrong layer, a misplaced
+  module, or duplication of existing code is **"Needs rework:"**; a real
+  trade-off, a new exception or a new layer is **"Needs decision:"**, and
+  belongs in `docs/architecture.md` (principle 17). When the intent has a
+  `konmari.md`, check it too: its commits stay within the KonMari reach
+  (the diff's lines and what they duplicate, and lowering the ceiling of a
+  budgeted file it shrank), change no test assertion and
+  add no dependency; its `outcome:` matches the commits; what it left is
+  recorded. Report the pass as `not run` if `docs/architecture.md` is
+  missing.
+- **11. Merges from `main`.** For each merge of `main` on the branch's own
+  line, `npm run review:checks` says `clean`, or lists the files settled by
+  hand and, per file, the test names present on either side and missing from
+  the result, and the lines either side added that are missing. Read `git show
+  --remerge-diff <merge>` for each file settled by hand and explain each
+  missing test or line; one nobody can explain is a finding, HIGH when it was
+  the only proof of a behaviour. A merge of another branch is not one of
+  `main`. The command names a file, not a wrong order inside it: read the hunk.
 
 **Finding vs nit.** A finding is something that is wrong, unproven, or will
 mislead the next person: a rule deviation, a surviving mutant, a stale
@@ -450,7 +530,37 @@ So the scan, `check:intent` and the merge check read only the current round. A
 report in the older layout (rounds below `# Round N (history)` in `review.md`)
 is migrated the same way, verbatim, the first time a new round is written over
 it; no committed report is rewritten otherwise. A finding keeps its
-number in the round it was written in; a new round numbers its findings from F1.
+number in the round it was written in.
+
+**Finding numbers** (§129). Numbers run on through the rounds of an intent: a
+new finding takes the next number never used, and a finding still open from an
+earlier round is repeated in the current `## Findings` with its number.
+
+**Closing a finding** (§129). A known finding does not ship open, whatever its
+severity, a "Worth a look" included. When a finding of the current round is
+settled, one of these is the last line of its block:
+
+- `Closed: fixed <hash>`: a commit in the reviewed code, or one `konmari.md`
+  lists;
+- `Closed: follow-up §<id>`: an intent on `main` that is not this one, not
+  delivered and not abandoned, and whose `intent.md` names `§<this id> F<n>`.
+  One follow-up intent may collect the leftovers of several reviews;
+- `Closed: decided <letter> (<who>)`: only on a "Needs decision:" finding
+  whose `Recommend` line ends in `→ taken: <the same letter>`.
+
+In `## Mutants`, a survivor's row names its finding (`F<n>`) or says
+`equivalent — <why>`. When a round needs rework anyway, every LOW finding with
+a known fix is marked "Needs rework:" too, so it costs no extra round.
+
+`npm run deliver`, and its dry run, stop at `preconditions` with
+`open-findings` on a finding or survivor not settled so, and what they cannot
+read counts as open. This applies to reports stamped `/review` 0.5.0 or later:
+older ones deliver as before, and one with no readable stamp delivers with the
+note "open findings not checked". A round is stamped with the `/review`
+version its branch holds when its passes start. When only leftovers remain,
+ask `/intent --fix the leftovers of §<id>: F2, F3`; once that intent is on
+`main`, the coordinator writes the `Closed:` lines in `review.md` in one
+commit, `§<id>: findings closed`, with no new round.
 
 **What `escalate` means.** `escalate` means "Reviewed tier, no
 finding needs rework: read `## Read before approving`"; with `diff-read:

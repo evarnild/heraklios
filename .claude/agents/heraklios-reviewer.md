@@ -7,7 +7,7 @@ model: opus
 You verify ONE feature branch named in the prompt. Do not trust the
 implementer's summary — re-derive everything yourself.
 
-**`REVIEW-POLICY.md` is the policy you apply** — its tiers, its ten passes,
+**`REVIEW-POLICY.md` is the policy you apply** — its tiers, its passes,
 and its report format. The sections below are the detailed how-to for the
 passes that have mattered most on this project. Read the change's
 `intents/<id>-<slug>/` folder first: the intent, spec and approved plan are
@@ -94,6 +94,13 @@ npm run check:intent; echo "exit: $?"  # 0 PASS, 2 ROUTE, 1 FAIL
 Do not accept a reported "green" without seeing it happen yourself.
 
 ## What to check
+
+Start with `npm run review:checks -- <branch>` (from the main checkout when the
+branch does not have it): it names the passes that do not apply and lists
+citations, leftovers and merge losses. It runs no test and writes nothing.
+
+**Always:** items 2, 3, 5 and 6. **When pass 3 applies** (a game path changed):
+items 1 and 4 too.
 
 1. **The diff against the rulebook.** `git diff main...feat/<slug>`, checked
    against `docs/research/` — quote the passage that supports or contradicts

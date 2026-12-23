@@ -363,6 +363,11 @@ describe('routeReasonStated', () => {
     expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework — ${line}\n\n## Not checked\n- none`))).toBe(false);
     expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework\n\n## Findings\n${line}`))).toBe(true);
   });
+  it("counts a reason in pass 1's row, and not \"reason: none\" there (§129 T15)", () => {
+    const row = (result) => review(`## Passes\n| 1 | Intent and plan match; also gives the reason for a ROUTE | ${result} |`);
+    expect(routeReasonStated(row('pass. ROUTE, reason: the fix is an e2e scenario'))).toBe(true);
+    expect(routeReasonStated(row('ROUTE, reason: none'))).toBe(false);
+  });
   it('refuses a ROUTE with no stated reason', () => {
     expect(routeReasonStated(review('## Findings\n- check:intent ROUTE: no reason found'))).toBe(false);
     expect(routeReasonStated(review('## Findings\n- ROUTE, reason not stated'))).toBe(false);
