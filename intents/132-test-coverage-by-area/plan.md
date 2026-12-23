@@ -267,3 +267,17 @@ this line is the implementer's to edit. -->
   history replaced.
 - **Not run:** `npm run coverage` over the whole suite (subtask 5, so AC6 and
   AC7 are open), `npm run verify`, the full suite, e2e, Ctrl+C during a run.
+
+### 2026-12-23 — amendment A1
+
+- `docs/sdlc-grid.md` is `main`'s again (`git diff main...HEAD` on it is empty).
+  The grid skill (still 0.1.4) says to add the Coverage table when it is not
+  there. The docs test on the grid document is gone; the new sentence is pinned,
+  seen failing first. `coverage-docs` 12, `main-sync-lib` 36; `tsc` and eslint
+  on the test clean. No other text on the branch says the table exists (the
+  subtask 4 entry above records what was true then).
+- `npm ci --dry-run`: exit 0; its `add` lines are optional binaries of other
+  platforms.
+- `npm audit --package-lock-only` on `main`'s and on this branch's lock file:
+  the same 11 advisory entries (2 critical, 7 high, 1 moderate, 1 low); none
+  is `@vitest/coverage-v8` or one of the 12 packages it adds.
