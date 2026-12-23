@@ -209,3 +209,17 @@ Divergences:
   branch is found with that script's `--status`.
 - In Git Bash the main checkout's script path must be `C:/…`: the `/c/…` form
   fails with the prefix.
+
+### 2026-12-23 — rework after review round 2 (implementer)
+
+Commits: `9070fef7` (F1, F5, F6, F8, F9, F10, F11, F12, F13; texts and
+their doc tests, no script behaviour).
+
+Tests, run file by file: mutant-rules-docs 35, templates-docs 20,
+push-rules-docs 11, gate-forms-docs 6, update-rules-docs 32, claim-docs 8,
+stops-lib 34, review-layout 6. The new and changed sentences were seen failing
+first; each was then dropped once from each file (35 mutants, all killed). No
+verify, full suite or build (another run had the heavy slot).
+
+Divergences: none. `.codex/agents/heraklios-reviewer.toml` is unchanged: it is
+read-only and runs no mutants (G1 a).
