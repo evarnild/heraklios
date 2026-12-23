@@ -128,7 +128,7 @@ export interface ActionObserver {
  * `chooseNextAction` then `applyAction` itself, in that order, with no
  * click handler racing it.
  *
- * So the two interfaces split cleanly by who is driving:
+ * So the three interfaces split cleanly by who is driving:
  * - `PlayerAgent` — mid-resolution decisions. Everyone implements this,
  *   `BoardScene` and bots alike; it is the shared half.
  * - `ActionChooser` — top-level action selection, bots only.

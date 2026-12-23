@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { STEPS } from './deliver-lib.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p), 'utf8').replace(/\r\n/g, '\n');
@@ -57,6 +58,7 @@ describe('the agent interfaces (point 3)', () => {
   it('neither file defers computer players to later', () => {
     for (const t of [flat(read('CLAUDE.md')), source()]) {
       expect(t).not.toMatch(/eventually, a bot|a future bot|deferred to Stage 4/);
+      expect(t).not.toMatch(/two (separate )?interfaces/);
     }
     expect(flat(read('CLAUDE.md'))).toContain('(human or computer)');
     expect(source()).toContain('BoardScene.runAiSeats');
@@ -79,6 +81,9 @@ describe('the /deliver bookkeeping commit (point 5)', () => {
     const sentence = /The bookkeeping commit holds (.*?)\.(?: |$)/.exec(t)?.[1];
     expect(sentence).toBeDefined();
     for (const part of ['`metadata.yml`', 'lint cap', 'size baseline', '`sampled:`']) expect(sentence).toContain(part);
+  });
+  it('the step npm run deliver prints does not say it holds metadata.yml', () => {
+    expect(STEPS.find((s) => s.id === 'bookkeeping')?.label).toBe('bookkeeping commit');
   });
 });
 
@@ -106,6 +111,7 @@ describe('AGENTS.md follows CLAUDE.md (point 7)', () => {
   it('names no short list of skills', () => {
     expect(t()).not.toContain('(`intent`, `review`, `grid`)');
     expect(t()).toContain('`.claude/skills/*/SKILL.md`');
+    expect(t()).toContain('each within the limits it and `CLAUDE.md` state (some are for the coordinator only)');
   });
   it('lets a gate be recorded on request only, and merges on request only', () => {
     expect(t()).not.toContain('Never record `live_checked:`');
@@ -117,5 +123,7 @@ describe('AGENTS.md follows CLAUDE.md (point 7)', () => {
   it('names the one push with its four limits', () => {
     expect(t()).toContain('`npm run push-branch -- <id>`');
     expect(t()).toContain('never forced, never `main`, never another branch, never a raw `git push`');
+    expect(t()).toContain('by the callers `CLAUDE.md` names');
+    expect(t()).toContain("push `main` once, without force, under `npm run claim`'s checks");
   });
 });

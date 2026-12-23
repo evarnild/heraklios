@@ -11,7 +11,8 @@ context, but keep Claude-specific files and Codex-specific files separate.
   each intent's `metadata.yml`; nobody edits it); each item's detail lives in `intents/<id>-<slug>/` (see `intents/README.md`).
 - Apply `REVIEW-POLICY.md` when reviewing; the procedures in
   `.claude/skills/*/SKILL.md` are plain markdown and apply to Codex sessions
-  too, each within the limits it states (some are for the coordinator only).
+  too, each within the limits it and `CLAUDE.md` state (some are for the
+  coordinator only).
 - Do not edit `OVERVIEW.md` unless the user explicitly asks for an
   overview update.
 
