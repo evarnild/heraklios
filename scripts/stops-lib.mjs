@@ -39,15 +39,24 @@ export const RED = [
   're-check mismatch',
   'live check mismatch',
   'ship dry-run blocked',
+  'branch push rejected',
+  'branch push refused',
+  'update from main red',
   'worktree held by another session',
   'too many sessions',
 ];
+
+/**
+ * The stop of a conflict at one of /auto's update points (§123 B11, B20): only a
+ * maintainer's rebase clears it. The update never resolves a conflict.
+ */
+export const CONFLICT = ['update from main conflict'];
 
 export const startsWithAny = (text, list) => list.some((p) => text.startsWith(p));
 
 /**
  * What kind of stop a reason is: `none` (no stop), `needs-answer`, `spec-gate`,
- * `live-check`, `diff-read`, `by-hand`, `blocker`, `ready` or `red`. A reason
+ * `live-check`, `diff-read`, `by-hand`, `blocker`, `ready`, `conflict` or `red`. A reason
  * no list knows is `red` too: the safe reading is that the owner must look,
  * never that it may be resumed unseen.
  */
@@ -61,12 +70,13 @@ export function stopKind(autoStopped) {
   if (startsWithAny(stop, BY_HAND)) return 'by-hand';
   if (startsWithAny(stop, BLOCKER_STOPS)) return 'blocker';
   if (startsWithAny(stop, READY)) return 'ready';
+  if (startsWithAny(stop, CONFLICT)) return 'conflict';
   return 'red';
 }
 
 /** True when some list names the reason (as `stopKind` would not fall back to `red` for it). */
 export function isKnownStop(reason) {
-  return [NEEDS_ANSWER, SPEC_GATE, LIVE_CHECK, DIFF_READ, BY_HAND, BLOCKER_STOPS, READY, RED].some((l) => startsWithAny(reason, l));
+  return [NEEDS_ANSWER, SPEC_GATE, LIVE_CHECK, DIFF_READ, BY_HAND, BLOCKER_STOPS, READY, CONFLICT, RED].some((l) => startsWithAny(reason, l));
 }
 
 /**

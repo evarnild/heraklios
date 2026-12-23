@@ -3,12 +3,14 @@
 // links, and hands them to inbox-lib. Shared by inbox.mjs and sessions.mjs, so
 // both list the same items (B9).
 import { parseBranch } from './intent-check-lib.mjs';
-import { behindRows, inboxItems } from './inbox-lib.mjs';
+import { RANKS, answerWords, behindRows, inboxItems } from './inbox-lib.mjs';
+import { whoami } from './maintainers-io.mjs';
 import { queueData } from './queue-lib.mjs';
 import { queueIo } from './queue-io.mjs';
 import { git, readEvents } from './session-io.mjs';
 import { branchFor, latestEventByWorktree, parseWorktreeList, pathKey, sessionState } from './session-lib.mjs';
 import { parseAutoColumn, stopKind } from './stops-lib.mjs';
+import { updateCheck } from './update-branch-io.mjs';
 
 /** The text of review.md's `## Live check` section (up to the next `## ` heading), or ''. */
 function liveCheckSection(text) {
@@ -35,15 +37,28 @@ function sessionRows(root) {
     .filter((r) => r.id);
 }
 
+/** `updateCheck`, never throwing: a failure is read as a skip the maintainer sees (`update <id>` with the reason). */
+function checkedUpdate(root, id, noMergeCheck) {
+  try {
+    return updateCheck(root, String(id), { noMergeCheck });
+  } catch (e) {
+    return { result: 'refused', reason: e.message };
+  }
+}
+
 /**
  * The inbox items for the repository at `root`. `behind` is computed here
  * (`git rev-list --count <branch>..main` per open intent with a branch), so
  * `npm run inbox` and `npm run sessions` list the same `rebase <id>` items.
+ * Each behind branch also carries what `update-branch --check` decides (§123 B19), read-only;
+ * `noMergeCheck` (the orchestrator's poll, G2) skips its merge-tree.
  * A live-check stop's evidence link is read from review.md on the intent's
  * branch, else from main.
  */
-export function loadInbox(root) {
+export function loadInbox(root, { noMergeCheck = false } = {}) {
   const io = queueIo(root);
+  const who = whoami(root);
+  const myself = who.ok ? who.who : null; // no person for this clone: no holder is judged (as before §110)
   const data = queueData(io.collectEntries(), { knownIds: io.allIntentIds() });
   const { problems: _problems, ...groups } = data;
   const entries = Object.values(groups).flat();
@@ -51,6 +66,9 @@ export function loadInbox(root) {
     const n = io.tryGit('rev-list', '--count', `${branch}..main`);
     return n === null ? Number.NaN : Number(n);
   });
+  for (const row of behind) {
+    if (row.behind > 0) row.update = checkedUpdate(root, row.id, noMergeCheck);
+  }
   const reviewLinks = {};
   for (const e of entries) {
     if (stopKind(parseAutoColumn(e.auto).stopped) !== 'live-check') continue;
@@ -59,5 +77,8 @@ export function loadInbox(root) {
     const link = reviewPageLink(text);
     if (link) reviewLinks[e.id] = link;
   }
-  return inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root) });
+  const items = inboxItems(entries, { behind, reviewLinks, sessions: sessionRows(root), me: myself });
+  // An unknown clone must not look normal (§110 R6-3): one item first, naming what whoami says.
+  if (!who.ok) items.unshift({ id: 0, title: 'This clone has no known person', stop: who.error, kind: 'whoami', answer: answerWords('whoami', 0), rank: RANKS.whoami });
+  return items;
 }

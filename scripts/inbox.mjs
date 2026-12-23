@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // `npm run inbox [-- --json]`
 //
-// Every intent that waits on the owner (§115 B8), ranked, with the words that
+// Every intent that waits on a maintainer (§115 B8), ranked, with the words that
 // move it. Generated from the queue's metadata and, for a live-check stop, the
 // evidence page named in that intent's review.md; nothing is stored. The
 // ranking and the text are inbox-lib.mjs, which `npm run sessions` and the
@@ -11,6 +11,6 @@ import { loadInbox } from './inbox-io.mjs';
 import { mainCheckout } from './session-io.mjs';
 
 const root = mainCheckout(process.cwd());
-const items = loadInbox(root);
+const items = loadInbox(root, { noMergeCheck: process.argv.includes('--no-merge-check') });
 if (process.argv.includes('--json')) console.log(JSON.stringify(items, null, 2));
 else console.log(formatInbox(items));

@@ -14,8 +14,13 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { blockerState, parseBlockers } from './blockers-lib.mjs';
+import { readMaintainersText } from './maintainers-io.mjs';
+import { parseMaintainers, unionPeople } from './maintainers-lib.mjs';
 import { checkChange, formatResult, parseArgs, parseBranch, parseMetadata, parseReviewHeader } from './intent-check-lib.mjs';
-import { budgetVerdict, checkBudget, countLines, isBudgeted, parseCatFileBatch } from './size-budget-lib.mjs';
+import { lintCapOf, sharedFilesCheck } from './main-sync-lib.mjs';
+import { measureRef } from './main-sync.mjs';
+import { budgetVerdict, checkBudget, countLines, isBudgeted } from './size-budget-lib.mjs';
+import { countUpdateMerges } from './update-branch-lib.mjs';
 
 let opts;
 try {
@@ -111,13 +116,7 @@ function measureBudgeted() {
     }
     return out;
   }
-  const paths = git('ls-tree', '-r', '--name-only', branch).split('\n').filter((p) => p && isBudgeted(p));
-  const raw = execFileSync('git', ['cat-file', '--batch'], {
-    input: paths.map((p) => `${branch}:${p}\n`).join(''),
-    maxBuffer: 256 * 1024 * 1024,
-  });
-  const texts = parseCatFileBatch(raw, paths.length);
-  return Object.fromEntries(paths.map((p, i) => [p, countLines(texts[i] ?? '')]));
+  return measureRef(process.cwd(), branch); // the same measuring deliver's post-merge check uses (§113 B7)
 }
 function checkSizeBudget(type) {
   const branchText = fromBranch ? tryGit('show', `${branch}:${BASELINE}`) : existsSync(BASELINE) ? readFileSync(BASELINE, 'utf8') : null;
@@ -158,19 +157,39 @@ const blockers = parsed
   ? parseBlockers(metadata, parsed.id).items.map((b) => ({ ...b, state: blockerState(b.id, mainMetaOf, onSomeBranch) }))
   : [];
 
-const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers });
+// The list a B4 stamp is checked against: main's and the checked tree's, united,
+// so a handle added on main is valid on an older branch and this branch's own
+// list counts before it merges. A missing file is an empty list.
+const treeList = fromBranch ? tryGit('show', `${branch}:maintainers.yml`) ?? '' : readMaintainersText(process.cwd());
+const maintainers = unionPeople(parseMaintainers(tryGit('show', 'main:maintainers.yml') ?? '').people, parseMaintainers(treeList).people);
+
+const result = checkChange({ branch, metadata, intentDir, intentFiles, diff, review, blockers, maintainers });
+if (parsed) {
+  // §123 B18: update merges from main, information only: never an error, a route or part of the verdict.
+  const tip = fromBranch ? branch : 'HEAD';
+  const updates = countUpdateMerges(git('log', '--first-parent', '--merges', '--format=%s', `${mergeBase}..${tip}`).split('\n').filter(Boolean), parsed.id);
+  if (updates.total > 0) result.notes.push(`updates from main: ${updates.total}`);
+}
 if (intentDir && result.type) {
   const budget = checkSizeBudget(result.type);
   result.errors.push(...budget.errors);
   result.routes.push(...budget.routes);
 }
+// §113 B17, B18: the lint cap only goes down on a branch; OVERVIEW.md and the grid are edited on main only.
+{
+  const pkgNow = fromBranch ? tryGit('show', `${branch}:package.json`) : existsSync('package.json') ? readFileSync('package.json', 'utf8') : null;
+  const pkgBase = tryGit('show', `${mergeBase}:package.json`);
+  const shared = sharedFilesCheck({ diff, capBranch: pkgNow === null ? null : lintCapOf(pkgNow), capBase: pkgBase === null ? null : lintCapOf(pkgBase) });
+  result.errors.push(...shared.errors);
+  result.routes.push(...shared.routes);
+}
 if (fromBranch && intentDir && git('rev-parse', '--abbrev-ref', 'HEAD') === branch) {
   // Branch mode reads git, so a review.md or live_checked: date still sitting
   // uncommitted in this checkout would be invisible to the merge check
   // (REVIEW-POLICY.md → "Merging": both are committed before it runs).
-  const pending = git('status', '--porcelain', '--', `${intentDir}/review.md`, `${intentDir}/metadata.yml`);
+  const pending = git('status', '--porcelain', '--', `${intentDir}/review.md`, `${intentDir}/review-history.md`, `${intentDir}/metadata.yml`);
   if (pending) {
-    result.errors.push(`${intentDir}: review.md or metadata.yml has changes not committed to ${branch}. Commit them, then re-run.`);
+    result.errors.push(`${intentDir}: review.md, review-history.md or metadata.yml has changes not committed to ${branch}. Commit them, then re-run.`);
   }
 }
 const { verdict, text } = formatResult(result);

@@ -55,6 +55,21 @@ describe('parseMetadata', () => {
   });
 });
 
+describe('checkChange and found: (§125 B10)', () => {
+  const foundErrors = (r) => r.errors.filter((e) => /found/.test(e));
+  it('fails a malformed found:, naming the field', () => {
+    expect(foundErrors(checkChange(base({ metadata: meta({ found: '21/12/2026' }) })))).toHaveLength(1);
+  });
+  it('passes a metadata file with no found: line, and valid forms', () => {
+    expect(foundErrors(checkChange(base()))).toEqual([]);
+    expect(foundErrors(checkChange(base({ metadata: meta({ found: '2026-12-21T10:00Z' }) })))).toEqual([]);
+  });
+  it('fails found: on a non-fix', () => {
+    const r = checkChange(base({ branch: 'feat/27-drift-log', metadata: meta({ type: 'feature', spec_accepted: '2026-10-07', found: '2026-12-21' }) }));
+    expect(foundErrors(r).join()).toMatch(/fix only/);
+  });
+});
+
 describe('checkChange', () => {
   it('passes a well-formed fix', () => {
     const r = checkChange(base());
@@ -506,7 +521,7 @@ describe('auto fields (spec §50 B1, B3, B12)', () => {
 
   it('T2: a malformed auto_authorized is an error naming the field', () => {
     const r = withAuto({ auto_authorized: 'yes' });
-    expect(r.errors.join('\n')).toMatch(/auto_authorized must be empty, a YYYY-MM-DD date/);
+    expect(r.errors.join('\n')).toMatch(/auto_authorized must be empty, YYYY-MM-DDTHH:MMZ <handle>@<computer>/);
     expect(withAuto({ auto_authorized: '2026-10-24 by-agent' }).errors).toEqual([]);
   });
 
@@ -576,5 +591,13 @@ describe('liveCheckResult (§107)', () => {
     const history = '# Round 1 (history)\n## Live check\n- result: pass\n';
     expect(liveCheckResult(doc(['- owed: x'], history))).toBeNull();
     expect(liveCheckResult(doc(['result: fail'], history))).toBe('fail');
+  });
+});
+
+describe('formatResult with the update note (\u00a7123 B18)', () => {
+  it('prints the note and keeps PASS', () => {
+    const { verdict, text } = formatResult({ errors: [], routes: [], notes: ['updates from main: 1'], type: 'feature', id: '5' });
+    expect(verdict).toBe('PASS');
+    expect(text).toContain('  note:  updates from main: 1');
   });
 });

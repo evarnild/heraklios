@@ -70,8 +70,12 @@ show that it runs, so moving them to Reviewed would not close the gap.
   falls, not the rate (1 in 5 — volume here is low, so
   1 in 20 would never fire; 1 in 3 for auto, which has no owner prompt
   between its steps). `npm run sdlc:scan -- --sample-due <auto|manual>
-  --exclude <id>` says whether the change under review is the one. Mark it
-  `sampled: yes` in its `review.md`. Anything you find that the checker
+  --exclude <id>` says whether the change under review is the one (it counts
+  the reviews on `origin/main` as last fetched too, so run `git fetch -q origin`
+  first; the answer is a forecast). Mark it
+  `sampled: yes` in its `review.md`. Delivery records the slot: it recounts on
+  the merged `main` and sets `sampled:` in the bookkeeping commit (§113 B9),
+  because two computers deliver in an order only `main` knows. Anything you find that the checker
   missed is a defect in the checker: add a pass or a rule here, or move the
   path to Reviewed.
 - **A sampled read records what it found (§104 B9).** When you report a
@@ -150,12 +154,14 @@ you** before the merge (§104).
   `fail` or `not done (owner only)`, and the evidence: at least one
   screenshot per `agent` step that shows something on screen, and a
   recording for every step about motion or timing. The files live in
-  `../heraklios-wt/live-checks/<id>-r<round>/`, outside the repo and never
-  committed, with a short `result.md`.
+  `../heraklios-wt/live-checks/<id>-r<round>/`, outside the repo, with a
+  short `result.md`. They are not committed as they are: the coordinator
+  commits a copy (see below), so the other maintainer can read what they
+  approve.
   `npm run deliver` deletes the folder when the intent is delivered; anything
-  worth keeping is copied into the repo first (as `docs/live-check-examples/`).
+  else worth keeping is copied into the repo first (as `docs/live-check-examples/`).
   The coordinator's fallback evidence page (no artifacts server) is not in
-  that folder: it is committed under `intents/<id>-<slug>/live-check/`.
+  that folder either: it is committed under `intents/<id>-<slug>/live-check/`.
 - **Its safety rules.** Those of `/auto` step 10, plus: it never touches a
   real `saves/` folder; never pushes from any checkout, and sets a clone's
   push URL to `DISABLED` before anything else; never launches a Claude
@@ -169,7 +175,14 @@ you** before the merge (§104).
   owner-only steps with their instructions. It writes the summary into
   `review.md`'s `## Live check` (a `result:` line, one line per step with its
   tag and result, the page link) and commits it on the branch, on top of the
-  reviewed commit.
+  reviewed commit. The same commit carries a **committed copy of the
+  evidence** in the intent folder (§110 B13): `live-check/result.md` (the
+  agent's account, local paths replaced by `<worktrees>` and `<home>`) and the
+  fewest screenshots that show each judged step, scaled to at most 1280 px
+  wide, as `live-check/step-<n>-<what>.png`, at most 3 MB in all. `## Live
+  check` links them by relative path beside the private page's link.
+  Recordings stay out. A private claude.ai page is private to the account that published it;
+  the committed copy can be shared.
 - **A failed step is a finding.** A step the agent marks `fail` and the
   coordinator's re-run confirms becomes a finding of the round: "Needs
   rework:" when an AC or the step's "you should see" says what is right,
@@ -182,10 +195,12 @@ you** before the merge (§104).
   spec and the steps is not someone else in the sense of a different mind,
   and this policy does not claim it is. It does not share the author's or the
   reviewer's reading of the diff, and you judge its evidence.
-- **Who records it.** You approve the result, then `live_checked: <date>` goes
-  in `metadata.yml`, like the other gates: written by you or the
-  orchestrator's button (a bare date), or by an agent on your words in the
-  conversation (`by-agent`, with the page link). **`live_checked:` means: "I
+- **Who records it.** A maintainer approves the result, then `live_checked: <stamp>`
+  goes in `metadata.yml`, like the other gates: written by that person or the
+  orchestrator's button (`YYYY-MM-DDTHH:MMZ <handle>@<computer>`), or by an
+  agent on their words in the conversation (`YYYY-MM-DDTHH:MMZ by-agent
+  <handle>@<computer>`, with the page link). Any maintainer may approve it,
+  including one who did not hold the intent; they read the committed copy. When another person holds the intent, say so and get a confirming yes before recording (`intents/README.md` → "Any maintainer, any gate"). **`live_checked:` means: "I
   read the live-check result, did the owner-only steps, and approve it."** An
   agent's run is the check's evidence; your approval is the gate. If the
   evidence for an `agent, owner judges` step is not enough, say so and that
@@ -199,11 +214,18 @@ you** before the merge (§104).
 ## Merging
 
 An agent merges into `main`, pushes, deletes a branch or removes a worktree
-**only when the owner explicitly asks for that action in the current
-conversation**, never on its own initiative. A request covers the change it
+**only when a maintainer explicitly asks for that action in the current
+conversation**, never on its own initiative. One exception (§112): "pushes"
+does not cover the intent's own branch through `npm run push-branch -- <id>`
+(never forced, never `main`, never another branch, never a raw `git push`),
+which spawn, the coordinator and the implementer run as `CLAUDE.md` says. The
+live checker still never pushes. A second exception (§123): merging `main` into an intent's own branch through `npm run update-branch -- <id>` is not a merge into `main`; the coordinator runs it at `/auto`'s update points on the maintainer's `/auto` or `/drain` message, and a maintainer's "update <id>" asks for it once. A request covers the change it
 names and does not carry over to the next one. "Go ahead" in reply to a
 summary that proposed the merge counts; a standing instruction from an
 earlier session, a memory or a `CLAUDE.local.md` brief does not.
+
+A second exception (§111), narrow: `/intent` claims its id: asking for `/intent` is the request to commit the new intent's folder on `main` and push `main` once, without force, under `npm run claim`'s checks (§111). A later `npm run claim` by an agent, a hold
+or abandon push, needs a request that names it.
 
 Before the merge check, `review.md` and any `live_checked:` date are
 **committed to the branch**: the check reads the branch from git, so an
@@ -218,24 +240,79 @@ Asked to merge, it first checks, and refuses naming the one that failed:
    `attest` or `escalate`; its `reviewed-commit` is an ancestor of the
    branch (`git merge-base --is-ancestor`), so a rebase since the review
    means a new round; and every commit after it touches only that
-   intent's `review.md`, `metadata.yml`, `konmari.md` or a file under its
-   `live-check/` folder (`git log
+   intent's `review.md`, `review-history.md`, `metadata.yml`, `konmari.md` or a file under its own
+   `live-check/` folder (the committed evidence copy, §110 B14, and §109's fallback evidence page, which step 4 of `/live-check` commits there) (`git log
    <reviewed-commit>..<branch>` with each commit's files): recording the
    review and the live check happens on top of the reviewed commit, anything
    else is unreviewed. The one exception is the KonMari step (§61): a commit
    whose hash `konmari.md` lists under `## Tidied` or `## Reverted` (the
    `§<id> konmari:` tidy-up commits and, for a `discarded` outcome, their
    `git revert` commits) is also accepted, provided it touches nothing else
-   inside the intent's folder than `konmari.md`. A merge commit, or any
-   other commit, still blocks;
+   inside the intent's folder than `konmari.md`. A second exception (§123): the commits are read along the branch's first-parent
+   line (`git log --first-parent <reviewed-commit>..<branch>`), and a merge commit on it is accepted when it is a clean update from `main`: exactly two parents; its second parent is an ancestor of the `main` delivered to
+   (or, for commits §113 rebased, `git merge-tree --write-tree main <p2>` exits 0 and prints `main`'s own tree: <p2> brings nothing `main` lacks); and `git merge-tree --write-tree <p1> <p2>` is clean with the merge's own tree.
+   Any other merge commit, or any other commit, still blocks;
 2. `npm run check:intent <branch>` reports PASS, or ROUTE with the reason
    already stated in `review.md`;
 3. no live check is owed without `live_checked:` recorded (`check:intent`
    covers this).
 
 Then it merges with `--no-ff`, runs `npm run verify` on `main`, and does the
-bookkeeping: `merged:` and `status: done` in `metadata.yml`. There is no queue row to move:
+bookkeeping: `merged:`, `delivered: <stamp>` (the person who asked, on the next
+line) and `status: done` in `metadata.yml`; the bookkeeping commit's subject
+names the same person. There is no queue row to move:
 `npm run queue` is generated.
+
+**When `main` moves on the other computer (§113).** A delivery fetches
+`origin` first (a failed fetch stops it at `start`), and then brings `main`
+up to date before it merges anything:
+
+- `main` behind `origin/main`: `git merge --ff-only origin/main`, reporting
+  the deliveries it brought in. A dirty file in the way stops it, naming the
+  file. A changed `package-lock.json` stops it too (`run npm ci, then
+  re-run`; deliver never runs `npm ci`).
+- `main` diverged: the never-pushed local commits (non-merge) are carried
+  over `origin/main` with `git rebase origin/main`, the same helper
+  `npm run claim` uses; a conflict aborts the rebase and stops with the files,
+  and a changed `package-lock.json` stops it at `start` (`run npm ci`, then
+  re-run).
+  A local merge commit of another delivery stops with
+  `npm run deliver -- <that id>`; this delivery's own unpushed merge resumes.
+  Nothing on `origin/main` is ever rewritten.
+- An intent branch that is behind `main` is merged **as reviewed**, never
+  rebased: `reviewed-commit` stays an ancestor, so rule 1 holds, and verify
+  runs on the merge result. A merge that conflicts is aborted (`main` stays
+  as it was) and stops with the paths, the `§<id>`s that touched them and the
+  commands to run in the worktree (`git fetch origin && git rebase
+  origin/main`, resolve, `npm run verify`, then `/review <branch>`: a new
+  round). The one conflict deliver settles itself is the shared counts:
+  `package.json` differing only in `--max-warnings` and
+  `scripts/size-baseline.json` take the higher number, recorded in the merge
+  message (`Resolved the shared counts: ...`).
+- After the merge, verify runs, then the size budget's rules 1 and 2 on the
+  merged tree (a file two branches pushed past 500 stops at `verify`, nothing
+  pushed). The bookkeeping commit then lowers (never raises) the lint cap to
+  the warning count verify printed and each baseline entry to what its file
+  measures, and sets the review's `sampled:` to the slot the delivery order
+  gives it (see "Sampling"); a verify output it cannot read leaves the cap alone.
+- A push that is rejected because `origin/main` moved is retried: fetch,
+  `git merge --no-ff origin/main` (`Merge origin/main into main (§<id>
+  delivery, <stamp>)`), verify and the same checks again, a
+  `shared counts re-checked` commit only if something changed, then the push,
+  at most three times; then it stops at `push` and a re-run resumes. A verify
+  that is red after merging `origin/main` stops at `verify` (with the
+  `npm ci` line when `package-lock.json` changed) and pushes nothing; a re-run
+  of a bookkept, unpushed `main` re-checks (verify, the budget, the shared
+  counts) before it pushes, so a red `main` is never pushed. Every
+  push is `git push origin main`: never forced, and no commit already made is
+  rewritten.
+
+A delivery request covers these moves of `main` (fast-forward, carrying local
+commits, merging `origin/main`) and nothing wider; `--dry-run` still fetches
+nothing and says how stale `origin/main` is. `OVERVIEW.md` and
+`docs/sdlc-grid.md` are edited on an up-to-date `main` only, never on an intent
+branch; `check:intent` routes a branch that touches either, and fails a branch
+that raises the lint cap.
 
 ## Passes
 
@@ -309,62 +386,15 @@ docs), **LOW** (doc staleness, minor).
 
 ## The report — `intents/<id>-<slug>/review.md`
 
-Structured so `/grid` can count verdicts without a separate store.
-
-```markdown
-<!-- generated-by: heraklios/review@<version> -->
-# §<id> review — <title>
-
-verdict: attest | escalate | rework
-tier: automated | attested | reviewed
-reviewed-commit: <hash>
-round: <n>
-sampled: no
-run: auto | manual
-live-check: owed | not-needed
-diff-read: not-needed | needed — <reason>
-sample-result: clean | found — <what>   (added after merge, by the coordinator)
-
-## The change
-- `<file or group>` — what it does now that it did not before, in plain
-  words, and the spec B/AC (or plan step) it serves.
-
-## Read before approving
-<!-- required on the Reviewed tier, optional on Attested -->
-- `<file>:<lines>` — the hunk as it is (quoted, not tidied), then one or two
-  sentences: what it does and why it is right (the test, rule or policy text
-  that shows it). Second reading: agrees | <its objection>.
-
-## Passes
-| # | Pass | Result |
-| --- | --- | --- |
-| 1 | Intent and plan match | pass |
-| … | … | findings (2) |
-
-## Type check
-<output of npm run check:intent>
-
-## Findings
-- **HIGH** `src/engine/foo.ts:42` — <what is wrong>. Needs rework: <minimal fix>.
-- **MEDIUM** `scripts/foo.mjs:9` — <…>. Needs decision: <the choice>.
-- **LOW** `README.md:12` — <…>. Worth a look.
-
-## Not checked
-- <what this run could not assess, and why — be specific; this list is the
-  harness backlog>
-
-## Live check
-- owed: <rule 1, 2 or 3 from "Live checks", and which Not-checked item>
-- steps (each tagged `agent` | `agent, owner judges` | `owner only — <reason>`):
-  1. [agent] <command and port> → <test-mode shortcut or seed> → <what to do>
-     — you should see: <the observable result>
-- once `/live-check` has run, add: `result: pass | fail | pass pending owner`,
-  one line per step (tag, result), and the link to the private page.
-<!-- or, when not needed: "not needed — <why>" -->
-
-## Verified myself vs. taken on trust
-- <which commands actually ran, with results>
-```
+Structured so `/grid` can count verdicts without a separate store. The layout
+is one file, `intents/_templates/review.md`: copy its headings, order and header
+fields (§124). Read in that order, a report opens in three plain lines (what
+changed, the verdict in words, what you do next), then the header fields, then
+the findings, the change, what to read before approving, the live check, what
+was not checked and the one line per earlier round; below a `---` line comes
+the evidence (passes, type check, mutants, what was verified myself against
+what was taken on trust, and last the KonMari check, which `/konmari` appends
+and `/review` never writes).
 
 `run:` says how the change was driven: `auto` when `/auto` called the
 review, otherwise `manual`.
@@ -392,11 +422,19 @@ second.
 
 `verdict: attest` means "no findings needing rework — approve if you agree".
 `rework` lists what must change; the implementer fixes it and `/review` runs
-again (`round` increments and the file is updated in place: the current
-round's header and report go at the top, earlier rounds move below a
-`# Round N (history)` heading with their header fields turned into list
-items, so the scan reads only the current verdict; each round's findings
-stay listed with their resolution).
+again (`round` increments). The words each verdict is written in on the
+report's `**Verdict.**` line are in the template's table.
+
+**Earlier rounds** (§124 B17). When `/review` writes round n+1, round n moves
+to `review-history.md` in the same folder (stamped by `/review`), newest first,
+under `# Round <n> (history)`, with its header fields turned into list items
+(`- verdict: rework`) and its text verbatim; `review.md` keeps one line per
+round under `## Earlier rounds` (`- r<n>: <verdict> — F1 fixed, F2 decided b (<who>)`).
+So the scan, `check:intent` and the merge check read only the current round. A
+report in the older layout (rounds below `# Round N (history)` in `review.md`)
+is migrated the same way, verbatim, the first time a new round is written over
+it; no committed report is rewritten otherwise. A finding keeps its
+number in the round it was written in; a new round numbers its findings from F1.
 
 **What `escalate` means.** `escalate` means "Reviewed tier, no
 finding needs rework: read `## Read before approving`"; with `diff-read:

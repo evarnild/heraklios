@@ -36,9 +36,11 @@ export function sessionRoutes({ deps, sessions, running, exclusive, parseBody, r
     if (running(id)) return refuse(409, `A session is already running on §${id}`);
     const intent = findIntent(await loadState(deps), id);
     if (!intent) return refuse(404, `No intent ${id}`);
+    // §112 B16: every launch role is refused for an intent held elsewhere, with the page's reason.
+    if (intent.buttons?.[role] && !intent.buttons[role].allowed) return refuse(409, intent.buttons[role].reason);
     // An Auto click cannot carry the owner's answer, so a stop that needs one is refused here too (F13).
     if (role === 'auto') {
-      const gate = autoLaunch(intent.autoStopped, id);
+      const gate = autoLaunch(intent.autoStopped, id, intent.holding ?? null);
       if (!gate.allowed) return refuse(409, gate.reason);
     }
     const worktreePath = intent.worktree.path ?? undefined;

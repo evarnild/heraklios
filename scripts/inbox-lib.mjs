@@ -1,13 +1,14 @@
-// What waits on the owner (§115 B8), one generated list: `npm run inbox`,
+// What waits on a maintainer (§115 B8), one generated list: `npm run inbox`,
 // the "Waiting on you" section of `npm run sessions` and the orchestrator
 // page's panel all print this, none keeps its own copy. Pure: the queue's
 // `--json` rows in, ranked items out. The git half is inbox-io.mjs.
-import { blockerIds, gateClearsStop, idKey, inScope } from './drain-lib.mjs';
+import { blockerIds, heldByOther, gateClearsStop, idKey, inScope } from './drain-lib.mjs';
 import { branchFor } from './session-lib.mjs';
 import { isBrokenRecord, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 /** B8's order: a blocker of another open intent first, then answers that unblock a run, spec_accepted, live checks, out of rounds, deliveries, uncovered intents, rebases. */
 export const RANKS = {
+  whoami: 0,
   blocker: 1,
   unblock: 2,
   'spec-gate': 3,
@@ -17,15 +18,40 @@ export const RANKS = {
   uncovered: 7,
   draft: 7,
   behind: 8,
+  update: 8,
+  rebase: 8,
+  'update-by-hand': 8,
+  held: 9,
 };
 
-/** The words to type, per stop kind (`<id>` is the intent). The owner copies them. */
-function answerWords(kind, id, entry) {
+/**
+ * The place a `needs-answer` stop is answered, by stop (§124 B23): the spec and
+ * plan questions live in their own `## Decisions`, an unapproved plan is
+ * approved or redrafted, the rest are review findings.
+ */
+function needsAnswerWords(stop) {
+  if (stop.startsWith('spec questions')) return 'answer in spec.md → Decisions, then `/drain`';
+  if (stop.startsWith('plan found the spec incomplete')) return 'answer in plan.md → Decisions, then `/drain`';
+  if (stop.startsWith('plan exists unapproved')) return 'approve plan.md (`plan_approved`) or say redraft, then `/drain`';
+  return 'answer in review.md → Findings, then `/drain`';
+}
+
+/** The words for the kinds that need nothing but the id: a branch behind `main` and the §123 update items. */
+const ID_WORDS = {
+  behind: (id) => `rebase ${id}`,
+  rebase: (id) => `rebase ${id}`,
+  conflict: (id) => `rebase ${id}, then \`/drain\``,
+  update: (id) => `update ${id}`,
+};
+
+/** The words to type, per stop kind (`<id>` is the intent). The maintainer copies them. */
+export function answerWords(kind, id, entry, stop = '') {
+  if (ID_WORDS[kind]) return ID_WORDS[kind](id);
   switch (kind) {
     case 'spec-gate':
       return `spec accepted ${id}`;
     case 'needs-answer':
-      return 'answer in review.md, then `/drain`';
+      return needsAnswerWords(stop);
     case 'diff-read':
       return `read the diff, then /auto ${id}`;
     case 'red':
@@ -36,10 +62,12 @@ function answerWords(kind, id, entry) {
       return `/deliver ${id}`;
     case 'by-hand':
       return `say how to continue §${id} by hand`;
-    case 'behind':
-      return `rebase ${id}`;
     case 'broken-record':
       return `fix \`blocked_by\` in §${id}'s metadata.yml, then \`/drain\``;
+    case 'whoami':
+      return 'fix it as the message says (`npm run whoami` prints this clone\'s person)';
+    case 'held':
+      return `npm run hold -- ${id}`;
     case 'draft':
       return `accept ${id}`;
     case 'needs-you':
@@ -51,7 +79,7 @@ function answerWords(kind, id, entry) {
   }
 }
 
-const KIND_RANK = { 'needs-answer': 'unblock', 'diff-read': 'unblock', red: 'unblock', 'broken-record': 'unblock', 'needs-you': 'unblock' };
+const KIND_RANK = { conflict: 'unblock', 'needs-answer': 'unblock', 'diff-read': 'unblock', red: 'unblock', 'broken-record': 'unblock', 'needs-you': 'unblock' };
 
 /** An open draft whose `intent_accepted` is not recorded: it waits for `accept <id>`. */
 const awaitsAcceptance = (e) => e.status === 'draft' && !String(e.gates ?? '').startsWith('I');
@@ -76,20 +104,42 @@ export function behindRows(entries, countOf) {
 }
 
 /** One inbox item for intent `e`, with `id` as its row names it (the answer quotes that id). */
-const makeItem = (id, e, stop, kind, rank) => ({ id: Number(id), title: e.title ?? '', stop, kind, answer: answerWords(kind, id, e), rank });
+const makeItem = (id, e, stop, kind, rank) => ({ id: Number(id), title: e.title ?? '', stop, kind, answer: answerWords(kind, id, e, stop), rank });
 
-/** The item for an intent's stop, or null when the drain moves it or no owner answer is due. */
+/** The item for an intent's stop, or null when the drain moves it or no maintainer answer is due. */
 function stopItem(e, blockers, reviewLinks) {
   const auto = parseAutoColumn(e.auto);
   let kind = auto.authorized ? stopKind(auto.stopped) : 'uncovered';
-  if (kind === 'blocker' && isBrokenRecord(auto.stopped)) kind = 'broken-record'; // only the owner's fix clears it
-  if (kind === 'none' || kind === 'blocker') return null; // the drain moves it, or it waits for a merge, not the owner
+  if (kind === 'blocker' && isBrokenRecord(auto.stopped)) kind = 'broken-record'; // only a maintainer's fix clears it
+  if (kind === 'none' || kind === 'blocker') return null; // the drain moves it, or it waits for a merge, not a maintainer
   if (gateClearsStop(e, kind)) return null; // the gate is recorded: the drain moves it
   const stop = auto.authorized ? auto.stopped : 'no run yet';
   const rank = blockers.has(idKey(e.id)) ? RANKS.blocker : RANKS[KIND_RANK[kind] ?? kind];
   const item = makeItem(e.id, e, stop, kind, rank);
   if (kind === 'live-check' && reviewLinks[e.id]) item.link = reviewLinks[e.id];
   return item;
+}
+
+/** Skips a maintainer must clear (§123 B19): their words are `update §<id> by hand: <reason>`. */
+const BY_HAND_SKIPS = new Set(['origin-ahead', 'diverged', 'in-progress', 'prior-merge']);
+
+/** A run that reaches one of /auto's update points covers the intent: not stopped on an answer (a `ready` one is dry-run again once main moves). */
+const runCovers = (e, blockers, reviewLinks) =>
+  parseAutoColumn(e.auto).authorized && (['none', 'blocker', 'ready'].includes(stopKind(parseAutoColumn(e.auto).stopped)) || stopItem(e, blockers, reviewLinks) === null);
+
+/**
+ * §123 B19: the item for a behind branch whose `update-branch --check` decision is `u`
+ * (`row.update`), or null when nothing waits on a maintainer.
+ */
+function updateItem(row, e, covered) {
+  const u = row.update;
+  const stop = `behind main by ${row.behind}`;
+  const byHand = (reason) => ({ ...makeItem(row.id, e, `${stop}; ${reason}`, 'update-by-hand', RANKS['update-by-hand']), answer: `update \u00a7${row.id} by hand: ${reason}` });
+  if (u.result === 'up to date' || (u.result === 'skipped' && ['no-own-commits', 'holder'].includes(u.key))) return null;
+  if (u.result === 'would update') return covered ? null : makeItem(row.id, e, stop, 'update', RANKS.update);
+  if (u.result === 'conflict') return makeItem(row.id, e, `${stop}; conflict in ${u.paths.join(', ')}`, 'rebase', RANKS.rebase);
+  if (u.result === 'skipped' && BY_HAND_SKIPS.has(u.key)) return byHand(u.reason);
+  return makeItem(row.id, e, `${stop}; ${u.reason ?? u.result}`, 'update', RANKS.update);
 }
 
 /** The item for a session row in `needs you`, or null. */
@@ -101,28 +151,36 @@ function sessionItem(row, e) {
 
 /**
  * Ranked items `{ id, title, stop, kind, answer, rank, link? }` for every
- * intent that waits on the owner, from queue rows. Options: `sessions`, rows
+ * intent that waits on a maintainer, from queue rows. Options: `me` (this clone's
+ * `<handle>@<computer>`: an intent another person holds is listed as `held by <who>`
+ * instead of its stop, since the drain skips it, §110 F2); `sessions`, rows
  * `{ id, session: { state, detail } }` (one in `needs you` is an item); `behind`, the
  * rows `{ id, behind }` (a row with `behind > 0` is a `rebase <id>`
  * item); `reviewLinks`, `{ [id]: url }` of a live-check stop's evidence page.
  * Within a rank, an intent with fewer open ancestors comes first (a blocker
  * before the intents it blocks, B8's delivery order), then by id.
  */
-export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = [] } = {}) {
+export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = [], me = null } = {}) {
   const blockers = blockerIds(entries);
   const items = [];
   const byId = new Map(entries.map((e) => [idKey(e.id), e]));
   for (const e of entries) {
     if (awaitsAcceptance(e)) {
       items.push(makeItem(e.id, e, 'draft, waiting for intent_accepted', 'draft', RANKS.draft));
+    } else if (inScope(e) && heldByOther(e, me)) {
+      items.push(makeItem(e.id, e, `held by ${e.holder}`, 'held', RANKS.held));
     } else if (inScope(e)) {
       items.push(stopItem(e, blockers, reviewLinks));
     }
   }
   for (const row of behind) {
     const e = byId.get(idKey(row.id));
-    if (!(row.behind > 0) || !e || !inScope(e)) continue;
-    items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
+    if (!(row.behind > 0) || !e || !inScope(e) || heldByOther(e, me)) continue;
+    if (!row.update) {
+      items.push(makeItem(row.id, e, `behind main by ${row.behind}`, 'behind', RANKS.behind));
+    } else if (!parseAutoColumn(e.auto).stopped?.startsWith('update from main')) {
+      items.push(updateItem(row, e, runCovers(e, blockers, reviewLinks)));
+    }
   }
   for (const row of sessions) items.push(sessionItem(row, byId.get(idKey(row.id))));
   const depth = (item) => (byId.get(idKey(item.id))?.blocked_by_open ?? []).length;
@@ -133,7 +191,7 @@ export function inboxItems(entries, { behind = [], reviewLinks = {}, sessions = 
 export function formatInbox(items) {
   if (!items.length) return 'Nothing waits on you.';
   return items
-    .map((i) => [`§${i.id}  ${i.title}`, `    stop:  ${i.stop}`, `    say:   ${i.answer}`, ...(i.link ? [`    page:  ${i.link}`] : [])].join('\n'))
+    .map((i) => [`${i.kind === 'whoami' ? '!' : `§${i.id}`}  ${i.title}`, `    stop:  ${i.stop}`, `    say:   ${i.answer}`, ...(i.link ? [`    page:  ${i.link}`] : [])].join('\n'))
     .join('\n');
 }
 

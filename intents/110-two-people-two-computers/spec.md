@@ -80,9 +80,11 @@ for them. Every record also gets the **time in UTC** next to the date (owner).
   the push; until §111, the drafting commit on `main` carries it). It names the
   computer whose clone does the work, so `/spawn`, `/auto` and the orchestrator
   know where the worktree is.
-- **B10 — Holding is checked.** `/spawn <id>`, `/auto <id>` and the
-  orchestrator's Spawn and Auto buttons refuse an intent whose `holder` is
-  another `<handle>@<computer>`, saying who holds it and the handover command.
+- **B10 — Holding is checked.** `/spawn <id>`, `/auto <id>`, `/drain` (its scope
+  and each run) and the orchestrator's Spawn and Auto buttons refuse an intent
+  whose `holder` is another `<handle>@<computer>`, saying who holds it and the
+  handover command; `npm run inbox` lists such an intent as held by that person
+  (amended 2026-12-21, owner: "110 F2 a", "110 r6-3 b r6-5 yes").
   An empty `holder` (every intent drafted before this) is held by nobody: the
   first `/spawn` or `/auto` sets it to this clone and commits that on `main`.
 - **B11 — Handover.** `npm run hold -- <id>` sets `holder` to this clone's

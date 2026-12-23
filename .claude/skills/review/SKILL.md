@@ -3,7 +3,7 @@ name: review
 description: Run heraklios's review policy against a branch and write the review report (intents/<id>-<slug>/review.md) with passes, findings, a Not-checked section and an attest/escalate/rework verdict. Use before merging any heraklios branch into main, or to re-review after rework. Invoke as /review [branch].
 metadata:
   owner: evarnild
-  version: 0.3.0
+  version: 0.4.0
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -15,7 +15,7 @@ metadata:
 policy first, every time — it changes, and the version you remember may not
 be current.
 
-Stamp: `<!-- generated-by: heraklios/review@0.3.0 -->` as the first line of
+Stamp: `<!-- generated-by: heraklios/review@0.4.0 -->` as the first line of
 `review.md`.
 
 ## 0. Orient
@@ -24,12 +24,16 @@ Stamp: `<!-- generated-by: heraklios/review@0.3.0 -->` as the first line of
   `git branch --show-current`, `git worktree list`.
 - If the branch is checked out in another worktree, review it there (or
   `git checkout --detach <branch>` in a scratch worktree). **Read-only:** no
-  commits, resets, stashes, merges, or edits to code. The only file you write
-  is `review.md`.
+  commits, resets, stashes, merges, or edits to code. The only files you write
+  are `review.md` and `review-history.md`.
 - Find the intent: `intents/<id>-*/` from the branch id. Read `intent.md`,
   `spec.md` (if any), `plan.md` including `## Progress`, `metadata.yml`, and
-  any previous `review.md` (this run is round n+1: put the new report at the
-  top and move earlier rounds below `# Round N (history)`, per the policy).
+  any previous `review.md` (this run is round n+1: round n moves to
+  `review-history.md`, newest first, under `# Round <n> (history)` with its
+  header fields as list items (`- verdict: rework`) and its text verbatim, and
+  `review.md` keeps one line per round under `## Earlier rounds`; `review-history.md` starts with this skill's stamp line. A previous
+  `review.md` in the old layout, with rounds below `# Round N (history)`, is
+  migrated the same way, verbatim; per the policy's "Earlier rounds").
 
 For a substantial branch, delegate the passes to the `heraklios-reviewer`
 agent with this skill's instructions and the policy, then assemble its
@@ -69,11 +73,22 @@ yourself (never `git checkout --`), end with `git status --short` clean.
 
 ## 4. Write `review.md`
 
-Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
+Exactly the layout of `intents/_templates/review.md` (`REVIEW-POLICY.md` →
+"The report" points to it), in this order: the stamp, the title, the three
+plain lines (`**What changed.**`, `**Verdict.**` in the template's words,
+`**You.**`, each one line starting with `**`), the header fields, then
+`## Findings`, `## The change`, `## Read before approving`, `## Live check`,
+`## Not checked`, `## Earlier rounds` (round 2 on), a blank line, a `---`
+line and `Evidence: what the verdict rests on.`, then `## Passes`,
+`## Type check`, `## Mutants` (one row per mutant, survivors first) and
+`## Verified myself vs. taken on trust`. `## KonMari check` comes after that
+last one, appended by `/konmari`; `/review` never writes that heading. Rules:
 
-- **Findings** carry severity, `file:line`, what is wrong, and either
+- **Findings** (``**F<n> · <SEVERITY>** `file:line` — <what is wrong>.``) carry
+  severity, `file:line`, what is wrong, and either
   "Needs rework: <minimal fix>" (mechanical: the spec, the plan or a test
-  determines the fix), "Needs decision: <the choice>" (the fix picks between
+  determines the fix), "Needs decision:" with options `a) …`, `b) …` and a
+  one-line `Recommend <letter>: <reason>` (the fix picks between
   behaviours, or changes what the spec or plan says) or "Worth a look". When
   unsure, write "Needs decision:": a wrong "Needs rework:" lets an auto run
   decide for the owner (spec B7).
@@ -82,7 +97,7 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
   you didn't run and why. An empty Not-checked section is almost always wrong.
 - **Verified myself vs. taken on trust** lists the commands you actually ran
   with their results.
-- **`## The change`** (every report, after the header, spec B3): per changed
+- **`## The change`** (every report, after `## Findings`, spec B3): per changed
   file or group, what it does now that it did not before, in plain words,
   with the spec B or AC (or plan step) it serves. A file you cannot tie to
   one is a pass-1 finding.
@@ -129,8 +144,10 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
   A failing scenario is a finding.
 - `run:` — `auto` when `/auto` called this review (its brief says so),
   otherwise `manual` (spec B14).
-- `sampled:` — run `npm run sdlc:scan -- --sample-due <run> --exclude <id>`
-  (this review's run kind and intent id). It counts the approved reviews
+- `sampled:` — run `git fetch -q origin` (a fetch only, never a push), then
+  `npm run sdlc:scan -- --sample-due <run> --exclude <id>`
+  (this review's run kind and intent id; the answer is a forecast, because
+  delivery recounts on the merged `main`, §113 B9). It counts the approved reviews
   (`attest` and `escalate`, both tiers) of that run kind in
   `intents/*/review.md`, leaving this intent out and skipping any with
   `diff-read: needed`: every 5th manual change and every 3rd auto-run change
@@ -141,7 +158,7 @@ Exactly the format in `REVIEW-POLICY.md` → "The report". Rules:
   found — <what>` in that intent's `review.md` on `main`, committed as
   `§<id>: sampled read recorded` (B9).
 
-Write nothing but `review.md`. The implementer sets `status: in-review`; if
+Write nothing but `review.md` and `review-history.md`. Whoever commits `review.md` (`/auto` step 5, or the coordinator) then runs `npm run push-branch -- <id>`; this skill itself never pushes. The implementer sets `status: in-review`; if
 it is still something else, say so in the report rather than fixing it.
 
 ## 5. Tell the user

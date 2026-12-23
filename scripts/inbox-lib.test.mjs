@@ -19,7 +19,7 @@ describe('inboxItems', () => {
     ]);
     const by = Object.fromEntries(items.map((i) => [i.id, i]));
     expect(by[1]).toMatchObject({ answer: 'spec accepted 1', rank: 3, kind: 'spec-gate' });
-    expect(by[2]).toMatchObject({ answer: 'answer in review.md, then `/drain`', rank: 2 });
+    expect(by[2]).toMatchObject({ answer: 'answer in review.md → Findings, then `/drain`', rank: 2 });
     expect(by[3]).toMatchObject({ answer: 'read the diff, then /auto 3', rank: 2 });
     expect(by[4]).toMatchObject({ answer: 'live check approved 4, then /deliver 4', rank: 4 });
     expect(by[5]).toMatchObject({ answer: 'say how to continue §5 by hand', rank: 5 });
@@ -27,6 +27,16 @@ describe('inboxItems', () => {
     expect(by[7]).toMatchObject({ answer: 'say /drain or /auto 7', rank: 7, stop: 'no run yet' });
     expect(by[8]).toMatchObject({ answer: '/auto 8 after §6 merges', rank: 7 });
     expect(by[9]).toMatchObject({ answer: 'say the cause is cleared, then `/drain`', rank: 2 });
+  });
+
+  it('names the file to answer in by stop (§124 B23)', () => {
+    const answer = (stop) => inboxItems([at(1, stop)])[0].answer;
+    expect(answer('spec questions')).toBe('answer in spec.md → Decisions, then `/drain`');
+    expect(answer('plan found the spec incomplete')).toBe('answer in plan.md → Decisions, then `/drain`');
+    expect(answer('plan exists unapproved')).toBe('approve plan.md (`plan_approved`) or say redraft, then `/drain`');
+    for (const s of ['decision needed', 'critical finding', 'spec or plan amendment needed']) {
+      expect(answer(s)).toBe('answer in review.md → Findings, then `/drain`');
+    }
   });
 
   it('orders by B8: unblock, spec, live check, by hand, delivery, uncovered, rebase', () => {
@@ -117,6 +127,14 @@ describe('inboxItems after the review round (F2, F5, F7)', () => {
   });
 });
 
+describe('behind and holder (§110 R6-2)', () => {
+  it('lists only the held item for an intent another person holds that is also behind', () => {
+    const e = [entry(5, { holder: 'ana@laptop' })];
+    expect(inboxItems(e, { me: 'eric@new-lenovo', behind: [{ id: 5, behind: 3 }] }).map((i) => i.kind)).toEqual(['held']);
+    expect(inboxItems(e, { behind: [{ id: 5, behind: 3 }] }).map((i) => i.kind)).toContain('behind');
+  });
+});
+
 describe('behindRows', () => {
   const e = (id, over = {}) => ({ ...entry(id, { auto: 'auto · r1' }), type: 'feature', slug: `s${id}`, ...over });
   it('counts each open intent against its branch, skipping missing branches and closed intents', () => {
@@ -150,5 +168,72 @@ describe('waitingSection (npm run sessions)', () => {
   it('has a heading, then the same list as the inbox', () => {
     const items = inboxItems([at(4, 'live check owed')]);
     expect(waitingSection(items)).toBe(`Waiting on you\n${formatInbox(items)}`);
+  });
+});
+
+describe('inboxItems and holder: (\u00a7110 F2)', () => {
+  const me = 'eric@desk';
+  it('lists an intent another person holds as held, with the hold command, instead of its stop', () => {
+    const got = inboxItems([at(4, 'live check owed', { holder: 'ana@laptop' })], { me });
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ id: 4, kind: 'held', stop: 'held by ana@laptop', answer: 'npm run hold -- 4' });
+  });
+  it('keeps the stop of an intent held by me, or unheld', () => {
+    const got = inboxItems([at(4, 'live check owed', { holder: me }), at(5, 'live check owed', { holder: null })], { me });
+    expect(got.map((i) => `${i.id}:${i.kind}`)).toEqual(['4:live-check', '5:live-check']);
+  });
+  it('lists an unstopped held intent too (the drain would otherwise move it)', () => {
+    expect(inboxItems([entry(6, { holder: 'ana@laptop' })], { me }).map((i) => i.kind)).toEqual(['held']);
+    expect(inboxItems([entry(6, { holder: 'ana@laptop' })]).map((i) => i.kind)).toEqual(['uncovered']);
+  });
+});
+
+describe('the update check on a behind branch (§123 B19)', () => {
+  const row = (id, update, behind = 2) => ({ id, behind, update });
+  const items = (entries, rows, me = null) => inboxItems(entries, { behind: rows, me });
+  const ONLY_BEHIND = (list) => list.filter((i) => ['update', 'rebase', 'update-by-hand', 'behind'].includes(i.kind));
+
+  it('gives no item for a clean, covered, movable intent', () => {
+    expect(items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'would update' })])).toEqual([]);
+    expect(items([entry(1, { auto: 'auto · r2 · ready for /deliver' })], [row(1, { result: 'would update' })]).map((i) => i.kind)).toEqual(['ready']);
+  });
+  it('gives update <id> when the intent has no run or waits on an answer', () => {
+    const uncovered = ONLY_BEHIND(items([entry(1)], [row(1, { result: 'would update' })]));
+    expect(uncovered).toEqual([expect.objectContaining({ id: 1, kind: 'update', stop: 'behind main by 2', answer: 'update 1', rank: 8 })]);
+    const waiting = ONLY_BEHIND(items([at(2, 'decision needed')], [row(2, { result: 'would update' })]));
+    expect(waiting.map((i) => i.answer)).toEqual(['update 2']);
+  });
+  it('gives rebase <id> with the paths for a conflict', () => {
+    const [i] = items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'conflict', paths: ['a.txt', 'b.txt'] })]);
+    expect(i).toMatchObject({ kind: 'rebase', stop: 'behind main by 2; conflict in a.txt, b.txt', answer: 'rebase 1' });
+  });
+  it('gives update §<id> by hand for a skip a maintainer must clear', () => {
+    for (const key of ['origin-ahead', 'diverged', 'in-progress', 'prior-merge']) {
+      const [i] = items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'skipped', key, reason: `why ${key}` })]);
+      expect(i).toMatchObject({ kind: 'update-by-hand', answer: `update \u00a71 by hand: why ${key}`, stop: `behind main by 2; why ${key}` });
+    }
+  });
+  it('gives update <id> with the reason for the other skips', () => {
+    const [i] = items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'skipped', key: 'session', reason: 'session holds it' })]);
+    expect(i).toMatchObject({ kind: 'update', stop: 'behind main by 2; session holds it', answer: 'update 1' });
+  });
+  it('gives no item when up to date or with no commits of its own', () => {
+    expect(items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'up to date' })])).toEqual([]);
+    expect(items([entry(1, { auto: 'auto · r1' })], [row(1, { result: 'skipped', key: 'no-own-commits', reason: 'x' })])).toEqual([]);
+  });
+  it('a held intent stays the held item only', () => {
+    const got = items([entry(1, { auto: 'auto · r1', holder: 'ana@laptop' })], [row(1, { result: 'conflict', paths: ['a'] })], 'eric@x');
+    expect(got.map((i) => i.kind)).toEqual(['held']);
+  });
+  it('an update-from-main stop gives one item, not two', () => {
+    const got = items([at(1, 'update from main conflict')], [row(1, { result: 'conflict', paths: ['a'] })]);
+    expect(got).toHaveLength(1);
+    expect(got[0]).toMatchObject({ kind: 'conflict', answer: 'rebase 1, then `/drain`', rank: 2 });
+    const red = items([at(1, 'update from main red')], [row(1, { result: 'would update' })]);
+    expect(red).toHaveLength(1);
+    expect(red[0]).toMatchObject({ kind: 'red', answer: 'say the cause is cleared, then `/drain`' });
+  });
+  it('a row with no update decision is the old rebase item', () => {
+    expect(items([entry(1)], [{ id: 1, behind: 2 }]).find((i) => i.kind === 'behind')).toMatchObject({ answer: 'rebase 1' });
   });
 });

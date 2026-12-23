@@ -573,8 +573,77 @@ rule changes (spec Non-functional).
    id. Local `main` must be pushed (by a delivery) before the first claim, or
    claim refuses on the non-record commits it finds (Risks).
 
+## Amendments
+
+- 2026-12-22, eric@new-lenovo: "111 F29 a, F30 by hand" (the review of the merge of main): §113 has landed and `deliver` fast-forwards a `main` that is behind (`syncMain`), so subtask 5's "Until §113 …" lines in `CLAUDE.md` (and the Risks entry's "Until then") no longer apply; the two lines are deleted. F30: the duplicate §52 orchestrator paragraph that rework round 1 (196803a) left in `README.md` is deleted.
+
+- 2026-12-22, eric@new-lenovo: "111 F1 F2 F5, F3 a F4 a" (answered "yes"): spec B4 amended, the listing fetches through §112's fetch. The merge review's F1 (hold's B13 pointer line), F2 (a failed-fetch claim test), F3 (a: "A second exception (§111):" and "the one push an agent may make, besides `/intent`'s claim (§111)") and F5 (a Progress line for the merge's test changes) are fixed by hand.
+
+- 2026-12-21, eric@new-lenovo: "111 fetch a, merge main into 111 and 113": spec B1 now uses §112's fetch (`branch-copy-io.mjs` `fetchOrigin`, with `--prune`); §111's own `fetchOrigin` in `main-sync.mjs` goes, and `main` is merged into the branch, conflicts resolved to §112's homes.
+
+- Review round 2, F19 → taken: a (eric@new-lenovo, 2026-12-21: "111 F19 a"). "A local or remote branch" (subtask 3, the B9 Tests row) means this draft's own branch: an `origin/` intent branch counts as past claiming only when its id is the draft's current id and its slug is the draft's slug. The other computer's `origin/feat/<id>-<their slug>` never counts; it is what the renumber steps away from.
+
 ## Progress
 
 <!-- The implementer appends here, one entry per phase: date, commits, what
 shipped, test counts, anything that diverged from the plan. Nothing above
 this line is the implementer's to edit. -->
+
+### 2026-12-21 — all subtasks (implementer)
+
+Commits: `§111: main-sync helper, shared with §113`; `§111: --next-id fetches and counts origin`; `§111: claim checks and renumbering`; `§111: npm run claim pushes the draft, renumbering on a race`; `§111: /intent claims its id; the rules name the exception`; `§111: in review`.
+
+- **1 (helper).** `scripts/main-sync-lib.mjs` (`classifyMain`, `syncPlan`, `PUSH_ARGS`, `assertSafePush`, `pushRejection`, `FETCH_TIMEOUT_MS`) and `scripts/main-sync.mjs` (`fetchOrigin`, `hasOrigin`, `aheadBehind`, `unpushedCommits`, `rebaseOntoOrigin`, `pushMain`). Tests: `main-sync-lib.test.mjs` (6 cases).
+- **2 (counting).** `nextId` takes `originTexts`; `intentDirsAt`, `remoteIntentBranches`, `nextIdSources` live in `session-io.mjs`; `queue-io.mjs` gains `nextIdNow()` (the one place the id is computed), `queue.mjs` fetches unless `--no-fetch`. Tests: `queue-lib.test.mjs` (3 new `nextId` cases) and a `--next-id with an origin (§111)` describe in `queue.test.mjs` (7 cases: two-clone count, remote branch, no `--prune`, abandoned folder, listing does not fetch, failing fetch, no origin).
+- **3 (pure checks).** `claim-lib.mjs` with `claim-lib.test.mjs` (14 cases).
+- **4 (`npm run claim`).** `claim.mjs`, `package.json` `claim`; `claim.test.mjs` (12 cases, real git, bare origin, two clones; the race uses a real `pre-push` hook and asserts the reflog only moved forward).
+- **5 (docs).** `claim-docs.test.mjs` (8 cases), the B7 sentence in `CLAUDE.md`, `REVIEW-POLICY.md`, `intents/README.md`; skills (`intent` 0.1.6, `spec`, `build-plan`); `sdlc.md`; `README.md`; pointer line in `hold.mjs` and spawn's first take (one assertion each in `holder.test.mjs`).
+- **Divergences.**
+  - `pushRejection` also counts the server's `cannot lock ref ... is at X but expected Y` (`failed to update ref`) as a non-fast-forward race: that is what git reports when the other push lands between the ref advertisement and the update, which is exactly what a `pre-push` hook can force. A lock held by another process is still `other`.
+  - `pastClaiming` in `claim.mjs` counts local branches and worktrees that carry the id, and the draft folder's files and later commits; it does not count remote branches (the other computer's `feat/<id>-…` would otherwise block every renumber once §112 pushes branches).
+  - `claim.test.mjs` is 12 cases (some of the plan's table rows share a case); the 3-try test uses a hook that pushes a new record from the other clone each time.
+  - `scripts/intent-check-named.test.mjs` (§110's) failed on `main` itself: its "existing metadata" case checked every recorded gate against a fixture list (`desk,laptop`), and `/drain` recorded `auto_authorized` for `eric@new-lenovo`. It now reads the real `maintainers.yml`. Not part of the plan; needed for a green `verify`.
+  - The docs test was written after the doc edits, not first (it passed at once).
+- **Not run:** `npm run e2e` and a live check (not owed, see Validation); no real `github.com` push (AC7 is the owner's step).
+
+### 2026-12-21 — rework after review round 1 (implementer)
+
+Commits: `§111: rework round 1 - second renumber uses the current id, status checks own folder, ...` (code, tests, docs) and the commit adding this entry.
+
+- **F10.** `pastClaimingFor` takes the current id and `renumberCommit(claim, oldId, newId)` takes the id the draft holds now; new race test 7 to 8 to 9 (a second renumber) asserts folder, `id:`, title, and the pushed commit subject all end at 9.
+- **F1.** `--status` compares this clone's own folder (tracked on main, else on disk) with origin/main's; new "other computer took `7-a`, this clone holds `7-b`" case expects `unclaimed`; the claimed case is pinned with `toBe`.
+- **F2.** Five cases (tracked extra file, untracked `spec.md`, local `feat/7-b`, worktree `.../7-b`, later unpushed commit) each expect exit 1, "cannot be renumbered", and origin, local folder and log unchanged.
+- **F3.** `claim.test.mjs` and `queue.test.mjs` helpers (git, CLI, `isAncestor`) throw unless the cwd resolves under `os.tmpdir()`.
+- **F4, F12 (skill).** `intent` skill: `whoami` runs before the folder is written and a failure stops; step 4's claim makes the commit; a non-race rejection is reported as claim printed it. The `intent` skill version was left at 0.1.6.
+- **F5.** Race where origin holds `7-a` and `9-x`; expects `10-b`.
+- **F6.** Queue origin test pushes a `plan-history.md` with `§120`; `--next-id` prints 121.
+- **F7.** One commit adding `intents/7-a/` and `intents/1-seed/x.md`; expects "committed alone", origin unchanged.
+- **F8.** A failed `rebase --onto` is aborted and fails with "main is where it was" plus the unclaimed sentence; tested with a `pre-rebase` hook that declines, then the same claim succeeds once the hook is removed (the test cannot show the abort itself, since the hook stops git before a rebase starts).
+- **F9.** README: the §110 and §111 paragraphs moved after the orchestrator text, before "Drain and the inbox".
+- **F11.** First rejection logs `try 2 of 3`; the third logs `no tries left` (not "try 4 of 3").
+- **F12 (code).** Untracked files of the draft folder count as past claiming.
+- **Last LOW (empty origin):** left, as the spec does not cover it.
+- **Tests.** Suite: 154 files, 2387 passed, 2 skipped (was 2376 passed); `claim.test.mjs` 22 cases (was 12); lint unchanged at 17.
+- **Mutants** (each on the full suite, restored by copy, `git status --short` clean): M26 killed (`an id already on origin is never renumbered ... --status says claimed`); M7 killed (past-claiming case "a local branch carrying the id"); M8 killed ("a worktree carrying the id"); M10 killed ("a later unpushed commit touching the folder"); M11 killed (5 past-claiming cases); M18 killed (queue test "counts origin's plan-history.md"); M29 killed ("refuses a claim commit that also adds a file in another intents/ folder"); M33 killed ("the renumber target is the next free id", F5); F10b (`renumberCommit(claim, id, ...)`) killed by the 7-8-9 race test; F10a (`pastClaimingFor(..., id)`) survives the full suite and is near-equivalent (after a renumber `cid` is the id `nextIdNow` picked, which already skips any id on a local branch; review F15, F16).
+- **Diverged.** None from the plan; `check:intent` still FAILs only on the owed live check (the owner's gate).
+
+### 2026-12-21 — rework after review round 2 (implementer)
+
+Commits: `c04b434` (code, tests, skill) and the commit adding this entry.
+
+- **F19 (a).** `pastClaimingFor` also counts an `origin/` intent branch whose id is the current id and whose slug is this draft's slug (`remoteIntentBranches` filtered by both); the other computer's `origin/feat/<id>-<their slug>` never counts. Tests: case "this draft's own branch on origin" in the past-claiming table (refused, nothing rewritten), and "another slug on origin with the id, or this slug with another id" (`feat/7-other`, `feat/3-b`: still renumbered to 8).
+- **F14.** The F8 test uses a `reference-transaction` hook declining once the `prepared` transaction on `refs/heads/main`; asserts `.git/rebase-merge` absent; the hook is removed before the second claim. (The old Progress sentence, that the test cannot show the abort, no longer holds.)
+- **F17.** "stops after 3 rejected tries" expects `no tries left` and not `try 4 of 3`.
+- **F18.** The F8 test expects the unclaimed sentence in stderr and no stack frame.
+- **F13, F20.** `/intent` SKILL §4 opens with `npm run whoami`; step 3 says "Set `holder:` to the `whoami` result"; step 4: "If claim refuses or fails, report its own output, then the unclaimed sentence." Skill version unchanged (already bumped on this branch).
+- **F21.** `rejectedText` says "This rejection renumbered or rewrote nothing."; tests in `claim-lib.test.mjs` and the non-race e2e case.
+- **F16.** The round-2 "Mutants" bullet corrected above (F10a survives).
+- **Mutants** (full suite, restored by copy, `git status --short` clean after each): N2 killed by "a renumber whose replay fails leaves main where it was (F8)"; N4 killed by "stops after 3 rejected tries"; N5 killed by the F8 test; F19a (drop the slug filter) killed by "another slug on origin with the id ... is renumbered"; F19b (drop remote branches) killed by "this draft's own branch on origin (F19)"; F19c (drop the id filter) killed by the "another slug ... another id" test; F21 (old text) killed by the claim-lib text test and "a rejection that is not a race stops".
+- **Tests:** `npm run verify`: 154 files, 2390 passed, 2 skipped (2392); round 2 had 2387 passed, so +3 tests (F19 own-branch case, F19 near miss, F21 text).
+- **Divergences:** none.
+
+- 2026-12-22, merge of `main` (cafe1b4) and its review fixes (F1, F2, F3, F5). The merge changed tests: pruning expects 81, not 91; "the listing fetches, and `--no-fetch` skips it"; the failing-fetch test expects "is unclaimed until"; the holder test dropped `npm run claim -- 60`. Fixed after review: F1 restored `hold.mjs`'s B13 pointer line (`on main, not pushed: npm run claim -- <id> pushes it (on your request)`) and the holder test's `npm run claim -- 60` assertion; F2 added "an origin that cannot be fetched stops the claim ..." to `claim.test.mjs`, and mutant M3 (`if (!fetched.ok)` made `if (false)`, restored by copy) is killed by exactly that test (1 failed, 2524 passed); F3 (a) the claim is worded as a second exception (§111) in `CLAUDE.md`, `REVIEW-POLICY.md` and, for "the one push an agent may make", `CLAUDE.md` and `README.md`. `npm run verify`: 167 files, 2525 passed, 2 skipped (2527); lint warnings 17.
+
+- 2026-12-22, merge of `main` (§113, §125), merge commit 6f59274. Conflicts: `.claude/skills/intent/SKILL.md` (kept both: §125's `found:` sentence in step 4 item 3 and §111's whoami, holder and claim text; `metadata.version` and both stamps 0.1.7 -> 0.1.8, one above both sides' 0.1.7); `scripts/main-sync-lib.mjs`, `scripts/main-sync-lib.test.mjs`, `scripts/main-sync.mjs` (add/add: main's file already held §111's part as a prefix, so main's version taken whole, with §111's `hasOrigin` export, which `claim.mjs` imports, put back in `main-sync.mjs`; no duplicate function or import). No test changed by the merge; none pins the intent skill's version. `npm run verify`: 170 files, 2638 passed, 2 skipped (2640); lint 17 warnings (cap 17).
+
+- 2026-12-22, correction of the merge entry above (merge review F27, F28). That entry is wrong for the test file: `scripts/main-sync-lib.test.mjs` taken whole from `main` did not hold all of §111's cases, so the merge did change the tests (it dropped some). It also omits that `rebaseOntoOrigin` now runs `git rebase --no-autostash --no-update-refs origin/main` (harmless for the claim). F27 restored, beside §113's cases and with none of §113's removed or changed: in `syncPlan (shared with §111)`, "a behind main has nothing local to send (§111)" and "lists every refused commit, not only the first (§111)"; in `push`, "refuses every force, delete or other ref (§111)" (`-f`, `main:other`, `feat/1-x`, `--delete`, `--mirror`); in `push`, "reads the other git messages (§111)" (`(non-fast-forward)`, "Updates were rejected ...", `cannot lock ref ... but expected`, the held lock `Unable to create 'main.lock'` -> `other`, `protected branch hook declined`, `Could not resolve host`, `pre-receive hook declined`). Mutants, each applied to `scripts/main-sync-lib.mjs`, run with `npx vitest run scripts/main-sync-lib.test.mjs` and restored by copy: N3 (`kind === 'same' || kind === 'behind'` -> `kind === 'same'`) killed by "a behind main has nothing local to send (§111)"; N4 (`break` after the first refusal) killed by "lists every refused commit, not only the first (§111)"; N6 (the exact-`PUSH_ARGS` check -> `if (false)`) killed by "refuses every force, delete or other ref (§111)" (`push origin feat/1-x` did not throw). The test file now has 36 tests, all passing; the line numbers in the brief were two lines off in the merged file (38 and 40 held N4 and N3), the mutants were the ones described. `npm run lint`: 17 warnings.

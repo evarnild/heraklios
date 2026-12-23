@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  acceptedUpdateLines,
   checkPreconditions,
   commitMessage,
+  insertAfterKey,
   isBookkept,
   konmariCommits,
   konmariLine,
@@ -9,9 +11,19 @@ import {
   markLiveChecked,
   markMerged,
   mergeMessage,
+  parseShipArgs,
   planSteps,
+  ratchetEdits,
   routeReasonStated,
+  setSampled,
+  warningCount,
+  remoteRemoveVerdict,
+  remoteStartVerdict,
 } from './deliver-lib.mjs';
+import { parseGate } from './intent-check-lib.mjs';
+import { hashEmail, parseMaintainers } from './maintainers-lib.mjs';
+
+const people = parseMaintainers(`maintainers:\n  - eric  ${hashEmail('a@x.org')}  desk\n`).people;
 
 const dir = 'intents/9-thing';
 const good = {
@@ -62,6 +74,15 @@ describe('checkPreconditions', () => {
     expect(run(`src/live-check/a`).failed).toBe('unreviewed-changes');
   });
 
+  it('accepts review-history.md after the review (§124 B18), and no lookalike', () => {
+    const run = (...files) => checkPreconditions({ ...good, commits: [{ hash: 'bbbbbbb4', files }] });
+    expect(run(`${dir}/review-history.md`).ok).toBe(true);
+    expect(run(`${dir}/review-history.md`, `${dir}/review.md`).ok).toBe(true);
+    expect(run(`${dir}/review-history.md`, `${dir}/spec.md`).failed).toBe('unreviewed-changes');
+    expect(run('intents/8-other/review-history.md').failed).toBe('unreviewed-changes');
+    expect(run(`${dir}/review-history.mdX`).failed).toBe('unreviewed-changes');
+  });
+
   describe('KonMari commits after the review (§61 F1)', () => {
     const tidy = { hash: 'c0ffee01234567', files: ['src/engine/a.ts', 'src/engine/a.test.ts'] };
     const revert = { hash: 'dec0de98765432', files: ['src/engine/a.ts'] };
@@ -106,9 +127,27 @@ describe('checkPreconditions', () => {
       expect(run({ commits: [withRecord], konmariText: list('- c0ffee0 — x') }).ok).toBe(true);
     });
 
-    it('a merge commit is never accepted, even listed', () => {
+    it('a merge not marked clean is never accepted, even listed', () => {
       const merge = { hash: 'c0ffee01234567', files: [], merge: true };
       expect(run({ commits: [merge], konmariText: list('- c0ffee0 — x') }).ok).toBe(false);
+      expect(run({ commits: [{ ...merge, clean: false, why: 'x' }], konmariText: list('- c0ffee0 — x') }).ok).toBe(false);
+    });
+
+    it('a merge marked clean (an update from main, B14) is accepted, and the stop names why a blocked one is not', () => {
+      const clean = { hash: 'abcdef0123', files: [], merge: true, clean: true, p2: '1234567890' };
+      expect(run({ commits: [...good.commits, clean] })).toEqual({ ok: true });
+      const blocked = { hash: 'fedcba9876', files: [], merge: true, clean: false, why: "its tree is not git's merge of its parents" };
+      const r = run({ commits: [clean, blocked] });
+      expect(r).toMatchObject({ ok: false, failed: 'unreviewed-changes' });
+      expect(r.message).toContain("fedcba9 merge (not a clean merge of main: its tree is not git's merge of its parents)");
+      expect(r.message).not.toContain('abcdef0');
+    });
+
+    it('acceptedUpdateLines prints one line per accepted update merge (B15)', () => {
+      const clean = { hash: 'abcdef0123', files: [], merge: true, clean: true, p2: '1234567890' };
+      expect(acceptedUpdateLines([{ hash: 'aaa', files: [] }, clean, { hash: 'b', merge: true, files: [], clean: false }])).toEqual([
+        'accepted after reviewed-commit: abcdef0 update from main (clean merge of 1234567)',
+      ]);
     });
 
     it('lists hashes only from bullets under Tidied and Reverted', () => {
@@ -149,6 +188,11 @@ describe('routeReasonStated', () => {
     expect(routeReasonStated(review('## Passes\n| 2 | Type check | ROUTE, reason stated below |'))).toBe(true);
     expect(routeReasonStated(review('`check:intent` says ROUTE: "Declared fix, but no test changed." Reason:\nthe fix is an e2e scenario.'))).toBe(true);
   });
+  it('ignores a reason under ## Earlier rounds, but not one under ## Findings after it (§124 B19)', () => {
+    const line = 'check:intent ROUTE: reason, the fix is an e2e scenario.';
+    expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework — ${line}\n\n## Not checked\n- none`))).toBe(false);
+    expect(routeReasonStated(review(`## Earlier rounds\n- r1: rework\n\n## Findings\n${line}`))).toBe(true);
+  });
   it('refuses a ROUTE with no stated reason', () => {
     expect(routeReasonStated(review('## Findings\n- check:intent ROUTE: no reason found'))).toBe(false);
     expect(routeReasonStated(review('## Findings\n- ROUTE, reason not stated'))).toBe(false);
@@ -185,37 +229,39 @@ describe('markMerged / markLiveChecked', () => {
   for (const [name, eol] of [['LF', '\n'], ['CRLF', '\r\n']]) {
     it(`sets merged and status, keeping every other line and the ${name} endings`, () => {
       const text = META.join(eol) + eol;
-      const out = markMerged(text, 'deadbee', '2026-10-22');
+      const out = markMerged(text, 'deadbee', '2026-10-22T09:05Z', 'eric@desk');
       expect(out).toBe(
         [
           '# generated-by: x',
           'id: 9',
           'status: done',
           'live_checked:',
-          "merged: deadbee    # 2026-10-22, merged by Claude on the owner's explicit request in chat",
+          "merged: deadbee    # merged on eric@desk's explicit request",
+          'delivered: 2026-10-22T09:05Z eric@desk',
           'links:',
           '  - a    # keep',
         ].join(eol) + eol,
       );
-      expect(out.split(eol).length).toBe(text.split(eol).length);
+      expect(out.split(eol).length).toBe(text.split(eol).length + 1); // the delivered: line
       expect(out.replace(/\r\n/g, '').includes('\n')).toBe(false === (eol === '\r\n') ? true : out.replace(/\r\n/g, '').includes('\n'));
     });
 
     it(`records the live check with the owner's words (${name})`, () => {
-      const out = markLiveChecked(META.join(eol), '2026-10-22', 'live "checked"');
-      expect(out).toContain(`live_checked: 2026-10-22 by-agent    # owner: "live 'checked'"${eol}`);
+      const out = markLiveChecked(META.join(eol), '2026-10-22T09:05Z', 'eric@desk', 'live "checked"');
+      expect(out).toContain(`live_checked: 2026-10-22T09:05Z by-agent eric@desk    # eric@desk: "live 'checked'"${eol}`);
+      expect(parseGate(out.split(eol).find((l) => l.startsWith('live_checked:')).slice(13).replace(/ {4}#.*/, '').trim(), people)).toMatchObject({ state: 'recorded', by: 'agent', who: 'eric@desk' });
       expect(out.endsWith(`  - a    # keep`)).toBe(true); // no final newline added
     });
   }
 
   it('does not create a line the file lacks', () => {
-    expect(() => markMerged('id: 9\n', 'a', '2026-10-22')).toThrow(/no merged, status/);
+    expect(() => markMerged('id: 9\n', 'a', '2026-10-22T09:05Z', 'eric@desk')).toThrow(/no merged, status/);
   });
 
   it('leaves mixed endings as they were', () => {
-    const out = markMerged('status: x\r\nmerged:\nnote: y\r\n', 'h', 'd');
+    const out = markMerged('status: x\r\nmerged:\nnote: y\r\n', 'h', 'd', 'w');
     expect(out.startsWith('status: done\r\nmerged: h')).toBe(true);
-    expect(out.includes('chat\nnote: y\r\n')).toBe(true);
+    expect(out.includes("request\ndelivered: d w\nnote: y\r\n")).toBe(true);
   });
 });
 
@@ -317,5 +363,123 @@ describe('liveCheckFolders', () => {
     expect(liveCheckFolders('10', names)).toEqual(['10-r1']);
     expect(liveCheckFolders(7, names)).toEqual([]);
     expect(liveCheckFolders('1.0', ['10-r1', '1.0-r1'])).toEqual([]);
+  });
+});
+
+describe('insertAfterKey (§110)', () => {
+  it('inserts after the anchor, or replaces an existing line, keeping endings', () => {
+    expect(insertAfterKey('a: 1\r\nmerged:\r\nb: 2\r\n', 'merged', 'delivered', 'x')).toBe('a: 1\r\nmerged:\r\ndelivered: x\r\nb: 2\r\n');
+    expect(insertAfterKey('merged:\ndelivered:\nb: 2\n', 'merged', 'delivered', 'x')).toBe('merged:\ndelivered: x\nb: 2\n');
+    expect(insertAfterKey('b: 2\nmerged:', 'merged', 'delivered', 'x')).toBe('b: 2\nmerged:\ndelivered: x');
+    expect(() => insertAfterKey('b: 2\n', 'merged', 'delivered', 'x')).toThrow(/no merged line/);
+  });
+  it('markMerged on text with an empty delivered line fills it, no other line changes', () => {
+    const out = markMerged('status: x\nmerged:\ndelivered:\nz: 1\n', 'h', '2026-10-22T09:05Z', 'eric@desk');
+    expect(out).toBe("status: done\nmerged: h    # merged on eric@desk's explicit request\ndelivered: 2026-10-22T09:05Z eric@desk\nz: 1\n");
+  });
+});
+
+describe('live-check/ files after the review (§110 B14)', () => {
+  const live = { ...good, commits: [{ hash: 'cccccc01', files: [`${dir}/live-check/result.md`, `${dir}/live-check/step-1-board.png`, `${dir}/review.md`] }] };
+  it('accepts a commit touching only this intents live-check/ (and review.md)', () => {
+    expect(checkPreconditions(live).ok).toBe(true);
+  });
+  it.each([
+    [`${dir}/plan.md`],
+    ['src/x.ts'],
+    ['intents/8-other/live-check/x.png'],
+    [`${dir}/live-check-notes.md`],
+  ])('refuses one that also touches %s', (extra) => {
+    const bad = { ...live, commits: [{ hash: 'cccccc01', files: [...live.commits[0].files, extra] }] };
+    expect(checkPreconditions(bad).ok).toBe(false);
+  });
+});
+
+describe('parseShipArgs', () => {
+  it('reads the flags and refuses an empty --live-checked', () => {
+    expect(parseShipArgs(['7', '--dry-run', '--trailer', 't'])).toMatchObject({ id: '7', dryRun: true, trailers: ['t'] });
+    expect(() => parseShipArgs(['7', '--live-checked', ' '])).toThrow(/maintainer words/);
+    expect(() => parseShipArgs(['7', 'x'])).toThrow(/unexpected/);
+  });
+});
+
+describe('warningCount (B8)', () => {
+  it('reads W from the stylish summary', () => {
+    expect(warningCount('> eslint . --max-warnings 17\n\n✖ 15 problems (0 errors, 15 warnings)\n')).toBe(15);
+    expect(warningCount('✖ 1 problem (0 errors, 1 warning)')).toBe(1);
+  });
+  it('a green lint with the echo line and no summary is 0', () => {
+    expect(warningCount('> eslint . --max-warnings 17\n\n> vitest run\n')).toBe(0);
+  });
+  it("anything else is 'unreadable'", () => {
+    expect(warningCount('')).toBe('unreadable');
+    expect(warningCount('all green')).toBe('unreadable');
+    expect(warningCount(undefined)).toBe('unreadable');
+  });
+});
+
+describe('ratchetEdits (B8)', () => {
+  const pkg = (n) => `{\n  "scripts": {\n    "lint": "eslint . --max-warnings ${n}"\n  }\n}\n`;
+  const bl = (o) => `${JSON.stringify(o, null, 2)}\n`;
+  it('lowers the cap to the warning count, and never raises it', () => {
+    const r = ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 15 });
+    expect(r.pkg).toBe(pkg(15));
+    expect(r.lines).toEqual(['lint cap 17 -> 15']);
+    expect(ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 20 }).pkg).toBeUndefined();
+    expect(ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 17 }).pkg).toBeUndefined();
+  });
+  it('leaves the cap alone, and says so, when the output was unreadable', () => {
+    const r = ratchetEdits({ pkgText: pkg(17), baselineText: null, measured: {}, warnings: 'unreadable' });
+    expect(r.pkg).toBeUndefined();
+    expect(r.lines[0]).toMatch(/left alone/);
+  });
+  it('lowers a ceiling to the measured length, removes an entry at or under 500 or gone, keeps one at its ceiling', () => {
+    const baselineText = bl({ a: 900, b: 700, c: 600, d: 800 });
+    const r = ratchetEdits({ pkgText: null, baselineText, measured: { a: 880, b: 500, d: 800 }, warnings: 0 });
+    expect(JSON.parse(r.baseline)).toEqual({ a: 880, d: 800 });
+    expect(r.lines).toEqual(['size-baseline a 900 -> 880', 'size-baseline b 700 -> removed', 'size-baseline c 600 -> removed']);
+  });
+  it('never raises a ceiling and writes nothing when nothing changes', () => {
+    const r = ratchetEdits({ pkgText: pkg(17), baselineText: bl({ a: 900 }), measured: { a: 950 }, warnings: 17 });
+    expect(r.baseline).toBeUndefined();
+    expect(r.lines).toEqual([]);
+  });
+});
+
+describe('setSampled (B9)', () => {
+  const review = '# r\n\nverdict: attest\nsampled: no\nrun: auto\n\n## x\nsampled: no in the body\n';
+  it('changes only the sampled: header line, byte for byte', () => {
+    expect(setSampled(review, true)).toBe(review.replace('sampled: no\nrun', 'sampled: yes\nrun'));
+    expect(setSampled(setSampled(review, true), false)).toBe(review);
+  });
+  it('keeps CRLF', () => {
+    expect(setSampled('a\r\nsampled: no\r\nb\r\n', true)).toBe('a\r\nsampled: yes\r\nb\r\n');
+  });
+  it('throws without a sampled: line', () => {
+    expect(() => setSampled('verdict: attest\n', true)).toThrow(/sampled/);
+  });
+});
+
+describe('commitMessage with a note', () => {
+  it('puts the note before the trailers', () => {
+    expect(commitMessage('s', ['T: x'], 'Resolved the shared counts: y')).toBe('s\n\nResolved the shared counts: y\n\nT: x\n');
+    expect(commitMessage('s', [], 'n')).toBe('s\n\nn\n');
+  });
+});
+
+describe('the remote branch verdicts (§112 B17)', () => {
+  const b = 'feat/27-x';
+  it('the start stops only when origin has the branch and it holds commits the local one lacks', () => {
+    expect(remoteStartVerdict({ branch: b, remoteExists: true, remoteInLocal: false })).toBe(`the other computer pushed to ${b}; bring it here first: git merge --ff-only origin/${b} in the worktree`);
+    expect(remoteStartVerdict({ branch: b, remoteExists: true, remoteInLocal: true })).toBeNull();
+    expect(remoteStartVerdict({ branch: b, remoteExists: false, remoteInLocal: false })).toBeNull();
+  });
+  it('the remove step: deleted, skipped, or LEFT with the exact command', () => {
+    const cmd = `git push origin --delete ${b}`;
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: true })).toEqual({ text: `deleted origin/${b}`, left: null });
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: false })).toEqual({ text: `skipped origin/${b} (origin has no such branch)`, left: null });
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: false, pushOk: false }).left).toContain(cmd);
+    expect(remoteRemoveVerdict({ branch: b, remoteExists: true, remoteInMain: true, pushOk: false }).left).toBe(`run: ${cmd}`);
+    expect(remoteRemoveVerdict({ branch: b, fetched: false, remoteExists: false }).left).toContain(cmd);
   });
 });

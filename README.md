@@ -412,6 +412,9 @@ through a friendly one but never end on an occupied hex (see above). With
   ringed in green. Click one to swap (one undo step, "Swap A and B"). To select
   a ringed friend instead, click the selected unit again to deselect first.
   Ships never swap.
+- **Dropping a selection**: in the movement phase, clicking an empty hex the
+  selected unit cannot move to (a ship: no move there, or no path) deselects it,
+  like clicking the unit again; a part-moved unit keeps its movement left.
 - **The computer swaps too**, at every difficulty, whenever the option is on
   (a swap is one of the moves it is offered; with the option off it plays
   exactly as before). Random takes a swap like any other option. The other
@@ -1081,8 +1084,8 @@ intent with its gates and the next step (what waits on you first) and every
 worktree with its session state, and wraps the existing scripts: Spawn and
 Remove run `npm run spawn`, Ship shows `npm run deliver -- <id> --dry-run` and
 only then, after a confirm dialog, runs the real ship. A gate button writes
-today's date as a bare date (you did it, not an agent) and commits it under
-your git identity, only when the gate's preconditions hold (recording
+the current UTC time and this clone's `<handle>@<computer>` (you did it, not
+an agent) and commits it under your git identity, only when the gate's preconditions hold (recording
 `intent_accepted` on a draft also sets `status: accepted`, in the same commit).
 A row shows `running` or `needs you` while the page holds a live session for
 that intent, whatever the hook log says. It can also launch
@@ -1115,6 +1118,76 @@ the lists. Spawn stays enabled: the script refuses and the page shows its
 message. Auto resumes a `blocked by <n>` or `blocked_by record broken` stop; the
 run spawns only once every blocker is merged or the record is fixed.
 
+Two maintainers, or one on two computers (§110): `maintainers.yml` lists each
+maintainer's handle, the SHA-256 hash of their git email (never the address)
+and their computers; each clone sets `git config heraklios.computer <label>`
+once, and `npm run whoami` prints `<handle>@<computer>`. The gate buttons write
+`YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC), `/auto` and the skills write the
+same with `by-agent`, `npm run deliver` records `delivered:` with the person who
+asked, and `check:intent` accepts these forms and the old `YYYY-MM-DD` ones.
+Each intent has a `holder:` on `main`: Spawn and Auto refuse one another person
+holds (the page's Auto button is disabled with the reason), `npm run hold --
+<id>` takes it over, and a live check's evidence is committed under the
+intent's `live-check/` folder so the other computer can read what it approves.
+Delivery copes with `main` moving on the other computer (§113):
+`npm run deliver` fetches first, fast-forwards a behind `main`, carries
+never-pushed local commits over `origin/main`, merges a behind intent branch
+as reviewed (never rebased), settles the lint cap and size-baseline conflict
+itself (the higher side), re-checks the size budget on the merged tree, lowers
+a cap or baseline left above what verify measured, records the review's
+`sampled:` slot in delivery order, and, when its push loses a race, merges
+`origin/main`, re-checks and pushes again (never forced, at most three tries).
+`npm run sessions` shows `origin/main moved: +N (§<id> delivered by <who>)`
+(it fetches first, `--no-fetch` skips that; the orchestrator shows the same line), splits the
+behind notice into rebase-before-review and reviewed (do not rebase),
+`sdlc:scan --sample-due` counts `origin/main`'s reviews too, `check:intent`
+fails a raised lint cap and routes an edit to `OVERVIEW.md` or the grid (edited
+on an up-to-date `main` only). A changed `package-lock.json` from the other
+computer stops delivery with "run `npm ci`, then re-run".
+`/drain` leaves out an intent another person holds, and the inbox lists it as
+`held by <who>` with `npm run hold -- <id>` (no rebase item); on a clone
+`whoami` cannot identify, the inbox puts one `!` item first with whoami's message.
+
+Two computers never draft the same id (§111): `npm run queue -- --next-id`
+fetches `origin` first (the same fetch as `queue`, §112's: `--prune`, 15 s cap; `--no-fetch` skips it) and also counts
+`origin/main` and the remote intent branches. `/intent` then runs `npm run
+claim -- <id>`, which commits the new folder alone on `main` with its holder,
+rebases any unpushed record commits (files under `intents/` only; anything else
+makes it refuse) onto `origin/main`, and pushes `main`, never forced and never
+another ref, at most 3 tries. If the other computer took the id first, the
+draft (only the folder, nothing cites it yet) is renumbered and the report says
+so. Offline, without an `origin`, or with `/intent --no-claim`, the folder stays
+committed and unclaimed and the report says how to claim it later; `npm run
+claim -- <id> --status` reads the last fetch. An abandoned claimed folder stays
+on `main` and its id is never reused.
+
+Intent branches are pushed while in progress (§112), so the other computer can
+see the work. `npm run push-branch -- <id>` pushes exactly the intent's own
+branch to `origin` (never forced, never `main`, never another branch, never with
+a credential prompt; `pushed`, `up to date`, `rejected` or `origin not reached`
+with exit 0, 0, 1, 3). It is the one push an agent may make, besides `/intent`'s claim (§111): `npm run spawn` runs
+it once the worktree exists, the coordinator after each commit it makes on a
+branch, and the implementer after each `## Progress` entry and its `in-review`
+commit. `npm run queue` and `npm run sessions` run `git fetch --prune origin`
+first (15 s cap, `--no-fetch` skips; an unreachable origin prints one line to
+stderr and they go on with the last-fetched branches) and read `origin/<b>`
+beside the local branch: the local copy speaks when it is ahead (`unpushed <n>`),
+origin's when it is ahead (`behind origin <n>`) or diverged (plus a Problems line;
+nothing is forced). Each intent shows `held <handle>@<computer>`, `here` or
+`elsewhere` and `stale <n>d` (an other-held branch whose last pushed commit is
+over 7 days old); `sessions` gains a `pushed` column and one `elsewhere` row per
+intent the other computer holds, with no port, dirty count or session detail
+(its session log is never shared). `npm run spawn` adopts a branch pushed from the
+other computer (fast-forwarding a behind one, refusing a diverged one) and
+refuses one held elsewhere with how long ago it was pushed. `npm run hold`
+brings the branch to origin's tip, writes the holder on `main` and on the branch,
+and pushes the branch. The orchestrator fetches by itself at most once a minute
+(its 3 s poll never does), shows the last fetch time, and disables every button
+of an intent held elsewhere (its server answers 409 with the same reason).
+`npm run deliver` stops when the other computer pushed to the branch, and after
+deleting the local branch deletes `origin/<b>` once its tip is in `main`
+(`deleted origin/<b>`, `skipped`, or `LEFT` with the exact command).
+
 It listens on 127.0.0.1 only, checks `Host` on every request and `Origin` on
 every POST (like the save API), runs commands as argument arrays with no
 shell, and writes page text only through `textContent`. It stores nothing:
@@ -1122,6 +1195,40 @@ shell, and writes page text only through `textContent`. It stores nothing:
 list of launched sessions lives in memory until it stops. The interactive
 terminal (the real `claude` command line in the page) is not built yet.
 `npm run sessions -- --json`, `npm run queue -- --json` and `npm run inbox -- --json` feed the page; its "Waiting on you" panel is the inbox (below), read-only.
+
+## Branches brought up to date from `main`
+
+An open intent branch falls behind `main` each time another intent is delivered.
+`npm run update-branch -- <id>` (coordinator only, from the main checkout, §123)
+merges `main` into the branch, never a rebase, so no earlier commit hash changes and the
+review stays valid. It runs when all of these hold: this computer holds the intent
+(or nobody does), its worktree is on its own branch with nothing uncommitted and no
+merge, rebase, cherry-pick or revert in progress, no live session holds the worktree,
+`origin/<b>` has nothing the local branch lacks, the branch is behind `main` with commits
+of its own, `main` carries no `Merge §<id>:` commit, and `git merge-tree` reports no
+conflict. It starts the merge without committing, runs `npm ci` when `package-lock.json`
+changed, runs `npm run verify` on the uncommitted merge, and commits
+`§<id>: update from main (<hash>)` only on a green; on a red it aborts the merge, so
+nothing is reset and nothing red is left. It never pushes (the coordinator then runs
+`push-branch`), never resolves a conflict, and has `--check` (reports, writes no ref or
+file). Results: `updated`, `up to date`, `skipped: <reason>` (exit 0), `conflict` or
+`not clean` (4), `red` (5), `refused` (1).
+
+`/auto` runs it by itself, on the maintainer's `/auto` or `/drain` message, before a
+review round, before the live check and before the ship dry run (a delivery moves
+`main`, so the next drain pass reaches one of these for every open run). A conflict stops the
+run with `update from main conflict` (the inbox says `rebase <id>, then /drain`), a red
+verify with `update from main red`. A maintainer's "update <id>" asks for it once outside a run.
+The inbox shows a behind branch only when nothing else will move it: `update <id>`, `rebase <id>`
+with the conflicted paths, or `update §<id> by hand: <reason>` (origin ahead, diverged, an
+operation in progress, a prior merge on `main`). `npm run deliver` accepts such a merge after
+`reviewed-commit` when its second parent is in `main` (or, after a rebase of
+unpushed `main` commits, when merging it into `main` gives exactly `main`'s tree, so it
+brings nothing `main` lacks) and its tree is exactly git's merge of
+its parents (`accepted after reviewed-commit: ... update from main`); it reads the branch's
+first-parent line, so `main`'s commits are not listed as the branch's own. The scan prints
+`Branch updates from main: <n>` and `check:intent` a note `updates from main: <n>`,
+neither counted as a change or as rework.
 
 ## Drain and the inbox
 
@@ -1131,12 +1238,13 @@ ends with the inbox. It stops for the same reasons `/auto` does, and it records
 only `auto_authorized` and `plan_approved`, for the intents the owner's
 `/drain` message covers (`/drain <id> ...` narrows it), that run only: an
 intent accepted later needs a new `/drain`. `intent_accepted`, `spec_accepted`,
-`live_checked` and every `/deliver`, merge, push, rebase and branch or worktree
+`live_checked` and every `/deliver`, merge into `main`, push (except an intent's own branch by `npm run push-branch`), rebase and branch or worktree
 removal stay the owner's. It keeps at most five runs open and one heavy step
 (`verify`, mutants, e2e, a live check) at a time, waits for background agents
 instead of polling, and writes no ledger: each run's state is its
 `metadata.yml`. After a merge it starts what the merge unblocked and lists the
-open branches now behind `main` as `rebase <id>` for the owner to ask for.
+open branches now behind `main` as a conflict (`rebase <id>`) for the owner to ask for;
+a clean one is brought up to date by its own run (below), and the drain never rebases.
 A `ready for /deliver` intent gets its dry run once per drain and again after
 `main` moves, then waits in the inbox as a delivery; a recorded `spec_accepted`
 or `live_checked` clears its stop; a `blocked_by record broken` stop stays with

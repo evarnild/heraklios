@@ -1,0 +1,34 @@
+# generated-by: heraklios/intent@0.1.5
+# Copy to intents/<id>-<slug>/metadata.yml. Format is flat on purpose —
+# scripts/intent-check-lib.mjs parses it without a YAML dependency.
+id: 124
+slug: templates-fit-the-work
+holder: eric@new-lenovo
+type: feature            # feature | fix | refactor | adjustment | experiment
+status: done
+title: The intent, spec, plan and review templates fit the work as it is done now
+review_tier:             # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
+# Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
+# recorded it, or `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` when an agent did on
+# that person's words (`npm run whoami` prints the person). Old `YYYY-MM-DD` and
+# `YYYY-MM-DD by-agent` stay valid. Leave empty until passed.
+intent_accepted: 2026-12-21T16:01Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 124 /auto 124"
+spec_accepted: 2026-12-21T16:16Z by-agent eric@new-lenovo    # eric@new-lenovo: "spec accepted 124"
+plan_approved: 2026-12-21T16:27Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 124" (auto_authorized 2026-12-21T16:01Z); gap settled: "124 G1 b"
+live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
+merged: 53df67a    # merged on eric@new-lenovo's explicit request
+delivered: 2026-12-21T20:21Z eric@new-lenovo
+konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
+auto_authorized: 2026-12-21T16:01Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 124 /auto 124"
+auto_round: 3
+auto_stopped: ready for /deliver
+follows_up:              # fix only: id of the intent whose change caused this defect, if known
+links:
+  - intents/26-ai-sdlc-kit    the templates' origin
+  - intents/104-report-first-review-agent-live-check    the live check that replaced the manual browser check
+  - intents/111-intent-ids-claimed-on-main    also edits the intent skill
+# Hard prerequisites only: "cannot be built correctly until that intent is
+# merged". One per line, `<id>    <reason>`. Not a gate: any agent drafting the
+# intent, spec or plan may write it. Related work stays in links.
+blocked_by:
+  # - 13    its test checks the growth

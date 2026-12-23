@@ -1,9 +1,9 @@
 ---
 name: drain
-description: Carry every accepted, unmerged heraklios intent as far as it can go, several at once, and end with one inbox of what waits on the owner. Use only when the owner types /drain (or /drain <id> <id> ...) in the coordinator session. Invoke as /drain.
+description: Carry every accepted, unmerged heraklios intent as far as it can go, several at once, and end with one inbox of what waits on a maintainer. Use only when a maintainer types /drain (or /drain <id> <id> ...) in the coordinator session. Invoke as /drain.
 metadata:
   owner: evarnild
-  version: 0.1.0
+  version: 0.1.1
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -12,7 +12,7 @@ metadata:
 # /drain: every open intent, as far as it can go
 
 `/drain` runs `/auto`'s steps (`.claude/skills/auto/SKILL.md`) for each intent
-that can move and gathers the stops that need the owner in one list. It adds
+that can move and gathers the stops that need a maintainer in one list. It adds
 a loop and a scope to `/auto`. It does not change `/auto`'s steps, stops,
 three-round cap, KonMari step or live-check step: **read that skill first and
 follow it for each intent; this one does not copy it.** The decisions are
@@ -21,17 +21,18 @@ tested code: `scripts/drain-lib.mjs` (`drainScope`, `canMove`, `nextLaunches`),
 
 ## Read before approving
 
-What the owner's `/drain` authorises, in the same words as `intents/README.md`
+What a maintainer's `/drain` authorises, in the same words as `intents/README.md`
 ("Who edits what"), `CLAUDE.md` and `sdlc.md`:
 
-> The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`.
+> A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`.
+> The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's.
 
 That is the whole authorisation. It is not a standing instruction, and it
-covers no intent accepted after the message. These stay the owner's, never
-recorded or done without the owner's words naming them:
+covers no intent accepted after the message. These stay the maintainers', never
+recorded or done without a maintainer's words naming them:
 
 - `intent_accepted`, `spec_accepted` and `live_checked`;
-- every `/deliver`, merge, push, branch deletion, worktree removal and rebase
+- every `/deliver`, merge into `main` or another branch (except `npm run update-branch -- <id>`, which merges `main` into the intent's own branch at `/auto`'s update points, §123), push (except the intent's own branch through `npm run push-branch -- <id>`, never forced, never `main`, never another branch, never a raw `git push`), branch deletion, worktree removal and rebase
   of an intent branch (`npm run deliver` is never run, except
   `npm run deliver -- <id> --dry-run` at `/auto` step 8).
 
@@ -44,14 +45,23 @@ allows, in this conversation. A feature's run still stops once for
 As `/auto` step 0, without the id: you are the coordinator (the first entry of
 `git worktree list`) and on `main`. Stop and say so if not.
 
+Find `me` with `npm run whoami` (this clone's `<handle>@<computer>`; if it fails, stop with its message, as `/auto` step 0) and pass it
+to `drainScope` and `canMove`. The drain honours `holder:` (§110): an intent
+another person holds is not in the scope, is never authorised or moved, and the
+inbox lists it as `held by <who>` with `npm run hold -- <id>` (run on this
+computer, on the explicit request of the maintainer taking it over). An unheld intent, or one held by `me`, moves as
+before.
+
 ## 1. Start: record the scope
 
 1. Run `drainScope` over `npm run queue -- --json` (`node -e` or the
    library), with the ids the message names, if any. The result is exactly the
-   accepted, unmerged intents (or the named subset).
+   accepted, unmerged intents (or the named subset), minus those another person holds.
 2. For each id, when its run starts or resumes (as `/auto` step 1: on `main`
    before the branch exists, on the branch after), write
-   `auto_authorized: <today> by-agent    # owner: "<the message as written>"`
+   `auto_authorized: <stamp> by-agent <who>    # <who>: "<the message as written>"`
+   (the current UTC time to the minute, `YYYY-MM-DDTHH:MMZ`, and `npm run whoami`'s
+   person, as `/auto` step 1 writes it)
    and commit it (`§<id>: auto run started` or `auto run resumed`). The
    same comment goes on the `plan_approved` that `/auto` step 3 writes.
 3. Report every id the drain covers. An intent not in the list is not covered.
@@ -74,7 +84,7 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
    as background agents.
 4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`
    and mutant re-checks, `npm run e2e`, a live check, a trace or build a plan
-   names. Each agent's brief names the heavy step it may run, and the next
+   names, and an `npm run update-branch` (§123), which runs `npm run verify`. Each agent's brief names the heavy step it may run, and the next
    heavy step starts only after that agent reports. Keep the `/auto` step 10
    safety rules in every brief, unchanged.
 5. **Never poll, and set no timer.** A background agent's completion starts
@@ -90,31 +100,34 @@ As `/auto` step 0, without the id: you are the coordinator (the first entry of
   tip at that dry run) and again only after `main` moves. Otherwise a ready
   intent does not move: it stays in the inbox as a delivery (`/deliver <id>`),
   so the loop can end. A recorded gate drops its stop from the inbox.
-  Every other stop stays in the inbox until the owner answers: each
+  Every other stop stays in the inbox until a maintainer answers: each
   `NEEDS_ANSWER` reason, `spec drafted` and `live check owed` while their gate
   is missing, `blocked_by record broken` (say "fix `blocked_by` in §<id>'s
   metadata.yml, then `/drain`"), `escalate, owner reads the diff`, `out of rounds`, and a
-  red or an error until the owner says the cause is cleared.
+  red or an error until a maintainer says the cause is cleared.
 - **One message may answer several stops**, if it names each gate or delivery
   as today: "spec accepted 114, live check approved 108, /deliver 109". Record
   each gate named, under its own rule (`by-agent`, the words quoted), run each
   `/deliver` as the `/deliver` skill runs it, one at a time, then start the
   next pass. Words that name no id authorise nothing.
-- After a merge the owner asked for, the next pass starts every intent the
-  merge unblocked. An open branch now behind `main` shows in the inbox as
-  `rebase <id>`, for the owner to ask for: the drain never rebases. A branch
+- After a merge a maintainer asked for, the next pass starts every intent the
+  merge unblocked. An open branch now behind `main` is brought up to date by its
+  own run at that run's next update point (`/auto` step 5 item 1a, step 7, step 8: `npm run
+  update-branch -- <id>`, a merge of `main` into the branch, never a rebase); a conflict shows in
+  the inbox as `rebase <id>`, for a maintainer to ask for: the drain never rebases and never
+  resolves a conflict. A branch
   with no commits beyond `main`'s old tip (a fresh spawn) is re-spawned from the
   new `main` instead, which changes no work.
 
 ## 4. The loop ends
 
 It ends when no intent can move (a ready intent dry-run at `main`'s current
-tip does not count as one) and none of its agents is running, when the
-owner interrupts, or after a red it cannot trace (`red verify` or `red
+tip does not count as one) and none of its agents is running, when a
+maintainer interrupts, or after a red it cannot trace (`red verify` or `red
 check:intent` that `/auto` would stop on): that run stops with its reason (step
 9 of `/auto`), nothing new starts, and the drain ends once the running agents
-have finished. Its last output is `npm run inbox`: every intent waiting on the
-owner, the stop, and the words that move it. `npm run sessions` shows the same
+have finished. Its last output is `npm run inbox`: every intent waiting on a
+maintainer, the stop, and the words that move it. `npm run sessions` shows the same
 list under "Waiting on you".
 
 **No ledger file.** The drain writes nothing of its own: a new coordinator

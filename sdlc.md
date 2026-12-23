@@ -10,7 +10,8 @@ Every change follows the same path; its **type** decides how much of it you
 do. Work from a Claude Code session started in the main checkout
 (`C:\Users\eric\src\heraklios`) — that is the **coordinator**, and it is
 where `CLAUDE.md`, the skills and the hooks load. The id is the next `§`
-number `npm run queue -- --next-id` prints.
+number `npm run queue -- --next-id` prints (it fetches `origin` and counts it
+too; `/intent` then claims the id with `npm run claim`, §111).
 
 ## The steps
 
@@ -19,7 +20,7 @@ number `npm run queue -- --next-id` prints.
 - Run `/intent` and describe the problem in your own words.
 - It creates `intents/<id>-<slug>/` with `intent.md` and `metadata.yml`, and
   proposes a type. When in doubt, the type is feature.
-- Read it. If it's right, `intent_accepted: <date>` is gate 1: your decision; you or the agent you ask records it.
+- Read it. If it's right, `intent_accepted: <stamp>` is gate 1: your decision; you or the agent you ask records it.
 
 **2. Spec — features only**
 
@@ -94,7 +95,7 @@ section gives the steps, each tagged `agent`, `agent, owner judges` or
 `heraklios-live-checker` agent do them, re-checks two itself and publishes a
 private page of screenshots and recordings, with a `result:` line in
 `review.md`. You read the page, do the owner-only steps, and approve; then
-`live_checked: <date>` goes in `metadata.yml` (it means "I read the
+`live_checked: <stamp>` goes in `metadata.yml` (it means "I read the
 live-check result, did the owner-only steps, and approve it"). If the
 evidence for a judged step is not enough, say so and that step becomes yours
 to run in the game. If you find a defect, leave the date empty and send it
@@ -134,9 +135,9 @@ and that any owed live check is recorded, and refuses if not
 to 5 without a prompt between them, and ends at step 6's door:
 
 - **Your message is a request to record one gate.** `/auto <id>` is your
-  request to record that intent's `plan_approved` (as `by-agent`, with a
-  comment naming it). `spec_accepted`, `live_checked` and `/deliver` stay yours.
-- **`/drain` is that request for several intents.** The owner's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# owner: "<the message>"`. An intent accepted later needs a new `/drain`. It runs the same steps and stops for the same reasons, and ends with `npm run inbox`.
+  request to record that intent's `plan_approved` (as a `by-agent` stamp
+  naming this clone's person, with a comment naming the request). `spec_accepted`, `live_checked` and `/deliver` stay yours.
+- **`/drain` is that request for several intents.** A maintainer's `/drain` (or `/drain <id> …`) message is the same request for each intent whose `intent_accepted` is recorded and which is not merged at that message (narrowed to the ids the message names, if any): `auto_authorized` and `plan_approved`, that run only, recorded as `# <who>: "<the message>"`. An intent accepted later needs a new `/drain`. The same `/auto <id>` or `/drain` message is also the request to run `npm run update-branch -- <id>` at `/auto`'s three update points, for that intent and that run; a maintainer's "update <id>" asks for it once, outside a run; a rebase, a conflict resolution and any other merge stay a maintainer's. It runs the same steps and stops for the same reasons, and ends with `npm run inbox`.
 - **A feature stops once, at the spec**, for your `spec_accepted`; a yes
   continues the run. A fix or refactor has no spec; an adjustment or
   experiment has no plan.
@@ -172,7 +173,7 @@ to 5 without a prompt between them, and ends at step 6's door:
 | Type | Use for | You record |
 | --- | --- | --- |
 | feature | new rules, new UI flows, anything with a design question | intent, spec, plan |
-| fix | a live defect; needs a test that fails first, and `follows_up: <id>` if an earlier § caused it | intent, plan |
+| fix | a live defect; needs a test that fails first, and `follows_up: <id>` if an earlier § caused it, plus `found:` (when it was found) | intent, plan |
 | refactor | structure changes, behaviour held constant | intent, plan |
 | adjustment | wording, README, config, constants — at most 5 files, 60 lines, no rule code | intent only |
 | experiment | throwaway probes; never merged into rule code as-is | intent only |

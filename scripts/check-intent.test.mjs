@@ -4,9 +4,9 @@
 // prove the CLI actually reads review.md (from the branch and from the
 // working tree) and refuses a merge check that can't see what's uncommitted.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 
@@ -26,8 +26,19 @@ const GIT_ENV = {
 
 let sandbox;
 let repo;
-const git = (...args) => execFileSync('git', args, { cwd: repo, env: GIT_ENV, encoding: 'utf8' }).trim();
-const check = (...args) => spawnSync(process.execPath, [CHECK, ...args], { cwd: repo, env: GIT_ENV, encoding: 'utf8' });
+// Guard (§124 S1): every git or check run happens in a sandbox under the OS
+// temp folder, never in this repository. Real paths on both sides, because on
+// Windows `tmpdir()` can be a short 8.3 name.
+const inside = (root, p) => {
+  const rel = relative(realpathSync.native(root), realpathSync.native(p));
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+};
+const inSandbox = (p, root = sandbox) => {
+  if (!root || !inside(root, p)) throw new Error(`refusing to run git outside the sandbox: ${p}`);
+  return p;
+};
+const git = (...args) => execFileSync('git', args, { cwd: inSandbox(repo), env: GIT_ENV, encoding: 'utf8' }).trim();
+const check = (...args) => spawnSync(process.execPath, [CHECK, ...args], { cwd: inSandbox(repo), env: GIT_ENV, encoding: 'utf8' });
 const write = (name, text) => writeFileSync(join(repo, DIR, name), text);
 const metadata = (liveChecked = '') =>
   [
@@ -44,6 +55,7 @@ const metadata = (liveChecked = '') =>
 
 beforeAll(() => {
   sandbox = mkdtempSync(join(tmpdir(), 'h28-check-'));
+  if (!inside(tmpdir(), sandbox)) throw new Error('sandbox is not under the OS temp folder');
   repo = join(sandbox, 'repo');
   mkdirSync(repo);
   git('init', '-q', '-b', 'main');
@@ -70,7 +82,7 @@ describe('check:intent and live checks, end to end', { timeout: 60_000 }, () => 
   it('reads a committed review.md in branch mode, from another checkout', () => {
     const r = check(BRANCH);
     expect(r.status, r.stdout + r.stderr).toBe(1);
-    expect(r.stdout).toMatch(/A live check is owed and not recorded.*## Live check/);
+    expect(r.stdout).toMatch(/A live check is owed and not recorded.*## Live check.*set live_checked: <stamp> in/);
   });
 
   it('reads review.md in working-tree mode', () => {
@@ -90,6 +102,22 @@ describe('check:intent and live checks, end to end', { timeout: 60_000 }, () => 
     expect(br.stdout).toMatch(/A live check is owed/); // what git holds still lacks the date
   });
 
+  it('the guard refuses a cwd outside the sandbox and accepts the sandbox (§124)', () => {
+    expect(() => inSandbox(process.cwd())).toThrow(/outside the sandbox/);
+    expect(inSandbox(repo)).toBe(repo);
+  });
+
+  it('the git and check helpers themselves refuse a cwd outside the sandbox (F2)', () => {
+    const real = repo;
+    repo = process.cwd();
+    try {
+      expect(() => git('status')).toThrow(/outside the sandbox/);
+      expect(() => check('--help')).toThrow(/outside the sandbox/);
+    } finally {
+      repo = real;
+    }
+  });
+
   it("fails the branch-mode check while review.md is changed but not committed, in the branch's own checkout", () => {
     // The round-1 case: a fresh report on disk that the merge check can't see.
     const committed = metadata('2026-10-16');
@@ -103,6 +131,19 @@ describe('check:intent and live checks, end to end', { timeout: 60_000 }, () => 
     } finally {
       git('checkout', '-q', '--', join(DIR, 'review.md'));
     }
+  });
+
+  it("fails the branch-mode check while review-history.md is untracked, in the branch's own checkout (§124 B18)", () => {
+    // Runs after the test above has committed the date.
+    write('review-history.md', '# Round 1 (history)\n');
+    try {
+      const r = check(BRANCH);
+      expect(r.status, r.stdout).toBe(1);
+      expect(r.stdout).toMatch(/changes not committed to feat\/97-probe/);
+    } finally {
+      rmSync(join(repo, DIR, 'review-history.md'), { force: true });
+    }
+    expect(git('status', '--porcelain')).toBe('');
   });
 
   it('passes once the date is committed, from either checkout', () => {
@@ -202,8 +243,8 @@ describe('check:intent and the size budget, end to end', { timeout: 120_000 }, (
   const baseline = (n) => `${JSON.stringify({ [BIG]: n }, null, 2)}\n`;
   let box;
   let r; // the sandbox repository
-  const sh = (...args) => execFileSync('git', args, { cwd: r, env: GIT_ENV, encoding: 'utf8' }).trim();
-  const run = (...args) => spawnSync(process.execPath, [CHECK, ...args], { cwd: r, env: GIT_ENV, encoding: 'utf8' });
+  const sh = (...args) => execFileSync('git', args, { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' }).trim();
+  const run = (...args) => spawnSync(process.execPath, [CHECK, ...args], { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' });
   const put = (rel, text) => {
     mkdirSync(dirname(join(r, rel)), { recursive: true });
     writeFileSync(join(r, rel), text);
@@ -242,6 +283,18 @@ describe('check:intent and the size budget, end to end', { timeout: 120_000 }, (
 
   afterEach(() => {
     rmSync(box, { recursive: true, force: true });
+  });
+
+  it('the sh and run helpers themselves refuse a cwd outside the sandbox (F2)', () => {
+    newRepo(true);
+    const real = r;
+    r = process.cwd();
+    try {
+      expect(() => sh('status')).toThrow(/outside the sandbox/);
+      expect(() => run('--help')).toThrow(/outside the sandbox/);
+    } finally {
+      r = real;
+    }
   });
 
   it('fails a branch that grows a budgeted file past its ceiling, in branch and working-tree mode', () => {
@@ -319,5 +372,50 @@ describe('check:intent and the size budget, end to end', { timeout: 120_000 }, (
     const r2 = run();
     expect(r2.status, r2.stdout).toBe(1);
     expect(r2.stdout).toMatch(/scripts\/fresh\.mjs has 530 lines, over 500, and is not in scripts\/size-baseline\.json/);
+  });
+});
+
+// §123 B18: an update merge from main is information on the branch, never part of the verdict.
+describe('check:intent and update merges from main (§123 B18)', { timeout: 60_000 }, () => {
+  let box;
+  let r;
+  const sh = (...args) => execFileSync('git', args, { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' }).trim();
+  const put = (rel, text) => {
+    mkdirSync(dirname(join(r, rel)), { recursive: true });
+    writeFileSync(join(r, rel), text);
+  };
+  afterEach(() => rmSync(box, { recursive: true, force: true }));
+
+  it('prints updates from main: <n> and keeps the same verdict as without the update', () => {
+    box = mkdtempSync(join(tmpdir(), 'h123-check-'));
+    r = join(box, 'repo');
+    mkdirSync(r);
+    sh('init', '-q', '-b', 'main');
+    sh('config', 'core.autocrlf', 'false');
+    put('README.md', 'probe\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', 'init');
+    sh('checkout', '-q', '-b', 'feat/95-upd');
+    put('intents/95-upd/intent.md', '# 95\n');
+    put('intents/95-upd/spec.md', '# 95\n');
+    put('intents/95-upd/plan.md', '# 95\n');
+    put('intents/95-upd/metadata.yml', ['id: 95', 'slug: upd', 'type: feature', 'status: in-review', 'intent_accepted: 2026-10-08', 'spec_accepted: 2026-10-08', 'plan_approved: 2026-10-08', 'live_checked: ', ''].join('\n'));
+    put('intents/95-upd/review.md', 'verdict: attest\ntier: attested\nlive-check: not-needed\n');
+    put('docs/own.md', 'own\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', '\u00a795: work');
+    const run = () => spawnSync(process.execPath, [CHECK, 'feat/95-upd'], { cwd: inSandbox(r, box), env: GIT_ENV, encoding: 'utf8' });
+    const before = run();
+    expect(before.stdout).not.toContain('updates from main');
+    sh('checkout', '-q', 'main');
+    put('docs/main.md', 'main\n');
+    sh('add', '.');
+    sh('commit', '-q', '-m', '\u00a79: main moves');
+    sh('checkout', '-q', 'feat/95-upd');
+    sh('merge', '-q', '--no-ff', '-m', '\u00a795: update from main (abc1234)', 'main');
+    const after = run();
+    expect(after.stdout).toContain('  note:  updates from main: 1');
+    expect(after.status).toBe(before.status);
+    expect(after.stdout.split('\n')[0]).toBe(before.stdout.split('\n')[0]);
   });
 });

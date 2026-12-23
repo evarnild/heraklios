@@ -8,6 +8,7 @@ import { diffReadNeeded, GATE_FIELDS, parseGate, TYPE_RULES } from '../../script
 import { blockedText } from '../../scripts/queue-lib.mjs';
 import { setKeys } from '../../scripts/deliver-lib.mjs';
 import { BLOCKER_STOPS, BY_HAND, DIFF_READ, LIVE_CHECK, NEEDS_ANSWER, READY, SPEC_GATE, startsWithAny } from '../../scripts/stops-lib.mjs';
+import { parseNamedStamp } from '../../scripts/maintainers-lib.mjs';
 
 /** The roles a session can be launched in (spec B5). Anything else is refused. */
 export const ROLES = ['implementer', 'reviewer', 'auto'];
@@ -16,7 +17,6 @@ export const IMPLEMENTER_AGENT = 'heraklios-implementer';
 
 const TERMINAL = new Set(['done', 'abandoned', 'deferred']);
 const ID_RE = /^[0-9]+$/;
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** True for an intent id the routes accept: digits only, so it can never be an option or a path. */
 export function validId(id) {
@@ -93,14 +93,15 @@ export function gateAllowed(gate, { metadata, specExists, planExists, reviewHead
 }
 
 /**
- * The new metadata.yml text with `gate:` set to a bare date and every other
- * line untouched. A bare date is the owner's own gate (intents/README.md →
- * "Who edits what", "You write it directly"); the click is that act.
+ * The new metadata.yml text with `gate:` set to `value` and every other line
+ * untouched. `value` is the person's own stamp, `YYYY-MM-DDTHH:MMZ
+ * <handle>@<computer>` (§110 B7; intents/README.md → "Who edits what"): the
+ * click is that person's own act, so never the by-agent form, and never a bare date.
  */
-export function gateWrite(text, gate, date) {
+export function gateWrite(text, gate, value) {
   if (!GATE_FIELDS.includes(gate)) throw new Error(`${gate} is not a gate`);
-  if (!DATE_RE.test(date)) throw new Error(`date must be YYYY-MM-DD, got "${date}"`);
-  const keys = { [gate]: date };
+  if (parseNamedStamp(value)?.by !== 'owner') throw new Error(`value must be YYYY-MM-DDTHH:MMZ <handle>@<computer>, got "${value}"`);
+  const keys = { [gate]: value };
   // Accepting a draft intent also moves it to accepted (intents/README.md, "Who edits what"); no other gate or status is touched (§58).
   if (gate === 'intent_accepted' && /^status:[ \t]*draft[ \t]*(#.*)?\r?$/m.test(text)) keys.status = 'accepted';
   return setKeys(text, keys);
@@ -149,15 +150,34 @@ function gateStep(metadata, files) {
  * intent and who does it. `files` is `{ spec, plan }` (do they exist);
  * `worktree` is `{ exists, session }` with the sessions-view state text.
  */
-export function nextStep({ metadata, reviewHeader, liveResult, worktree, files = {} }) {
+export function nextStep({ metadata, reviewHeader, liveResult, worktree, files = {}, held = null }) {
   if (!metadata) return { step: 'No metadata.yml', owner: 'none' };
   if (TERMINAL.has(metadata.status)) return { step: `Nothing: ${metadata.status}`, owner: 'none' };
+  if (held) return { step: held, owner: 'none' }; // §112 B16: the other computer's work is not this page's to move
   if (worktree?.session === 'needs you') return owner('Answer the waiting session');
   const gated = gateStep(metadata, files);
   if (gated) return gated;
   if (metadata.status === 'in-review') return reviewStep(metadata, reviewHeader, liveResult);
   if (!worktree?.exists) return owner('Spawn the worktree');
   return agent('Implementer builds, then sets status: in-review');
+}
+
+/**
+ * §112 B16: the reason every button of an intent is off when another
+ * computer holds it (the queue row's `where` is `elsewhere`), else null. A
+ * finished intent has nothing to hand over.
+ */
+export function heldElsewhere(intent) {
+  if (intent?.where !== 'elsewhere' || TERMINAL.has(intent.status)) return null;
+  return `Held by ${intent.holder}: work there, or hand it over (npm run hold -- ${intent.id})`;
+}
+
+/** The buttons an intent can have, each `{ allowed, reason }`; the page draws them and the routes enforce the same verdict. */
+export const BUTTONS = ['spawn', 'remove', 'auto', 'implementer', 'reviewer', 'gate', 'ship'];
+
+export function buttonsVerdict(intent) {
+  const reason = heldElsewhere(intent);
+  return Object.fromEntries(BUTTONS.map((b) => [b, reason ? { allowed: false, reason } : { allowed: true, reason: null }]));
 }
 
 /**
@@ -213,7 +233,7 @@ export function roleLaunch(role, { id, slug, worktreePath, mainPath, brief, bran
     port ? `Its dev port is ${port}.` : null,
     `Read intents/${id}-${slug}/ (intent, spec, plan) and CLAUDE.md, then start the plan's subtasks in order.`,
     `Use absolute paths in the worktree and leave the main checkout ${mainPath} alone.`,
-    'Never push, merge, rebase or record a gate. When `npm run verify` is green and the work is done, set `status: in-review` in metadata.yml and commit.',
+    'Never merge, rebase or record a gate. Never push, except this intent\'s own branch through `npm run push-branch -- <id>`: never forced, never `main`, never another branch; never a raw `git push`. Run it after each `## Progress` commit and after the `in-review` commit; on `rejected` or `refused`, stop and report. When `npm run verify` is green and the work is done, set `status: in-review` in metadata.yml and commit.',
     brief ? `\n${brief}` : null,
   ];
   return { cwd: worktreePath, prompt: lines.filter((l) => l !== null).join('\n'), agent: IMPLEMENTER_AGENT };
@@ -231,10 +251,13 @@ const AUTO_BASE = (id) =>
  * (null/empty: no run yet, or a session closed mid-run). Returns
  * `{ allowed, reason, confirmText }`: when `allowed` is false, `reason` says
  * why and where the stop is answered; when true, `confirmText` is what the
- * page's confirm shows, naming what the click means for that stop. Used by the
+ * page's confirm shows, naming what the click means for that stop. `holding`
+ * is the refusal text when another person holds the intent. Used by the
  * page (via /api/state) and enforced by the launch route, so a POST cannot skip it.
  */
-export function autoLaunch(autoStopped, id = '<id>') {
+export function autoLaunch(autoStopped, id = '<id>', holding = null) {
+  // §110 B10: another <handle>@<computer> holds the intent (or this clone is unknown): the server refuses too.
+  if (holding) return { allowed: false, reason: holding };
   const stop = typeof autoStopped === 'string' ? autoStopped.trim() : '';
   const base = AUTO_BASE(id);
   if (startsWithAny(stop, NEEDS_ANSWER)) {

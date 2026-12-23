@@ -2,6 +2,8 @@
 // REVIEW-POLICY.md → "Merging", the metadata.yml bookkeeping edit,
 // the resumable step plan and the merge message. No git, no fs: tested in
 // deliver-lib.test.mjs. The git half is scripts/deliver.mjs.
+import { lintCapOf, withLintCap } from './main-sync-lib.mjs';
+import { LIMIT } from './size-budget-lib.mjs';
 
 /** The seven steps of a ship run, in order (spec B5). */
 export const STEPS = [
@@ -63,11 +65,13 @@ const NO_REASON = [
  */
 export function routeReasonStated(reviewText) {
   const negated = (line) => NO_REASON.some((re) => re.test(line));
-  let inTypeCheck = false;
+  let skipped = false;
   for (const line of reviewText.split(/\r?\n/)) {
     if (/^# Round\b/.test(line)) break;
-    if (/^## /.test(line)) inTypeCheck = /^## Type check\b/.test(line);
-    if (inTypeCheck) continue;
+    // `## Earlier rounds` is skipped like `## Type check` (§124 B19): a reason
+    // stated about a previous round is not this round's.
+    if (/^## /.test(line)) skipped = /^## (?:Type check|Earlier rounds)\b/.test(line);
+    if (skipped) continue;
     if (/\bROUTE\b/.test(line) && /\breason\b/i.test(line) && !negated(line)) return true;
   }
   return false;
@@ -97,22 +101,39 @@ export function konmariCommits(konmariText) {
 /**
  * Whether the post-review commit `commit` ({hash, files}) is accepted
  * (REVIEW-POLICY.md → "Merging" rule 1; §61 F1 option b). Accepted when
- *  - it touches only the intent's review.md, metadata.yml, konmari.md or files under its live-check/ folder (the
+ *  - it touches only the intent's review.md, review-history.md (§124 B18),
+ *    metadata.yml or konmari.md, or files
+ *    under its own live-check/ folder (the fallback page, §109; the committed evidence
+ *    copy, §110 B14) (the
  *    record is committed on its own, so a discard revert never deletes it), or
  *  - its hash is listed in konmari.md (a tidy-up commit or its revert) and it
  *    touches nothing else inside the intent's folder than konmari.md: a
  *    listed commit may change code, never the intent, spec, plan or gates.
- * A merge commit (`merge: true`) is never accepted: its file list would hide
- * what it brings in.
+ * A merge commit (`merge: true`) is accepted only when deliver.mjs marked it
+ * `clean: true` (§123 B14: an update from main whose tree is exactly git's merge
+ * of its two parents, deliver.mjs → commitsAfter); otherwise its file list would
+ * hide what it brings in.
  */
 function commitAccepted(commit, listed, intentDir) {
-  if (commit.merge) return false;
-  const own = new Set([`${intentDir}/review.md`, `${intentDir}/metadata.yml`, `${intentDir}/konmari.md`]);
+  if (commit.merge) return commit.clean === true;
+  const own = new Set([
+    `${intentDir}/review.md`,
+    `${intentDir}/review-history.md`,
+    `${intentDir}/metadata.yml`,
+    `${intentDir}/konmari.md`,
+  ]);
   if (commit.files.every((f) => own.has(f) || f.startsWith(`${intentDir}/live-check/`))) return true;
   const hash = commit.hash.toLowerCase();
   if (!listed.some((h) => hash.startsWith(h))) return false;
   return commit.files.every((f) => !f.startsWith(`${intentDir}/`) || f === `${intentDir}/konmari.md`);
 }
+
+/** B15: how a commit that blocks the delivery reads in the stop. */
+const strayText = (c) => (c.merge ? `${c.hash.slice(0, 7)} merge (not a clean merge of main: ${c.why ?? 'unknown'})` : `${c.hash.slice(0, 7)} (${c.files.join(', ') || 'no files'})`);
+
+/** B15: one line per update merge deliver accepted after reviewed-commit (`commits` as commitsAfter lists them). */
+export const acceptedUpdateLines = (commits) =>
+  commits.filter((c) => c.merge && c.clean === true).map((c) => `accepted after reviewed-commit: ${c.hash.slice(0, 7)} update from main (clean merge of ${String(c.p2).slice(0, 7)})`);
 
 /**
  * REVIEW-POLICY.md → "Merging", preconditions 1 to 3, from values the caller
@@ -142,10 +163,10 @@ export function checkPreconditions({ reviewHeader, isAncestor, commits, konmariT
   const listed = konmariCommits(konmariText);
   const stray = commits.filter((c) => !commitAccepted(c, listed, intentDir));
   if (stray.length) {
-    const what = stray.map((c) => `${c.hash.slice(0, 7)} (${c.files.join(', ') || 'no files'})`).join('; ');
+    const what = stray.map(strayText).join('; ');
     return fail(
       'unreviewed-changes',
-      `changed since the reviewed commit besides review.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
+      `changed since the reviewed commit besides review.md, review-history.md, metadata.yml, konmari.md and the commits konmari.md lists: ${what}.`,
     );
   }
   if (!checkIntent) return { ok: true };
@@ -184,17 +205,53 @@ export function setKeys(text, values) {
   return out.join('');
 }
 
-/** `merged:` and `status: done` (spec B5.5). */
-export function markMerged(text, hash, date) {
-  return setKeys(text, {
-    merged: `${hash}    # ${date}, merged by Claude on the owner's explicit request in chat`,
-    status: 'done',
-  });
+/**
+ * Sets `key: value` after the line of key `after`, keeping every other line
+ * and each line's ending. Replaces the key's line when it already exists (an
+ * old file has no such line, an empty one has `key:`). Throws if `after` is absent.
+ */
+export function insertAfterKey(text, after, key, value) {
+  const lines = splitLines(text);
+  const isKey = (line, k) => new RegExp(`^${k}:`).test(line);
+  const at = lines.findIndex((l) => isKey(l, key));
+  if (at >= 0) {
+    lines[at] = `${key}: ${value}${endingOf(lines[at])}`;
+    return lines.join('');
+  }
+  const i = lines.findIndex((l) => isKey(l, after));
+  if (i < 0) throw new Error(`metadata.yml has no ${after} line`);
+  const eol = endingOf(lines[i]);
+  if (eol) lines.splice(i + 1, 0, `${key}: ${value}${eol}`);
+  else lines.splice(i, 1, `${lines[i]}\n`, `${key}: ${value}`); // the anchor was the last line, with no ending
+  return lines.join('');
 }
 
-/** `live_checked:` on the owner's word (spec B5.1); `words` is quoted, so any " in it becomes '. */
-export function markLiveChecked(text, date, words) {
-  return setKeys(text, { live_checked: `${date} by-agent    # owner: "${words.replace(/"/g, "'")}"` });
+/** `merged:`, `delivered:` (the stamp of the person who asked) and `status: done` (§110 B6). */
+export function markMerged(text, hash, stamp, who) {
+  const merged = setKeys(text, { merged: `${hash}    # merged on ${who}'s explicit request`, status: 'done' });
+  return insertAfterKey(merged, 'merged', 'delivered', `${stamp} ${who}`);
+}
+
+/** `live_checked:` on a person's word (B6); `words` is quoted, so any " in it becomes '. */
+export function markLiveChecked(text, stamp, who, words) {
+  return setKeys(text, { live_checked: `${stamp} by-agent ${who}    # ${who}: "${words.replace(/"/g, "'")}"` });
+}
+
+/** The arguments of `npm run deliver` (§46; moved here so deliver.mjs does not grow). */
+export function parseShipArgs(argv) {
+  const out = { id: null, liveChecked: null, dryRun: false, cleanup: false, trailers: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--live-checked') {
+      out.liveChecked = (argv[++i] ?? '').trim();
+      if (!out.liveChecked) throw new Error('--live-checked needs the maintainer words (quoted), not an empty string');
+    } else if (a === '--trailer') out.trailers.push(argv[++i] ?? '');
+    else if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--cleanup') out.cleanup = true;
+    else if (/^\d+$/.test(a) && out.id === null) out.id = a;
+    else throw new Error(`unexpected argument "${a}"`);
+  }
+  return out;
 }
 
 /** Whether metadata (parsed) already carries the bookkeeping: `status: done` and a merge hash. */
@@ -204,14 +261,15 @@ export function isBookkept(metadata) {
 }
 
 /** Commit message: subject, then the caller's attribution lines after a blank line (spec B9). */
-export function commitMessage(subject, trailers = []) {
+export function commitMessage(subject, trailers = [], note = '') {
   const lines = trailers.map((t) => t.trim()).filter(Boolean);
-  return lines.length ? `${subject}\n\n${lines.join('\n')}\n` : `${subject}\n`;
+  const body = [note, lines.join('\n')].filter(Boolean).join('\n\n');
+  return body ? `${subject}\n\n${body}\n` : `${subject}\n`;
 }
 
 /** The merge commit message (spec B5.3). */
-export function mergeMessage(id, title, trailers = []) {
-  return commitMessage(`Merge §${id}: ${title}`, trailers);
+export function mergeMessage(id, title, trailers = [], note = '') {
+  return commitMessage(`Merge §${id}: ${title}`, trailers, note);
 }
 
 /**
@@ -238,4 +296,86 @@ export function liveCheckFolders(id, names) {
   if (!/^\d+$/.test(String(id))) return [];
   const own = new RegExp(`^${id}-r\\d+(-coord)?$`);
   return names.filter((n) => own.test(n));
+}
+
+// ---- B8, B9: the shared counts at delivery ---------------------------------------
+
+/**
+ * The lint warning count in `npm run verify`'s output: the stylish summary's
+ * W (`✖ N problems (E errors, W warnings)`), or 0 for a green lint with no
+ * summary, which only counts when npm's `> eslint . --max-warnings` echo line
+ * is there. Anything else is 'unreadable' and the cap is left alone.
+ */
+export function warningCount(output) {
+  const m = /✖ \d+ problems? \(\d+ errors?, (\d+) warnings?\)/.exec(output ?? '');
+  if (m) return Number(m[1]);
+  return /^> eslint \. --max-warnings/m.test(output ?? '') ? 0 : 'unreadable';
+}
+
+/**
+ * B8: lowers (never raises) the lint cap to the measured warning count, and
+ * each size-baseline entry to the measured length, removing one that is at or
+ * under 500 lines or gone. `measured` is path -> lines of every budgeted file.
+ *
+ * @returns {{pkg?:string, baseline?:string, lines:string[]}}
+ */
+export function ratchetEdits({ pkgText, baselineText, measured, warnings }) {
+  const out = { lines: [] };
+  const cap = pkgText === null ? null : lintCapOf(pkgText);
+  if (cap !== null && warnings === 'unreadable') {
+    out.lines.push(`lint cap ${cap} left alone: the verify output could not be read`);
+  } else if (cap !== null && warnings < cap) {
+    out.pkg = withLintCap(pkgText, warnings);
+    out.lines.push(`lint cap ${cap} -> ${warnings}`);
+  }
+  if (baselineText === null) return out;
+  const baseline = JSON.parse(baselineText);
+  const next = {};
+  for (const [path, ceiling] of Object.entries(baseline)) {
+    const lines = measured[path];
+    if (lines === undefined || lines <= LIMIT) {
+      out.lines.push(`size-baseline ${path} ${ceiling} -> removed`);
+    } else if (lines < ceiling) {
+      next[path] = lines;
+      out.lines.push(`size-baseline ${path} ${ceiling} -> ${lines}`);
+    } else next[path] = ceiling;
+  }
+  if (Object.keys(baseline).length !== Object.keys(next).length || Object.keys(next).some((k) => next[k] !== baseline[k])) {
+    const eol = baselineText.includes('\r\n') ? '\r\n' : '\n';
+    out.baseline = `${JSON.stringify(next, null, 2).replace(/\n/g, eol)}${eol}`;
+  }
+  return out;
+}
+
+/** B9: `sampled: yes|no` in a review.md; every other byte stays. Throws when there is no `sampled:` line. */
+export function setSampled(reviewText, yes) {
+  const line = /^sampled:[^\r\n]*/m;
+  if (!line.test(reviewText)) throw new Error('review.md has no sampled: line');
+  return reviewText.replace(line, `sampled: ${yes ? 'yes' : 'no'}`);
+}
+
+/**
+ * §112 B17, the start: a Stop text when origin's copy of the intent's branch
+ * has commits the local one lacks (the other computer pushed to it), else null.
+ */
+export function remoteStartVerdict({ branch, remoteExists, remoteInLocal }) {
+  if (!remoteExists || remoteInLocal) return null;
+  return `the other computer pushed to ${branch}; bring it here first: git merge --ff-only origin/${branch} in the worktree`;
+}
+
+/**
+ * §112 B17, the remove step: what became of `origin/<b>`. `deleted origin/<b>`
+ * when it was deleted, `skipped` when origin has no such branch (or a fetch
+ * found none), `LEFT` with the exact command when its tip is not in main, the
+ * fetch failed or the delete failed. Never forced.
+ *
+ * @returns {{text:string, left:string|null}}
+ */
+export function remoteRemoveVerdict({ branch, fetched = true, remoteExists, remoteInMain, pushOk }) {
+  const command = `git push origin --delete ${branch}`;
+  if (!fetched) return { text: `could not fetch origin to check origin/${branch}`, left: `delete the remote branch once origin is reachable: ${command}` };
+  if (!remoteExists) return { text: `skipped origin/${branch} (origin has no such branch)`, left: null };
+  if (!remoteInMain) return { text: `LEFT origin/${branch} (its tip is not in main)`, left: `origin/${branch} holds commits main lacks; look, then run: ${command}` };
+  if (!pushOk) return { text: `could not delete origin/${branch}`, left: `run: ${command}` };
+  return { text: `deleted origin/${branch}`, left: null };
 }

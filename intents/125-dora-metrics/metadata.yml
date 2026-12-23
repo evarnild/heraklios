@@ -1,0 +1,35 @@
+# generated-by: heraklios/intent@0.1.5
+# Copy to intents/<id>-<slug>/metadata.yml. Format is flat on purpose —
+# scripts/intent-check-lib.mjs parses it without a YAML dependency.
+id: 125
+slug: dora-metrics
+holder: eric@new-lenovo
+type: feature            # feature | fix | refactor | adjustment | experiment
+status: done
+title: sdlc:scan reports the four DORA metrics from the project's own records
+review_tier:             # empty = REVIEW-POLICY.md's path table decides; set only to raise it (attested | reviewed)
+# Gates: `YYYY-MM-DDTHH:MMZ <handle>@<computer>` (UTC, to the minute) when a maintainer
+# recorded it, or `YYYY-MM-DDTHH:MMZ by-agent <handle>@<computer>` when an agent did on
+# that person's words (`npm run whoami` prints the person). Old `YYYY-MM-DD` and
+# `YYYY-MM-DD by-agent` stay valid. Leave empty until passed.
+intent_accepted: 2026-12-21T16:09Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 125 /auto 125"
+spec_accepted: 2026-12-21T16:27Z by-agent eric@new-lenovo    # eric@new-lenovo: "125 all recommended, spec accepted 125"
+plan_approved: 2026-12-21T16:41Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 125" (auto_authorized 2026-12-21T16:09Z); gap settled: "125 g1 a"
+live_checked:            # only when review.md says live-check: owed — the day you approved the live-check result (review.md -> ## Live check links its page)
+merged: a493ad7    # merged on eric@new-lenovo's explicit request
+delivered: 2026-12-22T09:34Z eric@new-lenovo
+konmari:                 # empty, or `skip` (the owner's words in a comment): skips the KonMari tidy-up step. NOT a gate
+auto_authorized: 2026-12-21T16:09Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 125 /auto 125"
+auto_round: 3
+auto_stopped: ready for /deliver
+follows_up:              # fix only: id of the intent whose change caused this defect, if known
+links:
+  - intents/26-ai-sdlc-kit    sdlc:scan and the grid's origin
+  - intents/113-delivery-with-a-moving-main    what a delivery does
+  - intents/123-auto-update-branch-from-main    update merges are not deployments
+  - intents/124-templates-fit-the-work    review.md's layout, which the scan reads
+# Hard prerequisites only: "cannot be built correctly until that intent is
+# merged". One per line, `<id>    <reason>`. Not a gate: any agent drafting the
+# intent, spec or plan may write it. Related work stays in links.
+blocked_by:
+  # - 13    its test checks the growth

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { isKnownStop, NEEDS_ANSWER, parseAutoColumn, stopKind } from './stops-lib.mjs';
+import { CONFLICT, isKnownStop, NEEDS_ANSWER, parseAutoColumn, stopKind } from './stops-lib.mjs';
 
 describe('stopKind', () => {
   const cases = [
@@ -27,6 +27,9 @@ describe('stopKind', () => {
     ['ship dry-run blocked', 'red'],
     ['worktree held by another session', 'red'],
     ['too many sessions', 'red'],
+    ['update from main red', 'red'],
+    ['update from main conflict', 'conflict'],
+    ['update from main conflict: a.txt', 'conflict'],
     ['something nobody listed', 'red'],
   ];
   for (const [reason, kind] of cases) it(`${JSON.stringify(reason)} is ${kind}`, () => expect(stopKind(reason)).toBe(kind));
@@ -39,6 +42,15 @@ describe('stopKind', () => {
       if (/^(<reason>|empty)/.test(r)) continue;
       expect(isKnownStop(r), r).toBe(true);
     }
+  });
+  it('the two push stops are known stops (§112 B4)', () => {
+    expect(isKnownStop('branch push rejected')).toBe(true);
+    expect(isKnownStop('branch push refused')).toBe(true);
+  });
+  it('the two update stops are known stops (§123 B20)', () => {
+    expect(isKnownStop('update from main red')).toBe(true);
+    expect(isKnownStop('update from main conflict')).toBe(true);
+    expect(CONFLICT).toEqual(['update from main conflict']);
   });
   it('the needs-answer list keeps "critical finding"', () => expect(NEEDS_ANSWER).toContain('critical finding'));
 });

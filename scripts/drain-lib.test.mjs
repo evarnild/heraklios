@@ -36,6 +36,8 @@ describe('canMove', () => {
     'out of rounds, open findings below',
     'red verify',
     'agent error',
+    'update from main red',
+    'update from main conflict',
   ]) {
     it(`does not move a stop at "${stop}"`, () => expect(canMove(entry(111, { gates: 'I·-·-', auto: `auto · r1 · ${stop}` }))).toBe(false));
   }
@@ -118,5 +120,23 @@ describe('blockerIds', () => {
   it('ignores blockers listed only by merged or stopped intents', () => {
     const b = [{ id: 9, reason: '' }];
     expect(blockerIds([entry(1, { status: 'done', blocked_by: b }), entry(2, { status: 'deferred', blocked_by: b })]).size).toBe(0);
+  });
+});
+
+describe('the drain honours holder: (\u00a7110 F2)', () => {
+  const me = 'eric@desk';
+  it('skips an intent another person holds: not in scope, never moves', () => {
+    const held = entry(111, { holder: 'ana@laptop' });
+    expect(canMove(held, { me })).toBe(false);
+    expect(drainScope([held, entry(112)], [], me)).toEqual([112]);
+  });
+  it('moves an unheld intent and one held by me', () => {
+    expect(canMove(entry(111, { holder: null }), { me })).toBe(true);
+    expect(canMove(entry(111, { holder: me }), { me })).toBe(true);
+    expect(drainScope([entry(111, { holder: me }), entry(112, { holder: null }), entry(113, { holder: 'ana@laptop' })], [], me)).toEqual([111, 112]);
+  });
+  it('judges no holder without me (as before)', () => {
+    expect(canMove(entry(111, { holder: 'ana@laptop' }))).toBe(true);
+    expect(drainScope([entry(111, { holder: 'ana@laptop' })])).toEqual([111]);
   });
 });

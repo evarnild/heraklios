@@ -17,6 +17,8 @@ function fakeRunner(answer = () => ({ code: 0, stdout: '', stderr: '' })) {
   const runner = {
     calls,
     answer,
+    /** Calls that are not the page's reads (queue, sessions, inbox): what a write route ran. */
+    writes: () => calls.filter((c) => !/(queue|sessions|inbox)\.mjs$/.test(String(c.cmd[1]))),
     async run(file, args, opts) {
       calls.push({ cmd: [file, ...args], cwd: opts.cwd });
       return runner.answer(file, args, opts);
@@ -78,7 +80,11 @@ const scriptsAnswer = (queue = QUEUE, sessions = SESSIONS, inbox = INBOX) => (fi
   return { code: 0, stdout: 'ok-out', stderr: '' };
 };
 
-function setup({ files, answer, sessions, today } = {}) {
+const NOW = () => new Date('2026-10-24T09:05:41Z');
+const ME = { ok: true, who: 'eric@desk' };
+const STAMP = '2026-10-24T09:05Z eric@desk';
+
+function setup({ files, answer, sessions, now, whoami } = {}) {
   const runner = fakeRunner(answer ?? scriptsAnswer());
   const fs = fakeFs({
     [`${WT}/intents/52-orch/metadata.yml`]: metaText(),
@@ -89,7 +95,7 @@ function setup({ files, answer, sessions, today } = {}) {
     'C:/pub/style.css': 'y',
     ...files,
   });
-  const handle = createHandler({ runner, fs, sessions, root: ROOT, port: PORT, publicDir: 'C:/pub', today: today ?? (() => '2026-10-24') });
+  const handle = createHandler({ runner, fs, sessions, root: ROOT, port: PORT, publicDir: 'C:/pub', now: now ?? NOW, whoami: whoami ?? (() => ME) });
   return { runner, fs, handle };
 }
 
@@ -168,13 +174,13 @@ describe('spawn and remove (spec B4)', () => {
   it('runs exactly node scripts/spawn-intent.mjs <id> in the main checkout', async () => {
     const { runner, handle } = setup();
     const res = await handle(post('/api/spawn/52'));
-    expect(runner.calls).toEqual([{ cmd: script('spawn-intent.mjs', '52'), cwd: ROOT }]);
+    expect(runner.writes()).toEqual([{ cmd: script('spawn-intent.mjs', '52'), cwd: ROOT }]);
     expect(payload(res)).toEqual({ ok: true, code: 0, output: 'ok-out' });
   });
   it('remove adds --remove as its own argument', async () => {
     const { runner, handle } = setup();
     await handle(post('/api/remove/52'));
-    expect(runner.calls).toEqual([{ cmd: script('spawn-intent.mjs', '52', '--remove'), cwd: ROOT }]);
+    expect(runner.writes()).toEqual([{ cmd: script('spawn-intent.mjs', '52', '--remove'), cwd: ROOT }]);
   });
   it('remove is refused while a session runs on the intent, spawn is not', async () => {
     const { runner, handle } = setup({ sessions: { runningFor: (id) => id === '52' } });
@@ -183,16 +189,16 @@ describe('spawn and remove (spec B4)', () => {
     expect((await handle(post('/api/spawn/52'))).status).toBe(200);
   });
   it('reports a script failure with its output instead of hiding it', async () => {
-    const { handle } = setup({ answer: () => ({ code: 1, stdout: '', stderr: 'refused: unmerged' }) });
+    const { handle } = setup({ answer: (f, a) => (a[0].endsWith('spawn-intent.mjs') ? { code: 1, stdout: '', stderr: 'refused: unmerged' } : scriptsAnswer()(f, a)) });
     expect(payload(await handle(post('/api/remove/52')))).toEqual({ ok: false, code: 1, output: 'refused: unmerged' });
   });
   it('allows one write at a time per intent, and a different intent meanwhile', async () => {
     let release;
     const gate = new Promise((r) => (release = r));
     const { runner, handle } = setup({
-      answer: async () => {
+      answer: async (f, a) => {
         await gate;
-        return { code: 0, stdout: '', stderr: '' };
+        return scriptsAnswer()(f, a);
       },
     });
     const first = handle(post('/api/spawn/52'));
@@ -202,15 +208,29 @@ describe('spawn and remove (spec B4)', () => {
     release();
     expect((await first).status).toBe(200);
     expect((await other).status).toBe(200);
-    expect(runner.calls.map((c) => c.cmd.at(-1))).toEqual(['52', '53']);
+    expect(runner.writes().map((c) => c.cmd.at(-1))).toEqual(['52', '53']);
   });
 });
 
 describe('GET /api/state (spec B3)', () => {
+  it('carries origin/main moving from the main row of sessions --json, in the same two script calls (§113 B16)', async () => {
+    const moved = { ahead: 2, deliveries: [{ id: '60', who: 'eric@new-lenovo' }], ageSeconds: 120 };
+    const main = { id: null, branch: 'main', path: ROOT, status: null, originMain: moved, session: { state: 'no events', since: null, ageSeconds: null, detail: '' } };
+    const { runner, handle } = setup({ answer: scriptsAnswer(QUEUE, [...SESSIONS, main]) });
+    const body = payload(await handle(get('/api/state')));
+    expect(body.originMain).toEqual(moved);
+    expect(body.originMainLine).toBe('origin/main moved: +2 (§60 delivered by eric@new-lenovo), fetched 2 min ago — npm run deliver brings main up to date, or git merge --ff-only origin/main');
+    expect(runner.calls).toHaveLength(3); // queue, sessions, inbox: nothing added
+    expect(Array.isArray(body.worktrees)).toBe(true);
+    const quiet = payload(await setup().handle(get('/api/state')));
+    expect(quiet.originMain).toBeNull();
+    expect(quiet.originMainLine).toBeNull();
+  });
+
   it('runs queue --json and sessions --json and derives each next step, the owner first', async () => {
     const { runner, handle } = setup();
     const res = await handle(get('/api/state'));
-    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json'), script('sessions.mjs', '--json'), script('inbox.mjs', '--json')].sort());
+    expect(runner.calls.map((c) => c.cmd).sort()).toEqual([script('queue.mjs', '--json', '--no-fetch'), script('sessions.mjs', '--json', '--no-fetch'), script('inbox.mjs', '--json', '--no-merge-check')].sort());
     const body = payload(res);
     expect(body.inbox).toEqual(INBOX); // the page shows what inbox.mjs says, not a copy of its own (§115 B9)
     expect(body.intents.map((i) => [i.id, i.next.step, i.next.owner])).toEqual([
@@ -276,11 +296,11 @@ describe('GET /api/state (spec B3)', () => {
 });
 
 describe('gate buttons (spec B8)', () => {
-  it('writes a bare date on the worktree metadata.yml and commits only that file', async () => {
+  it('writes the stamp on the worktree metadata.yml and commits only that file', async () => {
     const { runner, fs, handle } = setup();
     const res = await handle(post('/api/gate/52/spec_accepted'));
     expect(payload(res)).toEqual({ ok: true, output: '§52: spec_accepted recorded (orchestrator)' });
-    expect(fs.writes).toEqual([[`${WT}/intents/52-orch/metadata.yml`, metaText({ spec_accepted: '2026-10-24' })]]);
+    expect(fs.writes).toEqual([[`${WT}/intents/52-orch/metadata.yml`, metaText({ spec_accepted: STAMP })]]);
     const rel = 'intents/52-orch/metadata.yml';
     const gitCalls = runner.calls.filter((c) => c.cmd[0] === 'git');
     expect(gitCalls).toEqual([
@@ -289,10 +309,18 @@ describe('gate buttons (spec B8)', () => {
     ]);
     expect(gitCalls.some((c) => c.cmd.includes('--author') || c.cmd.some((a) => /Co-Authored/.test(a)))).toBe(false);
   });
+  it('refuses with whoami\'s message, writing and committing nothing, when this clone is unknown', async () => {
+    const { runner, fs, handle } = setup({ whoami: () => ({ ok: false, error: 'This clone has no computer name.' }) });
+    const res = await handle(post('/api/gate/52/spec_accepted'));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toBe('This clone has no computer name.');
+    expect(fs.writes).toEqual([]);
+    expect(runner.calls.filter((c) => c.cmd[0] === 'git')).toEqual([]);
+  });
   it('writes on main, in the main checkout, for an intent without a branch', async () => {
     const { runner, fs, handle } = setup();
     await handle(post('/api/gate/29/intent_accepted'));
-    expect(fs.writes).toEqual([[`${ROOT}/intents/29-grid/metadata.yml`, metaText({ id: '29', slug: 'grid', status: 'accepted', intent_accepted: '2026-10-24' })]]);
+    expect(fs.writes).toEqual([[`${ROOT}/intents/29-grid/metadata.yml`, metaText({ id: '29', slug: 'grid', status: 'accepted', intent_accepted: STAMP })]]);
     expect(runner.calls.filter((c) => c.cmd[0] === 'git').map((c) => c.cwd)).toEqual([ROOT, ROOT]);
   });
   it('refuses a gate whose precondition fails, writing and committing nothing', async () => {
@@ -312,7 +340,7 @@ describe('gate buttons (spec B8)', () => {
     const files = { [`${WT}/intents/52-orch/review.md`]: 'verdict: attest\nlive-check: owed\n\n## Live check\n- result: pass\n' };
     const { fs, handle } = setup({ files });
     expect((await handle(post('/api/gate/52/live_checked'))).status).toBe(200);
-    expect(fs.writes[0][1]).toContain('live_checked: 2026-10-24\n');
+    expect(fs.writes[0][1]).toContain(`live_checked: ${STAMP}\n`);
     const plain = setup();
     expect((await plain.handle(post('/api/gate/52/live_checked'))).status).toBe(409);
   });
@@ -373,31 +401,31 @@ describe('ship (spec B9)', () => {
     const words = 'I ran it "twice"; rm -rf / && echo $HOME --trailer x';
     const res = await handle(post('/api/ship/52', { live: `  ${words}  ` }));
     expect(payload(res).ok).toBe(true);
-    expect(runner.calls).toEqual([
+    expect(runner.writes()).toEqual([
       { cmd: script(...dry), cwd: ROOT },
       { cmd: script('deliver.mjs', '52', '--live-checked', words), cwd: ROOT },
     ]);
     expect((await handle(post('/api/ship/52', {}))).status).toBe(409); // the dry-run was consumed
-    expect(runner.calls).toHaveLength(2);
+    expect(runner.writes()).toHaveLength(2);
   });
   it('runs the real ship without --live-checked when no words are given', async () => {
     const { runner, handle } = setup();
     await handle(post('/api/ship/52?dry=1'));
     await handle(post('/api/ship/52', {}));
-    expect(runner.calls[1].cmd).toEqual(script('deliver.mjs', '52'));
+    expect(runner.writes()[1].cmd).toEqual(script('deliver.mjs', '52'));
   });
   it('a dry-run that fails does not unlock the real ship', async () => {
-    const { runner, handle } = setup({ answer: () => ({ code: 1, stdout: 'precondition: not reviewed', stderr: '' }) });
+    const { runner, handle } = setup({ answer: (f, a) => (a[0].endsWith('deliver.mjs') ? { code: 1, stdout: 'precondition: not reviewed', stderr: '' } : scriptsAnswer()(f, a)) });
     const res = await handle(post('/api/ship/52?dry=1'));
     expect(payload(res)).toEqual({ ok: false, code: 1, output: 'precondition: not reviewed' });
     expect((await handle(post('/api/ship/52', {}))).status).toBe(409);
-    expect(runner.calls).toHaveLength(1);
+    expect(runner.writes()).toHaveLength(1);
   });
   it('a dry-run for one id does not unlock another', async () => {
     const { runner, handle } = setup();
     await handle(post('/api/ship/52?dry=1'));
     expect((await handle(post('/api/ship/53', {}))).status).toBe(409);
-    expect(runner.calls).toHaveLength(1);
+    expect(runner.writes()).toHaveLength(1);
   });
   it('refuses overlong words and bad bodies before running the real ship', async () => {
     const { runner, handle } = setup();
@@ -406,7 +434,7 @@ describe('ship (spec B9)', () => {
     expect((await handle({ ...post('/api/ship/52'), body: '[1]' })).status).toBe(400);
     expect((await handle({ ...post('/api/ship/52'), body: '{nope' })).status).toBe(400);
     expect((await handle({ ...post('/api/ship/52'), bodyTooLarge: true })).status).toBe(413);
-    expect(runner.calls).toHaveLength(1);
+    expect(runner.writes()).toHaveLength(1);
   });
   it('refuses while a session runs on the intent', async () => {
     const { runner, handle } = setup({ sessions: { runningFor: () => true } });
@@ -493,6 +521,35 @@ describe('session routes (spec B5, B6)', () => {
     expect(sessions.calls).toEqual([]);
     expect((await handle(post('/api/sessions', { role: 'reviewer', id: '52' }))).status).toBe(200);
   });
+  it('refuses an Auto launch for an intent another person holds, launching nothing, and disables the button (§110)', async () => {
+    const held = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], holder: 'eric@laptop' }] };
+    const sessions = fakeSessions();
+    const { handle } = setup({ sessions, answer: scriptsAnswer(held) });
+    const res = await handle(post('/api/sessions', { role: 'auto', id: '52' }));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toContain('held by eric@laptop');
+    expect(payload(res).error).toContain('npm run hold -- 52');
+    expect(sessions.calls).toEqual([]);
+    const state = payload(await handle(get('/api/state')));
+    expect(state.me).toEqual({ who: 'eric@desk' });
+    expect(state.intents.find((i) => i.id === 52).autoLaunch.allowed).toBe(false);
+    // my own holder, or none, launches
+    const mine = setup({ sessions, answer: scriptsAnswer({ ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], holder: 'eric@desk' }] }) });
+    expect((await mine.handle(post('/api/sessions', { role: 'auto', id: '52' }))).status).toBe(200);
+  });
+  it('disables Auto, with whoami\'s message, when this clone is unknown', async () => {
+    const { handle } = setup({ whoami: () => ({ ok: false, error: 'no computer name' }) });
+    const state = payload(await handle(get('/api/state')));
+    expect(state.me).toEqual({ error: 'no computer name' });
+    expect(state.intents.find((i) => i.id === 52).autoLaunch).toEqual({ allowed: false, reason: 'no computer name' });
+  });
+  it('relays the spawn script\'s holder refusal and creates nothing itself (§110)', async () => {
+    const answer = (file, args) => (args[0].endsWith('spawn-intent.mjs') ? { code: 1, stdout: '', stderr: 'spawn: §52 is held by eric@laptop. To take it over: npm run hold -- 52' } : scriptsAnswer()(file, args));
+    const { handle } = setup({ answer });
+    const res = await handle(post('/api/spawn/52'));
+    expect(payload(res)).toMatchObject({ ok: false, code: 1 });
+    expect(payload(res).output).toContain('held by eric@laptop');
+  });
   it('launches an Auto session on an escalate stop (F13)', async () => {
     const sessions = fakeSessions();
     const { handle } = setup({ sessions, files: { [`${WT}/intents/52-orch/metadata.yml`]: metaText({ auto_stopped: 'escalate, owner reads the diff' }) } });
@@ -542,5 +599,64 @@ describe('session routes (spec B5, B6)', () => {
     expect(ok.status).toBe(200);
     expect(typeof ok.sse).toBe('function');
     expect((await handle(get('/api/sessions/s9/events'))).status).toBe(404);
+  });
+});
+
+describe('an intent held by the other computer (§112 B16, AC7)', () => {
+  const REASON = 'Held by eric@old-lenovo: work there, or hand it over (npm run hold -- 52)';
+  const elsewhere = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], source: 'origin', holder: 'eric@old-lenovo', where: 'elsewhere', remote: { ahead: 0, behind: 0 } }] };
+  const sessionsFake = () => {
+    const calls = [];
+    return { calls, runningFor: () => false, list: () => [], has: () => false, launch: (a) => (calls.push(a), { id: 's1' }), answer: () => false, stop: () => false, subscribe: () => () => {} };
+  };
+
+  it('shows location elsewhere, the next step, every button off with the reason, and the fetch time', async () => {
+    const { handle } = setup({ answer: scriptsAnswer(elsewhere, [{ id: '52', kind: 'elsewhere', branch: 'origin/feat/52-orch', path: null, session: { state: 'elsewhere (eric@old-lenovo)' } }]) });
+    const state = payload(await handle(get('/api/state')));
+    const i = state.intents.find((x) => x.id === 52);
+    expect(i.location).toEqual({ kind: 'elsewhere', holder: 'eric@old-lenovo', branch: 'origin/feat/52-orch', base: null });
+    expect(i.next).toEqual({ step: REASON, owner: 'none' });
+    expect(Object.keys(i.buttons)).toEqual(['spawn', 'remove', 'auto', 'implementer', 'reviewer', 'gate', 'ship']);
+    for (const b of Object.values(i.buttons)) expect(b).toEqual({ allowed: false, reason: REASON });
+    expect(i.worktree.exists).toBe(false); // the elsewhere sessions row is not a worktree
+    expect(state).toHaveProperty('fetchedAt', null);
+  });
+
+  it('answers 409 with the reason on spawn, remove, ship (dry and real), gate and every launch role, running nothing', async () => {
+    const sessions = sessionsFake();
+    const { runner, handle } = setup({ sessions, answer: scriptsAnswer(elsewhere) });
+    const posts = [
+      post('/api/spawn/52'),
+      post('/api/remove/52'),
+      post('/api/ship/52?dry=1'),
+      post('/api/gate/52/spec_accepted'),
+      ...['implementer', 'reviewer', 'auto'].map((role) => post('/api/sessions', { role, id: '52' })),
+    ];
+    for (const r of posts) {
+      const res = await handle(r);
+      expect(res.status, `${r.method} ${r.url}`).toBe(409);
+      expect(payload(res).error).toBe(REASON);
+    }
+    // only reads: queue/sessions/inbox and `git show`/`ls-tree` of origin's copy; no script and no commit ran
+    expect(runner.writes().filter((c) => !['show', 'ls-tree'].includes(c.cmd[1]))).toEqual([]);
+    expect(sessions.calls).toEqual([]);
+  });
+
+  it('the real ship is refused too, even after a dry-run was recorded for a free intent', async () => {
+    const { runner, handle } = setup();
+    await handle(post('/api/ship/52?dry=1'));
+    runner.answer = scriptsAnswer(elsewhere);
+    const res = await handle(post('/api/ship/52', {}));
+    expect(res.status).toBe(409);
+    expect(payload(res).error).toBe(REASON);
+    expect(runner.writes()).toHaveLength(1);
+  });
+
+  it('a finished intent is not held elsewhere, and an intent held here has every button on', async () => {
+    const mine = { ...QUEUE, inFlight: [{ ...QUEUE.inFlight[0], holder: 'eric@desk', where: 'here' }] };
+    const { handle } = setup({ answer: scriptsAnswer(mine) });
+    const i = payload(await handle(get('/api/state'))).intents.find((x) => x.id === 52);
+    expect(i.location.kind).toBe('worktree');
+    expect(i.buttons.spawn).toEqual({ allowed: true, reason: null });
   });
 });

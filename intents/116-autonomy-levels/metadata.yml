@@ -1,19 +1,20 @@
 # generated-by: heraklios/intent@0.1.5
 id: 116
 slug: autonomy-levels
+holder: eric@new-lenovo
 type: feature
 status: accepted
 title: An autonomy level, chosen when an intent is accepted, lets low-risk intents approve their own live check and deliver themselves
 review_tier:
 intent_accepted: 2026-12-20 by-agent    # owner: "accept 115 and 116"
-spec_accepted:
-plan_approved:
+spec_accepted: 2026-12-21T14:10Z by-agent eric@new-lenovo    # eric@new-lenovo: "116 all recommended, spec accepted 116"
+plan_approved: 2026-12-21T14:46Z by-agent eric@new-lenovo    # drain: eric@new-lenovo "/drain" (auto_authorized 2026-12-21T13:55Z); gaps settled: "take all recommendations for 116"
 live_checked:
 merged:
 konmari:
-auto_authorized:
+auto_authorized: 2026-12-22T12:02Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 116"
 auto_round:
-auto_stopped:
+auto_stopped: blocked by 112
 follows_up:
 links:
   - intents/104-report-first-review-agent-live-check
@@ -22,3 +23,5 @@ links:
 blocked_by:
   - 115    the drain is where automatic delivery runs
   - 110    gate lines name who recorded them; this adds a third kind of recorder
+  - 112    B14 removes remote branches through its B17
+  - 113    B8 extends its deliver; B12, B14 and B16 use its recompute, push loop and refusal

@@ -3,7 +3,7 @@ name: konmari
 description: Run the KonMari tidy-up step on one heraklios intent in its worktree — an Opus agent simplifies the intent's own change without changing behaviour, the coordinator re-checks it, and a failed check discards the tidy-up. Use after a review round reaches attest or escalate, from /auto or by hand. Coordinator only. Invoke as /konmari <id>.
 metadata:
   owner: evarnild
-  version: 0.1.0
+  version: 0.1.2
   scope: repository
   status: experimental
   review-tier: reviewed
@@ -39,7 +39,7 @@ Launch `heraklios-konmari` (model opus) in the worktree, in the foreground or
 with `run_in_background: true` and wait. The brief carries:
 
 - the intent id, slug, branch and `base`;
-- the diff to tidy (`git diff main...HEAD`, or `base...HEAD` for a later run);
+- the diff to tidy (`git diff main...HEAD` for the first run; for a later run the branch's own commits since `base`, `git log -p --first-parent --no-merges base..HEAD`, never `git diff base..HEAD`, which would hold what an update from `main` (`npm run update-branch`) brought, §123);
 - `docs/architecture.md` and the record format (the agent's own text has it);
 - the commit trailers of the session;
 - `/auto` step 10's safety rules, which the agent's text repeats.
@@ -65,7 +65,7 @@ In the worktree, one heavy command at a time:
 ## 4. The reviewer's read
 
 Delegate to `heraklios-reviewer` a read of **only the KonMari commits**
-(`git log base..HEAD`, `git diff base..HEAD`): do they stay within the reach
+(`git log -p --first-parent --no-merges base..HEAD`, so an update from `main` is not read as a tidy-up): do they stay within the reach
 (the diff's lines and what they duplicate, and lowering the ceiling of a
 budgeted file it shrank), change no test assertion or case,
 add no dependency or `eslint-disable`, and respect principles 5 to 12 of
@@ -75,14 +75,15 @@ add no dependency or `eslint-disable`, and respect principles 5 to 12 of
 
 Append (never rewrite) a section to the round's `review.md` holding each B16
 result marked **Coordinator, re-run**, and the reviewer's read. Commit it as
-`§<id>: konmari check`. The review that clears the branch has then seen the
+`§<id>: konmari check`. At the end the coordinator runs `npm run push-branch -- <id>` to push the
+agent's commits too (the konmari agent itself never pushes). The review that clears the branch has then seen the
 tidy-up, and pass 1 doesn't count the commits in `konmari.md` as refactoring
 mixed in.
 
 `reviewed-commit` does not move. `npm run deliver` and `REVIEW-POLICY.md` →
 "Merging" rule 1 accept, after it, the commits `konmari.md` lists under
-`## Tidied` and `## Reverted`, `konmari.md` itself and the usual `review.md`
-and `metadata.yml` commits, and nothing else. So `konmari.md` is committed in
+`## Tidied` and `## Reverted`, `konmari.md` itself and the usual `review.md`,
+`review-history.md` and `metadata.yml` commits, and nothing else. So `konmari.md` is committed in
 its own commit (`§<id>: konmari record`, only that file), separate from the
 `§<id> konmari:` tidy-up commits: a discard `git revert`s the tidy-up commits
 and must never delete the record.
@@ -108,8 +109,8 @@ Nothing here sends the run back to rework or stops it.
 
 ## Safety
 
-Never run `npm run deliver`; never merge, push, rebase or delete a branch or
-worktree; never record a gate; never write `konmari: skip` (only the owner, or
+Never run `npm run deliver`; never merge, rebase or delete a branch or
+worktree; never push (the coordinator alone runs `npm run push-branch -- <id>` at the end: never forced, never `main`, never another branch); never record a gate; never write `konmari: skip` (only the owner, or
 an agent on the owner's words in a comment); never touch a real `saves/`
 folder; never raise the lint warning cap; restore mutants by copy; finish with
 `git status --short` clean.

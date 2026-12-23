@@ -2,18 +2,18 @@
 id: 110
 slug: two-people-two-computers
 type: feature
-status: accepted
+status: done
 title: Two co-owners: each person, gate and delivery is named, and each intent has a holder
 review_tier:
 intent_accepted: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
 spec_accepted: 2026-12-19 by-agent    # owner: "spec accepted /auto 111 /auto 112 /auto 113"
 plan_approved: 2026-12-19 by-agent    # auto: owner "/auto 110" (auto_authorized 2026-12-19); spec gap answered: "keep 110's gates in the old form"
-live_checked:
-merged:
+live_checked: 2026-12-21 by-agent    # owner: "110 live checked"
+merged: f0e817a    # 2026-12-21, merged by Claude on the owner's explicit request in chat
 konmari:
 auto_authorized: 2026-12-19 by-agent    # owner: "accept 110 111 112 113 /auto 110"
-auto_round:
-auto_stopped:
+auto_round: 3
+auto_stopped: ready for /deliver
 follows_up:
 links:
   - intents/111-intent-ids-claimed-on-main    part of the same set

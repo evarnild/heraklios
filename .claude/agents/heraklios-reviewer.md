@@ -108,7 +108,7 @@ Do not accept a reported "green" without seeing it happen yourself.
    simplifications", that bullet must have moved out — but most work is not
    in that list, so absence is only a finding when the item was actually
    there.
-6. **Nothing touched `main` and nothing was pushed**, unless the prompt says
+6. **Nothing touched `main` and nothing was pushed except the intent's branch by `push-branch`** (never by you), unless the prompt says
    the operator has already merged deliberately.
 
 **`OVERVIEW.md` edits are not automatically a violation.** A sandboxed
@@ -142,8 +142,8 @@ agent to follow without asking (command and port, test-mode shortcut or
 seed, what to do, what they should see), each tagged `agent`, `agent, owner
 judges` or `owner only — <reason>` (`REVIEW-POLICY.md`). If you drive the
 browser yourself, report what you saw under "verified myself": that is
-evidence; the gate is the owner's approval of the `/live-check` result. A
-`check:intent` FAIL whose only error is an owed live check is the owner's
+evidence; the gate is a maintainer's approval of the `/live-check` result. A
+`check:intent` FAIL whose only error is an owed live check is the maintainer's
 to clear, not a rework finding.
 
 Write `## The change` on every report, and `diff-read: not-needed` unless the

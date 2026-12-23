@@ -42,6 +42,8 @@ Use: the Menu test-mode shortcuts
 its output and exit code.
 
 What the trial showed this can and cannot do: docs/runbook.md section 7.
+Keep the viewport at most 1280 px wide unless a step needs more: the screenshots
+are committed, scaled to that width.
 
 Record for each step: the tag, what you did, what you saw, pass | fail | not
 done (owner only), and the evidence: at least one screenshot per agent step

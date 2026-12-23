@@ -52,7 +52,7 @@ commits `konmari.md` lists (`## Tidied`, `## Reverted`) and the record's own
 commit, and blocks any other commit after the review.
 
 **The record.** Write `intents/<id>-<slug>/konmari.md`, first line
-`<!-- generated-by: heraklios/konmari@0.1.0 -->`, then:
+`<!-- generated-by: heraklios/konmari@0.1.2 -->`, then:
 
 ```
 # §<id> KonMari record

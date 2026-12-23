@@ -12,7 +12,13 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { GATE_FIELDS, parseMetadata } from './intent-check-lib.mjs';
-import { artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
+import { readMaintainersText } from './maintainers-io.mjs';
+import { reviewsOnRef } from './main-sync.mjs';
+import { parseMaintainers } from './maintainers-lib.mjs';
+import { doraLines } from './dora-format.mjs';
+import { readDoraRecords } from './dora-io.mjs';
+import { computeDora } from './dora-lib.mjs';
+import { outcomeChanges, updateMergeCounts, artefactOrigins, gateShares, metadataProblems, qualityByRun, parseReviewFields, qualityByTier, sampledReads, sampleDueCommand } from './scan-lib.mjs';
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -22,6 +28,7 @@ const flag = (name) => {
 const since = flag('--since') ?? isoDaysAgo(365);
 const asJson = args.includes('--json');
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8' }).trim();
+const people = parseMaintainers(readMaintainersText(process.cwd())).people;
 
 function isoDaysAgo(n) {
   return new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
@@ -59,11 +66,13 @@ if (existsSync('intents')) {
     const followsUp = typeof meta.follows_up === 'string' ? meta.follows_up : null;
     const merged = typeof meta.merged === 'string' ? meta.merged : null;
     const gates = Object.fromEntries(GATE_FIELDS.map((k) => [k, meta[k]]));
-    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates });
+    intents.push({ dir, id: meta.id, type: meta.type, status: meta.status, files, stamps, review, followsUp, merged, gates, holder: meta.holder, delivered: meta.delivered, found: meta.found });
   }
 }
 // --- `--sample-due`: the sampling rule, nothing else -----------------------
-const sampleDueOut = sampleDueCommand(args, intents);
+// §113 B10: with --sample-due, the reviews on origin/main (as last fetched) count too; this never fetches.
+const remote = args.includes('--sample-due') ? reviewsOnRef(process.cwd(), 'origin/main') : null;
+const sampleDueOut = sampleDueCommand(args, intents, remote === null ? null : remote.map((r) => ({ id: r.id, ...parseReviewFields(r.text) })));
 if (sampleDueOut) {
   if (sampleDueOut.stderr) console.error(sampleDueOut.stderr);
   if (sampleDueOut.stdout) console.log(sampleDueOut.stdout);
@@ -80,8 +89,9 @@ const log = git('log', '--first-parent', 'main', `--since=${since}`, '--format=%
     const [hash, date, ...rest] = l.split('\t');
     return { hash, date, subject: rest.join('\t') };
   });
-const isPlanOnly = (s) => /^Plan[:\s]/i.test(s);
-const changes = log.filter((c) => !isPlanOnly(c.subject));
+const changes = outcomeChanges(log);
+// §123 B18: the branch updates from main, counted apart from the changes above.
+const branchUpdates = updateMergeCounts(git('log', 'main', '--merges', `--since=${since}`, '--format=%s').split('\n').filter(Boolean));
 const referencesIntent = (s) => /§\s?\d+/.test(s) || /\b(feat|fix|refactor|adjust|exp)\/\d+-/.test(s);
 const reverts = changes.filter((c) => /^Revert\b/.test(c.subject));
 // Measure from the later of --since and the first change, so a young repo's
@@ -103,7 +113,7 @@ const isCommit = (hash) => {
     return false; // hash not in this clone
   }
 };
-const problems = metadataProblems(intents, isCommit);
+const problems = metadataProblems(intents, isCommit, people);
 const mergedInWindow = (i) => {
   if (!i.merged || !isCommit(i.merged)) return false;
   return git('show', '-s', '--format=%as', i.merged) >= since;
@@ -139,11 +149,14 @@ const report = {
     reverts: reverts.length,
     revertRate: changes.length ? Number((reverts.length / changes.length).toFixed(3)) : 0,
     byMonth,
+    branchUpdates,
   },
   perTier,
   perRun,
   problems,
   gateShares: gateShares(intents),
+  // §125: read-only, from local main (dora-io.mjs); printed after everything else.
+  dora: computeDora({ ...readDoraRecords(process.cwd(), intents), intents, since, now: new Date() }),
 };
 
 if (asJson) {
@@ -170,6 +183,7 @@ if (asJson) {
   console.log('\n## Outcome (first-parent commits on main, plan-only commits excluded)');
   console.log(`changes: ${r.outcome.changesOnMain} · per week: ${r.outcome.perWeek} · reference an intent/§: ${Math.round(r.outcome.intentReferenceRate * 100)}% · reverts: ${r.outcome.reverts} (${(r.outcome.revertRate * 100).toFixed(1)}%)`);
   console.log(`by month: ${Object.entries(r.outcome.byMonth).sort().map(([m, n]) => `${m}=${n}`).join(' ')}`);
+  console.log(`Branch updates from main: ${r.outcome.branchUpdates.total}${Object.keys(r.outcome.branchUpdates.byId).length ? ` (${Object.entries(r.outcome.branchUpdates.byId).map(([id, n]) => `\u00a7${id}=${n}`).join(' ')})` : ''}`);
   console.log('\n## Quality per review tier (merged, reviewed intents in the window)');
   const tiers = Object.entries(r.perTier);
   if (!tiers.length) console.log('no merged, reviewed intents yet');
@@ -180,4 +194,5 @@ if (asJson) {
     if (!rows.length) console.log(`${run}: none`);
     for (const [tier, q] of rows) console.log(`${run} · ${tier}: ${q.changes} change(s) · ${q.followUps} follow-up fix(es) · ${q.reverts} revert(s)`);
   }
+  for (const l of doraLines(r.dora)) console.log(l);
 }

@@ -1,0 +1,24 @@
+# generated-by: heraklios/intent@0.1.5
+id: 123
+slug: auto-update-branch-from-main
+holder: eric@new-lenovo
+type: feature
+status: done
+title: The coordinator brings a clean, locally held intent branch up to date with main by merging main into it
+review_tier: reviewed
+intent_accepted: 2026-12-21T14:51Z by-agent eric@new-lenovo    # eric@new-lenovo: "accept 123 /auto 123"
+spec_accepted: 2026-12-21T14:59Z by-agent eric@new-lenovo    # eric@new-lenovo: "123 all recommended, spec accepted 123"
+plan_approved: 2026-12-21T15:18Z by-agent eric@new-lenovo    # auto: eric@new-lenovo "/auto 123" (auto_authorized 2026-12-21T14:51Z); gaps settled: "123 G1 b G2 a"
+live_checked: 2026-12-22T13:09Z by-agent eric@new-lenovo    # eric@new-lenovo: "live check approved 123, /deliver 123"
+merged: 0627828    # merged on eric@new-lenovo's explicit request
+delivered: 2026-12-22T13:13Z eric@new-lenovo
+konmari:
+auto_authorized: 2026-12-21T15:19Z by-agent eric@new-lenovo    # eric@new-lenovo: "/auto 123"
+auto_round: 3
+auto_stopped: live check owed
+follows_up:
+links:
+  - intents/113-delivery-with-a-moving-main    main moving during a delivery; this handles open branches between deliveries
+  - intents/115-drain-coordinator    the drain's "never rebases" rule this amends
+blocked_by:
+  - 112    pushing an updated branch and reading origin's copy of it need §112's push-branch
