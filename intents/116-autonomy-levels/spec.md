@@ -321,6 +321,7 @@ Each becomes a code comment (or a policy sentence) where it is implemented.
 - **A7** (same words, F3 a): under `autonomy: deliver`, and after a lowering or an undo, a recorded `live_checked:` of any form counts only when the `review.md` in the commit that gave it names the current `reviewed-commit`. Otherwise it reads as not recorded, for `--auto` and for a plain `/deliver`. An intent that never had the level is unchanged. Changes B8; §137 generalises it.
 - **A8** (same words, F3 a): finishing an auto merge that a red `verify` left unbooked stops at `live-check` while the review owes a check and `main`'s record holds no approval that counts; `--live-checked` writes it to `main` first. Changes B14 (A2).
 - **A9** (same words, F5 b): the level refuses a change to its own rules: every script that `deliver.mjs`, `autonomy.mjs` or `check-intent.mjs` imports, directly or not, those three and `verify-run.mjs`, `maintainers.yml`, `intents/README.md`, `CLAUDE.md`, and the `verify` line of `package.json`. A test derives the script list from the imports. Such an intent runs as `supervised` does; its tier does not change. Changes B7.
+- **A10** (2026-12-23T11:52Z, eric@new-lenovo: "116 A9 a"): A9's list also holds `scripts/spawn-intent.mjs`, which a delivery runs to remove the worktree without importing it (the question called it `spawn.mjs`), and `scripts/verify-record-io.mjs`, which `verify-run.mjs` imports. Changes A9.
 
 ## Out of scope
 
