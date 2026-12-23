@@ -140,7 +140,7 @@ pushes" (point 6) and `agent.ts` line 6 "a future bot (Stage 2+)" (point 3).
 Commits: b995ea3e 7dbf262d f9f65da6 2de8a49d 
 
 Shipped: the eight points as the plan words them, and
-`scripts/instruction-refs-docs.test.mjs` (T1 to T7, 11 tests); `AGENTS.md` added to
+`scripts/instruction-refs-docs.test.mjs` (T1 to T7, 12 tests); `AGENTS.md` added to
 `CALLERS` in `push-rules-docs`. `agent.ts` changes in comments only.
 
 Seen failing on the old text first:
@@ -166,3 +166,25 @@ gives the two pushes as a short list.
 Checks: the seven `scripts/*-docs.test.mjs` files, 124 tests passed;
 `tsc --noEmit` and eslint on the changed code clean; `check:intent` PASS. `npm run
 verify`, `mutant` and e2e not run (memory); the coordinator runs `verify`.
+
+### 2026-12-23, rework after review round 1
+
+Commit: 7590388e. F1: `agent.ts` says "three interfaces", and T3 refuses "two
+(separate) interfaces" (no true sentence in either file uses the phrase). F2: the
+`npm run deliver` step label is `bookkeeping commit`; no other printed text, test
+or doc quoted the old label. F3 and F5: `AGENTS.md` says "each within the limits it
+and `CLAUDE.md` state", and T7 expects that sentence, the callers and the whole
+claim limit. F4: 11 corrected to 12 above; 13 tests now. F6 and F7: nothing, as
+told.
+
+Seen failing first: `not to match /two (separate )?interfaces/`;
+`expected 'bookkeeping commit (metadata.yml)' to be 'bookkeeping commit'`;
+`to contain 'each within the limits it and `CLAUDE.md` state ...'`. The callers and
+claim assertions passed at once, since the text already said both; their mutants
+show that they bite.
+
+Hand mutants, restored by copy, all killed: M6 (in `CLAUDE.md`, and in `agent.ts`),
+M20, M21, M22, M23.
+
+Checks: the seven doc-test files and `deliver-lib.test.mjs`, 200 tests passed;
+`tsc --noEmit` and eslint clean. `npm run verify`, `mutant` and e2e not run.
