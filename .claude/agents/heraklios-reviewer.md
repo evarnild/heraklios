@@ -82,8 +82,7 @@ tree's install. See `docs/runbook.md` §4.
 
 **Never run bare `npx tsc --noEmit` — it reports a FALSE GREEN.** With no
 local install `npx` silently downloads an unrelated registry package named
-`tsc` that exits 0 without type-checking anything. This has produced a bogus
-"clean" on this project more than once (`docs/runbook.md` §4). Always use the project's
+`tsc` that exits 0 without type-checking anything (`docs/runbook.md` §4). Always use the project's
 own binaries and check the exit code:
 
 ```bash
@@ -103,18 +102,17 @@ Do not accept a reported "green" without seeing it happen yourself.
    disagreement. The transcriptions contain OCR damage; a quote that has been
    silently tidied while being cited is a finding.
 2. **Whether the tests prove the rule, or only pass.** This is the highest-
-   value thing you do, and this project's repeated failure mode
-   (plan-history.md §6.6, §6.9, §15.6). **Enumerate mutations from `git diff` — one per
+   value thing you do: tests that pass whatever the code does are a repeated
+   failure mode here. **Enumerate mutations from `git diff` — one per
    changed behavioural line — not from a mental list of what the feature
-   does.** §15.6 shipped a self-review that mutation-tested the feature
-   thoroughly and missed two surviving mutants on lines the same diff had
-   changed. For each: revert it with `npm run mutant` (above), which runs the
+   does.** A list written from memory misses lines the same diff changed.
+   For each: revert it with `npm run mutant` (above), which runs the
    FULL suite, and confirm something fails. It checks that the file changed,
    so a patch that failed to apply never scores as a survivor (or worse, a
    false kill).
 3. **Every number in the prose.** Measurements in the intent's `plan.md`, `plan-history.md`, `README.md` and
-   test comments should be ones you can reproduce. Stale measurements have
-   been a finding twice.
+   test comments should be ones you can reproduce. A stale measurement is
+   a finding.
 4. **The engine/presentation boundary.** Rule logic in `src/engine/` or
    `src/data/` with tests; `src/scenes/` and `src/ui/` only wiring. Plus
    `CLAUDE.md`'s conventions: undo/history boundaries, `saveGame.ts` +

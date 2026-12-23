@@ -52,7 +52,7 @@ this skill allows, in this conversation.
   `YYYY-MM-DD by-agent`). If
   not, stop: a run starts from an accepted intent (`/intent` drafts one).
 - `npm run sessions` shows fewer than five other open intent sessions or
-  runs (`CLAUDE.md`, "about five"; B11 said three, now five). If a sixth would open, stop (B11).
+  runs (`CLAUDE.md`, "about five"). If a sixth would open, stop (B11).
 - The worktree, once it exists, is not held by a session you didn't start
   (`npm run sessions`: its row is not `working`, `idle` or `needs you`). If it
   is, stop (B11).
@@ -113,7 +113,7 @@ worktree. All of this skill's writes happen at a stop, a start or a round
 boundary, never while the implementer works.
 
 Then resume by the recorded `auto_stopped`, not by "the first step not done"
-(spec B13, amended). The reason text is the one the stop wrote (step 9); an
+(spec B13). The reason text is the one the stop wrote (step 9); an
 empty `auto_stopped` means the session closed mid-run, and falls back to
 **the first step whose work is not done**: spec, plan, worktree, build, then
 the review loop. In the review loop, a close mid-rework is told by round

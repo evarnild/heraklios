@@ -220,7 +220,7 @@ npm run sessions -- --log 30    # the raw event tail
   records the gate the type needs (`plan_approved` for feature/fix/refactor,
   `intent_accepted` for adjustment/experiment): a background
   `heraklios-implementer` agent working in the worktree. With a gate missing
-  it hands over as before. On completion the coordinator reports and offers
+  it reports the missing gate and hands the worktree over. On completion the coordinator reports and offers
   `/review`; outside an `/auto <id>` run (`.claude/skills/auto/SKILL.md`) it
   never runs it unprompted, and it never records a gate or merges.
 - **A launched implementer is not a session in `npm run sessions`.** Hooks

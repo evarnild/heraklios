@@ -49,8 +49,7 @@ Find `me` with `npm run whoami` (this clone's `<handle>@<computer>`; if it fails
 to `drainScope` and `canMove`. The drain honours `holder:` (§110): an intent
 another person holds is not in the scope, is never authorised or moved, and the
 inbox lists it as `held by <who>` with `npm run hold -- <id>` (run on this
-computer, on the explicit request of the maintainer taking it over). An unheld intent, or one held by `me`, moves as
-before.
+computer, on the explicit request of the maintainer taking it over). An unheld intent, or one held by `me`, moves.
 
 ## 1. Start: record the scope
 
