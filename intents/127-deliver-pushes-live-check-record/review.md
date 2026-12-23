@@ -181,3 +181,11 @@ Round 2 lists N4 as survived. That is true of the form N4b. Removing the default
 - **Coordinator, re-run:** P3a, P3b, N1 and M23 one at a time: all four killed, P3a by the new case only. Files restored from copies; the worktree is clean.
 - **Coordinator:** the new test case and its set-up read line by line.
 - On trust: that `push-branch` works against GitHub, and the gate stamps in `metadata.yml`.
+
+## KonMari check
+
+`konmari.md`: outcome: nothing to tidy. The step made no commit except its record (52d832bb).
+
+- **Coordinator, re-run:** `git diff b3480fc9..52d832bb` outside `intents/` is empty, so the code is the code of the `npm run verify` above (2806 passed, lint 17 warnings). That run was not repeated.
+- **Coordinator, re-run:** `npm run check:intent`: PASS.
+- No killed mutant to re-apply and no commit for a reviewer to read: no script or test changed.
