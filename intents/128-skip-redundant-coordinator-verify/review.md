@@ -1,127 +1,105 @@
 <!-- generated-by: heraklios/review@0.4.1 -->
-# §128 review, round 2 — The coordinator's re-check skips a verify the reviewer's run already covers, and an interrupted mutant run leaves nothing behind
+# §128 review, round 3 — The coordinator's re-check skips a verify the reviewer's run already covers, and an interrupted mutant run leaves nothing behind
 
 **What changed.** `npm run verify` writes a record of each run, `npm run verify:covered` says whether that record covers a commit (so `/auto` may skip its own verify), and `npm run mutant` applies, tests and restores a mutant so that an interrupted run is found and undone.
 
-**Verdict.** rework — the first reader found nothing to rework; the second reading found gaps in the instructions. 9 findings need rework, 0 of them your decision.
+**Verdict.** escalate — no finding needs rework. The second reading objects to 7 of 39 hunks; the coordinator judged none of its points needs rework before the merge (F7 is the one to read).
 
-**You.** Nothing now. The coordinator has them fixed and starts round 3, the last of this run.
+**You.** Read `## Read before approving` and F7. The live check is owed before the merge: the coordinator runs it after the KonMari step, and you approve its result. If you want F7 to F10 fixed first, say "128 by hand".
 
-verdict: rework
+verdict: escalate
 tier: reviewed
-reviewed-commit: b4cc9869
-round: 2
-sampled: no
+reviewed-commit: 6741934d
+round: 3
+sampled: yes
 run: auto
 live-check: owed
 diff-read: not-needed
 
 ## Findings
 
-All 12 findings of round 1 that needed rework are closed as decided. I found no way for `verify:covered` to say `covered` without a complete green run on that same clean commit in that same worktree. The second reading agrees with that. None of the findings blocks and no script is wrong: F1, F5, F6 and F8 to F13 are sentences to change in the skills, the agent definitions, the policy and the runbook. F1 to F7 are the first reader's; F8 to F13, and the changes asked for in F1, F5 and F6, come from the second reading.
+The nine findings that round 2 sent back (F1, F5, F6, F8 to F13) are closed in every file that carries the sentence; `## Passes` has the list. Only texts and one doc test changed since round 2, no script. I found no case in the new texts that loops, waits for ever, loses a stop or skips a verify that was needed. The six notes below are all LOW and none blocks.
 
-**F1 · MEDIUM** `.claude/skills/auto/SKILL.md:339`, `.claude/skills/review/SKILL.md:80`, `.claude/skills/konmari/SKILL.md:68`, `.claude/agents/heraklios-{reviewer,konmari}.md`, `.codex/agents/heraklios-konmari.toml`, `REVIEW-POLICY.md:342` — in Windows PowerShell 5.1, double quotes inside `--replace` are dropped, and a mutant can then look killed when it is not.
+**F1 · LOW** `.claude/skills/auto/SKILL.md:343-344` and `:356-359`, `.claude/skills/konmari/SKILL.md:66` and `:72-73` — two sentences pull in different directions when a mutant that must be killed gives `no result` twice.
 - Blocks: no.
-- What I ran, in a throwaway repository with real vitest: `--find 'log.push(s);' --replace 'log.push("x");'`.
-  - Git Bash: `survived`, exit 3. This is right.
-  - PowerShell 5.1 (the only version on this machine): `applied … >>>log.push(x);<<<`, then `killed by a.test.mjs > greets`, exit 0. This is false.
-- The texts say only "In PowerShell leave it out", and ask for a comparison with the `applied` line only after a load error. Here the result is not a load error.
-- Why it does not block: it needs PowerShell, and a `--replace` with a double quote where `--find` has none. A `--find` with a double quote matches nothing and is refused. The changed text is printed on the line just above the result.
-- An empty `--replace ''` is also dropped there. That gives the usage message and exit 1, which is safe.
-- The fix, when these texts are next touched: "compare the `applied` line with the mutant you meant, every time", in the seven files and in the pinned sentence.
-
-Second reading: Git Bash has the same trap with double quotes around a `$`, and a changed text can also give a false `survived`.
-
-Needs rework: in every text with the recipe, ask to compare the `applied` line with the mutant you meant for every result, and to quote with single quotes. Change the pinned sentence with it.
-
-**F2 · LOW** `scripts/mutant-io.mjs:109-121` — an edit that someone else makes to the mutated file during a run is lost, and nothing says so.
-- Blocks: no.
-- I had the suite append a line to the file. The run ended with `killed`, exit 0, a clean status, and the line was gone.
-- This follows B7 ("restores by copy from the backup"), and the old hand-made recipe did the same. It sits badly with B9, where `--restore` refuses a file "edited since".
-- It needs someone to edit that one file in that worktree during the 2 to 5 minutes of a run.
-- A small later change: if the file is neither the mutant nor the original at the end, keep a copy beside the backup and print its path. That adds to B7, so it would be your decision.
+- "A second `no result` goes under Not checked" is right for a reviewer. In `/auto` step 6 the coordinator also compares each mutant with the reviewer's quote, and "any mismatch stops the run". In the KonMari check each one "must still be killed".
+- It needs a mutant quoted as killed that then crashes the suite twice, for example on a machine short of memory.
+- Strict reading: the run stops, or the tidy-up is dropped. Loose reading: the report lists it under Not checked, where you see it. Neither hides anything.
+- A later wording: "for a mutant quoted as killed, a second `no result` is a mismatch".
 
 Worth a look (no change needed).
 
-**F3 · LOW** `scripts/mutant-io.mjs:98-99` — two mutant runs started at the same moment can spoil the first one's backup.
+**F2 · LOW** `docs/runbook.md:311-313` — "the record stays, in phase `restoring`, and the next `--restore` copies the backup over whatever the file holds" is not true when the restore failed because the backup is missing or damaged.
 - Blocks: no.
-- I started two on different files. The second was refused, but it had already written its own backup over the first's. The first then ended with `restore failed: the backup does not hash to the recorded original`, and `--restore` refused.
-- It is loud and nothing is lost: the mutant and record stay, `sessions`, `verify` and `deliver` report them, and the original is in git. The runbook covers this refusal.
-- The rules allow one mutant at a time, and the two starts must be within a fraction of a second. A backup name that carries the process id would close it.
+- I ran it with the backup deleted: exit 4, the record stays in phase `applied`, and the next `--restore` is refused and changes nothing. The bullet just above covers that refusal.
+- The advice, to save any edit first, is right in both cases.
 
 Worth a look (no change needed).
 
-**F4 · LOW** `scripts/mutant-io.mjs:111` — if the record is deleted during a run, the mutant stays in the worktree and the command says `killed`, exit 0.
+**F3 · LOW** `.claude/skills/konmari/SKILL.md:35-36` — "a run in progress is waited for" differs a little from `/auto` step 1, which it points to: "leave this intent for the next pass (outside a `/drain`, end the run and say so)".
 - Blocks: no.
-- I reproduced it. Afterwards `--status` says `no mutant`, the file still holds the mutant and `mutant.bak` is still there.
-- Only a person or agent deleting `mutant.json` by hand during a run causes it, and every text forbids writing there. `--restore` refuses while the process runs.
-- `git status --short` shows the file, every text asks for that check, and `verify:covered` then says `not covered`.
-- One extra check would close it: when the run's own record is gone, compare the file with the original and exit 4 if it differs.
+- Both are safe: nothing is written and nothing is stopped. With a reused process id, "waited for" has no end by itself, but `/auto` step 1, `/drain` and the runbook each give a way out.
 
 Worth a look (no change needed).
 
-**F5 · MEDIUM** `.claude/skills/auto/SKILL.md:99-102` — a leftover whose process id has been reused looks like a run in progress, and that intent then waits on every pass without a stop.
+**F4 · LOW** the mutant recipe in all seven files — none says that a run takes longer than two minutes.
 - Blocks: no.
-- This follows A4 ("never a stop"). `npm run sessions` still shows `mutant` and its start time, and `docs/runbook.md` §4 says how to check the process. The inbox shows nothing. I read this; I did not produce it.
-
-Second reading: in a drain it is worse. The intent still counts as able to move, so the passes repeat at once, or the drain ends and its last list does not name it. Nobody is told to check the process.
-
-Needs rework: in `/drain`, an intent left this way does not count as able to move until something else has finished, and the closing report names it with its process id and points to the runbook. A4 (never a stop) stays.
-
-**F6 · LOW** `.claude/skills/auto/SKILL.md:340-341` and the same sentence elsewhere — "`no result` … run it again" has no end for a mutant that always crashes the run.
-- Blocks: no.
-- A mutant that calls `process.abort()`, and one that only causes an unhandled rejection, both gave `no result`, exit 1. I expect the same answer each time. This is the safe direction (A1). A reviewer should list such a mutant as "no result", not repeat it for ever.
-
-Needs rework: "run it again once; a second `no result` goes under Not checked", in every text with the recipe.
-
-**F7 · LOW** `scripts/verify-covered.test.mjs`, `scripts/mutant.test.mjs`, `scripts/mutant-rules-docs.test.mjs` — a few lines are right but not pinned by a test.
-- Blocks: no.
-- **W17, W18** `scripts/verify-covered.mjs:28-29`: if the command compared the record's own Node version or `node_modules` marker with itself, no test would fail. The rule itself is tested in the library, and simply deleting either value would fail a test. I checked the real command by hand: both changes give `not covered`, exit 3.
-- **N16** `scripts/mutant.mjs:72`: no test checks that the default suite is `npm test`. My full run shows that it is, and live-check step 7 checks it again.
-- **X6, X7, X8, X9**: four sentences in the skills are not pinned. The main one is "The reviewer always runs it" in `/review`.
+- My full verify took 163 seconds in its tests, with 6 workers. If the agent's command tool ends a call after two minutes, the mutant is left behind or runs on unattended. I did not see this happen.
+- The new texts find and undo both cases, so the cost is time. "Allow 10 minutes for the command" in the recipe would prevent it.
 
 Worth a look (no change needed).
 
-**F8 · MEDIUM** `.claude/skills/auto/SKILL.md:315-323` (step 6) — a mutant left by the reviewer becomes a false `red verify` stop (second reading).
+**F5 · LOW** `scripts/mutant-rules-docs.test.mjs` — four sentences from the earlier rounds can be turned round without a red test.
 - Blocks: no.
-- The reviewer's mutant run is killed, but its report arrives. Step 6 comes first: `verify:covered` says `not covered`, so the coordinator runs `npm run verify`, and that refuses with exit 1 because of the mutant.
-- No finding explains that red, so the run stops with `red verify` and waits for you. `npm run mutant -- --restore` would have cleared it. The look for a left mutant comes only later, before the second reading, and on the Attested tier it never comes.
+- The one that matters is C1, `.claude/skills/auto/SKILL.md:137`: "(none given: write the earlier reason back and stop)" can become "go on". That sentence keeps a `decision needed` stop alive. The text itself is right. The others are C2, C3 and C4 in `## Mutants`.
+- Every sentence that this rework added is pinned.
 
-Needs rework: make `npm run mutant -- --status` the first action of step 6, handled as step 1 does.
+Worth a look (no change needed).
 
-**F9 · MEDIUM** `.claude/skills/auto/SKILL.md:93-96` — on a branch from before §128, a left mutant is passed over (second reading).
+**F6 · LOW** `.claude/skills/review/SKILL.md` section 1 — the reviewer runs `npm run verify` before section 3 looks for a left mutant.
 - Blocks: no.
-- The text says `Missing script` means "go on", and only mentions where such a mutant would show. It does not say to look.
-- The old `verify` does not refuse there. A mutant that no test catches leaves it green, and a relaunched implementer can commit and push it with its own work. Only `npm run deliver` would see it.
-- The update from `main` at a round start brings the script in, so it needs a round that is redone or an update that is skipped.
+- If the implementer left one, verify refuses, and section 1 calls a red verify an immediate `rework`. The refusal names the mutant, the file and the restore command, and the reviewer's definition has a paragraph on `--restore`, so I expect a reviewer to restore it and go on.
+- B12 lists where the look is required, and this place is not on the list.
 
-Needs rework: on `Missing script`, run the main checkout's script with `--status` from the worktree and handle its answer the same way. The missing script itself stays no stop (A3).
+Worth a look (no change needed).
 
-**F10 · MEDIUM** `.claude/skills/konmari/SKILL.md:34-38` — a good tidy-up can be thrown away because of a left mutant (second reading).
+**Carried over from round 2, unchanged, no action asked:**
+- its F2 (someone else's edit during a run is overwritten);
+- its F3 (two runs started at the same moment);
+- its F4 (the record deleted by hand during a run);
+- its F7 (a few right lines without a test).
+
+The scripts are identical to round 2's, so those descriptions still hold. They are in `review-history.md`.
+
+F7 to F10 come from the second reading. It also raised F1 and F3 on its own.
+
+**F7 · MEDIUM** `.claude/skills/auto/SKILL.md:258-260`, `:105-109` and `:137` — a question that waits for you can go to the implementer instead (second reading).
 - Blocks: no.
-- The look for a left mutant is in section 1, before the agent starts. If the agent's own mutant run is killed, section 3's `npm run verify` refuses, and section 6 then reverts the tidy-up. The revert can fail on the mutated file as well.
-- B12 says "before its check", and the check is section 3.
+- It needs three things at once: the round's `review.md` is written and holds a "Needs decision:" finding; the look for a left mutant just after it finds one; and that mutant cannot be restored.
+- The run then stops with `mutant left in worktree` and no `was:`, because the decision stop was not written yet. After your answer about the file, the rule for an empty `auto_stopped` relaunches the implementer with the findings, the open question among them.
+- `main` has the same gap when a session closes at that moment. This change adds a second way into it.
+- Why it does not block: it is rare, the finding still says "Needs decision:" in the report and in the implementer's brief, and a new review follows. A later fix: record the stop the report leads to, for example `was: decision needed`.
 
-Needs rework: look again at the start of section 3.
+Worth a look (no change needed).
 
-**F11 · MEDIUM** `.claude/agents/heraklios-reviewer.md:41-59`, `.claude/skills/review/SKILL.md:74-87`, `REVIEW-POLICY.md:334-348` — a mutant that only an e2e scenario catches is called survived (second reading).
+**F8 · LOW** `.claude/skills/auto/SKILL.md:101-104` — an edit of yours can be overwritten after a failed restore (second reading).
 - Blocks: no.
-- `npm run mutant` runs the unit tests only. `/auto`, `/konmari` and both KonMari definitions keep a by-hand route for such mutants. These three do not, although `/konmari` expects a review that recorded one as killed by a scenario.
-- In a run, the coordinator's own by-hand check then disagrees with the reviewer, and the run stops with `re-check mismatch`.
+- After a failed restore the record says `restoring`, and `--restore` then copies the backup whatever the file holds (B9). If you edit the file by hand and leave the record, the next `/auto` or `/drain` restores over your edit. The runbook warns you; the skills do not look at the phase.
+- Until it is changed: after a failed restore, save your edit elsewhere first.
 
-Needs rework: add the same by-hand paragraph to the three.
+Worth a look (no change needed).
 
-**F12 · MEDIUM** `.claude/skills/auto/SKILL.md:137` — your answer about a mutant can count as "I have read the diff" (second reading; the first reader saw the same for the Auto button).
+**F9 · LOW** `docs/runbook.md:276-313` — `tasklist` shows only the program's name, so another `node.exe` looks like the mutant run (second reading).
 - Blocks: no.
-- With `mutant left in worktree, was: escalate, owner reads the diff`, your next `/auto <id>` means "the file is settled". The row then follows the `escalate` row, where `/auto <id>` means "I have read the diff", and the run goes on.
+- `--status` prints how old the run is. One much older than ten minutes is not in progress. The runbook does not say so.
 
-Needs rework: for `was: escalate`, write the earlier reason back and stop, unless your message says that you read the diff.
+Worth a look (no change needed).
 
-**F13 · LOW** `docs/runbook.md` section 4 — a restore that failed is not described, and an edit can be lost there (second reading).
+**F10 · LOW** `.claude/agents/heraklios-reviewer.md:41-64`, `.claude/skills/review/SKILL.md:74-93`, `REVIEW-POLICY.md:334-353` — no advice for a line that occurs twice or a mutant of two lines (second reading).
 - Blocks: no.
-- After a failed restore (exit 4) the record says `restoring`. In that state `--restore` copies the backup over whatever the file holds, while the section promises that an edited file is refused. B9 decided that behaviour; only the text is wrong.
+- The command refuses such a mutant, as B7 decided. A reviewer can change a line next to it, or list it under Not checked. No text says so.
 
-Needs rework: add the exit 4 case, and say to save any edit elsewhere before running `--restore` again. Write `tasklist //FI` for Git Bash if the single slash fails there.
+Worth a look (no change needed).
 
 ## The change
 
@@ -134,16 +112,27 @@ Needs rework: add the exit 4 case, and say to save any edit elsewhere before run
 - `scripts/stops-lib.mjs` — the new red stop `mutant left in worktree`. (B12)
 - `.claude/skills/{auto,review,konmari,drain}/SKILL.md`, `.claude/agents/heraklios-{reviewer,konmari}.md`, `.codex/agents/heraklios-konmari.toml`, `REVIEW-POLICY.md` — the new rules, and the command in place of the hand-written copy recipe. (B4, B5, B6, B12, B13, A3, A4, plan G1 a)
 - `README.md`, `CLAUDE.md`, `sdlc.md`, `docs/runbook.md` — what the commands do, when they refuse, and how to restore. (B13, A2)
-- The test files and `scripts/test-support/tool-output.mjs` — AC1 to AC9 and the rework's tests. `scripts/templates-docs.test.mjs` follows the `/review` version number.
-- `intents/128-…/` — the four recorded decisions in `spec.md`, the implementer's Progress entries, and the coordinator's run fields.
+- The test files and `scripts/test-support/tool-output.mjs` — AC1 to AC9 and the reworks' tests. `scripts/templates-docs.test.mjs` follows the `/review` version number.
+- `intents/128-…/` — the recorded decisions in `spec.md`, the implementer's Progress entries, the earlier review rounds, and the coordinator's run fields.
 
-**Since round 1:** F1's test fix, `no result`, the `applied` line, tests for the guards F3 named, and the texts for F4 to F6 and F12 to F17. The only product code that changed is `mutant.mjs`, `mutant-lib.mjs` and one parameter in `mutant-io.mjs`. The update from `main` (269a0d0a) is a clean merge: its tree is exactly what `git merge-tree` gives.
+**Since round 2** (commit 9070fef7, ten files outside `intents/`):
+- The recipe asks to compare the `applied` line for every result, to use single quotes, and to repeat a `no result` only once.
+- `/auto` step 6 and the KonMari check look for a left mutant before they verify.
+- On an old branch the look is made with the main checkout's script.
+- An answer about a mutant no longer counts as "I have read the diff".
+- `/drain` does not repeat its passes for a run in progress, and names it at the end.
+- The reviewer, `/review` and the policy have the by-hand route for e2e-only mutants.
+- The runbook describes a restore that failed.
+
+The update from `main` (cceaa912) is a clean merge: its tree is exactly what `git merge-tree` gives, and it brought only `intents/` files.
 
 Every file is tied to a B item, an amendment or a plan step. No unplanned scope.
 
 ## Read before approving
 
-All 32 hunks on Reviewed paths are here, as `git diff -U0 main...HEAD` has them. That is more than ten, but each is a few lines of text and all are quoted, so no diff read is needed. The run's one HIGH finding (round 1's F12) was about these texts, and hunks 3, 6, 7, 16, 24, 30, 31 and 32 hold its fix. The other half of that fix is the `applied` line in `scripts/mutant.mjs:71`. One paragraph ("In Git Bash keep …") is the same in seven files on purpose; `scripts/mutant-rules-docs.test.mjs` checks it word for word.
+All 34 hunks on Reviewed paths are here, as `git diff -U0 main...HEAD` has them. That is more than ten, but each is a few lines of text and all are quoted, so no diff read is needed. **NEW** marks a hunk that is new or changed since b4cc9869: 3, 7, 10, 11, 14, 15, 20, 22, 24, 25, 26, 31, 33 and 34. The other 20 are identical to round 2, where the second reading agreed with them, except hunk 19 (its objection, round 2's F5, is met by hunks 20 and 22).
+
+The paragraph "In Git Bash keep …" is the same in seven files on purpose; `scripts/mutant-rules-docs.test.mjs` checks it word for word.
 
 **1.** `.claude/agents/heraklios-konmari.md:55`
 ```diff
@@ -151,7 +140,7 @@ All 32 hunks on Reviewed paths are here, as `git diff -U0 main...HEAD` has them.
 -`<!-- generated-by: heraklios/konmari@0.1.2 -->`, then:
 +`<!-- generated-by: heraklios/konmari@0.1.3 -->`, then:
 ```
-The stamp follows the skill's version (round 1's F17); a test compares the two.
+The stamp follows the skill's version; a test compares the two.
 Second reading: agrees.
 
 **2.** `.claude/agents/heraklios-konmari.md:88-90`
@@ -165,24 +154,26 @@ Second reading: agrees.
 The KonMari agent uses the tested command and may not write the records by hand; the safety words stay (B13, AC9).
 Second reading: agrees.
 
-**3.** `.claude/agents/heraklios-konmari.md:92-103`
+**3. NEW** `.claude/agents/heraklios-konmari.md:92-105`
 ```diff
-@@ -89,0 +92,12 @@ same bullet form as `## Tidied`.
+@@ -89,0 +92,14 @@ same bullet form as `## Tidied`.
 +  In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 +  `--replace` that starts with `/` can be changed on the way in. In PowerShell
 +  leave it out. `no result` (exit 1) means a red run that named no failing
-+  test, for example a crashed worker: run it again. For `killed by a load
-+  error`, compare the `applied` line with the mutant you meant. A mutant that
-+  does not parse proves nothing: fix the text and run it again. On a branch
-+  cut before §128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node
-+  <main checkout>/scripts/mutant.mjs` with the same options from the worktree,
-+  the main checkout written as `C:/…`.
++  test, for example a crashed worker: run it again once; a second `no result`
++  goes under Not checked. For every result, compare the `applied` line with
++  the mutant you meant: a shell can change the text, so quote `--find` and
++  `--replace` with single quotes. A mutant that does not parse proves nothing:
++  fix the text and run it again. On a branch cut before §128 there is no
++  `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
++  checkout>/scripts/mutant.mjs` with the same options from the worktree, the
++  main checkout written as `C:/…`.
 +  A mutant that only an e2e scenario can catch stays by hand: copy the file to
 +  your scratch folder first, apply the change, run the scenario, copy it back,
 +  and check that `git status --short` is clean.
 ```
-How to type the command, how to read its answer, what to do on an old branch, and the by-hand rule for e2e mutants (round 1's F12, F2, F13, F16). Round 1 asked for the e2e sentence in the skill only. Having it here too agrees with the skill and stops "only with `npm run mutant`" from contradicting it. The PowerShell half is incomplete (F1).
-Second reading: objection: F1 and F6.
+Closes round 2's F1 and F6 here: a text changed by the shell is noticed for every result, and a mutant that always crashes is tried twice, not for ever. Both sentences are pinned.
+Second reading: agrees.
 
 **4.** `.claude/agents/heraklios-reviewer.md:29-31`
 ```diff
@@ -216,12 +207,12 @@ Second reading: agrees.
 -cp "$TMPDIR/foo.bak" src/engine/foo.ts   # restore
 +MSYS_NO_PATHCONV=1 npm run mutant -- --file src/engine/foo.ts --find 'a > b' --replace 'a >= b' --name M1
 ```
-The example is a valid call and carries the prefix. I ran calls of this form with `%`, `&`, `|`, `<`, `^`, quotes and backslashes in the text, and each arrived unchanged.
+The example is a valid call, carries the prefix and uses single quotes, as hunk 7 now asks.
 Second reading: agrees.
 
-**7.** `.claude/agents/heraklios-reviewer.md:41-59`
+**7. NEW** `.claude/agents/heraklios-reviewer.md:41-64`
 ```diff
-@@ -43,5 +41,19 @@ git status --short                        # must be empty
+@@ -43,5 +41,24 @@ git status --short                        # must be empty
 -This matters on Windows: `sed -i` rewrites line endings, so a mutated file
 -stays "modified" even after the text is put back, and the obvious cleanup
 -(`git checkout --`) is the banned command. It is also the safer habit in
@@ -236,23 +227,28 @@ Second reading: agrees.
 +In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 +`--replace` that starts with `/` can be changed on the way in. In PowerShell
 +leave it out. `no result` (exit 1) means a red run that named no failing test,
-+for example a crashed worker: run it again. For `killed by a load error`,
-+compare the `applied` line with the mutant you meant. A mutant that does not
-+parse proves nothing: fix the text and run it again. On a branch cut before
-+§128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
++for example a crashed worker: run it again once; a second `no result` goes
++under Not checked. For every result, compare the `applied` line with the
++mutant you meant: a shell can change the text, so quote `--find` and
++`--replace` with single quotes. A mutant that does not parse proves nothing:
++fix the text and run it again. On a branch cut before §128 there is no
++`mutant` script: run `MSYS_NO_PATHCONV=1 node <main
 +checkout>/scripts/mutant.mjs` with the same options from the worktree, the
 +main checkout written as `C:/…`.
++A mutant that only an e2e scenario can catch stays by hand: copy the file to
++your scratch folder first, apply the change, run the scenario, copy it back,
++and check that `git status --short` is clean.
 +
 +If a run was interrupted, `npm run mutant -- --status` shows the record and
 +`npm run mutant -- --restore` brings the file back (`docs/runbook.md` §4). Never
 +write under `.git/heraklios/` yourself.
 ```
-It describes the command as the code behaves; I checked each exit code. See F1 for PowerShell and F6 for a mutant that always crashes.
-Second reading: objection: F11, F1 and F6.
+Closes F1, F6 and F11 here. In a manual review too, a mutant that only e2e catches now has a way to be reported as killed, with the copy made first.
+Second reading: objection: F10.
 
-**8.** `.claude/agents/heraklios-reviewer.md:106-109`
+**8.** `.claude/agents/heraklios-reviewer.md:111-114`
 ```diff
-@@ -94,4 +106,4 @@ Do not accept a reported "green" without seeing it happen yourself.
+@@ -94,4 +111,4 @@ Do not accept a reported "green" without seeing it happen yourself.
 -   changed. For each: revert it, run the FULL suite, confirm something fails.
 -   Guard your own harness — assert the file actually changed (`git diff
 -   --quiet` returns non-zero) before running, or a patch that failed to apply
@@ -262,7 +258,7 @@ Second reading: objection: F11, F1 and F6.
 +   so a patch that failed to apply never scores as a survivor (or worse, a
 +   false kill).
 ```
-The tool makes this check (`mutant-io.mjs:101`), and a test now proves it (mutant M5 is killed).
+The tool makes this check (`mutant-io.mjs:101`), and a test proves it.
 Second reading: agrees.
 
 **9.** `.claude/skills/auto/SKILL.md:6`
@@ -274,7 +270,7 @@ Second reading: agrees.
 The version the spec asks for.
 Second reading: agrees.
 
-**10.** `.claude/skills/auto/SKILL.md:87-110`
+**10. NEW** `.claude/skills/auto/SKILL.md:87-110` (changed: the `Missing script` bullet)
 ```diff
 @@ -86,0 +87,24 @@ this skill allows, in this conversation.
 +**A mutant left behind comes first (§128 B12).** On every start or resume,
@@ -283,10 +279,10 @@ Second reading: agrees.
 +skipped: run nothing and write nothing there.
 +
 +- `no mutant`: go on.
-+- `Missing script: "mutant"` means the branch predates §128: no stop, go on. A
-+  mutant left there by a run of the main checkout's script shows under `node
-+  <main checkout>/scripts/mutant.mjs --status`; a record there is handled as
-+  below, with that script.
++- `Missing script: "mutant"` means the branch predates §128: that is no stop.
++  Run `node <main checkout>/scripts/mutant.mjs --status` from the worktree
++  instead and handle its answer as these bullets say, with that script for
++  `--restore` too.
 +- A record whose pid is `running` is a run in progress, not a leftover: do not
 +  restore, write nothing, and leave this intent for the next pass (outside a
 +  `/drain`, end the run and say so). The same when `--restore` refuses because
@@ -302,16 +298,16 @@ Second reading: agrees.
 +  `was:` is kept, never nested). Never restore it by hand yourself.
 +
 ```
-B12 with A3 and A4: old branches go on, a run in progress is left alone, and an earlier stop reason is kept (round 1's F13, F14, F15). A record made with the main checkout's script is named here, where the leftover is looked for. A reused process id waits without a stop (F5).
-Second reading: objection: F9 and F5.
+Closes F9: on an old branch the coordinator now really looks. The missing script itself is still no stop, as A3 decided. I tried it in a repository without the script: `Missing script`, then this script from another folder found the left mutant and restored it.
+Second reading: objection: F8.
 
-**11.** `.claude/skills/auto/SKILL.md:137`
+**11. NEW** `.claude/skills/auto/SKILL.md:137` (changed: the sentence on `was: escalate`)
 ```diff
 @@ -112,0 +137 @@ the build step, then round 1.
-+| mutant left in worktree | the maintainer says the file is settled (`docs/runbook.md` §4): run `npm run mutant -- --status` again. Once it says `no mutant`: with `was: <earlier reason>` in the text, go on by that reason's own row, which still needs its answer (none given: write the earlier reason back and stop); with none, resume by the rule for an empty `auto_stopped`, above. The stop itself starts **no new round** |
++| mutant left in worktree | the maintainer says the file is settled (`docs/runbook.md` §4): run `npm run mutant -- --status` again. Once it says `no mutant`: with `was: <earlier reason>` in the text, go on by that reason's own row, which still needs its answer (none given: write the earlier reason back and stop); with none, resume by the rule for an empty `auto_stopped`, above. For `was: escalate`, write it back and stop unless the message says the maintainer read the diff. The stop itself starts **no new round** |
 ```
-The resume row checks the worktree again and does not lose a decision that still waits on you. This is also why an Auto click on such a stop is safe: it writes the earlier reason back and stops.
-Second reading: objection: F12.
+Closes F12: "the file is settled" can no longer pass as "I have read the diff". A `was: decision needed` still needs its own answer. Dropping the new sentence, or turning it round in two ways, fails a test.
+Second reading: agrees.
 
 **12.** `.claude/skills/auto/SKILL.md:258-260`
 ```diff
@@ -321,8 +317,8 @@ Second reading: objection: F12.
 +   worktree (the reviewer may have been interrupted) and handle a record as
 +   step 1 does. Commit it on the branch, then `npm run push-branch -- <id>`.
 ```
-The second reader never reads code with a mutant in it (B12).
-Second reading: agrees.
+The second reader never reads code with a mutant in it (B12). It stays useful after hunk 14, because step 6 runs mutants of its own.
+Second reading: objection: F7.
 
 **13.** `.claude/skills/auto/SKILL.md:306-309`
 ```diff
@@ -334,23 +330,20 @@ Second reading: agrees.
 +  `verify:covered` (§128 B5); the rest of the step 6 re-check applies to
 +  anything it commits before you act. After
 ```
-Closes round 1's F4: only step 6 may skip, as B5 says. A test pins the sentence.
+Only step 6 may skip, as B5 says. A test pins the sentence.
 Second reading: agrees.
 
-**14.** `.claude/skills/auto/SKILL.md:315`
+**14. NEW** `.claude/skills/auto/SKILL.md:315-325`
 ```diff
-@@ -286 +315 @@ reading of the report both cover the tidied code.
+@@ -286,3 +315,11 @@ reading of the report both cover the tidied code.
 -Before writing each round's `review.md`, re-run in the worktree, yourself:
-+Before writing each round's `review.md`, do these in the worktree, yourself:
-```
-Needed because verify is no longer always re-run (B4).
-Second reading: agrees.
-
-**15.** `.claude/skills/auto/SKILL.md:317-323`
-```diff
-@@ -288 +317,7 @@ Before writing each round's `review.md`, re-run in the worktree, yourself:
+-
 -- `npm run verify` and `npm run check:intent`;
-+- **`npm run verify:covered -- --commit <the reviewed commit>` first (§128
++Before writing each round's `review.md`, do these in the worktree, yourself:
++
++- **`npm run mutant -- --status` first (§128 B12)**, in the worktree, and
++  handle the answer as step 1 does. A left mutant turns `npm run verify` red;
++- **then `npm run verify:covered -- --commit <the reviewed commit>` (§128
 +  B4).** It reads the record `npm run verify` itself wrote and prints one line.
 +  `covered: …` (exit 0): do **not** run `npm run verify`; that line's files,
 +  tests and warnings are the counts you compare. `not covered: …` (exit 3),
@@ -358,12 +351,12 @@ Second reading: agrees.
 +  agent's text, and you never write or edit anything under `.git/heraklios/`;
 +- `npm run check:intent`, always;
 ```
-The heart of the change: the skip rests on the tool's answer only, and anything unclear runs verify. "Any error" also covers a branch that has no such script. Tests now pin both halves (X4, X5).
-Second reading: objection: F8. The skip rule itself is safe.
+Closes F8: a mutant left by the reviewer is restored before anything can turn red because of it, on both tiers. After an exact restore the reviewer's record still covers the commit, so the skip still works. The skip still rests on the tool's answer only. A test pins the order.
+Second reading: agrees.
 
-**16.** `.claude/skills/auto/SKILL.md:331-350`
+**15. NEW** `.claude/skills/auto/SKILL.md:333-354`
 ```diff
-@@ -296,3 +331,20 @@ Before writing each round's `review.md`, re-run in the worktree, yourself:
+@@ -296,3 +333,22 @@ Before writing each round's `review.md`, re-run in the worktree, yourself:
 -For a mutant: back up the target file by copy, apply the one-line change, run
 -the full suite, restore by copy (never `git checkout --`), and end with `git
 -status --short` clean.
@@ -377,10 +370,12 @@ Second reading: objection: F8. The skip rule itself is safe.
 +In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 +`--replace` that starts with `/` can be changed on the way in. In PowerShell
 +leave it out. `no result` (exit 1) means a red run that named no failing test,
-+for example a crashed worker: run it again. For `killed by a load error`,
-+compare the `applied` line with the mutant you meant. A mutant that does not
-+parse proves nothing: fix the text and run it again. On a branch cut before
-+§128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
++for example a crashed worker: run it again once; a second `no result` goes
++under Not checked. For every result, compare the `applied` line with the
++mutant you meant: a shell can change the text, so quote `--find` and
++`--replace` with single quotes. A mutant that does not parse proves nothing:
++fix the text and run it again. On a branch cut before §128 there is no
++`mutant` script: run `MSYS_NO_PATHCONV=1 node <main
 +checkout>/scripts/mutant.mjs` with the same options from the worktree, the
 +main checkout written as `C:/…`.
 +
@@ -388,12 +383,12 @@ Second reading: objection: F8. The skip rule itself is safe.
 +your scratch folder first, apply the change, run the scenario, copy it back,
 +and check that `git status --short` is clean.
 ```
-The exit codes match the code, and the e2e recipe has its backup step back (round 1's F16).
-Second reading: objection: F1 and F6.
+The shared paragraph with the fixes for F1 and F6. The exit codes match the code. Finding F1 of this round is about the second `no result` in this step.
+Second reading: objection: F1.
 
-**17.** `.claude/skills/auto/SKILL.md:359-362`
+**16.** `.claude/skills/auto/SKILL.md:363-366`
 ```diff
-@@ -307 +359,4 @@ Put the results in the report's "Verified myself" section, each line marked
+@@ -307 +363,4 @@ Put the results in the report's "Verified myself" section, each line marked
 -**Coordinator, re-run**, as `/review` does for the commands it re-runs.
 +**Coordinator, re-run**, as `/review` does for the commands it re-runs. When
 +verify was skipped, its line is instead `- **Coordinator, record** — npm run
@@ -403,9 +398,9 @@ Second reading: objection: F1 and F6.
 Word for word B6, so a reader can see a skip and compare its hash with `reviewed-commit`.
 Second reading: agrees.
 
-**18.** `.claude/skills/auto/SKILL.md:468-471`
+**17.** `.claude/skills/auto/SKILL.md:472-475`
 ```diff
-@@ -413,2 +468,4 @@ Put these in the brief of each agent you launch, and keep them yourself:
+@@ -413,2 +472,4 @@ Put these in the brief of each agent you launch, and keep them yourself:
 -- restore mutants by copy, never `git checkout --`, and finish with `git
 -  status --short` clean;
 +- run mutants only with `npm run mutant`, one at a time (it restores by copy;
@@ -416,7 +411,7 @@ Second reading: agrees.
 The same rule in every agent's brief, with the ban on writing the records (B13).
 Second reading: agrees.
 
-**19.** `.claude/skills/drain/SKILL.md:6`
+**18.** `.claude/skills/drain/SKILL.md:6`
 ```diff
 @@ -6 +6 @@ metadata:
 -  version: 0.1.1
@@ -425,7 +420,7 @@ Second reading: agrees.
 The version the spec asks for.
 Second reading: agrees.
 
-**20.** `.claude/skills/drain/SKILL.md:68-72`
+**19.** `.claude/skills/drain/SKILL.md:68-72`
 ```diff
 @@ -67,0 +68,5 @@ before.
 +4. In the worktree of each covered intent that has one, run `npm run mutant --
@@ -434,12 +429,23 @@ Second reading: agrees.
 +   for the next pass with nothing written, never a stop; a leftover is restored;
 +   only a restore refused for another reason, or failed, stops that intent.
 ```
-`/drain` no longer stops an intent whose reviewer is working (A4, round 1's F14), and points to `/auto` for the details.
-Second reading: objection: F5.
+`/drain` does not stop an intent whose reviewer is working (A4), and points to `/auto` for the details, so an old branch is covered as well.
+Second reading: agrees.
 
-**21.** `.claude/skills/drain/SKILL.md:90-92`
+**20. NEW** `.claude/skills/drain/SKILL.md:86-88`
 ```diff
-@@ -85,2 +90,3 @@ before.
+@@ -81 +86,3 @@ before.
+-   for the next pass; that is not a stop.
++   for the next pass; that is not a stop. An intent left for a mutant run in
++   progress (§128) does not count as able to move until something else has
++   finished.
+```
+Closes the first half of F5. Each finished agent gives such an intent one more look. With nothing else to do, "no intent can move" is true and the drain ends (section 4), so it neither repeats nor waits. A4 holds: nothing is written and nothing is stopped.
+Second reading: agrees.
+
+**21.** `.claude/skills/drain/SKILL.md:92-94`
+```diff
+@@ -85,2 +92,3 @@ before.
 -4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`
 -   and mutant re-checks, `npm run e2e`, a live check, a trace or build a plan
 +4. **Heavy steps one at a time**, across all runs and agents: `npm run verify`,
@@ -449,30 +455,52 @@ Second reading: objection: F5.
 Right: a mutant is a full suite run, and `verify:covered` never starts one (B13, AC9).
 Second reading: agrees.
 
-**22.** `.claude/skills/konmari/SKILL.md:6`
+**22. NEW** `.claude/skills/drain/SKILL.md:139-140`
+```diff
+@@ -131 +139,2 @@ maintainer, the stop, and the words that move it. `npm run sessions` shows the s
+-list under "Waiting on you".
++list under "Waiting on you". Name each intent left for a mutant run in
++progress, with its process id, and point to `docs/runbook.md` §4.
+```
+Closes the second half of F5. The inbox cannot show this case, because nothing is written, so the closing report does. `--status` prints the process id, and the runbook says how to check it.
+Second reading: agrees.
+
+**23.** `.claude/skills/konmari/SKILL.md:6`
 ```diff
 @@ -6 +6 @@ metadata:
 -  version: 0.1.2
 +  version: 0.1.3
 ```
-The version the spec asks for; both KonMari agents now stamp the same one.
+The version the spec asks for; both KonMari agents stamp the same one.
 Second reading: agrees.
 
-**23.** `.claude/skills/konmari/SKILL.md:34-38`
+**24. NEW** `.claude/skills/konmari/SKILL.md:34-39` (changed: the last sentence)
 ```diff
-@@ -33,0 +34,5 @@ Read `intents/<id>-<slug>/metadata.yml` in the worktree. Stop and say why if:
+@@ -33,0 +34,6 @@ Read `intents/<id>-<slug>/metadata.yml` in the worktree. Stop and say why if:
 +Then run `npm run mutant -- --status` in the worktree. A record is a mutant an
 +interrupted run left (§128): handle it as `/auto` step 1 does before going on (a
 +run in progress is waited for, never a stop). `Missing script: "mutant"` means
-+the branch predates §128: go on, as `/auto` step 1 says.
++the branch predates §128: look with the main checkout's script, as `/auto` step
++1 says.
 +
 ```
-The tidy-up never starts on code with a mutant in it, and an old branch is no stop (B12, A3, A4).
-Second reading: objection: F10.
+F9 for the KonMari step: it says "look", no longer "go on" (B12, A3, A4). Finding F3 of this round is about "is waited for".
+Second reading: objection: F3.
 
-**24.** `.claude/skills/konmari/SKILL.md:61-74`
+**25. NEW** `.claude/skills/konmari/SKILL.md:55-57`
 ```diff
-@@ -56,2 +61,14 @@ In the worktree, one heavy command at a time:
+@@ -49 +55,3 @@ with `run_in_background: true` and wait. The brief carries:
+-In the worktree, one heavy command at a time:
++In the worktree, one heavy command at a time. First run `npm run mutant --
++--status` again and handle the answer as section 1 does: a left mutant makes
++`verify` refuse, and that is not a failed check.
+```
+Closes F10: a good tidy-up is not thrown away because the agent's own mutant run was killed. The command takes only an unmodified file, so the restore cannot lose an uncommitted tidy-up that was there before the run. B12 asks for the look "before its check", and this is that place.
+Second reading: agrees.
+
+**26. NEW** `.claude/skills/konmari/SKILL.md:64-79`
+```diff
+@@ -56,2 +64,16 @@ In the worktree, one heavy command at a time:
 -   description (restore by copy, never `git checkout --`); each must still be
 -   killed;
 +   description with `MSYS_NO_PATHCONV=1 npm run mutant -- --file <path> --find
@@ -483,19 +511,21 @@ Second reading: objection: F10.
 +   In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 +   `--replace` that starts with `/` can be changed on the way in. In
 +   PowerShell leave it out. `no result` (exit 1) means a red run that named no
-+   failing test, for example a crashed worker: run it again. For `killed by a
-+   load error`, compare the `applied` line with the mutant you meant. A mutant
-+   that does not parse proves nothing: fix the text and run it again. On a
-+   branch cut before §128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1
-+   node <main checkout>/scripts/mutant.mjs` with the same options from the
-+   worktree, the main checkout written as `C:/…`.
++   failing test, for example a crashed worker: run it again once; a second `no
++   result` goes under Not checked. For every result, compare the `applied`
++   line with the mutant you meant: a shell can change the text, so quote
++   `--find` and `--replace` with single quotes. A mutant that does not parse
++   proves nothing: fix the text and run it again. On a branch cut before §128
++   there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
++   checkout>/scripts/mutant.mjs` with the same options from the worktree, the
++   main checkout written as `C:/…`.
 ```
-The same check with the tested command. A crash no longer passes as "still killed", and a mutant that only e2e kills is checked against its scenario (F2, F16 of round 1).
-Second reading: objection: F1 and F6. The e2e route is right.
+The shared paragraph with the fixes for F1 and F6. The e2e route was already here and is unchanged. See finding F1 of this round for "must still be killed".
+Second reading: objection: F1.
 
-**25.** `.claude/skills/konmari/SKILL.md:132-136`
+**27.** `.claude/skills/konmari/SKILL.md:137-141`
 ```diff
-@@ -115,2 +132,5 @@ an agent on the owner's words in a comment); never touch a real `saves/`
+@@ -115,2 +137,5 @@ an agent on the owner's words in a comment); never touch a real `saves/`
 -folder; never raise the lint warning cap; restore mutants by copy; finish with
 -`git status --short` clean.
 +folder; never raise the lint warning cap; run mutants only with `npm run
@@ -504,10 +534,10 @@ Second reading: objection: F1 and F6. The e2e route is right.
 +says; never write under `.git/heraklios/`; finish with `git status --short`
 +clean.
 ```
-The Safety section now names the e2e exception, so it no longer contradicts `/auto`.
+The Safety section names the e2e exception, so it does not contradict `/auto`.
 Second reading: agrees.
 
-**26.** `.claude/skills/review/SKILL.md:6`
+**28.** `.claude/skills/review/SKILL.md:6`
 ```diff
 @@ -6 +6 @@ metadata:
 -  version: 0.4.0
@@ -516,7 +546,7 @@ Second reading: agrees.
 The version the spec asks for.
 Second reading: agrees.
 
-**27.** `.claude/skills/review/SKILL.md:18`
+**29.** `.claude/skills/review/SKILL.md:18`
 ```diff
 @@ -18 +18 @@ be current.
 -Stamp: `<!-- generated-by: heraklios/review@0.4.0 -->` as the first line of
@@ -525,51 +555,57 @@ Second reading: agrees.
 The stamp follows the version; `templates-docs.test.mjs` checks both.
 Second reading: agrees.
 
-**28.** `.claude/skills/review/SKILL.md:42-44`
+**30.** `.claude/skills/review/SKILL.md:42-44`
 ```diff
 @@ -41,0 +42,3 @@ not trust a sub-agent's either: re-run the commands whose results you quote.
 +(One exception, for the coordinator of an `/auto` run only: it re-runs `npm run
 +verify` only when its record does not already cover the reviewed commit,
 +`/auto` step 6, §128 B4. The reviewer always runs it.)
 ```
-Closes the second half of round 1's F5. It limits the skip to the coordinator, as B5 and Q3 a say. The last sentence is right but not pinned (F7).
+It limits the skip to the coordinator, as B5 and Q3 a say.
 Second reading: agrees.
 
-**29.** `.claude/skills/review/SKILL.md:74-87` (first five lines)
+**31. NEW** `.claude/skills/review/SKILL.md:74-93`
 ```diff
-@@ -71,2 +74,14 @@ expensive one and the one that has mattered most here: one mutation per
+@@ -71,2 +74,20 @@ expensive one and the one that has mattered most here: one mutation per
 -changed behavioural line, full suite each time, back up and restore files
 -yourself (never `git checkout --`), end with `git status --short` clean.
 +changed behavioural line, full suite each time, run with
 +`MSYS_NO_PATHCONV=1 npm run mutant -- --file <path> --find <text> --replace
 +<text> --name <M-id>` (§128: it restores by copy; never `git checkout --`), one
-+at a time, after `npm run mutant -- --status` says `no mutant` (or `Missing
-+script`, below); end with `git status --short` clean.
-```
-The reviewer uses the tested command and looks for a leftover first; an old branch is allowed for (B13, A3).
-Second reading: objection: F11, F1 and F6.
-
-**30.** The rest of that hunk, `.claude/skills/review/SKILL.md:79-87`
-```diff
++at a time, after `npm run mutant -- --status` says `no mutant` (on `Missing
++script`, ask the main checkout's script, below); end with `git status --short`
++clean.
 +In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 +`--replace` that starts with `/` can be changed on the way in. In PowerShell
 +leave it out. `no result` (exit 1) means a red run that named no failing test,
-+for example a crashed worker: run it again. For `killed by a load error`,
-+compare the `applied` line with the mutant you meant. A mutant that does not
-+parse proves nothing: fix the text and run it again. On a branch cut before
-+§128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
++for example a crashed worker: run it again once; a second `no result` goes
++under Not checked. For every result, compare the `applied` line with the
++mutant you meant: a shell can change the text, so quote `--find` and
++`--replace` with single quotes. A mutant that does not parse proves nothing:
++fix the text and run it again. On a branch cut before §128 there is no
++`mutant` script: run `MSYS_NO_PATHCONV=1 node <main
 +checkout>/scripts/mutant.mjs` with the same options from the worktree, the
 +main checkout written as `C:/…`.
++A mutant that only an e2e scenario can catch stays by hand: copy the file to
++your scratch folder first, apply the change, run the scenario, copy it back,
++and check that `git status --short` is clean.
 ```
-The shared paragraph (round 1's F12, F2, F13).
+Closes F1, F6, F9 and F11 in `/review`: a manual review now has the same e2e route as `/auto`, and looks for a leftover on an old branch as well.
 Second reading: agrees.
 
-**31.** `.codex/agents/heraklios-konmari.toml:32` and `:45-61` (two hunks)
+**32.** `.codex/agents/heraklios-konmari.toml:32`
 ```diff
 @@ -32 +32 @@ trailers the prompt gives. Write intents/<id>-<slug>/konmari.md with the first
 -line "<!-- generated-by: heraklios/konmari@0.1.2 -->", then "outcome: kept" or
 +line "<!-- generated-by: heraklios/konmari@0.1.3 -->", then "outcome: kept" or
-@@ -45,2 +45,17 @@ in metadata.yml; do not edit spec.md or plan.md; never touch a real saves/
+```
+The same stamp as the Claude agent.
+Second reading: agrees.
+
+**33. NEW** `.codex/agents/heraklios-konmari.toml:45-63`
+```diff
+@@ -45,2 +45,19 @@ in metadata.yml; do not edit spec.md or plan.md; never touch a real saves/
 -folder; restore mutants by copy, never git checkout --, and finish with git
 -status --short clean; never kill a process you did not start.
 +folder; try a mutant only with MSYS_NO_PATHCONV=1 npm run mutant -- --file
@@ -580,22 +616,24 @@ Second reading: agrees.
 +In Git Bash keep MSYS_NO_PATHCONV=1 in front: without it a --find or
 +--replace that starts with / can be changed on the way in. In PowerShell
 +leave it out. no result (exit 1) means a red run that named no failing test,
-+for example a crashed worker: run it again. For killed by a load error,
-+compare the applied line with the mutant you meant. A mutant that does not
-+parse proves nothing: fix the text and run it again. On a branch cut before
-+§128 there is no mutant script: run MSYS_NO_PATHCONV=1 node <main
++for example a crashed worker: run it again once; a second no result goes
++under Not checked. For every result, compare the applied line with the
++mutant you meant: a shell can change the text, so quote --find and
++--replace with single quotes. A mutant that does not parse proves nothing:
++fix the text and run it again. On a branch cut before §128 there is no
++mutant script: run MSYS_NO_PATHCONV=1 node <main
 +checkout>/scripts/mutant.mjs with the same options from the worktree, the
 +main checkout written as C:/….
 +A mutant that only an e2e scenario can catch stays by hand: copy the file to
 +your scratch folder first, apply the change, run the scenario, copy it back,
 +and check that git status --short is clean.
 ```
-The Codex KonMari agent says the same as the Claude one, with the same stamp (B13, G1 a, F17 of round 1).
-Second reading: objection: F1 and F6.
+The Codex KonMari agent says the same as the Claude one (B13, G1 a), with the fixes for F1 and F6.
+Second reading: agrees.
 
-**32.** `REVIEW-POLICY.md:334-348`
+**34. NEW** `REVIEW-POLICY.md:334-353`
 ```diff
-@@ -334,4 +334,15 @@ Each pass reports `pass`, `findings`, or `not run` (with why).
+@@ -334,4 +334,20 @@ Each pass reports `pass`, `findings`, or `not run` (with why).
 -   diff, one per changed behavioural line; revert each, run the full suite,
 -   confirm something fails. Guard the harness (assert the file actually
 -   changed). Report killed/survived per line. Fixes must carry a test that
@@ -609,54 +647,70 @@ Second reading: objection: F1 and F6.
 +   In Git Bash keep `MSYS_NO_PATHCONV=1` in front: without it a `--find` or
 +   `--replace` that starts with `/` can be changed on the way in. In
 +   PowerShell leave it out. `no result` (exit 1) means a red run that named no
-+   failing test, for example a crashed worker: run it again. For `killed by a
-+   load error`, compare the `applied` line with the mutant you meant. A mutant
-+   that does not parse proves nothing: fix the text and run it again. On a
-+   branch cut before §128 there is no `mutant` script: run `MSYS_NO_PATHCONV=1
-+   node <main checkout>/scripts/mutant.mjs` with the same options from the
-+   worktree, the main checkout written as `C:/…`.
++   failing test, for example a crashed worker: run it again once; a second `no
++   result` goes under Not checked. For every result, compare the `applied`
++   line with the mutant you meant: a shell can change the text, so quote
++   `--find` and `--replace` with single quotes. A mutant that does not parse
++   proves nothing: fix the text and run it again. On a branch cut before §128
++   there is no `mutant` script: run `MSYS_NO_PATHCONV=1 node <main
++   checkout>/scripts/mutant.mjs` with the same options from the worktree, the
++   main checkout written as `C:/…`.
++   A mutant that only an e2e scenario can catch stays by hand: copy the file
++   to your scratch folder first, apply the change, run the scenario, copy it
++   back, and check that `git status --short` is clean.
 ```
-Pass 4 asks for the same work, done by the command. No tier, gate or merge rule changes.
-Second reading: objection: F11, F1 and F6.
+Pass 4 asks for the same work, done by the command, and now has the e2e route (F11). No tier, gate or merge rule changes.
+Second reading: agrees.
 
-(Blocks 29 and 30 are one hunk and block 31 is two, so the 32 blocks are the 32 hunks.)
+**Not a Reviewed path, quoted because it closes round 2's F13:** `docs/runbook.md:300-313`, the lines changed since round 2 (`git diff b4cc9869 HEAD`)
+```diff
+-  (`tasklist /FI "PID eq <pid>"`); if it is another program, restore by hand as
+-  below.
++  (`tasklist /FI "PID eq <pid>"`; in Git Bash `tasklist //FI "PID eq <pid>"`);
++  if it is another program, restore by hand as below.
+@@ -308,6 +308,10 @@ A refusal changes nothing:
++A restore that fails (exit 4) is not a refusal: the record stays, in phase
++`restoring`, and the next `--restore` copies the backup over whatever the file
++holds, edits included. Save any edit elsewhere first.
++
+```
+I ran both `tasklist` forms in Git Bash: `/FI` fails there and `//FI` works. An edit made in phase `restoring` is overwritten, as the text warns. Finding F2 of this round names the one case the sentence does not fit.
+Second reading: objection: F9.
 
-The second reading was done by a fresh reviewer who had not seen this report. It read 37 hunks: these 32, and 5 in `CLAUDE.md`, `docs/runbook.md`, `package.json` and `sdlc.md`. 24 agree; 13 have an objection, the last of them on the runbook (F13). It found no path on which the coordinator skips a verify it needed.
+The second reading was done by a fresh reviewer who had not seen this report. It read 39 hunks: these 34, the runbook lines above, and 4 in `CLAUDE.md`, `package.json` and `sdlc.md`. 32 agree and 7 have an objection. It found no text that skips a needed verify, undoes a run still going, or makes `/drain` loop.
 
 ## Live check
 
-- owed: rule 3. Not-checked items 1 and 2 are runtime behaviour of the final code. I ran steps 1 to 3 and 5 to 7 on b4cc9869, some as close variants, and each did what is written; that is evidence, not the gate.
-- Steps 1 and 7 are heavy (about 3 minutes each), one at a time. `<worktree>` is `<worktrees>/128-skip-redundant-coordinator-verify`; `<main>` is the main checkout. Use Git Bash. No dev server is needed.
-- Changed since round 1: its steps 7 and 8 are now one step, so one full suite run checks both fixes, and the text to expect is the reworked one (an `applied` line, then the result). Step 3 says how to find the processes to stop.
+- owed: rule 3. Not-checked items 1 and 2 are runtime behaviour of the final code. In this round I ran steps 1 and 2 on 6741934d, and each did what is written; round 2's reviewer ran steps 3 and 5 to 7 on identical scripts. That is evidence, not the gate.
+- Steps 1 and 7 are heavy (about 3 minutes each), one at a time; allow 10 minutes for the command. `<worktree>` is `<worktrees>/128-skip-redundant-coordinator-verify`; `<main>` is the main checkout. Use Git Bash. No dev server is needed.
+- Changed since round 2: only the quotes in steps 3 and 7 (single quotes, as the texts now ask). Both `--find` texts still occur exactly once in the file.
 - steps:
   1. [agent] In `<worktree>`, with `git status --short` empty, run `npm run verify`, then `npm run verify:covered -- --commit $(git rev-parse HEAD)`. — you should see: verify exits 0; the second prints `covered: <hash> tree <tree>, green, <F> files, <T> tests, <W> warnings, <time>` with exit 0, and F, T and W equal verify's own output.
   2. [agent] Run `npm run verify:covered -- --commit HEAD~1`. — you should see: `not covered: --commit HEAD~1 is not HEAD …`, exit 3.
-  3. [agent] Save a copy of `src/engine/dice.ts` outside the repository. From a script, start `node scripts/mutant.mjs --file src/engine/dice.ts --find "rng() * 6" --replace "rng() * 7" --name LIVE` in `<worktree>` and keep its pid. After about 12 seconds, list the ids of its child processes and their children, hard-kill the pid, then stop the listed ones by id (about a dozen stay). Run `npm run sessions -- --no-fetch`. — you should see: `mutant` in the `dirty` column of the §128 row, and under the table `§128: mutant LIVE in src/engine/dice.ts since …; npm run mutant -- --restore in <worktree>`.
+  3. [agent] Save a copy of `src/engine/dice.ts` outside the repository. From a script, start `node scripts/mutant.mjs --file src/engine/dice.ts --find 'rng() * 6' --replace 'rng() * 7' --name LIVE` in `<worktree>` and keep its pid. After about 12 seconds, list the ids of its child processes and their children, hard-kill the pid, then stop the listed ones by id (about a dozen stay). Run `npm run sessions -- --no-fetch`. — you should see: `mutant` in the `dirty` column of the §128 row, and under the table `§128: mutant LIVE in src/engine/dice.ts since …; npm run mutant -- --restore in <worktree>`.
   4. [agent] From `<main>`, run `node <worktree>/scripts/deliver.mjs 128 --dry-run`. Never leave out `--dry-run`. — you should see: `WOULD STOP start  mutant LIVE is left in src/engine/dice.ts …`, and nothing changed.
   5. [agent] In `<worktree>`, run `npm run verify`. — you should see: `verify refused: mutant LIVE is left in src/engine/dice.ts …`, exit 1, no step run.
   6. [agent] Run `npm run mutant -- --restore`, then `npm run mutant -- --status` and `git status --short`. — you should see: `mutant LIVE in src/engine/dice.ts restored`, `no mutant`, an empty status, and the file equal to the saved copy byte for byte.
-  7. [agent] Run `MSYS_NO_PATHCONV=1 npm run -s mutant -- --file src/engine/dice.ts --find "Every die in the game" --replace "// Every die in the game" --name ARG` (inside a comment, so no test can fail). — you should see two lines: `ARG: applied in src/engine/dice.ts: >>>// Every die in the game<<< in place of >>>Every die in the game<<<` with both slashes, then `ARG: survived, <F> files, <T> tests` with the counts of step 1; exit 3, and `git status --short` empty. Before the rework, `-s` made this say `killed`, and leaving out the prefix lost a slash.
+  7. [agent] Run `MSYS_NO_PATHCONV=1 npm run -s mutant -- --file src/engine/dice.ts --find 'Every die in the game' --replace '// Every die in the game' --name ARG` (inside a comment, so no test can fail). — you should see two lines: `ARG: applied in src/engine/dice.ts: >>>// Every die in the game<<< in place of >>>Every die in the game<<<` with both slashes, then `ARG: survived, <F> files, <T> tests` with the counts of step 1; exit 3, and `git status --short` empty.
 
 ## Not checked
 
 1. The live-check steps on the code after the KonMari step, which may still change it.
 2. `deliver`'s refusal on the real repository in this round. I was told not to run `deliver`; round 1 saw it work, its code has not changed since, and its tests pass. Step 4 checks it.
-3. A crash of a worker in the real, full suite. I crashed vitest only in a small throwaway repository.
-4. A closed console window, a logoff and a sleeping machine during a mutant run. I tried a hard kill and a real Ctrl+C. No test covers that the command installs its signal handlers (mutant T1), only that the handler restores.
-5. Another operating system, and PowerShell 7. Everything ran on Windows with PowerShell 5.1.
-6. An `/auto`, `/drain` or `/konmari` session that follows the new texts. I read them; I did not run a session.
-7. What `verify:covered` cannot see:
-   - a change in a file git ignores (I tried one: still `covered`), or a hand edit inside `node_modules`;
-   - a changed clock, and the age of the record: it has no limit, but its time is printed;
-   - the number of workers. My record was made with 6.
-
-   I found no test that depends on an ignored file. Three test files read the clock, and I did not run them on another date. A test that passes only sometimes counts as green, which the spec accepts.
-8. Tampering. An agent with a shell can write a false record by hand. The spec accepts this, and the texts forbid it.
-9. `npm run e2e` was not run: no path under `src/` or `e2e/` changed (I confirmed this).
+3. An `/auto`, `/drain` or `/konmari` session that follows the new texts. I walked them by reading, and acted out the commands of three cases in a throwaway repository. I did not run a session.
+4. Whether an agent's command tool really cuts a mutant run short after two minutes (finding F4).
+5. The script mutants of round 2. The scripts are identical, so I did not repeat them.
+6. A crash of a worker in the real, full suite. I used a stand-in suite that aborts.
+7. A closed console window, a logoff and a sleeping machine during a mutant run. No test covers that the command installs its signal handlers (round 2's T1), only that the handler restores.
+8. Another operating system, and PowerShell 7. I did not repeat round 2's PowerShell 5.1 comparison; the fix is a sentence.
+9. What `verify:covered` cannot see, as in round 2: a change in a file git ignores, a hand edit inside `node_modules`, the age of the record, and the number of workers. A test that passes only sometimes counts as green, which the spec accepts.
+10. Tampering. An agent with a shell can write a false record by hand. The spec accepts this, and the texts forbid it.
+11. `npm run e2e` was not run: no path under `src/` or `e2e/` changed (I confirmed this).
 
 ## Earlier rounds
 
-- r1: rework — F1, F3, F4, F5, F12, F15, F16, F17 fixed; F2 decided a, F6 decided a, F13 decided a, F14 decided a (eric@new-lenovo); F7 to F11 needed no change and stand as written
+- r2: rework — F1, F5, F6, F8, F9, F10, F11, F12, F13 fixed; F2, F3, F4, F7 needed no change and stand as written
+- r1: rework — F1, F3, F4, F5, F12, F15, F16, F17 fixed; F2 decided a, F6 decided a, F13 decided a, F14 decided a (the maintainer); F7 to F11 needed no change and stand as written
 
 ---
 Evidence: what the verdict rests on.
@@ -665,154 +719,126 @@ Evidence: what the verdict rests on.
 
 | # | Pass | Result |
 | --- | --- | --- |
-| 1 | Intent and plan match | pass — the four amendments are recorded in `spec.md` on the maintainer's words, and the rework stays inside them |
+| 1 | Intent and plan match | pass — the rework touches texts and one doc test only, and stays inside B12, B13 and A1 to A4 |
 | 2 | Type check | FAIL only because the live check is owed; that is the maintainer's to clear, not rework |
 | 3 | Rulebook fidelity | not run — tooling, no rulebook rule |
-| 4 | Tests prove the rule | findings (1: F7) |
+| 4 | Tests prove the rule | findings (1: F5); script part carried over from round 2 |
 | 5 | Engine/presentation boundary and conventions | pass — no path under `src/` |
-| 6 | Numbers in prose | pass — the rework's ten test counts in Progress are all right |
-| 7 | Documentation | findings (F1, F5, F6, F8 to F13) |
+| 6 | Numbers in prose | pass — the eight test counts in the new Progress entry are right |
+| 7 | Documentation | findings (F1 to F4, F6 to F10) |
 | 8 | Guardrails and hygiene | pass — 17 warnings, cap 17, not raised; no new dependency |
-| 9 | Repository-specific footguns | pass — both decision functions return on every branch |
-| 10 | Architecture | pass — pure `-lib` files, shell in `-io` and the commands; `suiteOutcome` moved into the pure half, so it is testable; no `konmari.md` yet |
-
-F2, F3 and F4 come from trying to break the mutant command, not from one pass.
+| 9 | Repository-specific footguns | pass — carried over, scripts identical |
+| 10 | Architecture | pass — carried over, scripts identical; no `konmari.md` yet |
 
 Tier: Reviewed. The path table sets it (`REVIEW-POLICY.md`, `.claude/agents/**`, `.codex/agents/**`, `.claude/skills/**`), and `review_tier: reviewed` says the same.
 
-Do the tests prove the rules? Yes for what decides "covered", "killed" and "restored": every guard I removed there is caught, apart from the wiring named in F7. The rule texts are pinned by their key sentences only.
+Do the tests prove the rules? For the scripts, yes, as round 2 found. For the texts, a doc test can only prove that a sentence is there. Every sentence this rework added is pinned word for word, two of them with their place, so dropping one or turning it round fails. No test proves that an agent follows them.
 
-**Round 1's findings, one by one**
-- F1: closed. A comment-only mutant with `npm run -s mutant` over the real full suite now says `survived`.
-- F2: closed. A crash gives `no result`, exit 1. I tried `process.abort()`, a worker that kills itself and an unhandled rejection, with real vitest.
-- F3: closed. All 11 mutants are killed.
-- F4, F5, F6, F15, F16, F17: closed in the texts, and pinned.
-- F12: closed. With the prefix `// …` arrives whole. Without it, the `applied` line shows the lost slash.
-- F13: closed. `Missing script: "mutant"` on §126's branch, and the text now says go on. A copy of the script outside the repository worked on the folder it was started in.
-- F14: closed. `--status` says `running` during a run, and the texts leave it alone.
+**Round 2's findings, one by one**
+- F1: closed in all seven files (hunks 3, 7, 15, 26, 31, 33, 34).
+- F5: closed in `/drain` (hunks 20, 22). A4 is unchanged.
+- F6: closed in all seven files.
+- F8: closed in `/auto` step 6 (hunk 14).
+- F9: closed in `/auto` step 1, `/konmari` section 1 and `/review` section 3; `/drain` and `/konmari` section 3 point there. The runbook already said it.
+- F10: closed in `/konmari` section 3 (hunk 25).
+- F11: closed in the reviewer's definition, `/review` and the policy (hunks 7, 31, 34).
+- F12: closed in the resume table (hunk 11).
+- F13: closed in the runbook, apart from the rare case in this round's F2.
 
-**The points the implementer left**
-- Record deleted during a run: true, F4. Not blocking.
-- An edit during the run is overwritten: true, F2. It follows B7. Not blocking.
-- An Auto click on `mutant left in worktree, was: decision needed`: it is allowed, because it sorts as `red`. The session then writes `decision needed` back and stops, and the page disables Auto again. The cost is one short session. The confirm text shows the whole reason. One rare case is less clear: with `was: escalate`, the click could be read as "I have read the diff", which the confirm text does not say.
-- The e2e sentence in both KonMari definitions: right, see hunk 3.
-- A record made with the main checkout's script: `/auto` step 1 and the runbook say how to see it, and `/drain` and `/konmari` point to `/auto` step 1. `/review` and the reviewer definition name only how to run mutants there. If a reviewer is interrupted on such a branch, the next run is refused and names `npm run mutant -- --restore`, which that branch lacks; the runbook has the answer. That is enough.
-- Live-check step 7: updated.
+**The new texts, case by case**
+- *The reviewer leaves a mutant before step 6.* It is restored first, and the reviewer's record then still covers the commit. If the restore is refused, the run stops with the right reason. The report was not written, so the resume repeats that round's review: time lost, nothing else.
+- *An old branch with a left mutant.* It is found and restored with the main checkout's script. I acted this out.
+- *A run in progress in a drain with nothing else to do.* The intent does not count, no agent runs, so the drain ends and names it. No loop and no endless wait.
+- *A KonMari agent whose mutant run is killed.* It is restored before the check, and the tidy-up is kept. If the restore is refused, the run stops as B12 says. "A failed KonMari is never a stop" is not contradicted: the text says this is not a failed check.
+- *`was: escalate`.* It is written back, unless the message says the diff was read. A bare `/auto <id>` or an Auto click stops again.
+- *`was: decision needed`.* Its row still needs the answer; without one it is written back.
+- *An e2e-only mutant in a manual review.* By hand, from a copy. An interruption there leaves no record, which the spec puts out of scope.
+- *A mutant that always crashes.* Two runs, then Not checked. See F1 for a mutant that was quoted as killed.
+
+**Contradictions.** I compared the new sentences with the scripts and with A1 to A4. The only differences I found are F1, F2 and F3.
 
 ## Type check
 
 ```
-> heraklios@0.1.0 check:intent
-> node scripts/check-intent.mjs
-
 type-check: FAIL (intent 128, feature)
   error: A live check is owed and not recorded. Do the steps in intents/128-skip-redundant-coordinator-verify/review.md → ## Live check, then set live_checked: <stamp> in intents/128-skip-redundant-coordinator-verify/metadata.yml.
-  note:  36 file(s), 2114 line(s) changed outside intents/.
-  note:  updates from main: 2
+  note:  36 file(s), 2193 line(s) changed outside intents/.
+  note:  updates from main: 3
 ```
 
 Exit 1, for that one reason. `./node_modules/.bin/tsc --noEmit` exits 0.
 
 ## Mutants
 
-91 mutants, each an exact replacement that matched once, run against their related test files: 66 killed, 25 survived. 24 of the survivors then ran together over the full suite: 182 files and 2934 tests passed, 2 skipped. M15 was left out of that run because T1 removes the same line. X7 and X13 did not apply at first (line endings) and were run again with a one-line text.
+36 text mutants, each a replacement that matched exactly once, or a moved sentence (F8b, F10b), run against `scripts/mutant-rules-docs.test.mjs`: 32 killed, 4 survived. All 32 on the rework's own sentences are killed. The survivors then ran against seven doc and stop test files (146 tests) and still survive. I did not run them over the full suite.
 
-**Survived, new in this round:**
-
-| Mutant | Result |
-| --- | --- |
-| W17 `scripts/verify-covered.mjs:29` `nodeNow: process.version` → the record's own | survived — F7; checked by hand |
-| W18 `scripts/verify-covered.mjs:28` `modulesNow: modulesHash(top)` → the record's own | survived — F7; checked by hand |
-| N16 `scripts/mutant.mjs:72` `'npm test'` → `'npm run lint'` | survived — F7; my full run shows the default |
-| N6 `scripts/mutant-lib.mjs:51` failed count from the number of names, not the summary | survived — only the number in the text |
-| N12 `scripts/mutant-lib.mjs:47` do not drop repeated names | survived — only the `+N more` number |
-| W5 `scripts/verify-record-lib.mjs:39` `clean !== true` → `clean === false` | survived — verify always writes true or false |
-| W6 `scripts/verify-record-lib.mjs:41` "not an integer" → "is `unreadable`" | survived — verify writes nothing else |
-| X6 `.claude/skills/auto/SKILL.md:90` "run nothing and write nothing there" | survived — text, F7 |
-| X7 `.claude/skills/auto/SKILL.md:110` "`was:` is kept, never nested" | survived — text, F7 |
-| X8 `.claude/skills/review/SKILL.md:44` "The reviewer always runs it." | survived — text, F7 |
-| X9 `.claude/skills/auto/SKILL.md:469` the prefix in the step 10 brief | survived — text, F7; every full recipe is pinned |
-
-**Survived, as in round 1, with the same reasons:** V4, V9b (`verify-record-lib.mjs`), I3, I5 (`verify-record-io.mjs`), R1, R3, R4 (`verify-run.mjs`), M2, M4, M6b, M14, M15b (`mutant-io.mjs`), M15, T1 (`mutant.mjs`). For M4, the guard helps only partly (F3 above). For M15 and T1, I sent a real Ctrl+C again.
-
-**The rework says it kills these (16 of 16 killed):**
+**Survived (all on sentences from earlier rounds):**
 
 | Mutant | Result |
 | --- | --- |
-| R5 `scripts/verify-run.mjs:53` drop `!before.dirty.length && ` | killed by verify-run › is not clean when the tree was dirty only before the run |
-| R7 `scripts/verify-run.mjs:62` record `modules` without comparing | killed by verify-run › records no modules marker… |
-| I4 `scripts/verify-record-io.mjs:25` `: null` → `: 'none'` | killed by verify-run › records no modules marker… |
-| L12 `scripts/mutant-lib.mjs:44` do not strip colour | killed by mutant-lib › reads coloured and CRLF output |
-| M1 `scripts/mutant-io.mjs:30` unreadable record → `return null` | killed by mutant › a record that cannot be read still counts as a mutant |
-| M5 `scripts/mutant-io.mjs:101` changed-file check → `if (false)` | killed by mutant › a mutant that did not reach the file is an error |
-| M8 `scripts/mutant-io.mjs:115` drop the `phase: 'restoring'` write | killed by mutant › keeps the record when the restored file is not clean in git |
-| M9 `scripts/mutant-io.mjs:118` hash check after restore → `if (false)` | killed by mutant › keeps the record when the copy did not give the original back |
-| T3 `scripts/mutant.mjs:79` `restored.ok ? outcome.exit : 4` → `outcome.exit` | killed by mutant › exits 4 and keeps the record… |
-| T6 `scripts/mutant.mjs:54` `exitCode = 4` → `0` | killed by mutant › exits 4 and keeps the record… |
-| T4 `scripts/mutant-lib.mjs:73` `code === null` → `false` | killed by mutant-lib › is no result for a stopped suite… |
-| L9 `scripts/mutant-lib.mjs:46` `code === 0` → `code !== 1` | killed by mutant-lib › is no result when a red run names no test… |
-| K1 `package.json` script `mutant` → `mutants` | killed by verify-run › runs exactly build, lint and test… |
-| K2 `package.json` script `verify:covered` → `verify-covered` | killed by verify-run › runs exactly build, lint and test… |
-| X4 `.claude/skills/auto/SKILL.md:319` "do **not** run" → "run" | killed by mutant-rules-docs › /auto step 6 keeps the skip conditional |
-| X5 `.claude/skills/auto/SKILL.md:321` "or any error: run" → "go on" | killed by mutant-rules-docs › /auto step 6 keeps the skip conditional |
+| C1 `.claude/skills/auto/SKILL.md:137` "(none given: write the earlier reason back and stop)" → "(none given: go on)" | survived — F5 |
+| C2 `.claude/skills/konmari/SKILL.md:35-36` "is waited for, never a stop" → "is a stop" | survived — F5 |
+| C3 `.claude/skills/auto/SKILL.md:259-260` drop "and handle a record as step 1 does" | survived — F5 |
+| C4 `.claude/skills/auto/SKILL.md:110` "Never restore it by hand yourself." → "Restore it by hand yourself." | survived — F5 |
 
-**Other guards (50 killed):**
+**Dropped sentences (13 of 13 killed by mutant-rules-docs):**
 
 | Mutant | Result |
 | --- | --- |
-| W1 `--commit` not compared; W2 a record on any HEAD; W3 red not seen; W4 step list not compared | killed by verify-record-lib, each by its own test |
-| W7 no marker now; W8 modules; W9 node; W10 dirty now; W11 mutant record | killed by verify-record-lib, each by its own test |
-| W12 drop "clean after"; W21 ignore untracked files | killed by verify-run › is not clean when the tree is dirty… |
-| W13 do not stop at the first red; W14 always exit 0 | killed by verify-run › stops at the first red step… |
-| W15 do not refuse with a mutant | killed by verify-run › refuses while a mutant record exists |
-| W16 always exit 0; W19 dirty always empty | killed by verify-covered › is not covered after a commit… |
-| W20 mutant always null | killed by verify-covered › is not covered while a mutant record exists |
-| N1 a crash counts as a load error; N2 `no result` exits 0 | killed by mutant-lib › is no result when a red run names no test… |
-| N3 a survivor exits 0 | killed by mutant-lib › exits 0 for a kill and 3 for a survivor |
-| N4 failing tests not read | killed by mutant-lib › names the first failing test… |
-| N5 load errors not read; N15 the file name not cleaned | killed by mutant-lib › names the failing file of a load or parse error |
-| N7 applied text swapped | killed by mutant-lib › shows the text as the command received it… |
-| N8 applied line not printed; N17 stderr dropped; N19 no restore after the run | killed by mutant › a killed run… |
-| N10 a stopped suite exits 0 | killed by mutant-lib › is no result for a stopped suite… |
-| N18 a refusal is ignored; N24 a modified file is taken; N25 an untracked file is taken | killed by mutant › refuses, changing nothing… |
-| N20 the signal handler does not restore | killed by mutant › a signal restores before the process exits |
-| N21 the backup's hash is not checked | killed by mutant › keeps the record when the backup does not hash… |
-| N22 git status is not checked | killed by mutant › keeps the record when the restored file is not clean in git |
-| N23 restores another run's mutant | killed by mutant › writes the backup and the record before… |
-| N26 a second run is allowed | killed by mutant › a record that cannot be read… |
-| N27 `--restore` always restores; N28 a refusal exits 0 | killed by mutant › interrupted… |
-| Q1 to Q4 each rule of the restore table | killed by mutant-lib › restoreAction |
-| Q5 two matches are accepted | killed by mutant-lib › refuses 2 occurrences… |
-| X10 the prefix in the reviewer's recipe; X11 KonMari "always"; X12 `/drain` "never a stop"; X13 e2e mutants skipped; X14 "still needs its answer" | killed by mutant-rules-docs |
-| Z1 remove the stop reason | killed by stops-lib › every reason the auto skill writes is in a list |
-| Z2 `sessions` does not look | killed by sessions › names a mutant left in a worktree… |
+| D1 `/auto:317-318` the look before `verify:covered` | killed by /auto step 6 and the KonMari check look for a left mutant… |
+| D2 `/auto:137` the `was: escalate` sentence | killed by a mutant answer is not "I have read the diff" |
+| D3 `/drain:86-88`; D4 `/drain:139-140` | killed by /drain does not spin on a run in progress… |
+| D5 `/konmari:55-57` the second look | killed by /auto step 6 and the KonMari check look… |
+| D6 reviewer definition; D7 `/review`; D8 `REVIEW-POLICY.md`: the opening of the e2e paragraph | killed, each by its file's "keeps the by-hand route…" |
+| D9 Codex KonMari: "a second no result…" | killed by its file's recipe test |
+| D10 Claude KonMari: the single quotes | killed by its file's recipe test |
+| D11 `docs/runbook.md:313` "Save any edit elsewhere first." | killed by the runbook covers a restore that failed… |
+| D12 `/review:77-78`; D13 `/konmari:37-38` "look" → "go on" | killed by a missing script is no stop… |
 
-With the change's own command, over the real full suite: ARG (a comment, silent npm, text starting with `//`) `survived, 182 files, 2936 tests`, exit 3.
+**Meaning turned round (19 of 19 killed by mutant-rules-docs):**
+
+| Mutant | Result |
+| --- | --- |
+| F8a "handle the answer as step 1 does" → "go on whatever it says"; F8b the look moved after `verify:covered` | killed by /auto step 6 and the KonMari check look… |
+| F9a "no stop" → "a stop"; F9b "from the worktree" → "from the main checkout"; F9c "never run `--restore`" | killed by a missing script is no stop… |
+| F10a "is not a failed check" → "is"; F10b the look moved after verify | killed by /auto step 6 and the KonMari check look… |
+| F12a the message means the diff was read; F12b "unless the message says the file is settled" | killed by a mutant answer is not "I have read the diff" |
+| F5a "does not count" → "counts"; F5b "until the next pass"; F5c no process id | killed by /drain does not spin… |
+| F6a "run it again until it names one" (`/auto`); F6b a second `no result` "counts as killed" (policy) | killed by each file's recipe test |
+| F1a "For every result" → "For a load error" (reviewer); F1b "single" → "double" quotes (`/konmari`) | killed by each file's recipe test |
+| F11a no copy made first (reviewer) | killed by the reviewer's "keeps the by-hand route…" |
+| F13a "edits included" → "except your edits"; F13b `//FI` → `/FI` | killed by the runbook covers a restore that failed… |
+
+**For the coordinator:** round 2 listed no mutant that the rework had to kill by name. The equivalents are D1 to D5, F8b, F10b and F12b above. The surviving mutants of round 2 stand; their code is unchanged.
 
 ## Verified myself vs. taken on trust
 
 **Verified myself**
-- `npm run verify` in the worktree at b4cc9869, 6 workers: exit 0, 182 files, 2936 tests (2934 passed, 2 skipped), 17 warnings, 0 errors, 173 seconds.
-- Its record holds the same numbers and `clean: true`. `verify:covered` says `covered` for b4cc9869, exit 0, and `not covered`, exit 3, for `HEAD~1`, `main`, an unknown name, and from the main checkout.
-- In a throwaway repository, `verify:covered` refused: another Node version, a changed `node_modules` marker, a later red run, a run of two steps, a tree dirty at the run, another commit, an untracked file, no record.
+- `npm run verify` in the worktree at 6741934d, 6 workers: exit 0, 182 files, 2943 tests (2941 passed, 2 skipped), 17 warnings, 0 errors, 173 seconds.
+- `npm run verify:covered -- --commit <HEAD>`: `covered: 6741934 tree 8f8b4e3, green, 182 files, 2943 tests, 17 warnings, 2026-12-23T02:17:35Z`, exit 0. For `HEAD~1`: `not covered: --commit HEAD~1 is not HEAD 6741934`, exit 3. After the mutants the worktree is clean at the same commit.
 - `npm run check:intent` and `tsc --noEmit`: as above.
-- Real vitest runs through `npm run mutant` in a throwaway repository: killed, survived, load error, three kinds of crash, shell characters, CRLF, and F1's comparison between Git Bash and PowerShell.
-- The edge cases of F2, F3 and F4, each reproduced there with a stand-in suite.
-- Interruptions: a hard kill there and in the real worktree (`sessions`, `verify`, `verify:covered`, `--status` and `--restore` all as the spec says; the file came back byte for byte), and a real Ctrl+C in its own console (file restored, suite stopped, no record left).
-- After the hard kill in the real worktree, 14 processes stayed. I stopped them by their ids. Round 1's F8 still stands: nothing tells the user about them.
-- The Progress counts of the rework: verify-run 11, mutant-lib 49, mutant 15, mutant-rules-docs 28, stops-lib 34, templates-docs 20, push-rules-docs 11, gate-forms-docs 6, update-rules-docs 32, claim-docs 8.
-- The Auto button's and the inbox's answers for the combined stop reason, by calling their functions.
-- Sampling: the 57th approved auto change would be due a full read. This round is `rework`, so `sampled: no`; the approving round counts again.
-- I changed tracked files only for mutants, and restored each by copy. At the end: `git status --short` empty, HEAD b4cc9869, `no mutant`, only `verify-runs.jsonl` in the record folder. I committed, pushed and recorded nothing. I ran one `git fetch` for the sampling count.
-
-**Coordinator**
-- **Coordinator, re-run:** `npm run verify`: exit 0, 182 test files, 2934 passed, 2 skipped, lint 17 warnings. The same as the reviewer's.
-- **Coordinator, re-run:** `npm run check:intent`: the same text, with the owed live check as its only error.
-- **Coordinator, re-run:** 24 survivors together over the full suite: 2934 passed, so all still survive. M15 was left out, as above: T1 removes the same line.
-- **Coordinator, re-run:** the 16 mutants the rework had to kill, one at a time: all killed.
-- **Coordinator:** F8 to F13 were checked against the texts and scripts by reading; none was staged. Files restored from copies; the worktree is clean.
+- No script changed since b4cc9869: the only file under `scripts/` that differs is `mutant-rules-docs.test.mjs`, and `package.json` is the same. The merge cceaa912 has the tree that `git merge-tree` gives.
+- 20 of the 34 Reviewed hunks are identical to round 2, compared by a script.
+- The Progress counts, file by file: mutant-rules-docs 35, templates-docs 20, push-rules-docs 11, gate-forms-docs 6, update-rules-docs 32, claim-docs 8, stops-lib 34, review-layout 6.
+- In a throwaway repository without the `mutant` script, with this branch's script started from there:
+  - a run in progress: `--status` says `running`, `--restore` is refused;
+  - the same run hard-killed: `not running`, `--restore` brings the file back, then `no mutant` and a clean status;
+  - a suite that always aborts: `no result`, exit 1, twice, and the file is back each time;
+  - phase `restoring` with an edit: `--restore` overwrites the edit, as the runbook warns;
+  - the backup deleted during the run: exit 4, phase `applied`, then a refusal (F2).
+- Both `tasklist` forms in Git Bash.
+- Sampling, after one `git fetch`: the 57th approved auto change, every 3rd, so `sampled: yes`. A full read after the merge is due. Delivery counts again.
+- I changed tracked files only for mutants and restored each by copy. At the end: `git status --short` empty, HEAD 6741934d, `no mutant`, only `verify-runs.jsonl` in the record folder. I committed, pushed and recorded nothing, and stopped only one process of my own, by its id.
 
 **Taken on trust**
-- That the update from `main` had a green verify in 198 seconds. The worktree's record of it is green with the same counts; I did not repeat that run.
-- That the vitest and eslint fixtures were copied from real runs. Their form matches the real output I saw.
-- Round 1's kills in `deliver.mjs`: that code has not changed, and its tests passed in the full run.
+- The implementer's count of 35 dropped-sentence mutants. I ran 13 of that kind and 19 of another, over all nine text files.
+- That the update from `main` had a green verify. My own run at the head covers the same tree plus one metadata line.
+- Round 2's results for the scripts: its 91 mutants, the PowerShell comparison, the hard kill and Ctrl+C in the real worktree.
+
+**Coordinator**
+- **Coordinator, re-run:** `npm run verify`: exit 0, 182 test files, 2941 passed, 2 skipped, lint 17 warnings. The same as the reviewer's. The branch's own rule would allow skipping it; it was run because the rule is not merged yet.
+- **Coordinator, re-run:** `npm run check:intent`: the same text, with the owed live check as its only error.
+- **Coordinator, re-run:** C1 to C4 together over the full suite: 2941 passed, so all four still survive.
+- **Coordinator, re-run:** D1 to D5, F5a, F8b, F9a, F10b and F12b, one at a time: all killed, by the same tests.
+- **Coordinator:** round 2's surviving script mutants were re-run by the coordinator in round 2; the scripts are identical, so they were not repeated.
+- **Coordinator:** F7 to F10 were checked by reading the texts and scripts; none was staged. Files restored from copies; the worktree is clean and `--status` says `no mutant`.
