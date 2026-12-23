@@ -8,9 +8,8 @@
 //
 // Test seam, not an option: HERAKLIOS_MUTANT_SUITE, a command line that runs in
 // place of `npm test` (mutant.test.mjs sets it in a throwaway repository).
-import { resolve } from 'node:path';
 import { whoami } from './maintainers-io.mjs';
-import { applyMutant, clearMutant, diffAgainstBackup, gitOut, hookSignals, prepareMutant, readMutant, restoreNow, restoreState, runSuite, stateDir } from './mutant-io.mjs';
+import { applyMutant, clearMutant, diffAgainstBackup, hookSignals, prepareMutant, readMutant, restoreNow, restoreState, runSuite, stateDir, topOf } from './mutant-io.mjs';
 import { appliedLine, RESTORE_COMMAND, restoreAction, statusLine, suiteOutcome } from './mutant-lib.mjs';
 
 const USAGE = 'usage: npm run mutant -- --file <path> --find <text> --replace <text> [--name <M-id>] | --status | --restore';
@@ -29,26 +28,26 @@ function parse(argv) {
 }
 
 function status() {
-  const record = readMutant(stateDir(process.cwd()));
+  const dir = stateDir(process.cwd());
+  const record = readMutant(dir);
   if (!record) return console.log('no mutant');
   if (record.unreadable) return console.log(`a mutant record cannot be read: ${record.file}`);
-  console.log(statusLine(record, restoreState(top(), stateDir(process.cwd()), record).pidAlive, Date.now()));
+  console.log(statusLine(record, restoreState(topOf(process.cwd()), dir, record).pidAlive, Date.now()));
 }
-
-const top = () => resolve(gitOut(process.cwd(), 'rev-parse', '--show-toplevel').trim());
 
 function restore() {
   const dir = stateDir(process.cwd());
   const record = readMutant(dir);
   if (!record) return console.log('no mutant');
-  const state = restoreState(top(), dir, record);
+  const top = topOf(process.cwd());
+  const state = restoreState(top, dir, record);
   const action = restoreAction(state);
   if (action === 'clear') {
     clearMutant(dir);
     return console.log(`mutant ${record.name}: ${record.file} already is the original; record cleared`);
   }
   if (action === 'restore') {
-    const r = restoreNow({ top: top(), dir });
+    const r = restoreNow({ top, dir });
     if (r.ok) return console.log(`mutant ${record.name} in ${record.file} restored`);
     console.log(`restore failed: ${r.why}; the record stays`);
     process.exitCode = 4;
@@ -56,7 +55,7 @@ function restore() {
   }
   console.log(`restore refused: ${action.slice('refuse:'.length)}. Nothing was changed.`);
   console.log(`mutant ${record.name} in ${record.file}: file ${state.fileHash}\n  original ${state.origHash}\n  mutant ${state.mutantHash}\n  backup ${state.backupHash}`);
-  process.stdout.write(diffAgainstBackup(top(), dir, record));
+  process.stdout.write(diffAgainstBackup(top, dir, record));
   process.exitCode = 1;
 }
 

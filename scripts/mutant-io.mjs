@@ -13,6 +13,9 @@ import { checkArgs, replaceOnce, RESTORE_COMMAND } from './mutant-lib.mjs';
 export const gitOut = (cwd, ...args) =>
   execFileSync('git', ['--no-optional-locks', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
 
+/** The root of the worktree that holds `cwd`. */
+export const topOf = (cwd) => resolve(gitOut(cwd, 'rev-parse', '--show-toplevel').trim());
+
 /** `<the worktree's own git dir>/heraklios`: never committed, never pushed, untouched by a scratch cleanup. */
 export const stateDir = (cwd) => join(gitOut(cwd, 'rev-parse', '--absolute-git-dir').trim(), 'heraklios');
 
@@ -72,7 +75,7 @@ function isTracked(top, rel) {
 export function prepareMutant(cwd, { file, find, replace, name = 'mutant' }, who = 'unknown') {
   const bad = checkArgs({ file, find, replace });
   if (bad) return { error: bad };
-  const top = resolve(gitOut(cwd, 'rev-parse', '--show-toplevel').trim());
+  const top = topOf(cwd);
   const dir = stateDir(cwd);
   const held = readMutant(dir);
   if (held) return { error: `mutant ${held.name} is already applied in ${held.file}; ${RESTORE_COMMAND}` };
